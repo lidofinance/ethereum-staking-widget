@@ -28,7 +28,7 @@
     "featureFlags": {
       "dgBannerEnabled": true,
       "rewardsMaintenance": false,
-      "holidayDecorEnabled": true,
+      "holidayDecorEnabled": false,
       "forceAllowance": false,
       "amountBannerEnabled": true,
       "ggvBulkWithdrawEnabled": true,

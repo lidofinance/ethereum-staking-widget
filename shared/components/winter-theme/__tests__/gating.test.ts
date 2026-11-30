@@ -1,11 +1,10 @@
 import { isWinterThemeAllowed, isWinterThemeRequested } from '../constants';
 
 describe('winter theme gating', () => {
-  it('is requested whenever the theme is forced on this branch', () => {
-    // WINTER_THEME_FORCED is a temporary review switch, see constants.ts
+  it('is requested only by the manifest flag', () => {
     expect(isWinterThemeRequested(true)).toBe(true);
-    expect(isWinterThemeRequested(false)).toBe(true);
-    expect(isWinterThemeRequested(undefined)).toBe(true);
+    expect(isWinterThemeRequested(false)).toBe(false);
+    expect(isWinterThemeRequested(undefined)).toBe(false);
   });
 
   it('is allowed on the site itself', () => {

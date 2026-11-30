@@ -117,8 +117,14 @@ export const WinterGlobalStyle = createGlobalStyle`
     to { transform: translateX(3%) scaleY(1.15); }
   }
   @keyframes winter-aurora-hue {
-    from { filter: blur(1.4px) saturate(1.7) brightness(1.15) hue-rotate(-16deg); }
-    to { filter: blur(1.4px) saturate(1.7) brightness(1.15) hue-rotate(24deg); }
+    from {
+      filter: blur(var(--aurora-blur, 1.4px)) saturate(1.7) brightness(1.15)
+        hue-rotate(-16deg);
+    }
+    to {
+      filter: blur(var(--aurora-blur, 1.4px)) saturate(1.7) brightness(1.15)
+        hue-rotate(24deg);
+    }
   }
   @keyframes winter-pop {
     from { transform: scale(0.9); }

@@ -70,7 +70,10 @@ const Moon = styled.div`
 // the blur runs on that small layer, so it is smooth and is not split into
 // tiles (a full-size blurred layer showed seams and banding). The mask
 // fades the curtains out at the top and bottom instead of cutting them.
+// Phones get a finer box: scaled 3x, each canvas column is 9 device pixels
+// on a dense screen and the curtains moved in visible steps.
 const AURORA_SCALE = 3;
+const AURORA_SCALE_MOBILE = 1.5;
 
 const AuroraCanvas = styled.canvas`
   position: absolute;
@@ -84,7 +87,9 @@ const AuroraCanvas = styled.canvas`
      and left a visible seam; the rays already add up inside the canvas */
   will-change: transform;
   opacity: 0.85;
-  filter: blur(1.4px) saturate(1.7) brightness(1.15);
+  /* in canvas px, before the scale-up: the same softness on every screen */
+  --aurora-blur: 1.4px;
+  filter: blur(var(--aurora-blur)) saturate(1.7) brightness(1.15);
   animation: winter-aurora-hue 11s ease-in-out infinite alternate;
   mask-image: linear-gradient(
     180deg,
@@ -103,7 +108,10 @@ const AuroraCanvas = styled.canvas`
 
   @media ${devicesHeaderMedia.mobile} {
     top: 18vh;
-    height: calc(48vh / ${AURORA_SCALE});
+    width: calc(100% / ${AURORA_SCALE_MOBILE});
+    height: calc(48vh / ${AURORA_SCALE_MOBILE});
+    transform: scale(${AURORA_SCALE_MOBILE});
+    --aurora-blur: 2.8px;
     opacity: 0.6;
   }
 `;
@@ -210,10 +218,13 @@ export const WinterBackdrop: FC = () => {
       canvasRef.current,
       reducedMotion ? STILL_AURORA_TIME : time,
     );
-    // ~30 fps for a slow curtain; a still aurora (reduced motion) and a
-    // hidden one (light theme) only check back once a second, for a
-    // resize or a theme switch
-    nextDraw.current = time + (visible && !reducedMotion ? 33 : 1000);
+    // ~30 fps for a slow curtain on the big screen; the finer phone canvas
+    // is cheap enough for ~60 fps, which keeps its motion smooth. A
+    // still aurora (reduced motion) and a hidden one (light theme) only
+    // check back once a second, for a resize or a theme switch
+    // (~60 fps cap: 120 Hz screens gain nothing visible)
+    const frame = painter.fine ? 15 : 33;
+    nextDraw.current = time + (visible && !reducedMotion ? frame : 1000);
   }, true);
 
   return (

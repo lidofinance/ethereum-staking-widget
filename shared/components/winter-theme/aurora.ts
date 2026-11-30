@@ -1,7 +1,7 @@
 // Northern lights: curtains of vertical rays drawn with a pre-rendered
-// gradient sprite, additive blending. The canvas box is a third of the
-// visible size, blurred and scaled up in CSS, so per frame this is
-// ~1k cheap drawImage calls.
+// gradient sprite, additive blending. The canvas box is a fraction of the
+// visible size (a third on desktop, two thirds on phones), blurred and
+// scaled up in CSS, so per frame this is ~1k cheap drawImage calls.
 
 type Curtain = {
   sprite: number;
@@ -56,6 +56,10 @@ const SPRITE_COLORS: [string, string][] = [
 
 // the canvas box is already small (scaled up in CSS): draw 1:1
 const SCALE = 1;
+// The curtains are tuned for a box scaled up 3x. A box scaled up less has
+// more columns per screen pixel: positions are converted, so the pattern
+// keeps its on-screen size (and the overlap of the 2px rays, so brightness)
+const REFERENCE_SCALE = 3;
 
 const makeSprite = (core: string, top: string): HTMLCanvasElement => {
   const c = document.createElement('canvas');
@@ -76,6 +80,13 @@ const makeSprite = (core: string, top: string): HTMLCanvasElement => {
 
 export class AuroraPainter {
   private sprites: HTMLCanvasElement[] | null = null;
+  // how much CSS scales the canvas up
+  private scale = REFERENCE_SCALE;
+
+  // a finer canvas than the reference one (phones)
+  get fine(): boolean {
+    return this.scale < REFERENCE_SCALE - 0.01;
+  }
 
   // Returns false while the canvas is hidden (light theme), so the caller
   // can back off instead of polling layout every frame
@@ -92,6 +103,9 @@ export class AuroraPainter {
     }
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
+    this.scale = canvas.getBoundingClientRect().width / W || REFERENCE_SCALE;
+    // canvas column -> column of the reference (3x) canvas
+    const unit = this.scale / REFERENCE_SCALE;
 
     if (!this.sprites) {
       this.sprites = SPRITE_COLORS.map(([core, top]) => makeSprite(core, top));
@@ -104,18 +118,19 @@ export class AuroraPainter {
       const sprite = this.sprites[cu.sprite];
       const pulse = 0.75 + 0.25 * Math.sin(time * 0.00035 + cu.phase);
       for (let x = 0; x < AW; x += 1) {
+        const u = x * unit;
         const y =
           AH *
           (cu.base +
-            cu.amp * Math.sin(x * cu.freq + time * cu.speed + cu.phase) +
+            cu.amp * Math.sin(u * cu.freq + time * cu.speed + cu.phase) +
             cu.amp *
               0.45 *
-              Math.sin(x * cu.freq * 2.7 - time * cu.speed * 1.8));
+              Math.sin(u * cu.freq * 2.7 - time * cu.speed * 1.8));
         const ray =
           0.5 +
           0.5 *
-            Math.sin(x * 0.11 + time * 0.0016 + cu.phase) *
-            Math.sin(x * 0.017 - time * 0.0006);
+            Math.sin(u * 0.11 + time * 0.0016 + cu.phase) *
+            Math.sin(u * 0.017 - time * 0.0006);
         // fade out towards the screen edges
         const envelope = Math.sin(Math.PI * (x / AW));
         const len = AH * cu.height * (0.55 + 0.45 * ray);
