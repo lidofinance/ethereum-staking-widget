@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const DepositFee: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What fees are applied when I deposit into DVV?"
-      id="deposit-fee"
+      id="faq-deposit-fee"
     >
       <p>
         There’s no deposit fee or any other fees during your deposit, but as
@@ -14,6 +14,6 @@ export const DepositFee: FC = () => {
         and any withdrawn wstETH are subject to Lido’s 10% protocol fee on the
         net staking APR.
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

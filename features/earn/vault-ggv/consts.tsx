@@ -1,5 +1,4 @@
 import { maxUint112, maxUint24, parseEther } from 'viem';
-import { PartnerVedaIcon } from 'assets/earn';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import type { GGVDepositTokens } from './deposit/form-context/types';
 
@@ -20,15 +19,6 @@ export const GGV_BULK_WITHDRAW_SLIPPAGE_BPS = 10n;
 
 export const GGV_VAULT_DESCRIPTION =
   'Lido GGV (Golden Goose Vault) utilizes tried and tested strategies with premier DeFi protocols for increased rewards on deposits of ETH or (w)stETH.';
-
-export const GGV_PARTNERS = [
-  { role: 'Curated by', icon: <PartnerVedaIcon />, text: 'Veda' },
-  {
-    role: 'Infra provider',
-    icon: <PartnerVedaIcon />,
-    text: 'Veda',
-  },
-];
 
 export const GGV_START_DATE = new Date('2025-09-03');
 

@@ -24,7 +24,8 @@ export const FaqAnswer = styled.div`
   }
 
   h4,
-  strong {
+  strong,
+  b {
     font-weight: var(--lido-app-ui-font-weight-semibold);
     color: var(--lido-app-ui-color-text-default);
   }

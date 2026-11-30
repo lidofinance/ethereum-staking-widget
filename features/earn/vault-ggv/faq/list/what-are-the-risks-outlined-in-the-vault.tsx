@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatAreTheRisksOutlinedInTheVault: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What are the risks outlined in the vault, and what’s the approach for their mitigation?"
-      id="what-are-risks-outlined-in-the-vault"
+      id="faq-what-are-risks-outlined-in-the-vault"
     >
       <span>
         As with any DeFi application, there are inherent risks. In this case,
@@ -65,6 +65,6 @@ export const WhatAreTheRisksOutlinedInTheVault: FC = () => {
           risks and implications before participating.
         </i>
       </span>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

@@ -1,31 +1,10 @@
-import { useState, type FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
+import { TextLink } from '@lidofinance/lido-app-ui';
 
-import { EARN_PATH } from 'consts/urls';
-
-import { VaultSTGLegacyIcon } from 'assets/earn';
-import { useDappStatus } from 'modules/web3';
-import {
-  DisclaimerSection,
-  AprDisclaimer,
-  LegalDisclaimer,
-} from 'shared/components';
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { VaultStgIcon } from 'assets/earn';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { TOKENS } from 'consts/tokens';
+import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
 
-import { VaultHeader } from '../shared/vault-header';
-import { VaultDescription } from '../shared/vault-description';
-import { VaultSwitch } from '../shared/vault-switch';
-import { VaultStats } from '../shared/vault-stats';
-import { VaultLegal } from '../shared/vault-legal';
-import { ButtonBack } from '../shared/button-back';
-import {
-  VaultBlock,
-  VaultBlockFormSection,
-  VaultBlockHeaderSection,
-} from '../shared/vault-block';
+import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
@@ -36,106 +15,92 @@ import {
 import { STGDepositForm } from './deposit';
 import { STGWithdrawForm } from './withdraw';
 import { useSTGStats } from './hooks/use-stg-stats';
-import { STG_VAULT_DESCRIPTION, STG_PARTNERS } from './consts';
+import { useSTGAvailable } from './hooks/use-stg-available';
+import { STG_VAULT_DESCRIPTION } from './consts';
 import { STGPosition } from './components/stg-position';
 import { STGFaq } from './faq/stg-faq';
-import { STGVaultDetails } from './components/stg-vault-details';
+import { useSTGVaultDetails } from './components/stg-vault-details';
 import { Allocation } from './allocation';
-import { UpgradeCardVaultPage } from '../shared/upgrade-card-vault-page/upgrade-card-vault-page';
-import { DrawerRight } from '../shared/drawer-right';
 
-const routes = [
-  {
-    path: STG_DEPOSIT_PATH,
-    name: 'Deposit',
-    matomoEvent: MATOMO_EARN_EVENTS_TYPES.strategyDepositTab,
-  },
-  {
-    path: STG_WITHDRAW_PATH,
-    name: 'Withdraw',
-    matomoEvent: MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalTab,
-  },
-];
+type VaultAction =
+  typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
 
-export const VaultPageSTG: FC<{
-  action: typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
-}> = ({ action }) => {
-  const isDeposit = action === EARN_VAULT_DEPOSIT_SLUG;
-  const isWithdraw = action === EARN_VAULT_WITHDRAW_SLUG;
+const ROUTES = {
+  [EARN_VAULT_DEPOSIT_SLUG]: STG_DEPOSIT_PATH,
+  [EARN_VAULT_WITHDRAW_SLUG]: STG_WITHDRAW_PATH,
+};
 
-  const { isDappActive } = useDappStatus();
-  const { totalTvlUsd, isLoading: isTvlLoading } = useSTGStats();
-  const [isDrawerRightOpen, setIsDrawerRightOpen] = useState(false);
+const MATOMO = {
+  [EARN_VAULT_DEPOSIT_SLUG]: MATOMO_EARN_EVENTS_TYPES.strategyDepositTab,
+  [EARN_VAULT_WITHDRAW_SLUG]: MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalTab,
+};
+
+const Disclosure = ({ action }: { action: VaultAction }) => (
+  <>
+    <p>
+      stRATEGY’s service relies on third-party infrastructure provided by
+      Mellow. By proceeding, you are subject to Mellow’s{' '}
+      <TextLink
+        href="https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf"
+        size="inherit"
+      >
+        Terms of Service
+      </TextLink>{' '}
+      and{' '}
+      <TextLink
+        href="https://mellow.finance/Mellow-Privacy-Notice.pdf"
+        size="inherit"
+      >
+        Privacy Notice
+      </TextLink>
+      .
+    </p>
+    <p>
+      Note, that the vault involves protocol, slashing and other risks. You can
+      find more details in the{' '}
+      <LinkInpageAnchor
+        pagePath={ROUTES[action]}
+        hash="#faq-risks-of-depositing"
+      >
+        FAQ
+      </LinkInpageAnchor>
+      .
+    </p>
+  </>
+);
+
+export const VaultPageSTG = ({ action }: { action: VaultAction }) => {
+  const { totalTvlUsd, isLoading } = useSTGStats();
+  const { isVaultDeprecated } = useSTGAvailable();
+  const details = useSTGVaultDetails();
 
   return (
-    <>
-      <ButtonBack
-        url={EARN_PATH}
-        onClick={() => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyBackToAllVaults);
-        }}
-      >
-        Back to all vaults
-      </ButtonBack>
-      <UpgradeCardVaultPage
-        setIsDrawerRightOpen={setIsDrawerRightOpen}
-        vaultToken={TOKENS.streth}
-      />
-      <VaultBlock>
-        <VaultBlockHeaderSection>
-          <VaultHeader
-            title={'Lido stRATEGY'}
-            logo={<VaultSTGLegacyIcon />}
-            partners={STG_PARTNERS}
-          />
-          <VaultStats compact tvl={totalTvlUsd} isLoading={isTvlLoading} />
-          <VaultDescription description={STG_VAULT_DESCRIPTION} />
-        </VaultBlockHeaderSection>
-        {isDappActive && <STGPosition />}
-        <VaultBlockFormSection>
-          <VaultSwitch routes={routes} checked={isWithdraw} fullwidth />
-          {isDeposit && <STGDepositForm />}
-          {isWithdraw && <STGWithdrawForm />}
-          <VaultLegal
-            legalDisclosure={
-              <span>
-                stRATEGY’s service relies on third-party infrastructure provided
-                by Mellow. By proceeding, you are subject to Mellow’s{' '}
-                <Link href="https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link href="https://mellow.finance/Mellow-Privacy-Notice.pdf">
-                  Privacy Notice
-                </Link>
-                .
-                <br />
-                <br />
-                Note, that the vault involves protocol, slashing and other
-                risks. You can find more details in the{' '}
-                <LinkInpageAnchor
-                  pagePath={isDeposit ? STG_DEPOSIT_PATH : STG_WITHDRAW_PATH}
-                  hash="#risks-of-depositing"
-                >
-                  FAQ
-                </LinkInpageAnchor>{' '}
-                below.
-              </span>
-            }
-          />
-        </VaultBlockFormSection>
-      </VaultBlock>
-      <STGVaultDetails />
-      <Allocation />
-      <STGFaq />
-      <DisclaimerSection>
-        <AprDisclaimer />
-        <LegalDisclaimer />
-      </DisclaimerSection>
-      <DrawerRight
-        onClose={() => setIsDrawerRightOpen(false)}
-        isOpen={isDrawerRightOpen}
-      />
-    </>
+    <LegacyVaultPage
+      title="Lido stRATEGY"
+      description={STG_VAULT_DESCRIPTION}
+      illustration={<VaultStgIcon />}
+      tvl={{ value: totalTvlUsd, isLoading }}
+      isUpgradable
+      isDeprecated={isVaultDeprecated}
+      details={details}
+      extraCards={<Allocation />}
+      disclosure={<Disclosure action={action} />}
+      faqContent={<STGFaq />}
+      backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.strategyBackToAllVaults}
+      sidePanel={
+        <VaultSidePanel
+          action={action}
+          routes={ROUTES}
+          matomo={MATOMO}
+          before={<STGPosition />}
+        >
+          {action === EARN_VAULT_DEPOSIT_SLUG ? (
+            <STGDepositForm />
+          ) : (
+            <STGWithdrawForm />
+          )}
+        </VaultSidePanel>
+      }
+    />
   );
 };

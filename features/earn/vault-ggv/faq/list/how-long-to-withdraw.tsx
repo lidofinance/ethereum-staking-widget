@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 type HowLongToWithdrawProps = {
   isBulkWithdraw?: boolean;
@@ -9,7 +9,7 @@ export const HowLongToWithdraw: FC<HowLongToWithdrawProps> = ({
   isBulkWithdraw,
 }) => {
   return (
-    <Accordion summary="How long does it take to withdraw?">
+    <FaqItem summary="How long does it take to withdraw?">
       {isBulkWithdraw ? (
         <p>
           Withdrawals are instant. You receive WETH in the same transaction.
@@ -21,6 +21,6 @@ export const HowLongToWithdraw: FC<HowLongToWithdrawProps> = ({
           GGV UI.
         </p>
       )}
-    </Accordion>
+    </FaqItem>
   );
 };

@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+import { VaultFaqList } from 'features/earn/shared/faq';
 import {
   WhatIsLidoDVV,
   WhatIsAprForDVV,
@@ -18,7 +18,7 @@ import {
 
 export const DVVFaq: FC = () => {
   return (
-    <Section title="FAQ" data-testid="vault-faq">
+    <VaultFaqList>
       <WhatIsLidoDVV />
       <WhatIsAprForDVV />
       <WhatAreMellowPoints />
@@ -32,6 +32,6 @@ export const DVVFaq: FC = () => {
       <CanITransformWstethToEth />
       <IsThereAFeeForWithdrawal />
       <HowDoIClaimRewards />
-    </Section>
+    </VaultFaqList>
   );
 };

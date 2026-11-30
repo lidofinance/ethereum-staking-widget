@@ -1,7 +1,15 @@
 import { useMemo } from 'react';
-import { createAllocationsChartData } from 'features/earn/shared/vault-allocation/utils';
+
+import type { AllocationTableData } from 'features/earn/shared/metavault-allocation';
+
 import { useSTGStats } from '../../hooks/use-stg-stats';
-import { buildPositionsArray, categorizePositions } from '../utils';
+import { categorizePositions, toAllocationTableData } from '../utils';
+
+const EMPTY_DATA: AllocationTableData = {
+  lastUpdated: 0,
+  chartData: [],
+  groups: [],
+};
 
 export const useSTGAllocation = () => {
   const {
@@ -11,24 +19,19 @@ export const useSTGAllocation = () => {
     totalTvlWei,
     isLoading,
   } = useSTGStats();
-  const data = useMemo(() => {
-    if (!fetchedPositions?.length || !totalTvlUsd) return;
+
+  const data = useMemo((): AllocationTableData => {
+    if (!fetchedPositions?.length || !totalTvlUsd) return EMPTY_DATA;
 
     const categorized = categorizePositions(fetchedPositions, totalTvlUsd);
-    const positions = buildPositionsArray(categorized);
-    const chartData = createAllocationsChartData(positions, 100);
 
     return {
-      chartData,
-      positions,
+      ...toAllocationTableData(categorized),
       totalTvlUsd,
       totalTvlWei,
       lastUpdated: lastUpdateTimestamp ?? 0,
     };
   }, [fetchedPositions, totalTvlUsd, totalTvlWei, lastUpdateTimestamp]);
 
-  return {
-    data,
-    isLoading,
-  };
+  return { data, isLoading };
 };

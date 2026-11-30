@@ -6,6 +6,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useInpageNavigation } from 'providers/inpage-navigation';
+
 interface FaqGroupContextValue {
   activeItemHash: string;
   wasHashControlled: boolean;
@@ -34,5 +36,17 @@ export const FaqGroup: FC<{ activeItemHash: string; children: ReactNode }> = ({
     >
       {children}
     </FaqGroupContext.Provider>
+  );
+};
+
+// A vault FAQ list; the item that the '#faq-…' hash targets opens
+export const VaultFaqList: FC<{ children: ReactNode }> = ({ children }) => {
+  const { hashNav } = useInpageNavigation();
+  const activeItemHash = hashNav?.startsWith('faq-') ? hashNav : '';
+
+  return (
+    <FaqGroup activeItemHash={activeItemHash}>
+      <div data-testid="vault-faq">{children}</div>
+    </FaqGroup>
   );
 };

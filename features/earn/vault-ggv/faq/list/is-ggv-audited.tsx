@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { Link } from '@lidofinance/lido-ui';
 
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 const BORING_VAULT_URL =
   'https://docs.veda.tech/architecture-and-flow-of-funds/boringvault';
@@ -11,7 +11,7 @@ const AUDITS_URL = 'https://github.com/Veda-Labs/boring-vault/tree/main/audit';
 
 export const IsGGVAudited: FC = () => {
   return (
-    <AccordionNavigatable summary="Is GGV audited?" id="is-ggv-audited">
+    <FaqItem summary="Is GGV audited?" id="faq-is-ggv-audited">
       <span>
         The GGV vault is built on{' '}
         <Link href={BORING_VAULT_URL}>Veda&apos;s BoringVault code</Link>, which
@@ -20,6 +20,6 @@ export const IsGGVAudited: FC = () => {
         <Link href={SPEARBIT_URL}>Spearbit</Link>, which can be found{' '}
         <Link href={AUDITS_URL}>here</Link>.
       </span>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

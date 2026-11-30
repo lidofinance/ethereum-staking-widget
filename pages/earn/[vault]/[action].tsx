@@ -13,7 +13,6 @@ import {
 } from 'features/earn/consts';
 import { EthVaultPage } from 'features/earn/vault-eth';
 import { VaultPageUSD } from 'features/earn/vault-usd';
-import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 import { useEarnVaultGuard } from 'features/earn/shared/hooks/use-earn-vault-guard';
 
 type PageParams = {
@@ -72,11 +71,8 @@ export default function VaultActionPage({ vault, action }: PageParams) {
   const VaultPage = VAULT_PAGES[vault];
   const vaultTitle = vault.toUpperCase();
 
-  // undefined means default container size ('tight' at the moment)
-  const containerSize = isLegacyVault(vault) ? undefined : 'full';
-
   return (
-    <Layout containerSize={containerSize}>
+    <Layout containerSize="full">
       <Head>
         <title>{`${vaultTitle} ${action} | Earn | Lido`}</title>
         <meta

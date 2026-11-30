@@ -13,10 +13,7 @@ import {
 } from 'modules/mellow-meta-vaults';
 import type { ActiveFees } from 'modules/mellow-meta-vaults/utils/format-fee-d6';
 
-import {
-  StrategyInfoPartner,
-  type StrategyInfoRow,
-} from './vault-strategy-info';
+import { VaultInfoPartner, type VaultInfoRow } from './vault-info-card';
 
 const MELLOW_URL = 'https://mellow.finance/';
 const NETHERMIND_AUDIT_URL =
@@ -50,18 +47,18 @@ type MetavaultStrategyRowsParams = {
 export const getMetavaultStrategyRows = ({
   fees,
   isFeesLoading,
-}: MetavaultStrategyRowsParams): StrategyInfoRow[] => [
+}: MetavaultStrategyRowsParams): VaultInfoRow[] => [
   {
     label: 'Curator',
     value: (
-      <StrategyInfoPartner icon={<Mellow />} name="Mellow" href={MELLOW_URL} />
+      <VaultInfoPartner icon={<Mellow />} name="Mellow" href={MELLOW_URL} />
     ),
   },
   { label: 'Vault contract deployed', value: '02 Feb 2026' },
   {
     label: 'Audit',
     value: (
-      <StrategyInfoPartner
+      <VaultInfoPartner
         icon={<Nethermind />}
         name="Nethermind"
         href={NETHERMIND_AUDIT_URL}

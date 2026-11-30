@@ -1,5 +1,5 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+import { VaultFaqList } from 'features/earn/shared/faq';
 import {
   WhatIsLidoGGV,
   WhatAreTheRisksOutlinedInTheVault,
@@ -26,7 +26,7 @@ export const GGVFaq: FC = () => {
   const isBulkWithdraw = useGGVBulkWithdrawEnabled();
 
   return (
-    <Section title="FAQ" data-testid="vault-faq">
+    <VaultFaqList>
       <WhatIsLidoGGV />
       <DepositFee />
       <WhatAreTheRisksOutlinedInTheVault />
@@ -46,6 +46,6 @@ export const GGVFaq: FC = () => {
       {!isBulkWithdraw && <HowManyWithdrawalRequests />}
       {!isBulkWithdraw && <CanICancelWithdrawalRequest />}
       {!isBulkWithdraw && <HowDoIClaimRewards />}
-    </Section>
+    </VaultFaqList>
   );
 };

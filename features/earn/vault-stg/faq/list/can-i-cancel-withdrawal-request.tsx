@@ -1,10 +1,10 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const CanICancelMyWithdrawalRequest: FC = () => {
   return (
-    <Accordion summary="Can I cancel my withdrawal request?">
+    <FaqItem summary="Can I cancel my withdrawal request?">
       <p>No, once the withdrawal request was created, it can’t be cancelled.</p>
-    </Accordion>
+    </FaqItem>
   );
 };

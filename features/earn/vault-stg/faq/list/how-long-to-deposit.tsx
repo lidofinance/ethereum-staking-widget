@@ -1,9 +1,9 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const HowLongToDeposit: FC = () => {
   return (
-    <Accordion summary="How long does it take to deposit?">
+    <FaqItem summary="How long does it take to deposit?">
       <p>
         Deposits are typically fulfilled within ~24 hours under normal
         conditions. When I request the deposit and it’s pending, when I start
@@ -15,6 +15,6 @@ export const HowLongToDeposit: FC = () => {
         Note that strETH tokens continue to accrue rewards in the vault whether
         or not you claim them!
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

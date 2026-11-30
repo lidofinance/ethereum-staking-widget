@@ -1,5 +1,6 @@
 import { FC } from 'react';
-import { Accordion, Link } from '@lidofinance/lido-ui';
+import { Link } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 import { config } from 'config';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
@@ -14,7 +15,7 @@ export const WhyOnlyWstethOnWithdrawal: FC = () => {
   });
 
   return (
-    <Accordion summary="Why, even though deposits are made in ETH/WETH/stETH/wstETH, do I only receive wstETH on withdrawal?">
+    <FaqItem summary="Why, even though deposits are made in ETH/WETH/stETH/wstETH, do I only receive wstETH on withdrawal?">
       <p>
         Withdrawals are processed in wstETH because this format allows the vault
         to reduce the time to claim and complete a withdrawal. By receiving
@@ -26,6 +27,6 @@ export const WhyOnlyWstethOnWithdrawal: FC = () => {
         <LocalLink href={WITHDRAWALS_REQUEST_PATH}>Lido withdrawals</LocalLink>,
         or secondary markets.
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

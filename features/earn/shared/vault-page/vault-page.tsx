@@ -17,10 +17,10 @@ import type { VaultVisualVariant } from '../vault-visual';
 
 import { VaultHero } from './vault-hero';
 import {
-  VaultStrategyInfo,
-  type StrategyInfoLink,
-  type StrategyInfoRow,
-} from './vault-strategy-info';
+  VaultInfoCard,
+  type VaultInfoLink,
+  type VaultInfoRow,
+} from './vault-info-card';
 import { VaultRiskDisclosure } from './vault-risk-disclosure';
 import { VaultCtaBar } from './vault-cta-bar';
 import { VaultFaq } from './vault-faq';
@@ -51,7 +51,7 @@ type VaultPageProps = {
   apx: VaultApx;
   tvl: VaultTvl;
   sidePanel: ReactNode;
-  strategyInfo: { rows: StrategyInfoRow[]; links: StrategyInfoLink[] };
+  strategyInfo: { rows: VaultInfoRow[]; links: VaultInfoLink[] };
   riskDisclosure: ReactNode;
   allocationTooltip?: ReactNode;
   faqContent: ReactNode;
@@ -127,7 +127,8 @@ export const VaultPage = ({
               id={SECTION_IDS.strategy}
               updatedTooltip={allocationTooltip}
             />
-            <VaultStrategyInfo
+            <VaultInfoCard
+              title="Strategy info"
               rows={strategyInfo.rows}
               links={strategyInfo.links}
             />

@@ -1,7 +1,7 @@
 import { FC } from 'react';
 import { Link } from '@lidofinance/lido-ui';
 import { config } from 'config';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatIsAprForDVV: FC = () => {
   const LIDO_APR_PATH = `${config.docsOrigin}/integrations/api/#lido-apr`;
@@ -10,9 +10,9 @@ export const WhatIsAprForDVV: FC = () => {
     'https://docs.mellow.finance/dvsteth-vault/overview';
 
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What is APR for DVV, and how is it calculated?"
-      id="what-is-apr-for-dvv"
+      id="faq-what-is-apr-for-dvv"
     >
       <p>
         APR is the annual percentage rate without compounding. DVV APR is net
@@ -38,6 +38,6 @@ export const WhatIsAprForDVV: FC = () => {
           including changes to blockchain protocols and validator performance.
         </i>
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

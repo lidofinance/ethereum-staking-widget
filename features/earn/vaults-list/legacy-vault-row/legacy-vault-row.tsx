@@ -10,7 +10,10 @@ import {
 
 import { LocalLink } from 'shared/components/local-link';
 import { EARN_PATH } from 'consts/urls';
-import { EARN_VAULT_DEPOSIT_SLUG } from 'features/earn/consts';
+import {
+  EARN_VAULT_DEPOSIT_SLUG,
+  LEGACY_VAULT_UPGRADING_TOOLTIP,
+} from 'features/earn/consts';
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
 import {
@@ -24,9 +27,6 @@ import {
   RowInteractive,
   RowTvl,
 } from './styles';
-
-const UPGRADING_TOOLTIP =
-  'Vault users can upgrade their tokens to the new unified EarnETH vault without withdrawal or downtime in rewards.';
 
 type LegacyVaultRowProps = {
   title: string;
@@ -74,7 +74,7 @@ export const LegacyVaultRow = ({
                 {title}
               </Typography>
               {isUpgradable && (
-                <Tooltip content={UPGRADING_TOOLTIP} width={300}>
+                <Tooltip content={LEGACY_VAULT_UPGRADING_TOOLTIP} width={300}>
                   <RowInteractive tabIndex={0}>
                     <Tag data-testid="upgrading-badge">Upgrading</Tag>
                   </RowInteractive>

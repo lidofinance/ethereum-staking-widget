@@ -1,5 +1,4 @@
 import type { Address } from 'viem';
-import { PartnerMellowIcon, PartnerSteakhouseIcon } from 'assets/earn';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import type { DVVDepositTokens } from './deposit/types';
 
@@ -20,19 +19,6 @@ export const OBOL_CLAIM_URL = (address: Address) =>
 
 export const DVV_STATS_ORIGIN = 'https://api.mellow.finance';
 export const DVV_APR_ENDPOINT = `${DVV_STATS_ORIGIN}/v1/vaults`;
-
-export const DVV_PARTNERS = [
-  {
-    role: 'Curated by',
-    icon: <PartnerSteakhouseIcon />,
-    text: 'Steakhouse Financial',
-  },
-  {
-    role: 'Infra provider',
-    icon: <PartnerMellowIcon />,
-    text: 'Mellow',
-  },
-];
 
 export const DVV_VAULT_DESCRIPTION =
   'Lido DVV provides staking rewards boosted by Distributed Validator Technology incentives while supporting Lido Node Operator decentralization.';

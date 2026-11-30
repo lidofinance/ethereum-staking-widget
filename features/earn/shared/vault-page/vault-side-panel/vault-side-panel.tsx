@@ -18,11 +18,13 @@ import type { VaultAction, VaultPositionSummary } from './types';
 import { VaultPositionBox } from './vault-position-box';
 
 type VaultSidePanelProps = {
-  variant: keyof typeof GLOWS;
+  // the glow behind the panel; legacy vaults have none
+  variant?: keyof typeof GLOWS;
   action: VaultAction;
   routes: Record<VaultAction, string>;
   matomo?: Partial<Record<VaultAction, MATOMO_EVENT_TYPE>>;
-  position: VaultPositionSummary;
+  // legacy vaults show the position in a separate card
+  position?: VaultPositionSummary;
   apx?: number | null;
   isApxLoading?: boolean;
   // shown above the action switch, e.g. the geo notice
@@ -46,7 +48,7 @@ export const VaultSidePanel = ({
 }: VaultSidePanelProps) => {
   const { isWalletConnected } = useDappStatus();
   const navigate = useLocalNavigate();
-  const Glow = GLOWS[variant];
+  const Glow = variant && GLOWS[variant];
 
   const handleActionChange = (value: string) => {
     const nextAction = value as VaultAction;
@@ -60,9 +62,11 @@ export const VaultSidePanel = ({
     <Stack>
       {before}
       <PanelCard padding={0} gap={0} data-testid="vault-side-panel">
-        <GlowWrapper aria-hidden="true">
-          <Glow />
-        </GlowWrapper>
+        {Glow && (
+          <GlowWrapper aria-hidden="true">
+            <Glow />
+          </GlowWrapper>
+        )}
         <PanelContent>
           {notice}
           <SegmentedControl
@@ -73,7 +77,7 @@ export const VaultSidePanel = ({
             dataTestId={{ root: 'switcher' }}
           />
           <PanelBody>
-            {isWalletConnected && (
+            {isWalletConnected && position && (
               <VaultPositionBox
                 position={position}
                 apx={apx}

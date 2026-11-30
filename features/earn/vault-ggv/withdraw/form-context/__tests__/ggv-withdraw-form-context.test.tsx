@@ -57,8 +57,6 @@ vi.mock('shared/hooks/use-wsteth-usd', () => ({
 vi.mock('shared/hooks/use-eth-usd', () => ({
   useEthUsd: () => ({ isLoading: false }),
 }));
-// GGV consts import SVG icons, which do not load in the test environment
-vi.mock('assets/earn', () => ({ PartnerVedaIcon: () => null }));
 vi.mock('../../../contracts', () => ({ getGGVQueueContract: vi.fn() }));
 vi.mock('features/earn/vault-eth/consts', () => ({
   ETH_VAULT_QUERY_SCOPE: 'earn-vault-eth',
