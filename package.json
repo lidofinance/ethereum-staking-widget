@@ -10,7 +10,7 @@
     "build": "NODE_OPTIONS='--no-warnings=ExperimentalWarning' next build",
     "build:analyze": "ANALYZE_BUNDLE=true yarn build",
     "build:ipfs": "IPFS_MODE=true yarn build && IPFS_MODE=true next export",
-    "start": "sh scripts/start-prod.sh",
+    "start": "node --no-warnings=ExperimentalWarning scripts/entrypoint-prod.mjs",
     "lint": "eslint .",
     "lint:fix": "yarn lint --fix",
     "types": "tsc --noEmit",
