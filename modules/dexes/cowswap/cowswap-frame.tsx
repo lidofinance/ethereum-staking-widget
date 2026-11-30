@@ -6,6 +6,7 @@ import {
 } from '@cowprotocol/widget-react';
 import { useMemo, useState } from 'react';
 import { mainnet, sepolia } from 'viem/chains';
+import type { Hex } from 'viem';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
@@ -33,6 +34,8 @@ import { useTradeGuard, TradeGuardModal } from './guards/trade';
 import type { CowswapProfile } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
 import { LoaderStyled, DexWrapper } from './styles';
+import { FeeExtensionNotice } from './fee-extension-notice';
+import { useIsFeeExtensionDetected } from './utils/fee-extension-detector';
 import {
   CHAIN_WIDGET_STYLE,
   cowSwapThemeDark,
@@ -112,6 +115,10 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   // token pairs for the Matomo token dimension, kept for the order lifecycle events
   const [tokenPairs] = useState(createTokenPairTracker);
 
+  const isFeeExtensionDetected = useIsFeeExtensionDetected();
+  // app data of the native ETH sale the wallet is confirming
+  const [nativeSaleAppData, setNativeSaleAppData] = useState<Hex | null>(null);
+
   const trackQuoteViewed = useMemo(
     () =>
       debounce(
@@ -128,6 +135,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     startSession,
     openTransactionGuardModal,
     openSigningErrorModal,
+    onNativeSaleWalletRequest: setNativeSaleAppData,
     getNetworkTxConfig,
     appCode,
   });
@@ -333,6 +341,11 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   return (
     <>
+      <FeeExtensionNotice
+        isDetected={isFeeExtensionDetected}
+        appData={nativeSaleAppData}
+        maxWidth={loaderMaxWidth}
+      />
       <DexWrapper $consumeBottomSpace={consumeBottomSpace && isLoaded}>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (

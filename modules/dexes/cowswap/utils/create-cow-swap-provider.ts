@@ -4,6 +4,7 @@ import type {
 } from '@cowprotocol/widget-react';
 import type { Connector } from 'wagmi';
 import {
+  ethAddress,
   InvalidRequestRpcError,
   isAddressEqual,
   ProviderDisconnectedError,
@@ -13,6 +14,8 @@ import {
   type Account,
   type Address,
   type Chain,
+  type Client,
+  type Hex,
   type Transport,
   type WalletClient,
 } from 'viem';
@@ -26,6 +29,8 @@ import {
   TRANSACTION_ERROR,
   SIGN_DECLINED_MESSAGE,
   SIGN_DECLINED_HELP_TIP,
+  SIGNED_DATA_MISMATCH_MESSAGE,
+  verifySignedTypedData,
   type NetworkTxConfig,
 } from '../guards/tx';
 import type { CowSwapSession, SigningHelpTip } from '../guards/trade';
@@ -74,6 +79,8 @@ export const hideAtomicUpgrade = (capabilities: unknown): unknown => {
 
 export type CreateCowSwapProviderParams = {
   walletClient: WalletClient<Transport, Chain, Account>;
+  // app RPC, verifies smart account signatures
+  publicClient: Client;
   connector: Connector;
   chainId: number;
   isLedgerLive: boolean;
@@ -92,11 +99,16 @@ export type CreateCowSwapProviderParams = {
     reason: string,
     helpTip?: SigningHelpTip,
   ) => Promise<void>;
+  // native ETH sales are sent by the wallet itself, the signature check cannot help:
+  // the app shows the app data to compare while the wallet confirms, null once it answers
+  isFeeExtensionDetected: () => boolean;
+  onNativeSaleWalletRequest: (appData: Hex | null) => void;
   addCleanup: (fn: () => void) => void;
 };
 
 export const createCowSwapProvider = ({
   walletClient,
+  publicClient,
   connector,
   chainId,
   isLedgerLive,
@@ -106,6 +118,8 @@ export const createCowSwapProvider = ({
   validateAddress,
   openTransactionGuardModal,
   openSigningErrorModal,
+  isFeeExtensionDetected,
+  onNativeSaleWalletRequest,
   addCleanup,
 }: CreateCowSwapProviderParams): EthereumProvider => ({
   request: async <T>(payload: JsonRpcRequest): Promise<T> => {
@@ -118,6 +132,9 @@ export const createCowSwapProvider = ({
         message: 'Network switching is not available',
       };
     }
+
+    // set for a native ETH sale that passed validation
+    let nativeSaleAppData: Hex | undefined;
 
     // transaction request block
     try {
@@ -150,6 +167,14 @@ export const createCowSwapProvider = ({
           const error = session.consumeSignedOrder(order);
 
           if (error) throw new Error(error);
+        }
+
+        if (
+          order?.sellToken === ethAddress &&
+          (payload.method === 'eth_sendTransaction' ||
+            payload.method === 'wallet_sendCalls')
+        ) {
+          nativeSaleAppData = order.appData;
         }
 
         // the wallet may have switched chain or account after validation;
@@ -190,10 +215,39 @@ export const createCowSwapProvider = ({
       // this is not a behavior wallet specific methods client.sign<...> have
       // but it's hard to match raw RPC body to viem dev-friendly args and methods
       ensureSessionActive(session);
-      const result = await walletClient.request(
-        payload as Parameters<typeof walletClient.request>[0],
-        { dedupe: true, retryCount: 0 },
-      );
+      if (nativeSaleAppData) {
+        if (isFeeExtensionDetected()) {
+          trackMatomoEvent(MATOMO_ERROR_EVENTS_TYPES.FEE_EXTENSION_DETECTED);
+        }
+        onNativeSaleWalletRequest(nativeSaleAppData);
+      }
+      const result = await walletClient
+        .request(payload as Parameters<typeof walletClient.request>[0], {
+          dedupe: true,
+          retryCount: 0,
+        })
+        .finally(() => {
+          if (nativeSaleAppData) onNativeSaleWalletRequest(null);
+        });
+
+      if (payload.method === 'eth_signTypedData_v4') {
+        const isSignatureValid = await verifySignedTypedData(
+          payload.params,
+          result,
+          publicClient,
+        );
+        ensureSessionActive(session);
+        if (!isSignatureValid) {
+          trackMatomoEvent(MATOMO_ERROR_EVENTS_TYPES.SIGNED_DATA_MISMATCH);
+          await openTransactionGuardModal(SIGNED_DATA_MISMATCH_MESSAGE);
+
+          throw {
+            code: InvalidRequestRpcError.code,
+            message: ErrorMessage.SOMETHING_WRONG,
+          };
+        }
+      }
+
       return (
         payload.method === 'wallet_getCapabilities'
           ? hideAtomicUpgrade(result)

@@ -94,6 +94,8 @@ const setup = () => {
       validateAddress,
       openTransactionGuardModal,
       openSigningErrorModal: vi.fn().mockResolvedValue(undefined),
+      isFeeExtensionDetected: () => false,
+      onNativeSaleWalletRequest: () => {},
       addCleanup: () => {},
     } as never);
   const provider = createProvider();

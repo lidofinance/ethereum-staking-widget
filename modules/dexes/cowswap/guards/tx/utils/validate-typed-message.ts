@@ -28,7 +28,7 @@ import {
   AppData,
 } from './types';
 
-const typedMessageSchema = z.tuple([
+export const typedMessageSchema = z.tuple([
   addressSchema, // signer
   jsonStringSchema(cowSwapSignTypedDataSchema),
 ]);

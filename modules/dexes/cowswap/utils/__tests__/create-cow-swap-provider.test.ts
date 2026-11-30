@@ -15,6 +15,7 @@ vi.mock('utils/getErrorMessage', () => ({
 vi.mock('../../guards/tx', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../guards/tx')>()),
   validateRpcRequest: vi.fn(),
+  verifySignedTypedData: vi.fn(),
 }));
 
 import type { JsonRpcRequest } from '@cowprotocol/widget-react';
@@ -33,6 +34,8 @@ import {
   validateRpcRequest,
   SIGN_DECLINED_MESSAGE,
   SIGN_DECLINED_HELP_TIP,
+  SIGNED_DATA_MISMATCH_MESSAGE,
+  verifySignedTypedData,
   type OrderData,
 } from '../../guards/tx';
 import { MAINNET_TX_CONFIG } from '../../guards/tx/__tests__/fixtures';
@@ -44,6 +47,7 @@ import {
 } from '../create-cow-swap-provider';
 
 const SIGNER = '0x2222222222222222222222222222222222222222';
+const PUBLIC_CLIENT = { id: 'public-client' };
 const ORDER = { sellToken: '0x01' } as unknown as OrderData;
 
 type EmitterHandler = (args: unknown) => void;
@@ -102,6 +106,7 @@ const setup = ({
   const cleanups: (() => void)[] = [];
   const params = {
     walletClient,
+    publicClient: PUBLIC_CLIENT,
     connector,
     chainId: 1,
     isLedgerLive: false,
@@ -115,6 +120,8 @@ const setup = ({
     validateAddress: vi.fn().mockResolvedValue(true),
     openTransactionGuardModal: vi.fn().mockResolvedValue(undefined),
     openSigningErrorModal: vi.fn().mockResolvedValue(undefined),
+    isFeeExtensionDetected: vi.fn().mockReturnValue(false),
+    onNativeSaleWalletRequest: vi.fn(),
     addCleanup: (fn: () => void) => cleanups.push(fn),
     ...overrides,
   } as unknown as CreateCowSwapProviderParams;
@@ -143,6 +150,7 @@ beforeEach(() => {
       ({ order: undefined, approvals: [], sanitizedRequest: payload }) as never,
   );
   vi.mocked(extractCodeFromError).mockReturnValue(0);
+  vi.mocked(verifySignedTypedData).mockResolvedValue(true);
 });
 
 afterEach(() => {
@@ -444,6 +452,183 @@ describe('request — session', () => {
 
     expect(connector.emitter.on).not.toHaveBeenCalled();
     expect(cleanups).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// request — signed data check
+// ---------------------------------------------------------------------------
+describe('request — signed data check', () => {
+  it('returns a signature made over the validated typed data', async () => {
+    const { provider, params } = setup();
+
+    await expect(provider.request(SIGN_REQUEST)).resolves.toBe('0xresult');
+
+    expect(verifySignedTypedData).toHaveBeenCalledWith(
+      SIGN_REQUEST.params,
+      '0xresult',
+      PUBLIC_CLIENT,
+    );
+    expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
+  });
+
+  it('checks the sanitized request the wallet received', async () => {
+    const sanitized = rpc('eth_signTypedData_v4', [SIGNER, '{"clean":1}']);
+    vi.mocked(validateRpcRequest).mockResolvedValue({
+      order: undefined,
+      approvals: [],
+      sanitizedRequest: sanitized,
+    });
+    const { provider } = setup();
+
+    await provider.request(SIGN_REQUEST);
+
+    expect(verifySignedTypedData).toHaveBeenCalledWith(
+      sanitized.params,
+      '0xresult',
+      PUBLIC_CLIENT,
+    );
+  });
+
+  it('withholds a signature over changed data and shows the modal', async () => {
+    vi.mocked(verifySignedTypedData).mockResolvedValue(false);
+    const { provider, params } = setup();
+
+    await expect(provider.request(SIGN_REQUEST)).rejects.toMatchObject({
+      code: InvalidRequestRpcError.code,
+    });
+
+    expect(params.openTransactionGuardModal).toHaveBeenCalledWith(
+      SIGNED_DATA_MISMATCH_MESSAGE,
+    );
+    expect(trackMatomoEvent).toHaveBeenCalledWith('SIGNED_DATA_MISMATCH');
+  });
+
+  it('a session ending during the check withholds the signature without a modal', async () => {
+    const check = deferred<boolean>();
+    vi.mocked(verifySignedTypedData).mockReturnValue(check.promise);
+    const { provider, params, session } = setup();
+
+    const pending = provider.request(SIGN_REQUEST);
+    await vi.waitFor(() => expect(verifySignedTypedData).toHaveBeenCalled());
+    session.end();
+    check.resolve(true);
+
+    await expect(pending).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+    expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
+  });
+
+  it('does not check transactions', async () => {
+    const { provider } = setup();
+
+    await provider.request(rpc('eth_sendTransaction', [{ to: SIGNER }]));
+
+    expect(verifySignedTypedData).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// request — native ETH sale app data notice
+// ---------------------------------------------------------------------------
+describe('request — native ETH sale app data notice', () => {
+  const APP_DATA = `0x${'ab'.repeat(32)}`;
+  const NATIVE_SALE = {
+    sellToken: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+    appData: APP_DATA,
+  } as unknown as OrderData;
+  const TOKEN_SALE = {
+    sellToken: '0x01',
+    appData: APP_DATA,
+  } as unknown as OrderData;
+  const CREATE_ORDER = rpc('eth_sendTransaction', [{ to: SIGNER }]);
+
+  const validated = (order: OrderData, request: JsonRpcRequest) =>
+    vi.mocked(validateRpcRequest).mockResolvedValue({
+      order,
+      approvals: [],
+      sanitizedRequest: request,
+    });
+
+  it('shows the app data while the wallet confirms, then clears it', async () => {
+    validated(NATIVE_SALE, CREATE_ORDER);
+    const steps: string[] = [];
+    const { provider, walletClient } = setup({
+      onNativeSaleWalletRequest: (appData) =>
+        steps.push(`notice:${appData ?? 'cleared'}`),
+    });
+    walletClient.request.mockImplementation(async () => {
+      steps.push('wallet');
+      return '0xresult';
+    });
+
+    await expect(provider.request(CREATE_ORDER)).resolves.toBe('0xresult');
+
+    expect(steps).toEqual([`notice:${APP_DATA}`, 'wallet', 'notice:cleared']);
+  });
+
+  it('clears the app data when the wallet rejects', async () => {
+    validated(NATIVE_SALE, CREATE_ORDER);
+    const { provider, params, walletClient } = setup();
+    walletClient.request.mockRejectedValue(new Error('rejected'));
+
+    await expect(provider.request(CREATE_ORDER)).rejects.toThrow('rejected');
+
+    expect(vi.mocked(params.onNativeSaleWalletRequest).mock.calls).toEqual([
+      [APP_DATA],
+      [null],
+    ]);
+  });
+
+  it('also shows it for a Safe ETH sale batch', async () => {
+    const batch = rpc('wallet_sendCalls', [{ calls: [] }]);
+    validated(NATIVE_SALE, batch);
+    const { provider, params } = setup();
+
+    await provider.request(batch);
+
+    expect(params.onNativeSaleWalletRequest).toHaveBeenCalledWith(APP_DATA);
+  });
+
+  it('reports the sale to Matomo when the extension is detected', async () => {
+    validated(NATIVE_SALE, CREATE_ORDER);
+    const { provider } = setup({ isFeeExtensionDetected: () => true });
+
+    await provider.request(CREATE_ORDER);
+
+    expect(trackMatomoEvent).toHaveBeenCalledWith('FEE_EXTENSION_DETECTED');
+  });
+
+  it('does not report without the extension', async () => {
+    validated(NATIVE_SALE, CREATE_ORDER);
+    const { provider } = setup({ isFeeExtensionDetected: () => false });
+
+    await provider.request(CREATE_ORDER);
+
+    expect(trackMatomoEvent).not.toHaveBeenCalled();
+  });
+
+  it('shows nothing for token sales: the signature check covers them', async () => {
+    validated(TOKEN_SALE, SIGN_REQUEST);
+    const { provider, params } = setup({ isFeeExtensionDetected: () => true });
+
+    await provider.request(SIGN_REQUEST);
+
+    expect(params.onNativeSaleWalletRequest).not.toHaveBeenCalled();
+    expect(trackMatomoEvent).not.toHaveBeenCalledWith('FEE_EXTENSION_DETECTED');
+  });
+
+  it('shows nothing for a sale the guard blocks', async () => {
+    vi.mocked(validateRpcRequest).mockRejectedValue(new Error('blocked'));
+    const { provider, params, walletClient } = setup();
+
+    await expect(provider.request(CREATE_ORDER)).rejects.toMatchObject({
+      code: InvalidRequestRpcError.code,
+    });
+
+    expect(params.onNativeSaleWalletRequest).not.toHaveBeenCalled();
+    expect(walletClient.request).not.toHaveBeenCalled();
   });
 });
 
