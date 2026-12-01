@@ -11,3 +11,4 @@ export * from './use-portfolio-transactions';
 export * from './use-portfolio-route';
 export * from './use-wallet-resolving';
 export * from './use-now';
+export * from './use-opportunity-rates';

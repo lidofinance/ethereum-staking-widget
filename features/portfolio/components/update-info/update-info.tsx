@@ -19,7 +19,7 @@ type UpdateInfoProps = {
   dataTestId?: string;
 };
 
-// "Last update N min. ago", with a Refresh button once the answer may be new
+// "Updated N min. ago", with a Refresh button once the answer may be new
 export const UpdateInfo: FC<UpdateInfoProps> = ({
   updatedAt,
   refreshAfterMs = 0,
@@ -47,7 +47,7 @@ export const UpdateInfo: FC<UpdateInfoProps> = ({
       )}
       {updatedAt != null && (
         <Typography as="span" variant="description" color="secondary">
-          Last update {formatLastUpdate(updatedAt, now)}
+          Updated {formatLastUpdate(updatedAt, now)}
         </Typography>
       )}
     </UpdateRow>
