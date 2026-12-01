@@ -99,18 +99,22 @@ export const Portfolio: FC = () => {
   const [refreshCount, setRefreshCount] = useState(0);
   // the line beside the tabs is about the open tab: its age and its refresh
   const isActivity = tab === ACTIVITY_TAB;
+  // the Activity tab and the drawer share one history
+  const handleHistoryRefresh = useCallback(() => {
+    setRefreshCount((previousCount) => previousCount + 1);
+    // history starts again from its first page instead of re-reading every page
+    void queryClient.resetQueries({ queryKey: TRANSACTIONS_QUERY_KEY });
+  }, [queryClient]);
   const handleRefresh = useCallback(() => {
     if (isActivity) {
-      setRefreshCount((previousCount) => previousCount + 1);
-      // history starts again from its first page instead of re-reading every page
-      void queryClient.resetQueries({ queryKey: TRANSACTIONS_QUERY_KEY });
+      handleHistoryRefresh();
       return;
     }
     void queryClient.invalidateQueries({
       queryKey: PORTFOLIO_QUERY_KEY,
       predicate: (query) => query.queryKey[1] !== 'transactions',
     });
-  }, [queryClient, isActivity]);
+  }, [queryClient, isActivity, handleHistoryRefresh]);
   // nothing to refresh while the first portion of the history is on its way
   const canRefreshTab = !isActivity || history.isLoaded || history.isError;
 
@@ -216,6 +220,7 @@ export const Portfolio: FC = () => {
         row={selectedRow}
         history={history}
         onLoadHistory={() => setHistoryWallet(address)}
+        onRefreshHistory={handleHistoryRefresh}
         onShowAll={() => openTab(ACTIVITY_TAB)}
         onClose={closeToken}
       />

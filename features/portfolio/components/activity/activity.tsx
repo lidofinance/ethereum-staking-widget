@@ -113,7 +113,7 @@ export const Activity: FC<ActivityProps> = ({
               return (
                 <tr key={transaction.id} data-testid="portfolioActivityRow">
                   <Td>
-                    <Typography as="span" color="default" variant="body">
+                    <Typography as="span" color="secondary" variant="body">
                       {formatActivityDay(transaction.timestamp)}
                     </Typography>
                   </Td>
@@ -190,6 +190,7 @@ export const Activity: FC<ActivityProps> = ({
               <Button
                 variant="outline"
                 size="small"
+                fullWidth
                 loading={isFetchingNextPage}
                 disabled={isFetchingNextPage}
                 onClick={showMore}

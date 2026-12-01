@@ -9,6 +9,7 @@ import {
 import { useConfig } from 'config';
 import { isDisabledPath } from 'config/external-config/disabled-path';
 import { FormatPrice } from 'shared/formatters';
+import { TRANSACTIONS_TTL_MS } from 'utilsApi/portfolio/cache-ttl';
 import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon/chain-icon-library';
 
 import type { PortfolioRow } from '../../types';
@@ -28,12 +29,16 @@ import {
 } from '../../utils';
 import type { usePortfolioTransactions } from '../../hooks';
 import { TokenIcon } from '../token-icon';
+import { TokenOpportunities } from '../token-opportunities';
 import { UpdateInfo } from '../update-info';
 import {
   ActionLink,
   Actions,
+  ActivityHeader,
   ActivityItem,
+  ActivityList,
   ActivityMain,
+  ActivitySection,
   Amount,
   Balance,
   ChainName,
@@ -55,6 +60,8 @@ type TokenDrawerProps = {
   history: TransactionsHistory;
   // loads the first portion of the history: an upstream call
   onLoadHistory: () => void;
+  // reads the history again from its first portion
+  onRefreshHistory: () => void;
   // opens the Activity tab
   onShowAll: () => void;
   onClose: () => void;
@@ -66,6 +73,7 @@ type TokenActivityProps = {
   row: PortfolioRow;
   history: TransactionsHistory;
   onLoadHistory: () => void;
+  onRefreshHistory: () => void;
   onShowAll: () => void;
 };
 
@@ -74,12 +82,14 @@ const TokenActivity: FC<TokenActivityProps> = ({
   row,
   history,
   onLoadHistory,
+  onRefreshHistory,
   onShowAll,
 }) => {
   const {
     transactions,
     isLoaded,
     isLoading,
+    isRefetching,
     isError,
     isLimited,
     hasNextPage,
@@ -99,81 +109,104 @@ const TokenActivity: FC<TokenActivityProps> = ({
   // older operations may lie in portions that are not loaded yet
   const sinceTimestamp = hasNextPage ? getOldestTimestamp(transactions) : null;
 
-  return (
-    <Section data-testid="portfolioDrawerActivity">
-      <Typography as="h3" color="default" variant="bodyLarge" weight="semibold">
-        Activity
-      </Typography>
-      {isLoaded && (
-        <UpdateInfo
-          updatedAt={updatedAt}
-          dataTestId="portfolioDrawerActivityUpdated"
-        />
-      )}
-      {!isRequested && (
+  // the history is an upstream call: it loads only on a click
+  if (!isRequested)
+    return (
+      <ActivitySection data-testid="portfolioDrawerActivity">
         <Button
           variant="outline"
           size="small"
+          fullWidth
           onClick={onLoadHistory}
           data-testid="portfolioDrawerActivityShow"
         >
           Show activity
         </Button>
-      )}
+      </ActivitySection>
+    );
+
+  return (
+    <ActivitySection data-testid="portfolioDrawerActivity">
+      <ActivityHeader>
+        <Typography
+          as="h3"
+          color="default"
+          variant="bodyLarge"
+          weight="semibold"
+        >
+          Activity
+        </Typography>
+        {(isLoaded || isError) && (
+          <UpdateInfo
+            updatedAt={updatedAt}
+            refreshAfterMs={TRANSACTIONS_TTL_MS}
+            isRefreshing={isRefetching}
+            onRefresh={onRefreshHistory}
+            dataTestId="portfolioDrawerActivityUpdated"
+          />
+        )}
+      </ActivityHeader>
       {isLoading && <Skeleton variant="text" lines={3} />}
-      {isRequested && !isLoading && message !== null && (
+      {!isLoading && message !== null && (
         <Typography as="span" variant="body" color="secondary">
           {message}
         </Typography>
       )}
-      {tokenTransactions.map((transaction) => {
-        const transfer = getRowTransfer(transaction, row);
-        const amountSign = transfer?.direction === 'in' ? '+' : '-';
-        return (
-          <ActivityItem key={transaction.id}>
-            <ActivityMain>
-              <Typography
-                as="span"
-                color="default"
-                variant="body"
-                weight="semibold"
-              >
-                {ACTIVITY_LABELS[transaction.type]}
-              </Typography>
-              {transaction.counterparty &&
-                (transaction.type === 'send' ||
-                  transaction.type === 'receive') && (
-                  <InlineParty>
-                    <Typography
-                      as="span"
-                      variant="description"
-                      color="secondary"
-                    >
-                      {transaction.type === 'send' ? 'To' : 'From'}
-                    </Typography>
-                    <Identicon address={transaction.counterparty} size={16} />
-                    <Typography
-                      as="span"
-                      variant="description"
-                      color="secondary"
-                    >
-                      {shortenHex(transaction.counterparty)}
-                    </Typography>
-                  </InlineParty>
+      {tokenTransactions.length > 0 && (
+        <ActivityList>
+          {tokenTransactions.map((transaction) => {
+            const transfer = getRowTransfer(transaction, row);
+            const amountSign = transfer?.direction === 'in' ? '+' : '-';
+            return (
+              <ActivityItem key={transaction.id}>
+                <ActivityMain>
+                  <Typography
+                    as="span"
+                    color="default"
+                    variant="body"
+                    weight="semibold"
+                  >
+                    {ACTIVITY_LABELS[transaction.type]}
+                  </Typography>
+                  {transaction.counterparty &&
+                    (transaction.type === 'send' ||
+                      transaction.type === 'receive') && (
+                      <InlineParty>
+                        <Typography
+                          as="span"
+                          variant="description"
+                          color="secondary"
+                        >
+                          {transaction.type === 'send' ? 'To' : 'From'}
+                        </Typography>
+                        <Identicon
+                          address={transaction.counterparty}
+                          size={16}
+                        />
+                        <Typography
+                          as="span"
+                          variant="description"
+                          color="secondary"
+                        >
+                          {shortenHex(transaction.counterparty)}
+                        </Typography>
+                      </InlineParty>
+                    )}
+                  <Typography as="span" variant="description" color="secondary">
+                    {formatActivityTime(transaction.timestamp)}
+                  </Typography>
+                </ActivityMain>
+                {transfer && (
+                  <Typography as="span" color="default" variant="body">
+                    {amountSign}
+                    {formatTransferAmount(transfer.amount)}
+                  </Typography>
                 )}
-              <Typography as="span" variant="description" color="secondary">
-                {formatActivityTime(transaction.timestamp)}
-              </Typography>
-            </ActivityMain>
-            {transfer && (
-              <Typography as="span" color="default" variant="body">
-                {amountSign}
-                {formatTransferAmount(transfer.amount)}
-              </Typography>
-            )}
-          </ActivityItem>
-        );
-      })}
+              </ActivityItem>
+            );
+          })}
+        </ActivityList>
+      )}
       {sinceTimestamp !== null && (
         <Typography
           as="span"
@@ -188,13 +221,14 @@ const TokenActivity: FC<TokenActivityProps> = ({
         <Button
           variant="outline"
           size="small"
+          fullWidth
           onClick={onShowAll}
           data-testid="portfolioDrawerActivityAll"
         >
-          All activity
+          Show all activity
         </Button>
       )}
-    </Section>
+    </ActivitySection>
   );
 };
 
@@ -230,6 +264,7 @@ const TokenDetails: FC<TokenDetailsProps> = ({
   row,
   history,
   onLoadHistory,
+  onRefreshHistory,
   onShowAll,
 }) => {
   const { pages } = useConfig().externalConfig;
@@ -262,7 +297,7 @@ const TokenDetails: FC<TokenDetailsProps> = ({
           </Typography>
         </div>
         {actions.length > 0 && (
-          <Actions>
+          <Actions data-testid="portfolioDrawerActions">
             {actions.map((action) => (
               <ActionLink
                 key={action.label}
@@ -276,11 +311,13 @@ const TokenDetails: FC<TokenDetailsProps> = ({
         )}
       </Balance>
       <NetworkDistribution row={row} />
+      <TokenOpportunities row={row} />
       <TokenActivity
         key={row.key}
         row={row}
         history={history}
         onLoadHistory={onLoadHistory}
+        onRefreshHistory={onRefreshHistory}
         onShowAll={onShowAll}
       />
     </Details>
