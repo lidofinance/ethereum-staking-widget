@@ -18,6 +18,7 @@ import {
   MobileTrackLink,
   MobileTrackPill,
 } from './styles';
+import { MobileLendTab } from './lend-nav-link';
 import { isRouteActive } from './utils';
 import type { PageRoute } from './types';
 
@@ -25,6 +26,7 @@ type MobileNavigationBarProps = {
   routes: PageRoute[];
   currentPath: string;
   isPending?: boolean;
+  isLendLinkVisible?: boolean;
 };
 
 // Layout remounts per page: a value starts from the last mount and animates to the new one.
@@ -55,6 +57,7 @@ export const MobileNavigationBar: FC<MobileNavigationBarProps> = ({
   routes,
   currentPath,
   isPending,
+  isLendLinkVisible,
 }) => {
   const sectionRoute = routes.find((route) => route.subRoutes);
   const isSectionActive =
@@ -110,7 +113,7 @@ export const MobileNavigationBar: FC<MobileNavigationBarProps> = ({
             </MobileTrackClip>
           </MobileTrackCollapse>
         )}
-        <MobileTabs $count={routes.length}>
+        <MobileTabs $count={routes.length + (isLendLinkVisible ? 1 : 0)}>
           {routes.map((route) => {
             const href = route.path ?? route.subRoutes?.[0]?.path;
             invariant(href, 'Route requires a path or a sub-route');
@@ -126,6 +129,7 @@ export const MobileNavigationBar: FC<MobileNavigationBarProps> = ({
               </MobileTabLink>
             );
           })}
+          {isLendLinkVisible && <MobileLendTab />}
         </MobileTabs>
       </MobileNav>
     </>
