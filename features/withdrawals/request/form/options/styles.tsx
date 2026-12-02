@@ -169,9 +169,7 @@ export const OptionsPickerDetails = styled.div`
   font-weight: 400;
 `;
 
+// plain inline text: spaces between parts are real spaces, as in a single-string row
 export const OptionsPickerDetail = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
+  display: block;
 `;

@@ -52,7 +52,7 @@ const DexButton = ({ isActive, onClick }: OptionButtonProps) => {
       </OptionsPickerHeader>
       <OptionsPickerDetails>
         <OptionsPickerDetail data-testid="dexRate">
-          <span>1 stETH =</span>
+          <span>1 stETH =</span>{' '}
           {isRateLoading ? (
             <InlineLoaderSmall />
           ) : (
@@ -95,11 +95,13 @@ const LidoButton = ({ isActive, onClick }: OptionButtonProps) => {
       <OptionsPickerDetails>
         <OptionsPickerDetail>1 stETH = 1 ETH</OptionsPickerDetail>
         <OptionsPickerDetail data-testid="lidoOptionWaitingTime">
-          <span>Waiting time</span>
+          <span>Waiting time</span>{' '}
           {isCongested && (
-            <Tooltip title="Due to increased ecosystem activity, Ethereum’s validator exit queue is currently longer than usual. As a result, Lido withdrawals can take additional time to be processed.">
-              <InlineQuestion />
-            </Tooltip>
+            <>
+              <Tooltip title="Due to increased ecosystem activity, Ethereum’s validator exit queue is currently longer than usual. As a result, Lido withdrawals can take additional time to be processed.">
+                <InlineQuestion />
+              </Tooltip>{' '}
+            </>
           )}
           {isWaitingTimeLoading ? (
             <InlineLoaderSmall />
