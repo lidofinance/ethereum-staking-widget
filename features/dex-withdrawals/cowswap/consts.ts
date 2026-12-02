@@ -21,6 +21,14 @@ export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
     { key: 'wbtc', decimals: 8, oracleFeed: 'BTC_USD' },
   ],
   defaultPair: { sell: ['lido'], buy: ['eth'] },
+  prioritizedTokens: [
+    { key: 'weth' },
+    { key: 'usdc' },
+    { key: 'usds' },
+    { key: 'usdt' },
+    { key: 'wbtc' },
+    { key: 'ldo', chainIds: [mainnet.id] },
+  ],
   tokenLists: {
     sell: {
       url: `${GITHUB_RAW_MAIN_PATH}/public/token-lists/withdrawals-dex-sell-tokenlist.json`,

@@ -1,3 +1,5 @@
+import { mainnet } from 'viem/chains';
+
 import { GITHUB_RAW_MAIN_PATH } from 'consts/external-links';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import {
@@ -45,6 +47,16 @@ export const SWAP_COWSWAP_PROFILE = createCowswapProfile({
   buyTokens: SWAP_TOKENS,
   // stETH is mainnet-only, L2s buy wstETH
   defaultPair: { sell: ['eth'], buy: ['lido', 'wsteth'] },
+  prioritizedTokens: [
+    { key: 'lido', chainIds: [mainnet.id] },
+    { key: 'wsteth' },
+    { key: 'weth' },
+    { key: 'usdc' },
+    { key: 'usds' },
+    { key: 'usdt' },
+    { key: 'wbtc' },
+    { key: 'ldo', chainIds: [mainnet.id] },
+  ],
   tokenLists: {
     sell: {
       url: `${GITHUB_RAW_MAIN_PATH}/public/token-lists/swap-dex-sell-tokenlist.json`,
