@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import type { Hash } from 'viem';
 import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 
@@ -44,6 +45,7 @@ export const runTxFlow = async <TData = undefined>(
     sendAACalls,
     isCurrent,
     onTxBlock,
+    onTxSent,
     waitForPrevTx,
   }: TxFlowDeps,
 ): Promise<TxFlowResult<TData>> => {
@@ -131,6 +133,11 @@ export const runTxFlow = async <TData = undefined>(
         sentId = 'callId' in txArgs ? txArgs.callId : txArgs.payload;
         // Legacy reports the tx hash here; AA reports a callId and the hash at DONE
         currentTxHash = txArgs.payload;
+        onTxSent?.(
+          'callId' in txArgs
+            ? { callId: txArgs.callId }
+            : { txHash: currentTxHash },
+        );
         break;
       case TransactionCallbackStage.CONFIRMATION:
         // the outcome is known either way, a revert included
@@ -145,8 +152,11 @@ export const runTxFlow = async <TData = undefined>(
         isSettled = true;
         break;
       case TransactionCallbackStage.DONE:
-        // an AA batch reports its block here, a legacy tx at CONFIRMATION
+        // an AA batch reports its block and hash here, a legacy tx earlier
         onTxBlock?.('blockNumber' in txArgs ? txArgs.blockNumber : undefined);
+        if ('txHash' in txArgs && txArgs.txHash) {
+          onTxSent?.({ txHash: txArgs.txHash });
+        }
         setStatus('done');
         isSent = false;
         isSettled = true;

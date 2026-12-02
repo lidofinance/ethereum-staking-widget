@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'eslint/config';
-import { includeIgnoreFile } from '@eslint/compat';
+import { includeIgnoreFile } from '@eslint/config-helpers';
 import js from '@eslint/js';
 import nextPlugin from '@next/eslint-plugin-next';
 import prettierConfig from 'eslint-config-prettier';
@@ -244,6 +244,8 @@ export default defineConfig(
           checksVoidReturn: false,
         },
       ],
+      // deprecated APIs (@deprecated JSDoc, e.g. queryClient.fetchQuery)
+      '@typescript-eslint/no-deprecated': 'warn',
       'no-restricted-imports': [
         'error',
         {

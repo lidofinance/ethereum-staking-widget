@@ -1,6 +1,6 @@
 /* eslint-disable unicorn/consistent-function-scoping */
 import { maxUint256 } from 'viem';
-import { TOKENS_TO_WRAP } from 'features/wsteth/shared/types';
+import { LIDO_TOKENS } from '@lidofinance/lido-ethereum-sdk/common';
 
 import { validateBigintMax } from '../validate-bigint-max';
 import { validateBigintMin } from '../validate-bigint-min';
@@ -18,7 +18,7 @@ describe('validateBigintMax', () => {
 
   it('should throw right error', () => {
     const fn = () => validateBigintMax(field, 12n, 10n, message);
-    expect(fn).toThrowError();
+    expect(fn).toThrow();
     try {
       fn();
     } catch (e) {
@@ -39,7 +39,7 @@ describe('validateBigintMin', () => {
 
   it('should throw right error', () => {
     const fn = () => validateBigintMin(field, 10n, 12n, message);
-    expect(fn).toThrowError();
+    expect(fn).toThrow();
     try {
       fn();
     } catch (e) {
@@ -54,13 +54,12 @@ describe('validateBigintMin', () => {
 
 describe('validateEtherAmount', () => {
   it('should work', () => {
-    validateEtherAmount(field, 12n, TOKENS_TO_WRAP.stETH);
+    validateEtherAmount(field, 12n, LIDO_TOKENS.steth);
   });
 
   it('should throw right error on null amount', () => {
-    const fn = () =>
-      validateEtherAmount(field, undefined, TOKENS_TO_WRAP.stETH);
-    expect(fn).toThrowError();
+    const fn = () => validateEtherAmount(field, undefined, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
     try {
       fn();
     } catch (e) {
@@ -72,8 +71,8 @@ describe('validateEtherAmount', () => {
   });
 
   it('should throw right error on zero', () => {
-    const fn = () => validateEtherAmount(field, 0n, TOKENS_TO_WRAP.stETH);
-    expect(fn).toThrowError();
+    const fn = () => validateEtherAmount(field, 0n, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
     try {
       fn();
     } catch (e) {
@@ -86,8 +85,8 @@ describe('validateEtherAmount', () => {
 
   it('should throw right error on more than ethereum max uint', () => {
     const fn = () =>
-      validateEtherAmount(field, maxUint256 + 1n, TOKENS_TO_WRAP.stETH);
-    expect(fn).toThrowError();
+      validateEtherAmount(field, maxUint256 + 1n, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
     try {
       fn();
     } catch (e) {

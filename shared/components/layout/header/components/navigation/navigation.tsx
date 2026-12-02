@@ -12,9 +12,8 @@ import {
 import {
   HOME_PATH,
   WRAP_PATH,
-  WITHDRAWALS_REQUEST_PATH,
   REWARDS_PATH,
-  WITHDRAWALS_PATH,
+  WITHDRAW_PATH,
   SWAP_PATH,
   PORTFOLIO_PATH,
 } from 'consts/urls';
@@ -56,8 +55,7 @@ const routes: PageRoute[] = [
       },
       {
         name: 'Withdrawals',
-        path: WITHDRAWALS_REQUEST_PATH,
-        rootActivePath: WITHDRAWALS_PATH,
+        path: WITHDRAW_PATH,
         icon: <Withdraw data-testid="navWithdrawals" />,
       },
       {

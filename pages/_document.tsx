@@ -68,7 +68,7 @@ export default class MyDocument extends Document {
     return `${origin}/lido-preview.png`;
   }
 
-  render(): JSX.Element {
+  render() {
     return (
       <Html lang="en">
         <Head>

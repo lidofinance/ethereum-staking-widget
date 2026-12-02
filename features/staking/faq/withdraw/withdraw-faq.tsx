@@ -1,0 +1,80 @@
+import { FaqDrawer } from '../faq-drawer';
+import { LIDO_RISKS, LIDO_RISKS_LEGACY_ANCHORS } from '../shared-entries';
+import type { FaqEntry } from '../types';
+
+import {
+  EXIT_OPTIONS,
+  HOW_TO_SWAP,
+  REWARDS_AFTER_WITHDRAWAL,
+  SWAP_ASSETS,
+  WHAT_ARE_WITHDRAWALS,
+  WITHDRAWAL_FEE,
+  WITHDRAWAL_VS_SWAP,
+} from './exit-entries';
+import {
+  BUNKER_AFTER_REQUEST,
+  BUNKER_MODE,
+  BUNKER_MODE_SCENARIOS,
+  TURBO_MODE,
+  WHAT_IS_SLASHING,
+} from './mode-entries';
+import { ADD_NFT, LIDO_NFT, NFT_NOT_UPDATED } from './nft-entries';
+import {
+  CLAIMABLE_AMOUNT_DIFFERENCE,
+  HOW_TO_WITHDRAW,
+  HOW_WITHDRAWALS_WORK,
+  REQUEST_LIMITS,
+  STETH_TO_ETH,
+  WAITING_TIME_CHANGED,
+  WHY_STETH_AMOUNT,
+  WITHDRAWAL_TIME,
+  WITHDRAWAL_TIME_FACTORS,
+  WSTETH_TO_ETH,
+} from './process-entries';
+
+const ENTRIES: readonly FaqEntry[] = [
+  LIDO_RISKS,
+  WHAT_ARE_WITHDRAWALS,
+  EXIT_OPTIONS,
+  WITHDRAWAL_VS_SWAP,
+  SWAP_ASSETS,
+  HOW_WITHDRAWALS_WORK,
+  HOW_TO_WITHDRAW,
+  HOW_TO_SWAP,
+  STETH_TO_ETH,
+  WSTETH_TO_ETH,
+  WHY_STETH_AMOUNT,
+  WITHDRAWAL_TIME,
+  WITHDRAWAL_TIME_FACTORS,
+  REWARDS_AFTER_WITHDRAWAL,
+  WITHDRAWAL_FEE,
+  WAITING_TIME_CHANGED,
+  CLAIMABLE_AMOUNT_DIFFERENCE,
+  TURBO_MODE,
+  BUNKER_MODE,
+  BUNKER_MODE_SCENARIOS,
+  WHAT_IS_SLASHING,
+  BUNKER_AFTER_REQUEST,
+  REQUEST_LIMITS,
+  LIDO_NFT,
+  ADD_NFT,
+  NFT_NOT_UPDATED,
+];
+
+const LEGACY_ANCHORS = {
+  ...LIDO_RISKS_LEGACY_ANCHORS,
+  whatAreMyOptions: EXIT_OPTIONS.id,
+  whatIsTheDifference: WITHDRAWAL_VS_SWAP.id,
+  whichAssets: SWAP_ASSETS.id,
+  howDoISwap: HOW_TO_SWAP.id,
+  withdrawalsPeriod: WITHDRAWAL_TIME_FACTORS.id,
+  amountDifferentFromRequested: CLAIMABLE_AMOUNT_DIFFERENCE.id,
+  whatIsTurboMode: TURBO_MODE.id,
+  whatIsBunkerMode: BUNKER_MODE.id,
+  bunkerModeScenarios: BUNKER_MODE_SCENARIOS.id,
+};
+
+/** the withdrawal request FAQ */
+export const WithdrawFaq = () => (
+  <FaqDrawer entries={ENTRIES} legacyAnchors={LEGACY_ANCHORS} />
+);

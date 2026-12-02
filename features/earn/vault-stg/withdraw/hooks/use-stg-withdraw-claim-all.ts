@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import invariant from 'tiny-invariant';
 import { encodeFunctionData, WalletClient } from 'viem';

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Address, Hash, TransactionReceipt } from 'viem';
@@ -31,7 +32,9 @@ const state = vi.hoisted(() => ({
 vi.mock('providers/address-validation-provider', () => ({
   useAddressValidation: () => ({ validateAddress: state.validateAddress }),
 }));
-vi.mock('modules/web3', () => ({
+// the error classes too: the error texts read them from the barrel
+vi.mock('modules/web3', async () => ({
+  ...(await import('../utils/errors')),
   useDappStatus: () => ({ address: state.address }),
 }));
 vi.mock('../hooks/use-aa', () => ({
@@ -58,6 +61,11 @@ vi.mock('../web3-provider/lido-sdk-l2', () => ({
   }),
 }));
 
+import {
+  TransactionManagerProvider,
+  isTransacting,
+  useTransactionManager,
+} from '../transaction-manager';
 import { useTxFlow } from './use-tx-flow';
 
 // The hook refetches through the app's query client after an unread outcome
@@ -74,7 +82,9 @@ const renderHook = <T,>(useHook: () => T): T => {
   };
   renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
-      <Probe />
+      <TransactionManagerProvider>
+        <Probe />
+      </TransactionManagerProvider>
     </QueryClientProvider>,
   );
   return value as T;
@@ -543,5 +553,77 @@ describe('useTxFlow waiting for the previous tx block', () => {
 
     await txFlow(createLegacyArgs());
     expect(state.getBlock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useTxFlow and the transaction manager', () => {
+  const renderWithManager = () =>
+    renderHook(() => ({
+      txFlow: useTxFlow(),
+      manager: useTransactionManager(),
+    }));
+  const records = (manager: ReturnType<typeof useTransactionManager>) => [
+    ...manager.getState().transactions.values(),
+  ];
+
+  it('records a flow with what the caller and the hook know of it', async () => {
+    const { txFlow, manager } = renderWithManager();
+    const run = txFlow({
+      ...createLegacyArgs(),
+      transaction: { label: 'Stake', token: 'ETH', amount: 1n },
+    });
+    expect(isTransacting(manager.getState())).toBe(true);
+    await run;
+
+    expect(records(manager)).toEqual([
+      expect.objectContaining({
+        label: 'Stake',
+        token: 'ETH',
+        amount: 1n,
+        chainId: 1,
+        from: ADDRESS,
+        status: 'success',
+      }),
+    ]);
+    expect(isTransacting(manager.getState())).toBe(false);
+  });
+
+  it('records a wallet rejection', async () => {
+    const { txFlow, manager } = renderWithManager();
+    const args = createLegacyArgs(
+      vi.fn(
+        legacySdk({ stage: TransactionCallbackStage.SIGN }, () => {
+          throw new Error('User rejected the request');
+        }),
+      ),
+    );
+
+    await expect(txFlow(args)).rejects.toThrow();
+    expect(records(manager)[0]?.status).toBe('rejected');
+  });
+
+  it('records a superseded flow as aborted, its successor as it ends', async () => {
+    const { txFlow, manager } = renderWithManager();
+    let releaseFirst = () => {};
+    const gate = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    const firstRun = txFlow(
+      createLegacyArgs(
+        vi.fn(async (callback: TransactionCallback) => {
+          await gate;
+          await legacySdk(...settledStages)(callback);
+        }),
+      ),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await txFlow(createLegacyArgs());
+    releaseFirst();
+    await expect(firstRun).rejects.toBeInstanceOf(TxStaleError);
+
+    expect(records(manager).map(({ status }) => status)).toEqual([
+      'aborted',
+      'success',
+    ]);
   });
 });

@@ -108,7 +108,7 @@ export const useUpgradableTokenBalances = () => {
   // A fresh read for the account and chain of this render, whatever the
   // connection does meanwhile
   const fetchBalances = useCallback(
-    () => queryClient.fetchQuery({ ...balancesQuery, staleTime: 0 }),
+    () => queryClient.query({ ...balancesQuery, staleTime: 0 }),
     [queryClient, balancesQuery],
   );
 

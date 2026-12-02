@@ -2,7 +2,7 @@ import type { Resolver } from 'react-hook-form';
 import { maxUint256 } from 'viem';
 import invariant from 'tiny-invariant';
 
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
+import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
 import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';

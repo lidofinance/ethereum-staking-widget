@@ -1,4 +1,4 @@
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/v2/test-utils/stake-test-utils';
 
 const state = vi.hoisted(() => ({
   maxGasPrice: undefined as bigint | undefined,

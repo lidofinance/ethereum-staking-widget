@@ -34,7 +34,7 @@ const AppWrapper = (
     ___prefetch_manifest___?: object;
     __validation_file__?: AddressValidationFile;
   }>,
-): JSX.Element => {
+) => {
   return (
     <Providers
       prefetchedManifest={props.pageProps?.___prefetch_manifest___}

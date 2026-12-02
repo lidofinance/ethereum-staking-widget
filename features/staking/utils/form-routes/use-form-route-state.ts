@@ -1,0 +1,81 @@
+import { useEffect, useMemo } from 'react';
+
+import { useEthUsd } from 'shared/hooks/use-eth-usd';
+
+import type { FormRouting } from './routing';
+import type { FormRouteSpec } from './types';
+import { useRouteContext } from './use-route-context';
+import { useRouteQuotes } from './use-route-quotes';
+
+type UseFormRouteStateArgs<S extends FormRouteSpec> = {
+  routing: FormRouting<S>;
+  /** keep it memoized */
+  pair: S['pair'];
+  amount: bigint | null;
+  /** new context data only, not a poll that read the same; keep it memoized */
+  onContextChange?: () => void;
+};
+
+export const useFormRouteState = <S extends FormRouteSpec>({
+  routing,
+  pair,
+  amount,
+  onContextChange,
+}: UseFormRouteStateArgs<S>) => {
+  const route = useMemo(() => routing.resolve(pair), [routing, pair]);
+  const chainId = routing.chainOf(pair);
+  const { context, maxAmount } = useRouteContext(routing, route, pair);
+  // stable between renders: memoized pair, structurally shared data
+  const { data } = context;
+  useEffect(() => {
+    if (data !== undefined) onContextChange?.();
+  }, [data, onContextChange]);
+  const info = useMemo(
+    () =>
+      route && data !== undefined
+        ? route.getInfo?.(data, pair, amount)
+        : undefined,
+    [route, data, pair, amount],
+  );
+  const entries = useMemo(
+    () => (route ? [{ route, pair }] : []),
+    [route, pair],
+  );
+  const [selected] = useRouteQuotes(routing, entries, amount);
+
+  const isContextLoading = context.isLoading;
+  const quote = selected?.quote;
+  const amountInEth = routing.amountInEth(amount, quote);
+  const { usdAmount: amountInUsd } = useEthUsd(amountInEth ?? 0n);
+
+  return useMemo(
+    () => ({
+      routing,
+      route,
+      chainId,
+      isContextLoading,
+      maxAmount,
+      info,
+      quote,
+      /** null while unknown (empty, no quote) */
+      amountInEth,
+      /** 0 while empty, undefined while loading */
+      amountInUsd,
+    }),
+    [
+      routing,
+      route,
+      chainId,
+      isContextLoading,
+      maxAmount,
+      info,
+      quote,
+      amountInEth,
+      amountInUsd,
+    ],
+  );
+};
+
+export type FormRouteState<S extends FormRouteSpec> = ReturnType<
+  typeof useFormRouteState<S>
+>;

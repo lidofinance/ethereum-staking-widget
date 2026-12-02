@@ -1,6 +1,3 @@
-import { mainnet } from 'viem/chains';
-
-import { GITHUB_RAW_MAIN_PATH } from 'consts/external-links';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import { COWSWAP_NETWORKS, createCowswapProfile } from 'modules/dexes/cowswap';
 
@@ -20,18 +17,17 @@ export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
     { key: 'usds', decimals: 18, oracleFeed: 'DAI_USD' },
     { key: 'wbtc', decimals: 8, oracleFeed: 'BTC_USD' },
   ],
-  defaultPair: { sell: ['lido'], buy: ['eth'] },
+  // stETH is mainnet-only, L2s sell wstETH
+  defaultPair: { sell: ['lido', 'wsteth'], buy: ['eth'] },
+  // TODO: back to the GitHub lists once the L2 entries are on main; the
+  // self-hosted ones until then
   tokenLists: {
-    sell: {
-      url: `${GITHUB_RAW_MAIN_PATH}/public/token-lists/withdrawals-dex-sell-tokenlist.json`,
-      fallback: 'token-lists/withdrawals-dex-sell-tokenlist.json',
-    },
-    buy: {
-      url: `${GITHUB_RAW_MAIN_PATH}/public/token-lists/withdrawals-dex-buy-tokenlist.json`,
-      fallback: 'token-lists/withdrawals-dex-buy-tokenlist.json',
-    },
+    sell: { fallback: 'token-lists/withdrawals-dex-sell-tokenlist.json' },
+    buy: { fallback: 'token-lists/withdrawals-dex-buy-tokenlist.json' },
   },
-  networks: { [mainnet.id]: COWSWAP_NETWORKS[mainnet.id] },
+  // every network with CoW contracts and a partner fee recipient; L2s sell
+  // their bridged wstETH
+  networks: COWSWAP_NETWORKS,
   analytics: {
     quoteViewed: MATOMO_TX_EVENTS_TYPES.withdrawalDexQuoteViewed,
     quoteError: MATOMO_TX_EVENTS_TYPES.withdrawalDexQuoteError,

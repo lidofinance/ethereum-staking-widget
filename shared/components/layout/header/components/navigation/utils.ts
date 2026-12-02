@@ -1,7 +1,10 @@
 import type { ExternalConfig } from 'config/external-config';
 import type { PageRoute } from './types';
 import type { ManifestConfigPage } from 'config/external-config';
-import { isDisabledPath } from 'config/external-config/disabled-path';
+import {
+  isDisabledPath,
+  toManifestRoute,
+} from 'config/external-config/disabled-path';
 import { getPathWithoutFirstSlash } from 'consts/urls';
 
 // config page of a route: exact key or its parent; `/` matches only itself
@@ -42,7 +45,7 @@ export const filterAvailableRoutes = (
       )
       .map((route) => {
         if (!route.path) return route;
-        const path = findPageKey(route.path, paths);
+        const path = findPageKey(toManifestRoute(route.path), paths);
         return {
           ...route,
           showNew: !!path && configPages[path]?.showNew,

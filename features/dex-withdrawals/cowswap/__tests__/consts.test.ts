@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { type Address, ethAddress } from 'viem';
-import { mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
 
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import mainnetNetwork from 'networks/mainnet.json';
+import baseNetwork from 'networks/l2/base.json';
+import sellTokenList from '../../../../public/token-lists/withdrawals-dex-sell-tokenlist.json';
+import buyTokenList from '../../../../public/token-lists/withdrawals-dex-buy-tokenlist.json';
 
 import { TEST_PROFILE } from 'modules/dexes/cowswap/guards/tx/__tests__/fixtures';
 
@@ -38,14 +41,28 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     );
   });
 
-  it('is enabled on mainnet only', () => {
-    expect(profile.chainIds).toEqual([mainnet.id]);
+  it('is enabled on every network with a partner fee recipient', () => {
+    expect([...profile.chainIds].sort()).toEqual(
+      [mainnet.id, base.id, arbitrum.id].sort(),
+    );
+    expect(profile.getNetworkTxConfig(linea.id)).toBeUndefined();
     expect(profile.getNetworkTxConfig(sepolia.id)).toBeUndefined();
     expect(profile.getNetworkTxConfig(137)).toBeUndefined();
   });
 
+  it('sells the bridged wstETH on an L2, by default for ETH', () => {
+    const b = baseNetwork.contracts;
+    const config = profile.getNetworkTxConfig(base.id);
+    if (!config) throw new Error('no base config');
+    expect(config.sellTokens).toEqual(new Set([lower(b.L2wstETH)]));
+    expect(profile.getDefaultPair(base.id)).toEqual({
+      sell: lower(b.L2wstETH),
+      buy: 'ETH',
+    });
+  });
+
   it('has decimals for every token by mainnet address', () => {
-    expect(profile.tokenDecimals).toEqual({
+    expect(profile.tokenDecimals).toMatchObject({
       [lower(c.lido)]: 18,
       [lower(c.wsteth)]: 18,
       [ethAddress]: 18,
@@ -58,7 +75,7 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
   });
 
   it('has oracle feed for every token by mainnet address', () => {
-    expect(profile.oracleFeeds).toEqual({
+    expect(profile.oracleFeeds).toMatchObject({
       sell: {
         [lower(c.lido)]: 'STETH_USD',
         [lower(c.wsteth)]: 'WSTETH_USD',
@@ -75,11 +92,19 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
   });
 
   it('matches shared test fixture profile on mainnet', () => {
-    for (const [address, decimals] of Object.entries(profile.tokenDecimals)) {
+    // the fixture is mainnet's: L2 addresses are not in it
+    const mainnetAddresses = new Set<string>([
+      ethAddress,
+      ...Object.values(c).map(lower),
+    ]);
+    const onMainnet = <T>(map: Record<string, T>) =>
+      Object.entries(map).filter(([address]) => mainnetAddresses.has(address));
+
+    for (const [address, decimals] of onMainnet(profile.tokenDecimals)) {
       expect(TEST_PROFILE.tokenDecimals[address]).toBe(decimals);
     }
     for (const side of ['sell', 'buy'] as const) {
-      for (const [address, key] of Object.entries(profile.oracleFeeds[side])) {
+      for (const [address, key] of onMainnet(profile.oracleFeeds[side])) {
         expect(TEST_PROFILE.oracleFeeds[side][address]).toBe(key);
       }
     }
@@ -93,13 +118,53 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     });
   });
 
-  it('points to withdrawals DEX token lists', () => {
-    expect(profile.tokenLists.sell.url).toMatch(
-      /\/public\/token-lists\/withdrawals-dex-sell-tokenlist\.json$/,
+  it.each([
+    ['sell', sellTokenList, 'sell'],
+    ['buy', buyTokenList, 'buy'],
+  ] as const)(
+    '%s token list matches the profile on every network',
+    (_, list, side) => {
+      const listChainIds = [mainnet.id, base.id, arbitrum.id];
+      expect(new Set(list.tokens.map((token) => token.chainId))).toEqual(
+        new Set(listChainIds),
+      );
+
+      for (const chainId of listChainIds) {
+        const config = profile.getNetworkTxConfig(chainId);
+        if (!config) throw new Error(`no config for ${chainId}`);
+        const listed = list.tokens.filter((token) => token.chainId === chainId);
+
+        expect(new Set(listed.map((token) => lower(token.address)))).toEqual(
+          side === 'sell' ? config.sellTokens : config.buyTokens,
+        );
+        for (const token of listed) {
+          expect(token.decimals).toBe(
+            profile.tokenDecimals[lower(token.address)],
+          );
+        }
+      }
+    },
+  );
+
+  it('has decimals and feeds for exactly the tokens it trades', () => {
+    const sides = { sell: new Set<string>(), buy: new Set<string>() };
+    for (const chainId of profile.chainIds) {
+      const config = profile.getNetworkTxConfig(chainId);
+      if (!config) throw new Error(`no config for ${chainId}`);
+      config.sellTokens.forEach((token) => sides.sell.add(token));
+      config.buyTokens.forEach((token) => sides.buy.add(token));
+    }
+
+    expect(new Set(Object.keys(profile.tokenDecimals))).toEqual(
+      new Set([...sides.sell, ...sides.buy]),
     );
-    expect(profile.tokenLists.buy.url).toMatch(
-      /\/public\/token-lists\/withdrawals-dex-buy-tokenlist\.json$/,
-    );
+    expect(new Set(Object.keys(profile.oracleFeeds.sell))).toEqual(sides.sell);
+    expect(new Set(Object.keys(profile.oracleFeeds.buy))).toEqual(sides.buy);
+  });
+
+  it('pins the self-hosted withdrawals DEX token lists', () => {
+    expect(profile.tokenLists.sell.url).toBeUndefined();
+    expect(profile.tokenLists.buy.url).toBeUndefined();
     expect(profile.tokenLists.sell.fallback).toBe(
       'token-lists/withdrawals-dex-sell-tokenlist.json',
     );

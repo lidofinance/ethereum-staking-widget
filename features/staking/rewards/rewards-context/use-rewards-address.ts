@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useQuery } from '@tanstack/react-query';
+import { getAddress, isAddress, type Address } from 'viem';
+import { useConfig as useWagmiConfig } from 'wagmi';
+
+import { MATOMO_INPUT_EVENTS_TYPES } from 'consts/matomo';
+import { useDappStatus } from 'modules/web3';
+import { useDebouncedValue } from 'shared/hooks';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
+
+import { ensAddressQueryOptions } from './queries';
+import { getRewardsShareLink } from './share-link';
+
+const ENS_NAME = /^[-a-zA-Z0-9_.]+\.eth$/u;
+const RESOLVE_DELAY_MS = 200;
+
+const ADDRESS_ERRORS = {
+  invalid: 'Invalid ethereum address',
+  ensFailed: 'An error happened during ENS name resolving',
+  ensNotFound: "The ENS name entered couldn't be found",
+} as const;
+
+type RewardsAddress = {
+  input: string;
+  enterAddress: (value: string) => void;
+  /** whose history shows: the input as an address, or its ENS name resolved */
+  address: Address | null;
+  error: string | null;
+  isResolving: boolean;
+  shareLink: string | null;
+};
+
+/**
+ * Filled from `?address=`, else the wallet; a typed address or ENS name
+ * resolves once typing pauses
+ */
+export const useRewardsAddress = (): RewardsAddress => {
+  const [input, setInput] = useState('');
+  const settled = useDebouncedValue(input, RESOLVE_DELAY_MS);
+  const ensName = ENS_NAME.test(settled) ? settled : null;
+  const wagmiConfig = useWagmiConfig();
+  const ens = useQuery(ensAddressQueryOptions(wagmiConfig, ensName));
+
+  const { isReady, query } = useRouter();
+  const { address: account } = useDappStatus();
+  const queryAddress =
+    typeof query.address === 'string' ? query.address : undefined;
+
+  // a link's address wins over the wallet's; both replace what was typed
+  useEffect(() => {
+    if (!isReady) return;
+    if (queryAddress) {
+      setInput(queryAddress.trim());
+    } else if (account) {
+      setInput(account);
+      trackMatomoEvent(MATOMO_INPUT_EVENTS_TYPES.ethRewardsEnterAddressAuto);
+    }
+  }, [isReady, queryAddress, account]);
+
+  const enterAddress = useCallback((value: string) => {
+    const trimmed = value.trim();
+    setInput(trimmed);
+    if (isAddress(trimmed))
+      trackMatomoEvent(
+        MATOMO_INPUT_EVENTS_TYPES.ethRewardsEnterAddressManually,
+      );
+  }, []);
+
+  let address: Address | null = null;
+  let error: string | null = null;
+  if (isAddress(settled)) {
+    address = getAddress(settled);
+  } else if (ensName) {
+    address = ens.data ?? null;
+    if (ens.isError) error = ADDRESS_ERRORS.ensFailed;
+    else if (ens.isSuccess && !ens.data) error = ADDRESS_ERRORS.ensNotFound;
+  } else if (settled) {
+    error = ADDRESS_ERRORS.invalid;
+  }
+
+  return {
+    input,
+    enterAddress,
+    address,
+    error,
+    isResolving: !!ensName && ens.isFetching,
+    // an address only exists after mount: the link reads window.location
+    shareLink: address ? getRewardsShareLink(address) : null,
+  };
+};

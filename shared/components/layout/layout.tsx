@@ -23,10 +23,12 @@ type Props = {
   subtitle?: ReactNode;
   containerSize?: ContainerProps['size'];
   stylesV2?: boolean;
+  /** floating action between main and footer, e.g. the FAQ button */
+  fab?: ReactNode;
 };
 
 export const Layout: FC<PropsWithChildren<Props>> = (props) => {
-  const { title, subtitle, containerSize, stylesV2 } = props;
+  const { title, subtitle, containerSize, stylesV2, fab } = props;
   const { children } = props;
 
   return (
@@ -42,10 +44,11 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
         <AmountBannerOnlyMobileWrapper>
           <AmountBanner isDismissible placement="connect_wallet" />
         </AmountBannerOnlyMobileWrapper>
-        <LayoutTitleStyle $v2={stylesV2}>{title}</LayoutTitleStyle>
-        <LayoutSubTitleStyle>{subtitle}</LayoutSubTitleStyle>
+        {title && <LayoutTitleStyle $v2={stylesV2}>{title}</LayoutTitleStyle>}
+        {subtitle && <LayoutSubTitleStyle>{subtitle}</LayoutSubTitleStyle>}
         {children}
       </Main>
+      {fab}
       <Footer />
       <HolidaysDecorFooter />
     </>

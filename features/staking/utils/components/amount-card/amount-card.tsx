@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react';
+import type { Control, FieldPathByValue, FieldValues } from 'react-hook-form';
+
+import { FormatPrice, FormatToken } from 'shared/formatters';
+
+import { useAmountField } from '../../hook-form';
+import { Loader } from '../loader';
+
+import { AmountCardFooter, AmountCardStyled, FullWidthInput } from './styles';
+
+type AmountCardProps<T extends FieldValues> = {
+  control: Control<T>;
+  /** a `bigint | null` field */
+  name: FieldPathByValue<T, bigint | null>;
+  label: string;
+  /** the amount's token, a display symbol (ETH, stETH) */
+  symbol: string;
+  /** what Max fills in, shown as the balance; none disables Max */
+  maxAmount?: bigint;
+  isMaxLoading?: boolean;
+  amountInUsd?: number;
+  tokenSelector: ReactNode;
+  /** rows under the input, e.g. what the user receives */
+  children?: ReactNode;
+};
+
+/** a form's amount: input, token picker, Max, USD, rows below; 18 decimals only. An error turns it red, its text is on the submit */
+export const AmountCard = <T extends FieldValues>({
+  control,
+  name,
+  label,
+  symbol,
+  maxAmount,
+  isMaxLoading = false,
+  amountInUsd,
+  tokenSelector,
+  children,
+}: AmountCardProps<T>) => {
+  const { inputProps, error, setAmount } = useAmountField({ control, name });
+
+  // nothing while disconnected: there is nothing to spend
+  const maxLabel = isMaxLoading ? (
+    <Loader isLoading width={96} />
+  ) : maxAmount !== undefined ? (
+    <FormatToken amount={maxAmount} symbol={symbol} />
+  ) : undefined;
+
+  return (
+    <AmountCardStyled padding={0} gap={0}>
+      <FullWidthInput
+        label={label}
+        secondaryValue={<FormatPrice amount={amountInUsd} />}
+        balance={maxLabel}
+        showMaxButton
+        maxDisabled={maxAmount === undefined}
+        onMaxClick={() => {
+          if (maxAmount !== undefined) setAmount(maxAmount);
+        }}
+        placeholder="0"
+        tokenSelector={tokenSelector}
+        {...inputProps}
+        // no amount (empty or 0) fails with no text: not red then
+        error={!!error}
+      />
+      {children && <AmountCardFooter>{children}</AmountCardFooter>}
+    </AmountCardStyled>
+  );
+};

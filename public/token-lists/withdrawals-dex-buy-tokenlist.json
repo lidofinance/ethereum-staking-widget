@@ -1,9 +1,9 @@
 {
   "name": "Lido withdrawals buy",
-  "timestamp": "2026-03-20T18:00:00.000Z",
+  "timestamp": "2026-11-28T00:00:00.000Z",
   "version": {
     "major": 1,
-    "minor": 0,
+    "minor": 1,
     "patch": 0
   },
   "keywords": [],
@@ -54,6 +54,94 @@
       "address": "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
       "decimals": 8,
       "chainId": 1,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0x2260fac5e5542a773aa44fbcfedf7c193bc2c599/logo.png"
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ether",
+      "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "decimals": 18,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/logo.png"
+    },
+    {
+      "symbol": "WETH",
+      "name": "Wrapped Ether",
+      "address": "0x4200000000000000000000000000000000000006",
+      "decimals": 18,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/8453/0x4200000000000000000000000000000000000006/logo.png"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "address": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+      "decimals": 6,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/8453/0x833589fcd6edb6e08f4c7c32d4f71b54bda02913/logo.png"
+    },
+    {
+      "symbol": "USDT",
+      "name": "Tether USD",
+      "address": "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2",
+      "decimals": 6,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/8453/0xfde4c96c8593536e31f229ea8f37b2ada2699bb2/logo.png"
+    },
+    {
+      "symbol": "USDS",
+      "name": "USDS Stablecoin",
+      "address": "0x820c137fa70c8691f0e44dc420a5e53c168921dc",
+      "decimals": 18,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0xdc035d45d973e3ec169d2276ddab16f1e407384f/logo.png"
+    },
+    {
+      "symbol": "ETH",
+      "name": "Ether",
+      "address": "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "decimals": 18,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee/logo.png"
+    },
+    {
+      "symbol": "WETH",
+      "name": "Wrapped Ether",
+      "address": "0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+      "decimals": 18,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/42161/0x82af49447d8a07e3bd95bd0d56f35241523fbab1/logo.png"
+    },
+    {
+      "symbol": "USDC",
+      "name": "USD Coin",
+      "address": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+      "decimals": 6,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/42161/0xaf88d065e77c8cc2239327c5edb3a432268e5831/logo.png"
+    },
+    {
+      "symbol": "USD₮0",
+      "name": "USDT0",
+      "address": "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9",
+      "decimals": 6,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0xdac17f958d2ee523a2206206994597c13d831ec7/logo.png"
+    },
+    {
+      "symbol": "USDS",
+      "name": "USDS Stablecoin",
+      "address": "0x6491c05a82219b8d1479057361ff1654749b876b",
+      "decimals": 18,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0xdc035d45d973e3ec169d2276ddab16f1e407384f/logo.png"
+    },
+    {
+      "symbol": "WBTC",
+      "name": "Wrapped BTC",
+      "address": "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+      "decimals": 8,
+      "chainId": 42161,
       "logoURI": "https://files.cow.fi/token-lists/images/1/0x2260fac5e5542a773aa44fbcfedf7c193bc2c599/logo.png"
     }
   ]

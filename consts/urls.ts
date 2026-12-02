@@ -1,11 +1,9 @@
 // TODO: path + basePath
+// staking: the stake form is the index, the rest sit under /stake
 export const HOME_PATH = '/';
-export const WRAP_PATH = '/wrap';
-export const WRAP_UNWRAP_PATH = '/wrap/unwrap';
-export const WITHDRAWALS_PATH = '/withdrawals';
-export const WITHDRAWALS_REQUEST_PATH = '/withdrawals/request';
-export const WITHDRAWALS_CLAIM_PATH = '/withdrawals/claim';
-export const REWARDS_PATH = '/rewards';
+export const WRAP_PATH = '/stake/wrap';
+export const WITHDRAW_PATH = '/stake/withdraw';
+export const REWARDS_PATH = '/stake/rewards';
 export const SETTINGS_PATH = '/settings';
 
 // Earn paths

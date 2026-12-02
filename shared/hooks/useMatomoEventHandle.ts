@@ -3,7 +3,9 @@ import { MATOMO_CLICK_EVENTS_TYPES, MATOMO_CLICK_EVENTS } from 'consts/matomo';
 
 const onClickHandler = (event: React.MouseEvent<HTMLElement, MouseEvent>) => {
   const { target } = event;
-  const matomoTarget = target instanceof Element ? target : null;
+  // the click may land on an element inside the tracked one
+  const matomoTarget =
+    target instanceof Element ? target.closest('[data-matomo]') : null;
   const matomoEvent = matomoTarget
     ? matomoTarget.getAttribute('data-matomo')
     : null;

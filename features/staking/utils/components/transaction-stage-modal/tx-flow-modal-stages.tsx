@@ -1,0 +1,188 @@
+import type { ReactNode } from 'react';
+import type { Hash } from 'viem';
+import { Stack } from '@lidofinance/lido-app-ui';
+import invariant from 'tiny-invariant';
+
+import {
+  detectTxFlowInterruption,
+  type StageCallbacks,
+  type TxFlowContext,
+} from 'modules/web3';
+import {
+  ErrorMessage,
+  getErrorMessage,
+  isRetryableTxError,
+} from 'utils/getErrorMessage';
+
+import { errorTexts } from '../../error-texts';
+
+import {
+  AddTokenBanner,
+  TransactionLink,
+  TryAgainButton,
+  type AddTokenBannerProps,
+  type TransactionLinkProps,
+} from './primitives';
+import type {
+  TransactionModalContent,
+  TransactionStageModalContextValue,
+} from './types';
+
+/** what the modal says for one step of a flow */
+export type TxStepModalTexts = {
+  /** waiting for the user to sign */
+  sign: TransactionModalContent;
+  /** sent, on its way to a block; the tx link goes under it */
+  pending: TransactionModalContent;
+};
+
+/** the tx that landed the last step; no hash for an AA batch's call id */
+type LandedTx = { txHash?: Hash };
+
+type TxFlowModalStagesArgs = {
+  dispatch: TransactionStageModalContextValue['dispatchTransactionModal'];
+  /** the chain the flow sends on: where the tx links point */
+  chainId: number;
+  /**
+   * By step id. An EOA signs every step, so each shows its own sign and
+   * pending stages; an AA batch is one signature, shown as its last step
+   */
+  steps: Record<string, TxStepModalTexts>;
+  /**
+   * A gasless signature (ERC-2612 permit) that goes with the last step:
+   * what the modal says while the user signs it, and what a failure while
+   * signing adds (e.g. a way around permits)
+   */
+  permit?: { sign: TransactionModalContent; failureExtra?: ReactNode };
+  /**
+   * the last step landed: the content, or one built from the landed tx
+   * (e.g. to read what it minted). Its `bottomCTA` replaces the tx link
+   */
+  success:
+    TransactionModalContent | ((landed: LandedTx) => TransactionModalContent);
+  /** offered on success, above the tx link: the token the flow gave */
+  addToken?: AddTokenBannerProps;
+  /** the last step was proposed to a multisig: no receipt follows */
+  multisig: TransactionModalContent;
+  /** a failure: its description is the error's message */
+  failure: Pick<TransactionModalContent, 'title'>;
+  /**
+   * earlier steps that change what a failure means once they landed (the
+   * WETH got unwrapped, the stake was not sent), the most advanced first
+   */
+  interruptions?: readonly { stepId: string; message: string }[];
+  /** offered as Try again when the failure can be retried */
+  retry?: () => void;
+};
+
+// failures that say nothing the user can act on: the generic text instead
+const GENERIC_FAILURES: readonly string[] = [
+  ErrorMessage.DENIED_SIG,
+  ErrorMessage.SOMETHING_WRONG,
+];
+
+const failureDescription = (error: unknown) => {
+  const message = getErrorMessage(error);
+  return GENERIC_FAILURES.includes(message)
+    ? errorTexts.general.modal.txFailed()
+    : message;
+};
+
+const isLastStep = ({ stepId, calls }: TxFlowContext<unknown>) =>
+  !!stepId && stepId === calls.at(-1)?.stepId;
+
+/**
+ * The stage callbacks of a stepwise txFlow, as modal stages: spread them
+ * into the flow. The flow's context says which step reports and whether it
+ * is an AA batch, so the texts are all a flow declares.
+ */
+export const txFlowModalStages = <TData,>({
+  dispatch,
+  chainId,
+  steps,
+  success,
+  addToken,
+  multisig,
+  failure,
+  permit,
+  interruptions = [],
+  retry,
+}: TxFlowModalStagesArgs): StageCallbacks<TData> => {
+  const textsOf = ({ stepId }: TxFlowContext<unknown>) => {
+    const texts = stepId ? steps[stepId] : undefined;
+    invariant(texts, `no modal texts for the step "${stepId}"`);
+    return texts;
+  };
+  // the last sent tx: an AA batch reports a call id, its hash only at DONE
+  let sent: TransactionLinkProps | undefined;
+  let sentTxHash: Hash | undefined;
+  // from a permit's signature request to the transaction's own: a bad
+  // permit fails the gas estimate in between, still a permit problem
+  let isSigningPermit = false;
+
+  return {
+    onPermit: () => {
+      isSigningPermit = true;
+      if (permit) dispatch({ type: 'loading', ...permit.sign });
+    },
+
+    onSign: ({ ctx }) => {
+      isSigningPermit = false;
+      dispatch({ type: 'loading', ...textsOf(ctx).sign });
+    },
+
+    onReceipt: ({ txHashOrCallId, isAA, ctx }) => {
+      sent = txHashOrCallId && { txId: txHashOrCallId, chainId, isAA };
+      sentTxHash = isAA ? undefined : txHashOrCallId;
+      dispatch({
+        type: 'loading',
+        ...textsOf(ctx).pending,
+        bottomCTA: sent && <TransactionLink {...sent} />,
+      });
+    },
+
+    // an earlier step of an EOA: the next step's sign stage follows
+    onSuccess: ({ txHash, ctx }) => {
+      if (!isLastStep(ctx)) return;
+      const tx = txHash ? { txId: txHash, chainId, isAA: false } : sent;
+      const content =
+        typeof success === 'function'
+          ? success({ txHash: txHash ?? sentTxHash })
+          : success;
+      const link = content.bottomCTA ?? (tx && <TransactionLink {...tx} />);
+      dispatch({
+        type: 'success',
+        ...content,
+        bottomCTA: addToken ? (
+          <Stack gap={32} align="center" style={{ width: '100%' }}>
+            <AddTokenBanner {...addToken} />
+            {link}
+          </Stack>
+        ) : (
+          link
+        ),
+      });
+    },
+
+    onMultisigDone: ({ ctx }) => {
+      if (isLastStep(ctx)) dispatch({ type: 'success', ...multisig });
+    },
+
+    onFailure: ({ error, ctx }) => {
+      const lastStepId = ctx.calls.at(-1)?.stepId;
+      const reported = lastStepId
+        ? detectTxFlowInterruption(error, ctx, lastStepId, interruptions)
+        : error;
+      dispatch({
+        type: 'error',
+        ...failure,
+        description: failureDescription(reported),
+        bottomCTA: retry && isRetryableTxError(reported) && (
+          <TryAgainButton onClick={retry} />
+        ),
+        extra: isSigningPermit ? permit?.failureExtra : undefined,
+      });
+      isSigningPermit = false;
+    },
+  };
+};

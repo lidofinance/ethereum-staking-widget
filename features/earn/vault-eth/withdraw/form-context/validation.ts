@@ -1,7 +1,7 @@
 import type { Resolver } from 'react-hook-form';
 import invariant from 'tiny-invariant';
 
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
+import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
 import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';

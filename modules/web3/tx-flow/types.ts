@@ -11,6 +11,8 @@ import type {
 } from 'viem';
 import type { QueryKey } from '@tanstack/react-query';
 
+import type { TransactionDescription } from '../transaction-manager';
+
 export type AACall = { to: Address; data?: Hash; value?: bigint };
 
 // A call of a stepwise flow: the AA batch entry plus the id the stage
@@ -157,6 +159,11 @@ type CallsFn<TCall, TData> = (
  */
 export type TxFlowOptions = {
   refetchScope?: readonly QueryKey[];
+  /** what the transaction manager shows of it; the chain and account it knows */
+  transaction?: Pick<
+    TransactionDescription,
+    'kind' | 'label' | 'token' | 'amount'
+  >;
 };
 
 /**
@@ -202,7 +209,8 @@ export type StepTxFlowArgs<TData = undefined> = StageCallbacks<TData> &
       step: TxStep,
       txStagesCallback: TransactionCallback,
       ctx: TxFlowContext<TData>,
-    ) => Promise<void>;
+      // whatever the SDK resolves with: the flow reads the stages only
+    ) => Promise<unknown>;
     sendTransaction?: never;
   };
 
@@ -211,6 +219,7 @@ export type StepTxFlowArgs<TData = undefined> = StageCallbacks<TData> &
  * See callbacks for different stages of the transaction flow in {@link StageCallbacks}.
  */
 export type TxFlowArgs<TData = undefined> =
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   LegacyTxFlowArgs | StepTxFlowArgs<TData>;
 
 /** The transaction runner returned by {@link useTxFlow}. */
@@ -222,7 +231,10 @@ export type TxFlow = {
    * @deprecated Use `prepare` for shared reads, `callsFn` for named steps and
    * `sendStep` to send each step. This gives every callback the flow context.
    */
-  (args: LegacyTxFlowArgs): Promise<TxFlowResult>;
+  (
+    args: // eslint-disable-next-line @typescript-eslint/no-deprecated
+    LegacyTxFlowArgs,
+  ): Promise<TxFlowResult>;
 };
 
 export type TxFlowDeps = {
@@ -233,13 +245,18 @@ export type TxFlowDeps = {
     calls: (AACall | null | undefined | false)[],
     callback: (props: TxCallbackProps) => Promise<void>,
   ) => Promise<unknown>;
-  // False once the owning UI unmounted or a newer flow started; a stale flow
-  // must neither reach the wallet nor report stages
+  // False once the owning UI unmounted or a newer flow started anywhere in
+  // the app (see the transaction manager); a stale flow must neither reach
+  // the wallet nor report stages
   isCurrent: () => boolean;
   // Told the block of every transaction that made it into one, a reverted
   // one included, and of a stale flow too. Gets whatever the sender reported:
   // the number may be missing
   onTxBlock?: (blockNumber: bigint | undefined) => void;
+  // Told what every transaction sent is known by, as soon as it is (legacy:
+  // the hash at RECEIPT; an AA batch: the call id at RECEIPT, the hash at
+  // DONE), of a stale flow too
+  onTxSent?: (ids: { txHash?: Hash; callId?: string }) => void;
   // Awaited before the flow reads or sends anything. Never rejects
   waitForPrevTx?: () => Promise<void>;
 };

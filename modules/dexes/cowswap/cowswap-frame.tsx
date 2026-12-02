@@ -30,7 +30,7 @@ import {
   useLoadingStates,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
-import type { CowswapProfile } from './profile';
+import type { CowswapProfile, CowswapTokenList } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
 import { LoaderStyled, DexWrapper } from './styles';
 import {
@@ -38,6 +38,12 @@ import {
   cowSwapThemeDark,
   cowSwapThemeLight,
 } from './theme';
+
+// the published list while GitHub answers, the self-hosted copy otherwise
+const tokenListUrl = (list: CowswapTokenList, isGithubAvailable: boolean) =>
+  isGithubAvailable && list.url
+    ? list.url
+    : `${window.location.origin}/${list.fallback}`;
 
 export type CowswapFrameProps = {
   profile: CowswapProfile;
@@ -162,16 +168,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       buy: {
         asset: defaultPair.buy,
       },
-      sellTokenLists: [
-        isGithubAvailable
-          ? tokenLists.sell.url
-          : `${window.location.origin}/${tokenLists.sell.fallback}`,
-      ],
-      buyTokenLists: [
-        isGithubAvailable
-          ? tokenLists.buy.url
-          : `${window.location.origin}/${tokenLists.buy.fallback}`,
-      ],
+      sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
+      buyTokenLists: [tokenListUrl(tokenLists.buy, isGithubAvailable)],
       slippage: {
         max: MAX_SLIPPAGE,
       },

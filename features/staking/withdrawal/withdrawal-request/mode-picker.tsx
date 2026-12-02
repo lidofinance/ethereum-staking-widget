@@ -1,0 +1,57 @@
+import { useController } from 'react-hook-form';
+import { SegmentedControlCard } from '@lidofinance/lido-app-ui';
+
+import { useWithdrawalDex } from 'features/dex-withdrawals';
+
+import { Loader, isOneOf } from '../../utils';
+
+import { useWaitingTime } from './use-waiting-time';
+import {
+  WITHDRAWAL_MODES,
+  useWithdrawalFormContext,
+} from './withdrawal-form-context';
+
+const isWithdrawalMode = isOneOf(WITHDRAWAL_MODES);
+
+/** the Lido queue or a DEX swap; the DEX only where it is on offer */
+export const ModePicker = () => {
+  const { isAvailable: isDexAvailable } = useWithdrawalDex();
+  const { control } = useWithdrawalFormContext();
+  const { field } = useController({ control, name: 'mode' });
+  const { text: waitingTime, isLoading: isWaitingTimeLoading } =
+    useWaitingTime(null);
+
+  if (!isDexAvailable) return null;
+
+  return (
+    <SegmentedControlCard
+      value={field.value}
+      onChange={(value) => {
+        if (isWithdrawalMode(value)) field.onChange(value);
+      }}
+      items={[
+        {
+          value: 'lido',
+          title: 'Use Lido',
+          description: (
+            <>
+              Est. wait:{' '}
+              <Loader
+                isLoading={isWaitingTimeLoading}
+                variant="text"
+                width={52}
+              >
+                {waitingTime}
+              </Loader>
+            </>
+          ),
+        },
+        {
+          value: 'dex',
+          title: 'Swap on DEX',
+          description: 'Timing varies by quote',
+        },
+      ]}
+    />
+  );
+};
