@@ -6,15 +6,15 @@ export const WhatAreMyOptions: React.FC = () => {
       summary="What are my options to exit staking?"
       id="whatAreMyOptions"
     >
-      <p>Users have two ways to exit their staked position:</p>
+      <p>You can exit your staked position in two ways:</p>
       <ol>
         <li>
-          <b>Withdraw via Lido Withdrawals</b> - unstake and receive ETH at a
-          1:1 ratio after the withdrawal waiting period
+          <b>Withdraw</b> — unstake via Lido Withdrawals and receive ETH 1:1
+          (subject to protocol conditions) after the withdrawal waiting period.
         </li>
         <li>
-          <b>Swap via CowSwap</b> - instantly exchange stETH or wstETH into
-          other tokens directly using CowSwap through the Lido UI
+          <b>Swap</b> — instantly swap your stETH or wstETH for other tokens
+          with Instant Swap, powered by CoW Swap.
         </li>
       </ol>
     </AccordionNavigatable>

@@ -1,4 +1,5 @@
 import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap/consts';
 
 export const WhatIsTheDifference: React.FC = () => {
   return (
@@ -7,24 +8,23 @@ export const WhatIsTheDifference: React.FC = () => {
       id="whatIsTheDifference"
     >
       <p>
-        <b>Withdrawal via Lido:</b>
+        <b>Withdrawal via Lido Withdrawals:</b>
       </p>
-      <ol>
-        <li>ETH at a fixed 1:1 rate</li>
-        <li>Requires waiting time (typically 1–5 days)</li>
-        <li>No price impact</li>
-        <li>Subject to queue and protocol conditions</li>
-      </ol>
+      <ul>
+        <li>Receive ETH 1:1 for stETH (subject to protocol conditions)</li>
+        <li>Two steps: request, then claim</li>
+        <li>Waiting time, typically 1–5 days</li>
+        <li>No protocol fees (network costs only)</li>
+      </ul>
       <p>
-        <b>Swap via CowSwap:</b>
+        <b>Swap powered by CoW Swap:</b>
       </p>
-      <ol>
+      <ul>
+        <li>Market rate, which may differ from 1:1</li>
         <li>Instant execution</li>
-        <li>No waiting period</li>
-        <li>Market-based rate (may differ from 1:1)</li>
-        <li>Access to multiple assets</li>
-        <li>Powered by CowSwap</li>
-      </ol>
+        <li>Swap for a range of tokens</li>
+        <li>{PARTNER_FEE_PCT}% Lido fee, plus network costs</li>
+      </ul>
     </AccordionNavigatable>
   );
 };

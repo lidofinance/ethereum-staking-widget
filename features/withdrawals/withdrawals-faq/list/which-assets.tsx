@@ -7,7 +7,7 @@ export const WhichAssets: React.FC = () => {
       id="whichAssets"
     >
       <p>
-        When using CowSwap, you can swap your stETH or wstETH into: ETH, WETH,
+        When using CoW Swap, you can swap your stETH or wstETH into: ETH, WETH,
         USDC, USDT, USDS and WBTC.
       </p>
     </AccordionNavigatable>
