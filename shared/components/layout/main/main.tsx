@@ -1,6 +1,5 @@
 import { FC } from 'react';
 import { ContainerProps } from '@lidofinance/lido-ui';
-import { useConfig } from 'config';
 import { useRouter } from 'next/router';
 
 import { MainStyle } from './styles';
@@ -12,7 +11,6 @@ import {
 
 export const Main: FC<ContainerProps> = (props) => {
   const { size = 'tight', ...rest } = props;
-  const { featureFlags } = useConfig().externalConfig;
   const router = useRouter();
 
   const isEarnListPage = router.pathname === EARN_PATH;
@@ -23,13 +21,5 @@ export const Main: FC<ContainerProps> = (props) => {
   const isEarnVaultV2 = isEarnVault && !isEarnVaultV1;
   const mainSize = isEarnVaultV2 ? 'full' : isEarnListPage ? 'content' : size;
 
-  return (
-    <MainStyle
-      size={mainSize}
-      forwardedAs="main"
-      isHolidayDecorEnabled={featureFlags.holidayDecorEnabled}
-      isEarnVault={isEarnVault}
-      {...rest}
-    />
-  );
+  return <MainStyle size={mainSize} forwardedAs="main" {...rest} />;
 };

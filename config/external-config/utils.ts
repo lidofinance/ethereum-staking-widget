@@ -65,6 +65,7 @@ export const getStakingRedirect = ({
     earn: false,
     swap: false,
     portfolio: false,
+    lend: false,
   });
   if (!disabled.stake) return null;
   return getHomePath(SERVER_PRODUCTS, {

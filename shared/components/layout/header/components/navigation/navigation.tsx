@@ -15,6 +15,7 @@ import { useRouterPath } from 'shared/hooks/use-router-path';
 import { NavIconEarn } from 'assets/earn';
 import { ReactComponent as NavIconSwap } from 'assets/icons/nav-icon-swap.svg';
 
+import { LendNavLink } from './lend-nav-link';
 import { SubNavigation } from './sub-navigation';
 
 import { MobileNavigationBar } from './mobile-navigation-bar';
@@ -77,27 +78,33 @@ const useNavigation = () => {
     setIsPending(!isReady);
   }, [isReady]);
 
+  const { lend } = externalConfig.products;
   return {
     availableRoutes,
     pathnameWithoutQuery,
     isPending,
+    // shown whatever the number of products with pages
+    lend: lend.disabled ? null : { showNew: lend.showNew },
   };
 };
 
 export const MobileNavigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const { availableRoutes, pathnameWithoutQuery, isPending, lend } =
+    useNavigation();
 
   return (
     <MobileNavigationBar
       routes={availableRoutes}
       currentPath={pathnameWithoutQuery}
       isPending={isPending}
+      lend={lend}
     />
   );
 };
 
 export const Navigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const { availableRoutes, pathnameWithoutQuery, isPending, lend } =
+    useNavigation();
 
   return (
     <Nav $isPending={isPending}>
@@ -118,6 +125,7 @@ export const Navigation: FC = () => {
           </Fragment>
         );
       })}
+      {lend && <LendNavLink showNew={lend.showNew} />}
     </Nav>
   );
 };

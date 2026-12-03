@@ -6,7 +6,7 @@ import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import mainnetNetwork from 'networks/mainnet.json';
 import baseNetwork from 'networks/l2/base.json';
 import sellTokenList from '../../../../public/token-lists/withdrawals-dex-sell-tokenlist.json';
-import buyTokenList from '../../../../public/token-lists/withdrawals-dex-buy-tokenlist.json';
+import buyTokenList from '../../../../public/token-lists/withdrawals-dex-buy-tokenlist-v2.json';
 
 import { TEST_PROFILE } from 'modules/dexes/cowswap/guards/tx/__tests__/fixtures';
 
@@ -20,7 +20,7 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     expect(profile.appCode).toBe('Lido dApp Staking');
   });
 
-  it('sells stETH/wstETH and buys ETH, WETH and stables/BTC on mainnet', () => {
+  it('sells stETH/wstETH and buys the swap tab tokens on mainnet', () => {
     const config = profile.getNetworkTxConfig(mainnet.id);
     if (!config) throw new Error('no mainnet config');
     expect(config.cowSettlement).toBe(lower(c.cowSettlement));
@@ -32,11 +32,35 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     expect(config.buyTokens).toEqual(
       new Set([
         ethAddress,
-        lower(c.weth),
-        lower(c.usdc),
-        lower(c.usdt),
-        lower(c.usds),
-        lower(c.wbtc),
+        ...(
+          [
+            'ldo',
+            'weth',
+            'usdc',
+            'usdt',
+            'usde',
+            'dai',
+            'usds',
+            'pyusd',
+            'wbtc',
+            'cbbtc',
+            'rlusd',
+            'usdg',
+            'link',
+            'uni',
+            'aave',
+            'eurc',
+            'gho',
+            'paxg',
+            'tbtc',
+            'lbtc',
+            'cbeth',
+            'susde',
+            'reth',
+            'weeth',
+            'meth',
+          ] as const
+        ).map((key) => lower(c[key])),
       ]),
     );
   });
@@ -167,13 +191,13 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
       /^https:\/\/raw\.githubusercontent\.com\/lidofinance\/ethereum-staking-widget\/.+\/public\/token-lists\/withdrawals-dex-sell-tokenlist\.json$/,
     );
     expect(profile.tokenLists.buy.url).toMatch(
-      /^https:\/\/raw\.githubusercontent\.com\/lidofinance\/ethereum-staking-widget\/.+\/public\/token-lists\/withdrawals-dex-buy-tokenlist\.json$/,
+      /^https:\/\/raw\.githubusercontent\.com\/lidofinance\/ethereum-staking-widget\/.+\/public\/token-lists\/withdrawals-dex-buy-tokenlist-v2\.json$/,
     );
     expect(profile.tokenLists.sell.fallback).toBe(
       'token-lists/withdrawals-dex-sell-tokenlist.json',
     );
     expect(profile.tokenLists.buy.fallback).toBe(
-      'token-lists/withdrawals-dex-buy-tokenlist.json',
+      'token-lists/withdrawals-dex-buy-tokenlist-v2.json',
     );
   });
 

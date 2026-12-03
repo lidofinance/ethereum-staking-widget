@@ -1033,3 +1033,31 @@ describe('baseConfig.products.portfolio', () => {
     expect(parsePortfolio({ disabled: true })).toEqual({ disabled: true });
   });
 });
+
+describe('baseConfig.products.lend', () => {
+  const parseLend = (lend?: unknown) =>
+    ManifestSchema.parse({ baseConfig: { products: { lend } } }).baseConfig
+      .products.lend;
+
+  it('is off when omitted or malformed', () => {
+    expect(parseLend(undefined)).toEqual({ disabled: true, showNew: false });
+    expect(parseLend('lend')).toEqual({ disabled: true, showNew: false });
+    expect(parseLend({ disabled: 'no', showNew: 'yes' })).toEqual({
+      disabled: true,
+      showNew: false,
+    });
+  });
+
+  it('switches on with the New badge', () => {
+    expect(parseLend({ disabled: false, showNew: true })).toEqual({
+      disabled: false,
+      showNew: true,
+    });
+  });
+
+  it('drops extra keys', () => {
+    expect(parseLend({ disabled: false, url: 'https://evil.example' })).toEqual(
+      { disabled: false, showNew: false },
+    );
+  });
+});

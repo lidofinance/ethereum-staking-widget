@@ -117,6 +117,15 @@ describe('useExternalConfigContext runtime overrides', () => {
     expect(products.earn.disabled).toBe(true);
     expect(products.swap.disabled).toBe(true);
   });
+
+  it('shows the Lend link the manifest enables', () => {
+    expect(render().products.lend.disabled).toBe(false);
+  });
+
+  it('hides the Lend link in Ledger Live', () => {
+    state.appFlag = 'ledger-live';
+    expect(render().products.lend.disabled).toBe(true);
+  });
 });
 
 describe('useExternalConfigContext stake product', () => {

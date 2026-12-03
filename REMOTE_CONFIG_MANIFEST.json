@@ -21,7 +21,8 @@
       },
       "earn": { "disabled": false },
       "swap": { "disabled": false },
-      "portfolio": { "disabled": true }
+      "portfolio": { "disabled": true },
+      "lend": { "disabled": false, "showNew": true }
     },
     "withdrawalDex": {
       "integration": "cowswap",

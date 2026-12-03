@@ -2,8 +2,15 @@ import type { ParsedUrlQuery } from 'querystring';
 
 import { HOME_PATH } from 'consts/urls';
 
-import { isRouteDisabled, type RouteConfig } from './disabled-path';
-import { PRODUCT_PATHS, PRODUCTS, type Product } from './product-names';
+import type { RouteConfig } from './disabled-path';
+import {
+  OPTIONAL_PRODUCTS,
+  PRODUCT_PATHS,
+  PRODUCTS,
+  ROUTED_PRODUCTS,
+  type OptionalProduct,
+  type Product,
+} from './product-names';
 
 export { PRODUCT_PATHS, PRODUCTS, type Product };
 
@@ -38,13 +45,15 @@ const splitProducts = (value: string): Product[] =>
     .map((item) => item.trim())
     .filter(isProduct);
 
-// products listed in `product` params, in URL order
+// products with pages listed in `product` params, in URL order; a link
+// product (Lend) alone would leave the app without a page
 const getAllowlist = (
   entries: readonly (readonly [string, string])[],
 ): Product[] =>
   entries
     .filter(([key]) => key === PRODUCT_PARAM)
-    .flatMap(([, value]) => splitProducts(value));
+    .flatMap(([, value]) => splitProducts(value))
+    .filter((product) => PRODUCT_PATHS[product] !== null);
 
 /**
  * Products state from URL params.
@@ -53,7 +62,7 @@ const getAllowlist = (
  * - Without `product`, `?swap=disabled` disables a product, `?earn=eth` enables it with a configuration.
  * - A configuration (`earn=eth`) applies only to an enabled product.
  * - Repeated params of one product: the first one wins.
- * - Products not mentioned stay enabled; if all are disabled, stake stays enabled.
+ * - Products not mentioned stay enabled; if all with pages are disabled, stake stays enabled.
  */
 export const parseProductsUrlState = (
   entries: readonly (readonly [string, string])[],
@@ -86,13 +95,13 @@ export const parseProductsUrlState = (
       : { enabled: true, value };
   }
 
-  if (PRODUCTS.every((product) => !products[product].enabled)) {
+  if (ROUTED_PRODUCTS.every((product) => !products[product].enabled)) {
     products.stake = { enabled: true };
   }
 
-  const order = [...new Set<Product>([...allowlist, ...PRODUCTS])].filter(
-    (product) => products[product].enabled,
-  );
+  const order = [
+    ...new Set<Product>([...allowlist, ...ROUTED_PRODUCTS]),
+  ].filter((product) => products[product].enabled);
 
   return { products, order };
 };
@@ -159,36 +168,34 @@ export const getRedirectQuery = (
 
 // every product but stake can be off at runtime regardless of URL params,
 // e.g. by Ledger Live or in IPFS builds
-type OptionalProduct = Exclude<Product, 'stake'>;
 export type RuntimeDisabledProducts = Record<OptionalProduct, boolean>;
 
 export type DisabledProducts = Record<Product, boolean>;
 
-const OPTIONAL_PRODUCTS = PRODUCTS.filter(
-  (product): product is OptionalProduct => product !== 'stake',
+// the products with pages but stake: when all are off, stake stays
+const ROUTED_OPTIONAL_PRODUCTS = OPTIONAL_PRODUCTS.filter((product) =>
+  ROUTED_PRODUCTS.includes(product),
 );
 
 /**
  * Products off by URL params, at runtime or remotely (`products`). Stake
- * stays available when every other product is off, so the app is never empty.
+ * stays available when every other product with pages is off, so the app is
+ * never empty.
  */
 export const getDisabledProducts = (
   { products }: ProductsUrlState,
   config: RouteConfig,
   runtimeDisabled: RuntimeDisabledProducts,
 ): DisabledProducts => {
-  const isRemotelyDisabled = (product: Product) =>
-    isRouteDisabled(PRODUCT_PATHS[product], config);
-
   const isDisabled = Object.fromEntries(
     PRODUCTS.map((product) => [
       product,
       !products[product].enabled ||
         (product !== 'stake' && runtimeDisabled[product]) ||
-        isRemotelyDisabled(product),
+        config.products[product].disabled,
     ]),
   ) as DisabledProducts;
-  if (OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
+  if (ROUTED_OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
     isDisabled.stake = false;
   }
   return isDisabled;
@@ -212,13 +219,16 @@ export const applyDisabledProducts = <T extends RouteConfig>(
 export const isProductDisabled = (
   product: Product,
   config: RouteConfig,
-): boolean => isRouteDisabled(PRODUCT_PATHS[product], config);
+): boolean => config.products[product].disabled;
 
 // first available product page, used instead of `/` when stake is disabled
 export const getHomePath = (
   { order }: ProductsUrlState,
   config: RouteConfig,
 ): string => {
-  const product = order.find((item) => !isProductDisabled(item, config));
-  return product ? PRODUCT_PATHS[product] : HOME_PATH;
+  const path = order
+    .filter((item) => !isProductDisabled(item, config))
+    .map((item) => PRODUCT_PATHS[item])
+    .find((item) => item !== null);
+  return path ?? HOME_PATH;
 };

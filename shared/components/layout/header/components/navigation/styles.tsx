@@ -4,6 +4,7 @@ import styled, { createGlobalStyle, css } from 'styled-components';
 import { devicesHeaderMedia } from 'styles/global';
 import { NAV_Z_INDEX } from 'styles/constants';
 import { POPUP_MENU_Z_INDEX, PopupStyled, popupItemActiveBg } from '../popup';
+import { ReactComponent as ExternalLinkIcon } from 'assets/icons/external-link-icon.svg';
 
 // narrow desktops: tighter gaps, so all links and the wallet fit in one row
 const NAV_COMPACT_MAX_WIDTH = 1100;
@@ -43,17 +44,27 @@ export const Nav = styled.nav<{ $isPending?: boolean }>`
   z-index: ${NAV_Z_INDEX};
 `;
 
+const newBadgeBoxCss = css`
+  padding: ${({ theme }) => theme.spaceMap.xs}px;
+  font-weight: 700;
+  background-color: var(--lido-color-error);
+  color: #ffffff;
+  border-radius: ${({ theme }) => theme.borderRadiusesMap.xs}px;
+`;
+
 const newBadgeCss = css`
   span::after {
     content: 'NEW';
     display: inline;
     margin-left: ${({ theme }) => theme.spaceMap.sm}px;
-    padding: ${({ theme }) => theme.spaceMap.xs}px;
-    font-weight: 700;
-    background-color: var(--lido-color-error);
-    color: #ffffff;
-    border-radius: ${({ theme }) => theme.borderRadiusesMap.xs}px;
+    ${newBadgeBoxCss}
   }
+`;
+
+// standalone NEW badge placed before a label
+export const NewBadge = styled.span`
+  ${newBadgeBoxCss}
+  line-height: 1;
 `;
 
 // Not wrapping <a> inside <a> in IPFS mode
@@ -100,6 +111,42 @@ export const NavLink = styled.span<{ $active: boolean; $showNew?: boolean }>`
     `}
 
   ${({ $showNew }) => $showNew && newBadgeCss}
+`;
+
+/**
+ * Lend link styles
+ */
+
+export const NavDivider = styled.span`
+  align-self: center;
+  width: 1px;
+  height: 20px;
+  background: var(--lido-color-border);
+`;
+
+export const NavExternalLink = styled.a`
+  display: flex;
+  text-decoration: none;
+
+  ${NewBadge} {
+    margin-right: ${({ theme }) => theme.spaceMap.sm}px;
+  }
+`;
+
+export const NavExternalLinkIcon = styled(ExternalLinkIcon).attrs({
+  'aria-hidden': true,
+})`
+  // overrides the nav-wide svg margin
+  && {
+    flex-shrink: 0;
+    width: 10px;
+    height: 10px;
+    margin: 0 0 0 ${({ theme }) => theme.spaceMap.xs}px;
+  }
+
+  path {
+    fill: currentColor;
+  }
 `;
 
 /**
@@ -360,7 +407,7 @@ export const MobileTabIcon = styled.div`
   }
 `;
 
-export const MobileTabLink = styled(LocalLink)<{ $showNew?: boolean }>`
+const mobileTabCss = css`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -392,8 +439,22 @@ export const MobileTabLink = styled(LocalLink)<{ $showNew?: boolean }>`
     background: color-mix(in srgb, var(--lido-color-primary) 10%, transparent);
   }
 
-  ${({ $showNew }) => $showNew && newBadgeCss}
   ${mobileNavFocusCss}
+`;
+
+export const MobileTabLink = styled(LocalLink)<{ $showNew?: boolean }>`
+  ${mobileTabCss}
+  ${({ $showNew }) => $showNew && newBadgeCss}
+`;
+
+export const MobileTabExternalLink = styled.a`
+  ${mobileTabCss}
+  text-decoration: none;
+
+  & > span {
+    display: inline-flex;
+    align-items: center;
+  }
 `;
 
 // actual mobile navigation height for the footer and sticky elements;

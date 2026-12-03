@@ -24,8 +24,9 @@ export const isRouteDisabled = (path: string, config: RouteConfig): boolean => {
   const route = normalizePath(path);
   if (route === HOME_PATH || isUnder(route, STAKE_SECTION_PATH))
     return config.products.stake.disabled;
-  const owner = PRODUCTS.find(
-    (product) => product !== 'stake' && isUnder(route, PRODUCT_PATHS[product]),
-  );
+  const owner = PRODUCTS.find((product) => {
+    const root = PRODUCT_PATHS[product];
+    return product !== 'stake' && root !== null && isUnder(route, root);
+  });
   return !!owner && config.products[owner].disabled;
 };

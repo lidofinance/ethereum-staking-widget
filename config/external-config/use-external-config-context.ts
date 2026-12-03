@@ -98,6 +98,7 @@ export const useExternalConfigContext = (
         swap: isLedgerLive || !!config.ipfsMode,
         // Portfolio needs /api routes
         portfolio: isLedgerLive || !!config.ipfsMode,
+        lend: isLedgerLive,
       },
     );
     const overrideConfig = applyDisabledProducts(cleanConfig, disabledProducts);

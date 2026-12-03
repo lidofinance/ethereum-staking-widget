@@ -453,6 +453,16 @@ const SwitchOnlyProductSchema = z.preprocess(
   z.object({ disabled: z.boolean().catch(false) }),
 );
 
+// Lend is a link out of the dApp, a promo: off unless the manifest turns it
+// on, with the nav's NEW badge
+const LendProductSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    disabled: z.boolean().catch(true),
+    showNew: z.boolean().catch(false),
+  }),
+);
+
 // one entry per `?product=` name: a product added there fails to compile
 // until it has its entry here, and the other way round
 const PRODUCT_SCHEMAS = {
@@ -461,6 +471,7 @@ const PRODUCT_SCHEMAS = {
   earn: SwitchOnlyProductSchema,
   swap: SwapProductSchema,
   portfolio: SwitchOnlyProductSchema,
+  lend: LendProductSchema,
 } satisfies Record<Product, z.ZodType>;
 
 const ProductsSchema = z.preprocess(

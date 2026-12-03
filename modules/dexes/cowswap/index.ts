@@ -7,3 +7,5 @@ export {
   cowSwapThemeLight,
   type CowswapWidgetStyle,
 } from './theme';
+export { COWSWAP_API_NETWORKS, PARTNER_FEE_PCT } from './consts';
+export { getCowswapSellRate } from './utils';

@@ -18,11 +18,17 @@ const enabledProducts = (search: string) => {
     .map(([product]) => product);
 };
 
-const noRuntime = { earn: false, swap: false, portfolio: false };
+const noRuntime = { earn: false, swap: false, portfolio: false, lend: false };
 
 describe('parseProductsUrlState', () => {
   it('enables every product without params', () => {
-    expect(enabledProducts('')).toEqual(['stake', 'earn', 'swap', 'portfolio']);
+    expect(enabledProducts('')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
     expect(parse('').order).toEqual(['stake', 'earn', 'swap', 'portfolio']);
   });
 
@@ -31,15 +37,18 @@ describe('parseProductsUrlState', () => {
       'stake',
       'earn',
       'portfolio',
+      'lend',
     ]);
     expect(enabledProducts('?stake=disabled&earn=disabled')).toEqual([
       'swap',
       'portfolio',
+      'lend',
     ]);
     expect(enabledProducts('?portfolio=disabled')).toEqual([
       'stake',
       'earn',
       'swap',
+      'lend',
     ]);
   });
 
@@ -68,6 +77,7 @@ describe('parseProductsUrlState', () => {
       'earn',
       'swap',
       'portfolio',
+      'lend',
     ]);
     expect(enabledProducts('?product=foo&product=earn')).toEqual(['earn']);
     expect(enabledProducts('?foo=disabled')).toEqual([
@@ -75,6 +85,7 @@ describe('parseProductsUrlState', () => {
       'earn',
       'swap',
       'portfolio',
+      'lend',
     ]);
   });
 
@@ -91,6 +102,7 @@ describe('parseProductsUrlState', () => {
       'stake',
       'earn',
       'portfolio',
+      'lend',
     ]);
     expect(parse('?earn=eth&earn=usd').products.earn.value).toBe('eth');
   });
@@ -121,9 +133,29 @@ describe('parseProductsUrlState', () => {
   it('keeps stake when every product is disabled', () => {
     expect(
       enabledProducts(
-        '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled',
+        '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled&lend=disabled',
       ),
     ).toEqual(['stake']);
+  });
+
+  it('keeps stake when only the Lend link is left', () => {
+    expect(
+      enabledProducts(
+        '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled',
+      ),
+    ).toEqual(['stake', 'lend']);
+  });
+
+  it('ignores Lend in `product`, it has no page', () => {
+    expect(enabledProducts('?product=lend')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
+    expect(enabledProducts('?product=lend&product=earn')).toEqual(['earn']);
+    expect(parse('?product=lend&product=earn').order).toEqual(['earn']);
   });
 });
 
@@ -134,6 +166,7 @@ const products = (
     earn?: boolean;
     swap?: boolean;
     portfolio?: boolean;
+    lend?: boolean;
   } = {},
 ) =>
   ({
@@ -141,6 +174,7 @@ const products = (
     earn: { disabled: !!off.earn },
     swap: { disabled: !!off.swap, perChain: {} },
     portfolio: { disabled: !!off.portfolio },
+    lend: { disabled: !!off.lend, showNew: false },
   }) as unknown as Features;
 const stakeOff = products({ stake: true });
 const config = (productsConfig = products()) => ({
@@ -151,7 +185,13 @@ describe('getDisabledProducts', () => {
   it('disables stake by URL params', () => {
     expect(
       getDisabledProducts(parse('?stake=disabled'), config(), noRuntime),
-    ).toEqual({ stake: true, earn: false, swap: false, portfolio: false });
+    ).toEqual({
+      stake: true,
+      earn: false,
+      swap: false,
+      portfolio: false,
+      lend: false,
+    });
   });
 
   it('disables stake remotely', () => {
@@ -166,8 +206,15 @@ describe('getDisabledProducts', () => {
         earn: true,
         swap: false,
         portfolio: false,
+        lend: false,
       }),
-    ).toEqual({ stake: false, earn: true, swap: true, portfolio: false });
+    ).toEqual({
+      stake: false,
+      earn: true,
+      swap: true,
+      portfolio: false,
+      lend: false,
+    });
   });
 
   it('disables earn remotely', () => {
@@ -196,8 +243,46 @@ describe('getDisabledProducts', () => {
         earn: true,
         swap: false,
         portfolio: false,
+        lend: false,
       }).stake,
     ).toBe(false);
+  });
+});
+
+describe('getDisabledProducts: lend', () => {
+  it('disables Lend by URL params, at runtime and remotely', () => {
+    expect(
+      getDisabledProducts(parse('?lend=disabled'), config(), noRuntime).lend,
+    ).toBe(true);
+    expect(
+      getDisabledProducts(parse(''), config(), { ...noRuntime, lend: true })
+        .lend,
+    ).toBe(true);
+    expect(
+      getDisabledProducts(
+        parse(''),
+        config(products({ lend: true })),
+        noRuntime,
+      ).lend,
+    ).toBe(true);
+  });
+
+  it('turns stake back on when only Lend is left', () => {
+    expect(
+      getDisabledProducts(
+        parse(''),
+        config(
+          products({ stake: true, earn: true, swap: true, portfolio: true }),
+        ),
+        noRuntime,
+      ),
+    ).toEqual({
+      stake: false,
+      earn: true,
+      swap: true,
+      portfolio: true,
+      lend: false,
+    });
   });
 });
 
@@ -208,6 +293,7 @@ describe('applyDisabledProducts', () => {
       earn: true,
       swap: true,
       portfolio: true,
+      lend: true,
     });
     expect(applied.products.stake.disabled).toBe(true);
     expect(applied.products.swap.disabled).toBe(true);
@@ -220,6 +306,7 @@ describe('applyDisabledProducts', () => {
       earn: true,
       swap: true,
       portfolio: true,
+      lend: true,
     });
     expect(applied.products.stake.disabled).toBe(false);
   });
