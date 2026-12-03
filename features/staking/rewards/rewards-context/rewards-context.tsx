@@ -47,8 +47,9 @@ const useRewardsValue = () => {
   const address = useRewardsAddress();
   const filters = useRewardsFilters();
   const { isIncludeTransfers, isHistoricalPrice, currency, dateSort } = filters;
-  const isMaintenance =
-    useConfig().externalConfig.featureFlags.rewardsMaintenance;
+  // rewards off remotely: no reads, the maintenance state with its reason
+  const { disabled: isMaintenance, disabledReason: maintenanceReason } =
+    useConfig().externalConfig.products.stake.rewards;
   // no backend configured for this deployment
   const isUnavailable = !getRewardsHistoryBase();
 
@@ -86,11 +87,15 @@ const useRewardsValue = () => {
   if (data) knownTotalRef.current = data.totalItems;
 
   const wagmiConfig = useWagmiConfig();
-  const balance = useQuery(
-    stethBalanceQueryOptions(wagmiConfig, address.address),
-  );
+  const balance = useQuery({
+    ...stethBalanceQueryOptions(wagmiConfig, address.address),
+    enabled: !!address.address && !isMaintenance,
+  });
   const { publicClientMainnet } = useMainnetOnlyWagmi();
-  const stethEthRate = useQuery(stethEthRateQueryOptions(publicClientMainnet));
+  const stethEthRate = useQuery({
+    ...stethEthRateQueryOptions(publicClientMainnet),
+    enabled: !isMaintenance,
+  });
 
   const price = data?.stETHCurrencyPrice[currency.id];
   const stats = {
@@ -138,6 +143,7 @@ const useRewardsValue = () => {
     address,
     filters,
     isMaintenance,
+    maintenanceReason,
     isUnavailable,
     history: {
       rows,

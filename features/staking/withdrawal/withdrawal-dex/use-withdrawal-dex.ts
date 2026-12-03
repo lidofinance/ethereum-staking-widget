@@ -13,7 +13,8 @@ const INTEGRATION_CHAIN_IDS: {
 };
 
 export const useWithdrawalDex = () => {
-  const { enabled, integration } = useConfig().externalConfig.withdrawalDex;
+  const { enabled, integration } =
+    useConfig().externalConfig.products.stake.withdrawals.dex;
   const { chainId } = useDappStatus();
   const isOnDexChain = INTEGRATION_CHAIN_IDS[integration].includes(chainId);
 

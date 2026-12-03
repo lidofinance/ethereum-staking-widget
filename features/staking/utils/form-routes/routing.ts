@@ -5,8 +5,10 @@ import { useConfig } from 'wagmi';
 
 import { useFormControllerRetry } from 'shared/hook-form/form-controller';
 import type { EventSubscription } from 'utils/event-subscription';
+import type { StakeFeaturePart } from 'config/external-config';
 
 import { rateQueryOptions } from '../chain-reads';
+import { useStakeFeatureState } from '../feature-switch';
 
 import {
   createRouteRequester,
@@ -28,6 +30,9 @@ import type {
  */
 export type FormRoutingConfig<S extends FormRouteSpec, TEnvironment> = {
   name: string;
+  /** the part of staking it is: switched off remotely, the form reads and
+   * submits nothing */
+  feature: StakeFeaturePart;
   pairFields: readonly (keyof S['pair'] & string)[];
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   /** submit needs the wallet on this chain */
@@ -52,6 +57,8 @@ export type FormRoutingConfig<S extends FormRouteSpec, TEnvironment> = {
 /** shared by the resolver, UI and submit */
 export type FormRouting<S extends FormRouteSpec> = {
   name: string;
+  /** the form's part of staking is off remotely: why; none while on */
+  disabledReason?: string;
   pairFields: readonly (keyof S['pair'] & string)[];
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   chainOf: (pair: S['pair']) => number;
@@ -88,6 +95,7 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
   const environment = config.useEnvironment();
   const tools = config.useSubmitTools();
   const { retryEvent, retryFire } = useFormControllerRetry();
+  const { disabledReason } = useStakeFeatureState(config.feature);
 
   return useMemo(() => {
     const { name, pairFields } = config;
@@ -123,6 +131,7 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
       const route = config.resolve(pair);
       invariant(route, 'validated values must have a route');
       invariant(tools, 'submit needs its tools');
+      invariant(!disabledReason, `${name} is switched off`);
       const { amount } = values;
 
       return runGuardedSubmit(
@@ -156,17 +165,20 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
 
     return {
       name,
+      disabledReason,
       pairFields,
       resolve: config.resolve,
       chainOf: config.chainOf,
       toPair,
       getDeps,
       contextQueryOptions: (route, pair) => {
-        const deps = getDeps(pair);
+        const deps = disabledReason ? null : getDeps(pair);
         return deps ? routeContextQueryOptions(name, route, deps) : null;
       },
-      rateQueryOptions: (route, pair) =>
-        rateQueryOptions(route.rateQuery(getQuoteDeps(pair))),
+      rateQueryOptions: (route, pair) => ({
+        ...rateQueryOptions(route.rateQuery(getQuoteDeps(pair))),
+        enabled: !disabledReason,
+      }),
       amountInEth: config.amountInEth ?? amountIsEth,
       requester,
       submit,
@@ -174,6 +186,7 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
     };
   }, [
     config,
+    disabledReason,
     queryClient,
     wagmiConfig,
     environment,

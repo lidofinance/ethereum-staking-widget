@@ -49,6 +49,7 @@ export const withdrawalRouting: FormRoutingConfig<
   WithdrawalAccountEnvironment
 > = {
   name: 'withdrawal',
+  feature: 'withdrawals',
   pairFields: ['tokenIn'],
   resolve,
   chainOf: chainOfTokenIn,

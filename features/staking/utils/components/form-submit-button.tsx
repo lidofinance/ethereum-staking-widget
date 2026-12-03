@@ -9,6 +9,7 @@ import {
 import { useFormState, type FieldValues, type Path } from 'react-hook-form';
 
 import { errorTexts } from '../error-texts';
+import { useRoutedFormStatus } from '../form-routes/use-routed-form';
 import { useSubmitError } from '../hook-form';
 
 import { ConnectButton } from './connect-button';
@@ -38,10 +39,11 @@ type FormSubmitButtonProps<T extends FieldValues> = {
 
 /**
  * A form's submit: "Connect Wallet" / "Switch Network" until the wallet is
- * on the form's chain. A validation error disables it: a short one is its
- * label, a long one a message box above it, in place of any `warning`;
- * fields only turn red. While submitting it spins but stays clickable: a
- * click reopens the run's closed stage modal, never submits again.
+ * on the form's chain. The form's part of staking off remotely (its routing's
+ * `feature`), or a validation error, disables it: a short reason is its label, a long one a message box
+ * above it, in place of any `warning`; fields only turn red. While
+ * submitting it spins but stays clickable: a click reopens the run's closed
+ * stage modal, never submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
   errorFields,
@@ -53,8 +55,12 @@ export const FormSubmitButton = <T extends FieldValues>({
 }: FormSubmitButtonProps<T>) => {
   const { isValidating, isSubmitting, disabled } = useFormState<T>();
   const submitError = useSubmitError<T>(errorFields);
+  const { disabledReason } = useRoutedFormStatus();
+  const isFeatureDisabled = !!disabledReason;
   const { reopenTransactionModal } = useTransactionStageModal();
-  const message = submitError?.isBlocking ? submitError.message : undefined;
+  const message =
+    disabledReason ??
+    (submitError?.isBlocking ? submitError.message : undefined);
   const isLongMessage = !!message && message.length > BUTTON_ERROR_MAX_LENGTH;
   const errorLabel = isLongMessage ? undefined : message;
 
@@ -90,7 +96,10 @@ export const FormSubmitButton = <T extends FieldValues>({
         type="submit"
         chainId={chainId}
         loading={!isSubmitting && isValidating}
-        disabled={disabled || (!isSubmitting && !!submitError?.isBlocking)}
+        disabled={
+          disabled ||
+          (!isSubmitting && (isFeatureDisabled || !!submitError?.isBlocking))
+        }
       >
         {errorLabel ? <ErrorLabel>{errorLabel}</ErrorLabel> : children}
       </ConnectButton>

@@ -1,19 +1,11 @@
 import { type FC, useEffect, useMemo, useState, Fragment } from 'react';
 import { useRouter } from 'next/router';
 
-import {
-  Wallet,
-  Stake,
-  Wrap,
-  Withdraw,
-  ChartColumnIncreasing,
-} from '@lidofinance/lido-ui';
+import { Stake, ChartColumnIncreasing } from '@lidofinance/lido-ui';
 
 import {
   HOME_PATH,
-  WRAP_PATH,
-  REWARDS_PATH,
-  WITHDRAW_PATH,
+  STAKE_SECTION_PATH,
   SWAP_PATH,
   PORTFOLIO_PATH,
 } from 'consts/urls';
@@ -38,32 +30,12 @@ import {
 import type { PageRoute } from './types';
 
 const routes: PageRoute[] = [
+  // staking's pages are reached from its root: no menu of them
   {
     name: 'Stake',
+    path: HOME_PATH,
+    rootActivePath: STAKE_SECTION_PATH,
     icon: <Stake data-testid="navStake" />,
-    subRoutes: [
-      {
-        name: 'Stake',
-        path: HOME_PATH,
-        icon: <Stake data-testid="navStake" />,
-      },
-      {
-        name: 'Wrap',
-        menuName: 'Wrap & Unwrap',
-        path: WRAP_PATH,
-        icon: <Wrap data-testid="navWrap" />,
-      },
-      {
-        name: 'Withdrawals',
-        path: WITHDRAW_PATH,
-        icon: <Withdraw data-testid="navWithdrawals" />,
-      },
-      {
-        name: 'Rewards',
-        path: REWARDS_PATH,
-        icon: <Wallet data-testid="navRewards" />,
-      },
-    ],
   },
   {
     name: 'Earn',
@@ -88,13 +60,12 @@ let wasRouterReady = false;
 
 const useNavigation = () => {
   const pathname = useRouterPath();
-  const {
-    externalConfig: { pages },
-  } = useConfig();
+  const { externalConfig } = useConfig();
 
-  const availableRoutes = useMemo(() => {
-    return flattenSingleSection(filterAvailableRoutes(routes, pages));
-  }, [pages]);
+  const availableRoutes = useMemo(
+    () => flattenSingleSection(filterAvailableRoutes(routes, externalConfig)),
+    [externalConfig],
+  );
 
   const pathnameWithoutQuery = sanitizePath(pathname);
   // URL product params are read only once the router is ready;

@@ -34,6 +34,17 @@ import { useRoutedFormController } from './use-routed-form-controller';
 
 type RoutedFormValues = FieldValues & { amount: bigint | null };
 
+type RoutedFormStatus = {
+  /** the form's part of staking is off remotely: why; none while on */
+  disabledReason?: string;
+};
+
+const RoutedFormStatusContext = createContext<RoutedFormStatus>({});
+RoutedFormStatusContext.displayName = 'RoutedFormStatus';
+
+/** the open routed form's status, for its shared parts (the submit) */
+export const useRoutedFormStatus = () => useContext(RoutedFormStatusContext);
+
 type UseRoutedFormArgs<
   S extends FormRouteSpec,
   TInput extends RoutedFormValues,
@@ -166,15 +177,21 @@ export const createRoutedFormContext = <
     routeState,
     controller,
     children,
-  }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => (
-    <FormProvider {...form}>
-      <RouteStateContext.Provider value={routeState}>
-        <FormControllerProvider value={controller}>
-          {children}
-        </FormControllerProvider>
-      </RouteStateContext.Provider>
-    </FormProvider>
-  );
+  }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => {
+    const { disabledReason } = routeState.routing;
+    const status = useMemo(() => ({ disabledReason }), [disabledReason]);
+    return (
+      <FormProvider {...form}>
+        <RouteStateContext.Provider value={routeState}>
+          <RoutedFormStatusContext.Provider value={status}>
+            <FormControllerProvider value={controller}>
+              {children}
+            </FormControllerProvider>
+          </RoutedFormStatusContext.Provider>
+        </RouteStateContext.Provider>
+      </FormProvider>
+    );
+  };
 
   return { RoutedFormProvider, useRouteState, useRoutedFormContext };
 };

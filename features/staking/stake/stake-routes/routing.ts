@@ -28,6 +28,7 @@ export const stakeRouting: FormRoutingConfig<
   StakeAccountEnvironment
 > = {
   name: 'stake',
+  feature: 'staking',
   pairFields: ['tokenIn', 'tokenOut'],
   resolve: resolveStakeRoute,
   chainOf: chainOfTokenIn,

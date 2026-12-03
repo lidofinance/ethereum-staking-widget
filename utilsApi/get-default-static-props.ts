@@ -15,7 +15,7 @@ import {
   loadValidationFile,
 } from './load-validation-file';
 
-import type { ManifestConfigPage, ManifestEntry } from 'config/external-config';
+import type { ManifestEntry } from 'config/external-config';
 
 type PreviewData = { manifest: ManifestEntry };
 
@@ -28,7 +28,9 @@ export const getDefaultStaticProps = <
   P extends { [key: string]: any } = { [key: string]: any },
   Q extends ParsedUrlQuery = ParsedUrlQuery,
 >(
-  currentPath: ManifestConfigPage,
+  // the route it serves: redirected home while its feature or page is off;
+  // null for none
+  currentPath: string | null,
   custom?: GetStaticProps<P, Q, PreviewData>,
 ): GetStaticProps<P & PrefetchManifestProp, Q, PreviewData> => {
   return async (context) => {
@@ -54,7 +56,10 @@ export const getDefaultStaticProps = <
       }
     >;
 
-    if (shouldRedirectToRoot(currentPath, ___prefetch_manifest___)) {
+    if (
+      currentPath &&
+      shouldRedirectToRoot(currentPath, ___prefetch_manifest___)
+    ) {
       result = {
         ...base,
         redirect: { destination: '/', permanent: false } as Redirect,

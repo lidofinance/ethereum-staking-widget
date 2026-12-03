@@ -47,13 +47,12 @@ export const useApprovalKind = (info: WithdrawalRouteInfo | undefined) => {
  * or the user's choice after a failed permit */
 export const AllowanceFlowProvider: FC<PropsWithChildren> = ({ children }) => {
   const { query } = useRouter();
-  const { featureFlags } = useConfig().externalConfig;
+  const { forceAllowance } =
+    useConfig().externalConfig.products.stake.withdrawals;
   const [isChosen, setIsChosen] = useState(false);
 
   const isForceAllowance =
-    query.forceAllowance === 'enabled' ||
-    featureFlags.forceAllowance === true ||
-    isChosen;
+    query.forceAllowance === 'enabled' || forceAllowance || isChosen;
   const latestRef = useRef(isForceAllowance);
   latestRef.current = isForceAllowance;
 

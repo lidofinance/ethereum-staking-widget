@@ -1,3 +1,6 @@
+import { HOME_PATH, STAKE_SECTION_PATH } from 'consts/urls';
+
+import { PRODUCT_PATHS, PRODUCTS } from './product-names';
 import type { ManifestConfig } from './types';
 
 // Route part of a router path or IPFS hash path: no query, no hash and no
@@ -7,33 +10,22 @@ const normalizePath = (path: string): string => {
   return route.replace(/\/+$/u, '') || '/';
 };
 
-// TODO: rework the manifest pages with the staking routes; until then these
-// pages answer to the keys of the pages they replaced
-const MANIFEST_ALIASES: Readonly<Record<string, string>> = {
-  '/stake/wrap': '/wrap',
-  '/stake/withdraw': '/withdrawals',
-  '/stake/rewards': '/rewards',
-};
+const isUnder = (route: string, root: string) =>
+  route === root || route.startsWith(`${root}/`);
 
-/** a path as the manifest's pages know it */
-export const toManifestRoute = (path: string): string => {
+export type RouteConfig = Pick<ManifestConfig, 'products'>;
+
+/**
+ * A route is off when the product that owns it is: stake owns `/` and
+ * `/stake/*`, every other product its entry page and below. Query values are
+ * ignored: `/swap?next=/earn` is the swap page
+ */
+export const isRouteDisabled = (path: string, config: RouteConfig): boolean => {
   const route = normalizePath(path);
-  return Object.hasOwn(MANIFEST_ALIASES, route)
-    ? MANIFEST_ALIASES[route]
-    : route;
-};
-
-// A path is disabled when its route is a disabled page key or a child of one.
-// Query values are ignored: `/wrap?next=/earn` is the wrap page. `/` is only
-// matched exactly; it is disabled only at runtime by URL params, never by the manifest
-export const isDisabledPath = (
-  path: string,
-  pages: ManifestConfig['pages'],
-): boolean => {
-  const route = toManifestRoute(path);
-  return Object.entries(pages).some(([pathKey, page]) => {
-    if (!page?.shouldDisable) return false;
-    const key = normalizePath(pathKey);
-    return route === key || (key !== '/' && route.startsWith(`${key}/`));
-  });
+  if (route === HOME_PATH || isUnder(route, STAKE_SECTION_PATH))
+    return config.products.stake.disabled;
+  const owner = PRODUCTS.find(
+    (product) => product !== 'stake' && isUnder(route, PRODUCT_PATHS[product]),
+  );
+  return !!owner && config.products[owner].disabled;
 };

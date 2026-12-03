@@ -7,7 +7,7 @@ import {
 } from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
-import { isDisabledPath } from 'config/external-config/disabled-path';
+import { isRouteDisabled } from 'config/external-config/disabled-path';
 import { FormatPrice } from 'shared/formatters';
 import { TRANSACTIONS_TTL_MS } from 'utilsApi/portfolio/cache-ttl';
 import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon/chain-icon-library';
@@ -267,9 +267,9 @@ const TokenDetails: FC<TokenDetailsProps> = ({
   onRefreshHistory,
   onShowAll,
 }) => {
-  const { pages } = useConfig().externalConfig;
+  const { externalConfig } = useConfig();
   const actions = getTokenActions(row.iconToken).filter(
-    (action) => !isDisabledPath(action.href, pages),
+    (action) => !isRouteDisabled(action.href, externalConfig),
   );
   const firstChain = row.chains[0];
 

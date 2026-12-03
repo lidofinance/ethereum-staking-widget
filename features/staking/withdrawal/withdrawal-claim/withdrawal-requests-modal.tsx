@@ -30,7 +30,15 @@ type UnreadRequestsProps = { status: Exclude<RequestsStatus, 'read'> };
 
 // the requests are not read: what there is instead
 const UnreadRequests = ({ status }: UnreadRequestsProps) => {
+  const { claimDisabledReason } = useClaim();
   switch (status) {
+    case 'off':
+      return (
+        <EmptyState
+          title="Withdrawal requests are unavailable"
+          description={claimDisabledReason}
+        />
+      );
     case 'loading':
       return (
         <EmptyState
@@ -76,6 +84,7 @@ export const WithdrawalRequestsModal = () => {
     claimAmount,
     isClaiming,
     canSubmit,
+    claimDisabledReason,
     isModalOpen,
     closeModal,
     toggle,
@@ -193,9 +202,10 @@ export const WithdrawalRequestsModal = () => {
               disabled={!canSubmit}
               onClick={submit}
             >
-              {toClaim.length > 0
-                ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
-                : 'Select a request'}
+              {claimDisabledReason ??
+                (toClaim.length > 0
+                  ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
+                  : 'Select a request')}
             </ConnectButton>
           )}
         </ModalContent>

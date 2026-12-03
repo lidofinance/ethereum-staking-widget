@@ -10,7 +10,10 @@ import invariant from 'tiny-invariant';
 import { useDappStatus, useIsTransacting } from 'modules/web3';
 
 import { MODAL_PARAM, useModalRoutingState } from '../../routing';
-import { TransactionStageModalProvider } from '../../utils';
+import {
+  TransactionStageModalProvider,
+  useStakeFeatureState,
+} from '../../utils';
 
 import {
   useRequestsChainId,
@@ -33,7 +36,13 @@ const DEFAULT_CLAIM_COUNT = 80;
 const NONE: RequestSelection = new Set();
 
 /** where the account's requests are: the modal shows each */
-export type RequestsStatus = 'noAccount' | 'loading' | 'failed' | 'read';
+export type RequestsStatus =
+  | 'noAccount'
+  | 'loading'
+  | 'failed'
+  | 'read'
+  /** claims off remotely: nothing is read */
+  | 'off';
 
 export type ClaimState = {
   /** the account's requests; none until read, or without an account */
@@ -50,6 +59,8 @@ export type ClaimState = {
   claimAmount: bigint;
   /** a claim of these requests is in the wallet or on the network */
   isClaiming: boolean;
+  /** claims off remotely: why, on the claim button */
+  claimDisabledReason?: string;
   /** one transaction at a time, a claim or any other */
   canSubmit: boolean;
   canClaimAll: boolean;
@@ -65,6 +76,28 @@ export type ClaimState = {
   claimAll: () => void;
 };
 
+type RequestsStatusInputs = {
+  isOff: boolean;
+  hasRequests: boolean;
+  hasAccount: boolean;
+  isError: boolean;
+  isWalletResolving: boolean;
+};
+
+const toRequestsStatus = ({
+  isOff,
+  hasRequests,
+  hasAccount,
+  isError,
+  isWalletResolving,
+}: RequestsStatusInputs): RequestsStatus => {
+  if (isOff) return 'off';
+  if (hasRequests) return 'read';
+  if (hasAccount) return isError ? 'failed' : 'loading';
+  // a reconnecting wallet is no missing one
+  return isWalletResolving ? 'loading' : 'noAccount';
+};
+
 const ClaimContext = createContext<ClaimState | null>(null);
 ClaimContext.displayName = 'ClaimContext';
 
@@ -76,7 +109,7 @@ export const useClaim = (): ClaimState => {
 
 /** one claim state for the modal's pick and the "Claim all" shortcut */
 const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
-  const { data: requests, isError } = useWithdrawalRequests();
+  const { data, isError } = useWithdrawalRequests();
   const { walletChainId, address, isWalletResolving } = useDappStatus();
   const chainId = useRequestsChainId();
   const isChainMatched = walletChainId === chainId;
@@ -84,17 +117,17 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const claim = useClaimRequests();
   const isTransacting = useIsTransacting();
   const isClaiming = useIsClaiming();
-
-  // a reconnecting wallet is no missing one
-  const requestsStatus: RequestsStatus = requests
-    ? 'read'
-    : address
-      ? isError
-        ? 'failed'
-        : 'loading'
-      : isWalletResolving
-        ? 'loading'
-        : 'noAccount';
+  const { isDisabled: isClaimDisabled, disabledReason: claimDisabledReason } =
+    useStakeFeatureState('claim');
+  // claims off remotely: none shown, not even ones read before
+  const requests = isClaimDisabled ? undefined : data;
+  const requestsStatus = toRequestsStatus({
+    isOff: isClaimDisabled,
+    hasRequests: !!requests,
+    hasAccount: !!address,
+    isError,
+    isWalletResolving,
+  });
   const modal = useModalRoutingState(MODAL_PARAM.claim);
   const isModalOpen = modal.isOpen;
   // null until the user picks: then the default pick, of the current list
@@ -128,8 +161,8 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const toClaim = isSelectable ? pickSelected(ready, selection) : ready;
   const claimAmount = toClaim.reduce((sum, r) => sum + r.claimableEth, 0n);
   const isAllSelected = toClaim.length === Math.min(ready.length, maxCount);
-  const canSubmit = toClaim.length > 0 && !isTransacting;
-  const canClaimAll = ready.length > 0 && !isTransacting;
+  const canSubmit = toClaim.length > 0 && !isTransacting && !isClaimDisabled;
+  const canClaimAll = ready.length > 0 && !isTransacting && !isClaimDisabled;
 
   // the claim goes on in its tx modal: this one closes
   const send = (claimed: RequestStatusClaimable[]) => {
@@ -148,6 +181,7 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
     toClaim,
     claimAmount,
     isClaiming,
+    claimDisabledReason,
     canSubmit,
     canClaimAll,
     isModalOpen,

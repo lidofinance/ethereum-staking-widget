@@ -13,7 +13,8 @@ import type { L2StakeState } from './types';
  * Live without the L2 flag), and the pool liquidity target
  */
 export const useGetL2StakeState = () => {
-  const { l2Stake, featureFlags } = useConfig().externalConfig;
+  const { products, featureFlags } = useConfig().externalConfig;
+  const l2Stake = products.stake.staking.l2;
   const isLedgerLive = useIsLedgerLive();
 
   return useCallback(

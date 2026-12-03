@@ -14,6 +14,7 @@ import type { WrapRouteSpec } from './types';
 export const wrapRouting: FormRoutingConfig<WrapRouteSpec, AccountEnvironment> =
   {
     name: 'wrap',
+    feature: 'wrap',
     pairFields: ['tokenIn'],
     resolve: resolveWrapRoute,
     chainOf: chainOfTokenIn,

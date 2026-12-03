@@ -17,6 +17,8 @@ export const errorTexts = {
         `Insufficient ETH balance for deposit and gas`,
       networkDataUnavailable: () =>
         'Could not load network data. Please try again.',
+      /** the form's part of staking is off remotely, without a reason */
+      unavailable: () => 'Temporarily unavailable',
       /** headline of an error too long for the submit button */
       notPossible: (operation: string) => `Not possible to ${operation}`,
     },

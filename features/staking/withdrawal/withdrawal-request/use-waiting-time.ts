@@ -7,6 +7,8 @@ import { useDebouncedValue } from 'shared/hooks';
 import { FetcherError } from 'utils/fetcherError';
 import { standardFetcher } from 'utils/standardFetcher';
 
+import { useStakeFeatureState } from '../../utils';
+
 import { getWqApiUrl } from '../requests';
 
 import {
@@ -28,6 +30,7 @@ type RequestTimeDto = {
 const useWaitingDays = (amount: bigint | null, chainId: number) => {
   const debouncedAmount = useDebouncedValue(amount, 1000);
   const apiUrl = getWqApiUrl(chainId);
+  const { isDisabled } = useStakeFeatureState('withdrawals');
   return useQuery({
     queryKey: [
       'staking',
@@ -35,7 +38,8 @@ const useWaitingDays = (amount: bigint | null, chainId: number) => {
       chainId,
       debouncedAmount?.toString(),
     ],
-    enabled: !!apiUrl,
+    // withdrawals off remotely: no reads
+    enabled: !!apiUrl && !isDisabled,
     ...STRATEGY_LAZY,
     queryFn: () => {
       const query = debouncedAmount

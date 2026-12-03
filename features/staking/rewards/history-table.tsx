@@ -141,7 +141,8 @@ const errorDescription = (
 };
 
 const HistoryEmpty = () => {
-  const { history, isMaintenance, isUnavailable } = useRewards();
+  const { history, isMaintenance, maintenanceReason, isUnavailable } =
+    useRewards();
 
   if (isUnavailable)
     return (
@@ -154,7 +155,10 @@ const HistoryEmpty = () => {
     return (
       <EmptyState
         title="Under maintenance"
-        description="The reward history service is currently undergoing maintenance."
+        description={
+          maintenanceReason ??
+          'The reward history service is currently undergoing maintenance.'
+        }
       />
     );
   if (history.errorReason)

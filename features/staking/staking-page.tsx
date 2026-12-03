@@ -7,8 +7,6 @@ import { Rewards, RewardsLinkCard } from './rewards';
 import {
   STAKE_PAGES,
   STAKE_PATH,
-  StakePathGuard,
-  useIsStakePageDisabled,
   useStakeNavigate,
   useStakePath,
 } from './routing';
@@ -27,8 +25,6 @@ const isTabPath = isOneOf(TAB_PATHS);
 const Staking = () => {
   const path = useStakePath();
   const navigate = useStakeNavigate();
-  // a disabled page's tab stays, greyed out: the card keeps its shape
-  const isWithdrawDisabled = useIsStakePageDisabled(STAKE_PATH.withdraw);
   // leaving the form mid-flow would drop its next step (stake after unwrap)
   const isTransacting = useIsTransacting();
   const tabs = [
@@ -40,8 +36,7 @@ const Staking = () => {
     {
       value: STAKE_PATH.withdraw,
       label: 'Withdraw',
-      disabled:
-        isWithdrawDisabled || (isTransacting && path !== STAKE_PATH.withdraw),
+      disabled: isTransacting && path !== STAKE_PATH.withdraw,
     },
   ];
 
@@ -101,10 +96,8 @@ const StakePageContent = () => {
 export const StakingPage = () => {
   const path = useStakePath();
   return (
-    <StakePathGuard path={path}>
-      <TemporaryV2Layout $wide={STAKE_PAGES[path].layout === 'wide'}>
-        <StakePageContent />
-      </TemporaryV2Layout>
-    </StakePathGuard>
+    <TemporaryV2Layout $wide={STAKE_PAGES[path].layout === 'wide'}>
+      <StakePageContent />
+    </TemporaryV2Layout>
   );
 };
