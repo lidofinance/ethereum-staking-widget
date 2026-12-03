@@ -3,6 +3,7 @@ import { DataListRow, Stack, Body } from '@lidofinance/lido-app-ui';
 
 import { TOKENS } from 'consts/tokens';
 import { FormatToken } from 'shared/formatters';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AmountCard,
@@ -37,6 +38,7 @@ export const WithdrawalInput = () => {
       label="Withdrawal amount"
       symbol={tokenSymbol(tokenIn.token)}
       maxAmount={maxAmount}
+      maxEvent={MATOMO_CLICK_EVENTS_TYPES.withdrawalMaxInput}
       isMaxLoading={isContextLoading}
       amountInUsd={amountInUsd}
       tokenSelector={

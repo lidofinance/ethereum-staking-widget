@@ -1,4 +1,5 @@
 import { isSupportedL2Chain } from 'consts/chains';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   hasWstethReferralStaker,
@@ -26,6 +27,10 @@ type L1WrapEthContext = WrapEthContext & {
  */
 export const l1WrapEthRoute: WrapRoute<L1WrapEthContext, ShareTotals> = {
   id: 'l1-wrap-eth',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.wrapStart,
+    finish: MATOMO_TX_EVENTS_TYPES.wrapFinish,
+  },
   ui: { submitLabel: 'Wrap' },
 
   matches: ({ tokenIn }) =>

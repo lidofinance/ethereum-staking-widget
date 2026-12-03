@@ -1,4 +1,5 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
@@ -40,6 +41,14 @@ export const wrapModalStages = <TData,>(
     dispatch: dispatchTransactionModal,
     chainId: tokenIn.chainId,
     retry,
+    analytics: {
+      steps: {
+        [WRAP_STEP.approve]: {
+          start: MATOMO_TX_EVENTS_TYPES.wrapApprovalStart,
+          finish: MATOMO_TX_EVENTS_TYPES.wrapApprovalFinish,
+        },
+      },
+    },
     // a flow uses the ones it has
     steps: {
       [WRAP_STEP.unwrap]: {

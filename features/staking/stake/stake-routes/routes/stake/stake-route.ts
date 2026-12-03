@@ -4,6 +4,7 @@ import { isSupportedL2Chain } from 'consts/chains';
 import { WETH_UNWRAP_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
 import { BALANCE_PADDING } from 'modules/web3';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   amountSchema,
@@ -38,6 +39,10 @@ type StakeContext = SpendBalances & {
 /** L1: ETH or WETH into stETH through Lido submit() */
 export const stakeRoute: StakeRoute<StakeContext> = {
   id: 'stake',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>

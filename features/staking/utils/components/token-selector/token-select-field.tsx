@@ -11,6 +11,8 @@ import {
   useTokenList,
   type PositionTokenList,
 } from 'modules/web3';
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import type { TokenOnChain } from '../../token';
 
@@ -29,6 +31,8 @@ type TokenSelectFieldProps<T extends FieldValues> = {
   switchChainOnPick?: boolean;
   /** keeps only the tokens the form can take, e.g. the routable ones */
   filter?: (token: TokenOnChain) => boolean;
+  /** tracked on a pick, with the picked token and its chain */
+  pickEvent?: MATOMO_EVENT_TYPE;
 };
 
 /** a form's token picker: the tokens of a list, with the user's balances */
@@ -38,6 +42,7 @@ export const TokenSelectField = <T extends FieldValues>({
   tokenList,
   switchChainOnPick = false,
   filter,
+  pickEvent,
 }: TokenSelectFieldProps<T>) => {
   const {
     isWalletConnected,
@@ -59,6 +64,12 @@ export const TokenSelectField = <T extends FieldValues>({
           void requestChangeChain(next.chainId);
         }
         field.onChange(next);
+        if (pickEvent) {
+          trackMatomoEvent(pickEvent, {
+            token: next.token,
+            chainId: next.chainId,
+          });
+        }
       }}
       options={tokens}
       isLoading={isLoading}

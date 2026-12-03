@@ -5,6 +5,7 @@ import { useConfig } from 'wagmi';
 
 import { useFormControllerRetry } from 'shared/hook-form/form-controller';
 import type { EventSubscription } from 'utils/event-subscription';
+import { weiToEth } from 'utils/weiToEth';
 import type { StakeFeaturePart } from 'config/external-config';
 
 import { rateQueryOptions } from '../chain-reads';
@@ -37,6 +38,8 @@ export type FormRoutingConfig<S extends FormRouteSpec, TEnvironment> = {
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   /** submit needs the wallet on this chain */
   chainOf: (pair: S['pair']) => number;
+  /** the token the analytics report the flow with */
+  tokenOf: (pair: S['pair']) => string;
   /** hook; null without an account */
   useEnvironment: () => TEnvironment | null;
   /** hook; null without an account */
@@ -62,6 +65,7 @@ export type FormRouting<S extends FormRouteSpec> = {
   pairFields: readonly (keyof S['pair'] & string)[];
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   chainOf: (pair: S['pair']) => number;
+  tokenOf: (pair: S['pair']) => string;
   toPair: (values: Pick<S['values'], keyof S['pair']>) => S['pair'];
   /** null without an account */
   getDeps: (pair: S['pair']) => S['deps'] | null;
@@ -133,7 +137,6 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
       invariant(tools, 'submit needs its tools');
       invariant(!disabledReason, `${name} is switched off`);
       const { amount } = values;
-
       return runGuardedSubmit(
         {
           name,
@@ -141,6 +144,14 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
           wagmiConfig,
           queryClient,
           startRun: tools.startTransactionRun,
+          analytics: {
+            start: route.analytics.start,
+            finish: route.analytics.finish,
+            token: config.tokenOf(pair),
+            finishValue: route.analytics.withAmount
+              ? weiToEth(amount)
+              : undefined,
+          },
           alsoRefetch: config.alsoRefetchAfterSubmit,
         },
         async () => {
@@ -169,6 +180,7 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
       pairFields,
       resolve: config.resolve,
       chainOf: config.chainOf,
+      tokenOf: config.tokenOf,
       toPair,
       getDeps,
       contextQueryOptions: (route, pair) => {

@@ -2,6 +2,8 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Config } from 'wagmi';
 import type { z } from 'zod';
 
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+
 import type { RateQuery } from '../chain-reads';
 import type { ModalDispatchers } from '../components';
 
@@ -62,6 +64,18 @@ export type RouteSubmitResult<S extends FormRouteSpec> = {
   nextValues?: Partial<S['values']>;
 };
 
+/** a route's Matomo events; the pair's token and chain go as dimensions */
+export type RouteAnalytics<TInfo = object | undefined> = {
+  /** at submit, before the wallet is asked */
+  start: MATOMO_EVENT_TYPE;
+  /** once the flow landed */
+  finish: MATOMO_EVENT_TYPE;
+  /** the amount as the finish event's value */
+  withAmount?: boolean;
+  /** a state the route's info reports, tracked each time it begins */
+  fromInfo?: (info: TInfo) => MATOMO_EVENT_TYPE | undefined;
+};
+
 /**
  * One flow of a form. Two reads, shared by UI, resolver and submit:
  * context (account data, needs a wallet) and rate (public, not keyed by
@@ -75,6 +89,7 @@ export type FormRoute<
 > = {
   id: S['id'];
   ui: S['ui'];
+  analytics: RouteAnalytics<S['info']>;
   matches(pair: S['pair']): boolean;
   contextQuery(deps: S['deps']): RouteQuery<TContext>;
   rateQuery(deps: RouteQuoteDeps<S>): RateQuery<TRate>;

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import {
   chainOfTokenIn,
+  tokenOfTokenIn,
   useAccountEnvironment,
   useTxSubmitToolsWithL2,
   withTokenInAA,
@@ -32,6 +33,7 @@ export const stakeRouting: FormRoutingConfig<
   pairFields: ['tokenIn', 'tokenOut'],
   resolve: resolveStakeRoute,
   chainOf: chainOfTokenIn,
+  tokenOf: tokenOfTokenIn,
   useEnvironment: useStakeAccountEnvironment,
   useSubmitTools: useTxSubmitToolsWithL2,
   toDeps: withTokenInAA,

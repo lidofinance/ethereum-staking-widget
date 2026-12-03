@@ -1,6 +1,7 @@
 import { isSupportedL2Chain } from 'consts/chains';
 import { WRAP_GAS_LIMIT, WSTETH_APPROVE_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   shareTotalsQuery,
@@ -20,6 +21,10 @@ import { submitL1WrapSteth } from './submit';
 /** L1: stETH into wstETH, approved first when the allowance falls short */
 export const l1WrapStethRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   id: 'l1-wrap-steth',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.wrapStart,
+    finish: MATOMO_TX_EVENTS_TYPES.wrapFinish,
+  },
   ui: { submitLabel: 'Wrap' },
 
   matches: ({ tokenIn }) =>

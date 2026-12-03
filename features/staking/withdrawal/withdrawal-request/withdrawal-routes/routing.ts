@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import {
   chainOfTokenIn,
+  tokenOfTokenIn,
   createRouteRegistry,
   useAccountEnvironment,
   useTxSubmitTools,
@@ -53,6 +54,7 @@ export const withdrawalRouting: FormRoutingConfig<
   pairFields: ['tokenIn'],
   resolve,
   chainOf: chainOfTokenIn,
+  tokenOf: tokenOfTokenIn,
   useEnvironment: useWithdrawalAccountEnvironment,
   useSubmitTools: useWithdrawalSubmitTools,
   toDeps: withTokenInAA,

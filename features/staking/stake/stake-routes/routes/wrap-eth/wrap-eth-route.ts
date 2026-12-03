@@ -1,5 +1,6 @@
 import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   hasWstethReferralStaker,
@@ -23,6 +24,10 @@ import { submitWrapEth } from './submit';
  */
 export const wrapEthRoute: StakeRoute<WrapEthContext, ShareTotals> = {
   id: 'wrap-eth',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>

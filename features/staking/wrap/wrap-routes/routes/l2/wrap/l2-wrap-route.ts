@@ -1,6 +1,7 @@
 import { isSupportedL2WrapChain } from 'consts/chains';
 import { WRAP_L2_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import { wstethBySteth, type ShareTotals } from '../../../../../utils';
 import type { WrapRoute } from '../../../types';
@@ -20,6 +21,10 @@ import { submitL2Wrap } from './submit';
  */
 export const l2WrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   id: 'l2-wrap',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.wrapStart,
+    finish: MATOMO_TX_EVENTS_TYPES.wrapFinish,
+  },
   ui: { submitLabel: 'Wrap' },
 
   matches: ({ tokenIn }) =>

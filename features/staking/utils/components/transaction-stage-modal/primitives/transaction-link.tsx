@@ -24,6 +24,8 @@ export type TransactionLinkProps = {
   txId: string;
   chainId: number;
   isAA: boolean;
+  /** a click on the explorer link */
+  onClick?: () => void;
 };
 
 /** the sent tx: an explorer link, or for AA the wallet's view of its call batch */
@@ -31,12 +33,13 @@ export const TransactionLink = ({
   txId,
   chainId,
   isAA,
+  onClick,
 }: TransactionLinkProps) => {
   if (isAA) return <WalletCallsLink callId={txId} />;
 
   const explorer = wagmiChainMap[chainId]?.blockExplorers?.default.name;
   return (
-    <TextLink href={getEtherscanTxLink(chainId, txId)}>
+    <TextLink href={getEtherscanTxLink(chainId, txId)} onClick={onClick}>
       View on {explorer ?? 'explorer'}
     </TextLink>
   );

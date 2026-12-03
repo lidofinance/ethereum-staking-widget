@@ -25,8 +25,8 @@ import { ReactComponent as IconMellowLogo } from 'assets/dvv-banner/dvv-banner-m
 import { ReactComponent as IconPartnersLogoLight } from 'assets/dvv-banner/dvv-banner-partners-logo-light.svg';
 import { ReactComponent as IconPartnersLogoDark } from 'assets/dvv-banner/dvv-banner-partners-logo-dark.svg';
 
-import { trackEvent } from '@lidofinance/analytics-matomo';
-import { MATOMO_CLICK_EVENTS } from 'consts/matomo';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { useDVstEthApr } from 'shared/hooks/useDVstEthApr';
 
 const LINK_PROCEED_BUTTON =
@@ -75,7 +75,9 @@ export const DVVBanner = () => {
         <FooterAction>
           <Link
             href={LINK_PROCEED_BUTTON}
-            onClick={() => trackEvent(...MATOMO_CLICK_EVENTS.obolBannerProceed)}
+            onClick={() =>
+              trackMatomoEvent(MATOMO_CLICK_EVENTS_TYPES.obolBannerProceed)
+            }
           >
             <Button fullwidth size="xs">
               Proceed

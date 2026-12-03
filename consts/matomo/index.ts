@@ -14,6 +14,7 @@ import { MATOMO_INPUT_EVENTS } from './matomo-input-events';
 import { MATOMO_FETCH_EVENTS } from './matomo-fetch-events';
 import { MATOMO_EARN_EVENTS } from './matomo-earn-events';
 import { MATOMO_ERROR_EVENTS } from './matomo-error-events';
+import { MATOMO_WALLET_EVENTS } from './matomo-wallets-events';
 
 // every event map; their keys must not repeat across maps
 export const MATOMO_EVENT_MAPS = [
@@ -23,6 +24,7 @@ export const MATOMO_EVENT_MAPS = [
   MATOMO_FETCH_EVENTS,
   MATOMO_EARN_EVENTS,
   MATOMO_ERROR_EVENTS,
+  MATOMO_WALLET_EVENTS,
 ] as const;
 
 export const MATOMO_EVENTS = {
@@ -32,5 +34,6 @@ export const MATOMO_EVENTS = {
   ...MATOMO_FETCH_EVENTS,
   ...MATOMO_EARN_EVENTS,
   ...MATOMO_ERROR_EVENTS,
+  ...MATOMO_WALLET_EVENTS,
 };
 export type MATOMO_EVENT_TYPE = keyof typeof MATOMO_EVENTS;

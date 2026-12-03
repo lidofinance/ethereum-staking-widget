@@ -1,5 +1,6 @@
 import {
   chainOfTokenIn,
+  tokenOfTokenIn,
   useAccountEnvironment,
   useTxSubmitToolsWithL2,
   withTokenInAA,
@@ -18,6 +19,7 @@ export const wrapRouting: FormRoutingConfig<WrapRouteSpec, AccountEnvironment> =
     pairFields: ['tokenIn'],
     resolve: resolveWrapRoute,
     chainOf: chainOfTokenIn,
+    tokenOf: tokenOfTokenIn,
     useEnvironment: useAccountEnvironment,
     // L2 routes send with the L2 SDK
     useSubmitTools: useTxSubmitToolsWithL2,

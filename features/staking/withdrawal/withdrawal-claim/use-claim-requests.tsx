@@ -8,6 +8,10 @@ import {
   useDappStatus,
   useTransactionState,
 } from 'modules/web3';
+import {
+  MATOMO_CLICK_EVENTS_TYPES,
+  MATOMO_TX_EVENTS_TYPES,
+} from 'consts/matomo';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
@@ -72,6 +76,10 @@ const claimRequests = async (
       wagmiConfig: tools.wagmiConfig,
       queryClient,
       startRun: tools.startTransactionRun,
+      analytics: {
+        start: MATOMO_TX_EVENTS_TYPES.withdrawalClaimStart,
+        finish: MATOMO_TX_EVENTS_TYPES.withdrawalClaimFinish,
+      },
     },
     async () => {
       // the requests modal is gone: show the claim while it prepares
@@ -80,6 +88,9 @@ const claimRequests = async (
         dispatch: tools.dispatchTransactionModal,
         chainId,
         retry: () => void claimRequests(requests, environment),
+        analytics: {
+          txLink: MATOMO_CLICK_EVENTS_TYPES.claimViewOnEtherscanSuccessTemplate,
+        },
         steps: {
           [CLAIM_STEP]: {
             sign: signTexts,

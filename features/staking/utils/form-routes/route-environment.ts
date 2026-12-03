@@ -37,6 +37,8 @@ type TokenInPair = { tokenIn: TokenOnChain };
 
 export const chainOfTokenIn = ({ tokenIn }: TokenInPair) => tokenIn.chainId;
 
+export const tokenOfTokenIn = ({ tokenIn }: TokenInPair) => tokenIn.token;
+
 export type TokenInRouteDeps<
   TPair extends TokenInPair,
   TEnvironment extends AccountEnvironment,

@@ -11,6 +11,8 @@ import { config } from 'config';
 import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
 import { useIsMetamask } from 'modules/web3';
 import { standardFetcher } from 'utils/standardFetcher';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { getClient } from '../../../../../utils';
 
@@ -88,7 +90,18 @@ export const RequestNftBanner = ({
         <Body as="span" color="secondary">
           Add NFT to your wallet to monitor the status of your request.
         </Body>
-        {isMetamask && <TextLink href={LINK_ADD_NFT_GUIDE}>Add NFT</TextLink>}
+        {isMetamask && (
+          <TextLink
+            href={LINK_ADD_NFT_GUIDE}
+            onClick={() =>
+              trackMatomoEvent(
+                MATOMO_CLICK_EVENTS_TYPES.withdrawalGuideSuccessTemplate,
+              )
+            }
+          >
+            Add NFT
+          </TextLink>
+        )}
       </Stack>
     </NftBanner>
   );

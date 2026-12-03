@@ -6,7 +6,6 @@
  */
 
 import { useThemeToggle } from '@lidofinance/lido-ui';
-import { trackEvent } from '@lidofinance/analytics-matomo';
 
 import { ReactComponent as IconMevDark } from 'assets/vault-banner/icon-mev-dark.svg';
 import { ReactComponent as IconP2PDark } from 'assets/vault-banner/icon-p2p-dark.svg';
@@ -19,7 +18,8 @@ import { ReactComponent as IconRe7Light } from 'assets/vault-banner/icon-re7-lig
 import { ReactComponent as IconSteakhouseLight } from 'assets/vault-banner/icon-steakhouse-light.svg';
 
 import { config } from 'config';
-import { MATOMO_CLICK_EVENTS } from 'consts/matomo';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { BannerLinkButton } from '../banner-link-button';
 import { BannerWrap } from '../shared-banner-partials';
@@ -28,7 +28,7 @@ import { Title, Description, Footer, Logos } from './styles';
 const LINK_LEARN_MORE = `${config.rootOrigin}/steth-in-defi`;
 
 const linkClickHandler = () =>
-  trackEvent(...MATOMO_CLICK_EVENTS.vaultsBannerLearnMore);
+  trackMatomoEvent(MATOMO_CLICK_EVENTS_TYPES.vaultsBannerLearnMore);
 
 type VaultsBannerInfoProps = {
   isTitleCompact?: boolean;

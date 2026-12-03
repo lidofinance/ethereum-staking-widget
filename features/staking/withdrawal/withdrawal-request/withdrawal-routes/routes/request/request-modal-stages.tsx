@@ -1,6 +1,7 @@
 import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { ErrorMessage } from 'utils/getErrorMessage';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
@@ -54,6 +55,14 @@ export const requestModalStages = <TData,>(
     dispatch: dispatchTransactionModal,
     chainId: tokenIn.chainId,
     retry,
+    analytics: {
+      steps: {
+        [REQUEST_STEP.approve]: {
+          start: MATOMO_TX_EVENTS_TYPES.withdrawalRequestApprovalStart,
+          finish: MATOMO_TX_EVENTS_TYPES.withdrawalRequestApprovalFinish,
+        },
+      },
+    },
     steps: {
       [REQUEST_STEP.approve]: {
         sign: {

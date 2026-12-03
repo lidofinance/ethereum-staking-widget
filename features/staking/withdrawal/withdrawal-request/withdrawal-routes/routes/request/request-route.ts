@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 import { formatBalance } from 'utils';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   amountSchema,
@@ -65,6 +66,11 @@ const withinTotalSupply = (totalSupply: bigint): AmountCheck =>
 /** L1: stETH or wstETH into the withdrawal queue, ETH claimable once finalized */
 export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
   id: 'request',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.withdrawalRequestStart,
+    finish: MATOMO_TX_EVENTS_TYPES.withdrawalRequestFinish,
+    withAmount: true,
+  },
   ui: {
     submitLabel: 'Request withdrawal',
     unlockSubmitLabel: 'Unlock tokens and withdraw',

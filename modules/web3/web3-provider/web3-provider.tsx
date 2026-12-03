@@ -35,7 +35,7 @@ import { config, useConfig } from 'config';
 import { CHAINS } from 'consts/chains';
 import { useUserConfig } from 'config/user-config';
 import { useGetRpcUrlByChainId } from 'config/rpc';
-import { MATOMO_INPUT_EVENTS_TYPES, walletMetricProps } from 'consts/matomo';
+import { MATOMO_INPUT_EVENTS_TYPES } from 'consts/matomo';
 import {
   DISCONNECTED_CHAIN_ID,
   getTrackedChain,
@@ -50,6 +50,7 @@ import {
   useWalletResolvingTracker,
 } from './wallet-resolving';
 import { createHttpTransports, useWeb3Transport } from './web3-transport';
+import { walletMetricProps } from './wallet-metric-props';
 import { wagmiChainMap } from '../consts';
 
 type ChainsList = [Chain, ...Chain[]];

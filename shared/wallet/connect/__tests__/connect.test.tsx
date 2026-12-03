@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { MATOMO_CLICK_EVENTS } from 'consts/matomo';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
 import { Connect } from '../connect';
 import { useConnectWallet } from '../use-connect-wallet';
@@ -8,7 +8,7 @@ import { useConnectWallet } from '../use-connect-wallet';
 const state = vi.hoisted(() => ({
   allowed: true,
   connect: vi.fn(),
-  trackEvent: vi.fn(),
+  track: vi.fn(),
 }));
 
 vi.mock('reef-knot', () => ({
@@ -19,15 +19,8 @@ vi.mock('config/user-config', () => ({
   useUserConfig: () => ({ isWalletConnectionAllowed: state.allowed }),
 }));
 
-vi.mock('@lidofinance/analytics-matomo', () => ({
-  trackEvent: state.trackEvent,
-  wrapWithEventTrack:
-    (event: unknown, fn: (...args: unknown[]) => unknown) =>
-    (...args: unknown[]) => {
-      const [category, action, name] = event as [string, string, string];
-      state.trackEvent(category, action, name);
-      return fn(...args);
-    },
+vi.mock('utils/track-matomo-event', () => ({
+  trackMatomoEvent: state.track,
 }));
 
 vi.mock('@lidofinance/lido-ui', () => ({
@@ -50,7 +43,7 @@ describe('useConnectWallet', () => {
   beforeEach(() => {
     state.allowed = true;
     state.connect.mockReset();
-    state.trackEvent.mockReset();
+    state.track.mockReset();
   });
 
   it('connects and tracks the matomo event when allowed', () => {
@@ -58,8 +51,8 @@ describe('useConnectWallet', () => {
     handleConnect();
     expect(isWalletConnectionAllowed).toBe(true);
     expect(state.connect).toHaveBeenCalledTimes(1);
-    expect(state.trackEvent).toHaveBeenCalledWith(
-      ...MATOMO_CLICK_EVENTS.connectWallet,
+    expect(state.track).toHaveBeenCalledWith(
+      MATOMO_CLICK_EVENTS_TYPES.connectWallet,
     );
   });
 

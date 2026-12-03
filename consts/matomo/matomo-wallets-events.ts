@@ -1,25 +1,36 @@
-import { trackEvent } from '@lidofinance/analytics-matomo';
-import type {
-  ReefKnotConfig,
-  ReefKnotWalletsModalConfig,
-  WalletIdsEthereum,
-} from 'reef-knot';
+import type { MatomoEventType } from '@lidofinance/analytics-matomo';
+import type { WalletIdsEthereum } from 'reef-knot';
+
 import { MATOMO_CATEGORY } from './matomo-categories';
-import { MATOMO_CLICK_EVENTS } from './matomo-click-events';
+import { defineMatomoEvents, toMatomoEventKeys } from './matomo-event-keys';
 
-type MetricProps = Pick<
-  ReefKnotWalletsModalConfig<WalletIdsEthereum>,
-  | 'onClickTermsAccept'
-  | 'onClickWalletsMore'
-  | 'onClickWalletsLess'
-  | 'onConnectStart'
-  | 'onConnectSuccess'
-> &
-  Pick<ReefKnotConfig, 'onAutoConnect' | 'onReconnect'>;
+export const MATOMO_WALLET_EVENTS = defineMatomoEvents({
+  walletConnected: [
+    MATOMO_CATEGORY.staking,
+    'Wallet is connected',
+    'eth_widget_wallet_connected',
+  ],
+  walletAutoConnected: [
+    MATOMO_CATEGORY.staking,
+    'Wallet is auto-connected',
+    'eth_widget_wallet_autoconnected',
+  ],
+  walletReconnected: [
+    MATOMO_CATEGORY.staking,
+    'Wallet is reconnected',
+    'eth_widget_wallet_reconnected',
+  ],
+});
 
-type EventsData = Partial<Record<WalletIdsEthereum, [string, string]>>;
+/** typed keys of `MATOMO_WALLET_EVENTS` */
+export const MATOMO_WALLET_EVENTS_TYPES =
+  toMatomoEventKeys(MATOMO_WALLET_EVENTS);
+export type MATOMO_WALLET_EVENTS_TYPES = keyof typeof MATOMO_WALLET_EVENTS;
 
-const EVENTS_DATA_CONNECT_START: EventsData = {
+// per wallet: [label, slug]
+type WalletEventsData = Partial<Record<WalletIdsEthereum, [string, string]>>;
+
+const CONNECT_START: WalletEventsData = {
   ambire: ['on Ambire', 'ambire'],
   bitget: ['BitGet', 'bitget'],
   browserExtension: ['Browser', 'browser'],
@@ -30,59 +41,37 @@ const EVENTS_DATA_CONNECT_START: EventsData = {
   okx: ['OKX', 'okx'],
   walletConnect: ['WalletConnect', 'walletconnect'],
   anchorageDigital: ['Anchorage Digital', 'anchorage_digital'],
-} as const;
+};
 
-const EVENTS_DATA_CONNECT_SUCCESS: EventsData = {
-  ...EVENTS_DATA_CONNECT_START,
+const CONNECT_SUCCESS: WalletEventsData = {
+  ...CONNECT_START,
   ambire: ['Ambire', 'ambire'],
 };
 
-export const walletMetricProps: MetricProps = {
-  onClickWalletsLess: () =>
-    trackEvent(...MATOMO_CLICK_EVENTS.clickShowLessWallets),
+/** a wallet picked in the list; none for a wallet without an event */
+export const walletConnectStartEvent = (
+  walletId: WalletIdsEthereum,
+): MatomoEventType | undefined => {
+  const data = CONNECT_START[walletId];
+  return (
+    data && [
+      MATOMO_CATEGORY.stakingConnectWallet,
+      `Click ${data[0]} wallet`,
+      `eth_widget_click_${data[1]}`,
+    ]
+  );
+};
 
-  onClickWalletsMore: () =>
-    trackEvent(...MATOMO_CLICK_EVENTS.clickShowMoreWallets),
-
-  onConnectStart: ({ walletId }) => {
-    const eventData = EVENTS_DATA_CONNECT_START[walletId];
-    if (eventData) {
-      trackEvent(
-        MATOMO_CATEGORY.stakingConnectWallet,
-        `Click ${eventData[0]} wallet`,
-        `eth_widget_click_${eventData[1]}`,
-      );
-    }
-  },
-
-  onConnectSuccess: ({ walletId }) => {
-    const eventData = EVENTS_DATA_CONNECT_SUCCESS[walletId];
-    if (eventData) {
-      trackEvent(
-        MATOMO_CATEGORY.staking,
-        `Connect ${eventData[0]}`,
-        `eth_widget_connect_${eventData[1]}`,
-      );
-      trackEvent(
-        MATOMO_CATEGORY.staking,
-        'Wallet is connected',
-        'eth_widget_wallet_connected',
-      );
-    }
-  },
-
-  onAutoConnect: () => {
-    trackEvent(
+/** a wallet connected; none for a wallet without an event */
+export const walletConnectSuccessEvent = (
+  walletId: WalletIdsEthereum,
+): MatomoEventType | undefined => {
+  const data = CONNECT_SUCCESS[walletId];
+  return (
+    data && [
       MATOMO_CATEGORY.staking,
-      'Wallet is auto-connected',
-      'eth_widget_wallet_autoconnected',
-    );
-  },
-  onReconnect: () => {
-    trackEvent(
-      MATOMO_CATEGORY.staking,
-      'Wallet is reconnected',
-      'eth_widget_wallet_reconnected',
-    );
-  },
+      `Connect ${data[0]}`,
+      `eth_widget_connect_${data[1]}`,
+    ]
+  );
 };

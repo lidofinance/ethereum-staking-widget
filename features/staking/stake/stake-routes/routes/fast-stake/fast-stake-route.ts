@@ -9,6 +9,10 @@ import {
   calcFastStakeWstethByEth,
 } from 'modules/l2-staking';
 import { BALANCE_PADDING_L2, getPrettyChainName } from 'modules/web3';
+import {
+  MATOMO_INPUT_EVENTS_TYPES,
+  MATOMO_TX_EVENTS_TYPES,
+} from 'consts/matomo';
 
 import {
   amountSchema,
@@ -72,6 +76,15 @@ const liquidityMessage =
 /** L2: ETH or WETH into wstETH from the chain's fast stake pool */
 export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
   id: 'fast-stake',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+    // demand the pool cannot serve
+    fromInfo: (info) =>
+      info?.wantsMoreLiquidity
+        ? MATOMO_INPUT_EVENTS_TYPES.stakingMoreLiquidity
+        : undefined,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>
@@ -144,12 +157,18 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
       limit: context.ethLiquidity,
     }),
 
-  getInfo: ({ ethLiquidity, liquidityTargetEth }, _pair, amount) => ({
+  getInfo: ({ ethLiquidity, liquidityTargetEth, balance }, _pair, amount) => ({
     isPoolRefilling:
       amount !== null &&
       liquidityTargetEth !== undefined &&
       amount > ethLiquidity &&
       amount <= liquidityTargetEth,
+    wantsMoreLiquidity:
+      amount !== null &&
+      liquidityTargetEth !== undefined &&
+      amount > liquidityTargetEth &&
+      amount > ethLiquidity &&
+      amount <= balance,
   }),
 
   getSchema: (context, { tokenIn }) => {

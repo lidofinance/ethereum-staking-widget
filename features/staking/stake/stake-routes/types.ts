@@ -55,6 +55,9 @@ export type StakeRouteUi = {
 export type StakeRouteInfo = {
   /** over the pool's liquidity but within its target: it refills in ~1h */
   isPoolRefilling?: boolean;
+  /** over the pool's liquidity and its target, within the balance: demand
+   * the pool cannot serve, tracked */
+  wantsMoreLiquidity?: boolean;
 };
 
 export type StakeRouteSpec = {

@@ -23,16 +23,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Push "Less wallets" on wallet modal',
     'eth_widget_less_wallets',
   ],
-  clickBalancerPool: [
-    MATOMO_CATEGORY.staking,
-    'Push «Explore» in Balancer section on Transaction success banner',
-    'eth_widget_banner_balancer_explore',
-  ],
-  clickExploreDeFi: [
-    MATOMO_CATEGORY.staking,
-    'Push «Explore more DeFi options» on Transaction success banner',
-    'eth_widget_banner_defi_explore',
-  ],
   // / page
   openOceanDiscount: [
     MATOMO_CATEGORY.staking,
@@ -63,11 +53,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     MATOMO_CATEGORY.staking,
     'Push "Proceed" Obol SSV',
     'eth_widget_proceed_obol_ssv',
-  ],
-  obolBannerDVVLink: [
-    MATOMO_CATEGORY.staking,
-    'Push "the DVV Vault" link on Obol SSV banner',
-    'eth_widget_the_dvv_vault_link_obol_ssv',
   ],
   startEarning: [
     MATOMO_CATEGORY.stakingAfterStakeCta,
@@ -170,35 +155,21 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Push «DEX Lido integrations» in FAQ How can I get wstETH',
     'eth_widget_faq_howgetwsteth_dexLidoIntegrations',
   ],
-  faqHowCanIGetWstethOnOptimismWrapLink: [
+  // L2 wrap FAQ: one event for every L2, the chain is the dimension
+  faqHowCanIGetWstethBridgeLink: [
     MATOMO_CATEGORY.staking,
-    'Push «Wrap & Unwrap staking widget» in FAQ How can I get wstETH (Optimism)',
-    'eth_widget_faq_howgetwsteth_wrap_optimism',
+    'Push «bridge your wstETH from Ethereum» in FAQ How can I get wstETH on an L2?',
+    'eth_widget_faq_howgetwsteth_bridge',
   ],
-  faqHowCanIGetWstethOnUnichainWrapLink: [
+  faqUnstakeFromL2BridgeLink: [
     MATOMO_CATEGORY.staking,
-    'Push «Wrap & Unwrap staking widget» in FAQ How can I get wstETH (Unichain)',
-    'eth_widget_faq_howgetwsteth_wrap_unichain',
+    'Push «bridge your wstETH or stETH back» What happens if I want to unstake ETH on Ethereum? Can I do that from an L2?',
+    'eth_widget_faq_unstake_from_l2_bridge_back',
   ],
-  faqHowCanIGetWstethOnOptimismBridgeYourWstETHFromEthereumToOptimism: [
+  faqUnstakeFromL2WithdrawalsLink: [
     MATOMO_CATEGORY.staking,
-    'Push «bridge your wstETH from Ethereum to Optimism» in How can I get wstETH on Optimism?',
-    'eth_widget_faq_howCanIGetWstethOnOptimism_bridgeYourWstETHFromEthereumToOptimism',
-  ],
-  faqHowCanIGetWstethOnUnichainBridgeYourWstETHFromEthereumToUnichain: [
-    MATOMO_CATEGORY.staking,
-    'Push «bridge your wstETH from Ethereum to Unichain in How can I get wstETH on Unichain?',
-    'eth_widget_faq_howCanIGetWstethOnUnichain_bridgeYourWstETHFromEthereumToUnichain',
-  ],
-  faqHowCanIGetWstethOnOptimismIntegrations: [
-    MATOMO_CATEGORY.staking,
-    'Push «DEX Lido integrations» in FAQ How can I get wstETH (Optimism)',
-    'eth_widget_faq_howgetwsteth_dexLidoIntegrations_optimism',
-  ],
-  faqHowCanIGetWstethOnUnichainIntegrations: [
-    MATOMO_CATEGORY.staking,
-    'Push «DEX Lido integrations» in FAQ How can I get wstETH (Unichain)',
-    'eth_widget_faq_howgetwsteth_dexLidoIntegrations_unichain',
+    'Push «Withdrawals Request and Claim» What happens if I want to unstake ETH on Ethereum? Can I do that from an L2?',
+    'eth_widget_faq_unstake_from_l2_withdrawals',
   ],
   faqHowDoIUnwrapWstethUnwrapLink: [
     MATOMO_CATEGORY.staking,
@@ -210,16 +181,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Push «L2» How can I use wstETH?', // L2 naiming for analytics history consistency
     'eth_widget_faq_howCanIUseWstETH_l2', // L2 naiming for analytics history consistency
   ],
-  faqHowCanIUseWstethOnOptimismDefiProtocols: [
-    MATOMO_CATEGORY.staking,
-    'Push «L2» How can I use wstETH? (Optimism)',
-    'eth_widget_faq_howCanIUseWstETH_l2_optimism',
-  ],
-  faqHowCanIUseWstethOnUnichainDefiProtocols: [
-    MATOMO_CATEGORY.staking,
-    'Push «L2» How can I use wstETH? (Unichain)',
-    'eth_widget_faq_howCanIUseWstETH_l2_unichain',
-  ],
   faqHowCanIUseWstethDefiProtocols: [
     MATOMO_CATEGORY.staking,
     'Push «DeFi protocols» How can I use wstETH?',
@@ -230,40 +191,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Push «Withdrawals Request and Claim tabs» Do I need to unwrap my wstETH before requesting withdrawals?',
     'eth_widget_faq_doINeedToUnwrapMyWsteth_withdrawalsRequestAndClaimTabs',
   ],
-  faqHowCouldIUnwrapWstETHBackToStETHOnOptimismUnwrapLink: [
-    MATOMO_CATEGORY.staking,
-    'Push «Wrap & Unwrap staking widget» How could I unwrap wstETH back to stETH on Optimism?',
-    'eth_widget_faq_howCouldIUnwrapWstETHBackToStETHOnOptimismUnwrapLink',
-  ],
-  faqHowCouldIUnwrapWstETHBackToStETHOnUnichainUnwrapLink: [
-    MATOMO_CATEGORY.staking,
-    'Push «Wrap & Unwrap staking widget» How could I unwrap wstETH back to stETH on Unichain?',
-    'eth_widget_faq_howCouldIUnwrapWstETHBackToStETHOnUnichainUnwrapLink',
-  ],
-  faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismBridgeYourWstETHOrStETHBack:
-    [
-      MATOMO_CATEGORY.staking,
-      'Push «bridge your wstETH or stETH back» What happens if I want to unstake ETH on Ethereum? Can I do that from Optimism?',
-      'eth_widget_faq_WhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismBridgeYourWstETHOrStETHBack',
-    ],
-  faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainBridgeYourWstETHOrStETHBack:
-    [
-      MATOMO_CATEGORY.staking,
-      'Push «bridge your wstETH or stETH back» What happens if I want to unstake ETH on Ethereum? Can I do that from Unichain?',
-      'eth_widget_faq_WhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainBridgeYourWstETHOrStETHBack',
-    ],
-  faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismWithdrawalsRequestAndClaim:
-    [
-      MATOMO_CATEGORY.staking,
-      'Push «Withdrawals Request and Claim» What happens if I want to unstake ETH on Ethereum? Can I do that from Optimism?',
-      'eth_widget_faq_WhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismWithdrawalsRequestAndClaim',
-    ],
-  faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainWithdrawalsRequestAndClaim:
-    [
-      MATOMO_CATEGORY.staking,
-      'Push «Withdrawals Request and Claim» What happens if I want to unstake ETH on Ethereum? Can I do that from Unichain?',
-      'eth_widget_faq_WhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainWithdrawalsRequestAndClaim',
-    ],
   faqHowDoesDirectStakingWork: [
     MATOMO_CATEGORY.staking,
     'Push "How does Direct Staking on L2 work?',
@@ -275,17 +202,13 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Select token to stake on stake page',
     'eth_widget_stake_select_token',
   ],
+  // the token is the dimension
+  wrapTokenSelect: [
+    MATOMO_CATEGORY.staking,
+    'Select a token to wrap or unwrap on wrap page',
+    'eth_widget_wrap_select_token',
+  ],
   // /wrap page
-  wrapTokenSelectETH: [
-    MATOMO_CATEGORY.staking,
-    'Select ETH to wrap to wsteth on wrap page',
-    'eth_widget_wrap_select_token_eth',
-  ],
-  wrapTokenSelectSTETH: [
-    MATOMO_CATEGORY.staking,
-    'Select STETH to wrap to wsteth on wrap page',
-    'eth_widget_wrap_select_token_steth',
-  ],
 
   // /withdrawal page
   withdrawalUseLido: [
@@ -312,31 +235,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     MATOMO_CATEGORY.withdrawals,
     'Push «FAQ» in tooltip near ETH amount on Request tab',
     'eth_withdrawals_request_FAQ_tooltip_eth_amount',
-  ],
-  withdrawalGoTo1inch: [
-    MATOMO_CATEGORY.stakingWithdrawAggregators,
-    'Click on «Go to 1inch» in aggregators list on Request tab',
-    'eth_withdrawals_request_go_to_1inch',
-  ],
-  withdrawalGoToBebop: [
-    MATOMO_CATEGORY.stakingWithdrawAggregators,
-    'Click on «Go to Bebop» in aggregators list on Request tab',
-    'eth_withdrawals_request_go_to_Bebop',
-  ],
-  withdrawalGoToCowSwap: [
-    MATOMO_CATEGORY.stakingWithdrawAggregators,
-    'Click on «Go to CowSwap» in aggregators list on Request tab',
-    'eth_withdrawals_request_go_to_CowSwap',
-  ],
-  withdrawalGoToParaswap: [
-    MATOMO_CATEGORY.stakingWithdrawAggregators,
-    'Click on «Go to Paraswap» in aggregators list on Request tab',
-    'eth_withdrawals_request_go_to_Paraswap',
-  ],
-  withdrawalGoToOpenOcean: [
-    MATOMO_CATEGORY.stakingWithdrawAggregators,
-    'Click on «Go to OpenOcean in aggregators list on Request tab',
-    'eth_withdrawals_request_go_to_OpenOcean',
   ],
   withdrawalEtherscanSuccessTemplate: [
     MATOMO_CATEGORY.withdrawals,

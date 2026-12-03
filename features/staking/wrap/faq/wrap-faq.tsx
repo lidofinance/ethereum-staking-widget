@@ -22,13 +22,13 @@ const L2_FAQ_BY_CHAIN_TYPE: Partial<
 
 /** the wrap FAQ of the picked token's chain; Ethereum's for chains without one */
 export const WrapFaq = () => {
-  const { chainType } = useDappStatus();
+  const { chainType, chainId } = useDappStatus();
   const l2 = L2_FAQ_BY_CHAIN_TYPE[chainType];
 
   return (
     <Faq legacyAnchors={LIDO_RISKS_LEGACY_ANCHORS}>
       {l2 ? (
-        <L2WrapFaqItems {...l2} />
+        <L2WrapFaqItems {...l2} chainId={chainId} />
       ) : (
         <>
           <LidoRisksFaq />

@@ -19,6 +19,7 @@ import {
 import invariant from 'tiny-invariant';
 
 import { useDappStatus } from 'modules/web3';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 import {
   FormControllerProvider,
   type FormControllerContextValueType,
@@ -127,6 +128,21 @@ export const useRoutedForm = <
     amount,
     onContextChange: revalidate,
   });
+
+  // a state the route's info reports, tracked each time it begins (or the
+  // pair changes while it holds)
+  const { route, info } = routeState;
+  const infoEvent =
+    route && info !== undefined ? route.analytics.fromInfo?.(info) : undefined;
+  const trackedChainId = routing.chainOf(pair);
+  const trackedToken = routing.tokenOf(pair);
+  useEffect(() => {
+    if (!infoEvent) return;
+    trackMatomoEvent(infoEvent, {
+      chainId: trackedChainId,
+      token: trackedToken,
+    });
+  }, [infoEvent, trackedChainId, trackedToken]);
 
   const controller = useRoutedFormController<S, TInput, TOutput>({
     routing,

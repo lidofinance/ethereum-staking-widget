@@ -1,6 +1,8 @@
 import { useController } from 'react-hook-form';
 import { SegmentedControlCard } from '@lidofinance/lido-app-ui';
 
+import { trackMatomoEvent } from 'utils/track-matomo-event';
+
 import { Loader, isOneOf } from '../../utils';
 
 import { useWithdrawalDex } from '../withdrawal-dex';
@@ -8,6 +10,7 @@ import { useWithdrawalDex } from '../withdrawal-dex';
 import { useWaitingTime } from './use-waiting-time';
 import {
   WITHDRAWAL_MODES,
+  WITHDRAWAL_MODE_PICK_EVENTS,
   useWithdrawalFormContext,
 } from './withdrawal-form-context';
 
@@ -28,7 +31,9 @@ export const ModePicker = () => {
       aria-label="Withdrawal method"
       value={field.value}
       onChange={(value) => {
-        if (isWithdrawalMode(value)) field.onChange(value);
+        if (!isWithdrawalMode(value)) return;
+        field.onChange(value);
+        trackMatomoEvent(WITHDRAWAL_MODE_PICK_EVENTS[value]);
       }}
       items={[
         {

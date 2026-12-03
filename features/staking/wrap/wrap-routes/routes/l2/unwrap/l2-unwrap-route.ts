@@ -1,5 +1,6 @@
 import { isSupportedL2WrapChain } from 'consts/chains';
 import { STETH_L2_APPROVE_GAS_LIMIT, UNWRAP_L2_GAS_LIMIT } from 'consts/tx';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import { stethByWsteth, type ShareTotals } from '../../../../../utils';
 import { isUnwrap } from '../../../tokens';
@@ -20,6 +21,10 @@ import { submitL2Unwrap } from './submit';
  */
 export const l2UnwrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   id: 'l2-unwrap',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.unwrapStart,
+    finish: MATOMO_TX_EVENTS_TYPES.unwrapFinish,
+  },
   ui: { submitLabel: 'Unwrap' },
 
   matches: ({ tokenIn }) =>

@@ -37,7 +37,9 @@ export const HowToGetWstethFaq = () => (
       <TextLink
         size="inherit"
         href={lidoEcosystemPath({ tokens: ['wstETH'], categories: ['Get'] })}
-        data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetStEthIntegrations}
+        data-matomo={
+          MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethIntegrationsLink
+        }
       >
         DEX Lido integrations
       </TextLink>
