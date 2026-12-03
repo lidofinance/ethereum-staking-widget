@@ -4,6 +4,7 @@ import type {
   ReefKnotWalletsModalConfig,
   WalletIdsEthereum,
 } from 'reef-knot';
+import { MATOMO_CATEGORY } from './matomo-categories';
 import { MATOMO_CLICK_EVENTS } from './matomo-click-events';
 
 type MetricProps = Pick<
@@ -47,7 +48,7 @@ export const walletMetricProps: MetricProps = {
     const eventData = EVENTS_DATA_CONNECT_START[walletId];
     if (eventData) {
       trackEvent(
-        'Ethereum_Staking_Widget_Selecting_wallet_to_connect',
+        MATOMO_CATEGORY.stakingConnectWallet,
         `Click ${eventData[0]} wallet`,
         `eth_widget_click_${eventData[1]}`,
       );
@@ -58,12 +59,12 @@ export const walletMetricProps: MetricProps = {
     const eventData = EVENTS_DATA_CONNECT_SUCCESS[walletId];
     if (eventData) {
       trackEvent(
-        'Ethereum_Staking_Widget',
+        MATOMO_CATEGORY.staking,
         `Connect ${eventData[0]}`,
         `eth_widget_connect_${eventData[1]}`,
       );
       trackEvent(
-        'Ethereum_Staking_Widget',
+        MATOMO_CATEGORY.staking,
         'Wallet is connected',
         'eth_widget_wallet_connected',
       );
@@ -72,14 +73,14 @@ export const walletMetricProps: MetricProps = {
 
   onAutoConnect: () => {
     trackEvent(
-      'Ethereum_Staking_Widget',
+      MATOMO_CATEGORY.staking,
       'Wallet is auto-connected',
       'eth_widget_wallet_autoconnected',
     );
   },
   onReconnect: () => {
     trackEvent(
-      'Ethereum_Staking_Widget',
+      MATOMO_CATEGORY.staking,
       'Wallet is reconnected',
       'eth_widget_wallet_reconnected',
     );

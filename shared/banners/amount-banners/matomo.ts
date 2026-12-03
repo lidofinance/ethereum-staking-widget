@@ -1,14 +1,13 @@
 import { trackEvent } from '@lidofinance/analytics-matomo';
+import { MATOMO_CATEGORY } from 'consts/matomo';
 import { overrideWithQAMockBoolean } from 'utils/qa';
 
 import type { AmountBannerABVariant } from './types';
 
 export type AmountBannerPlacement =
-  | 'after_stake'
-  | 'disconnect_wallet'
-  | 'connect_wallet';
+  'after_stake' | 'disconnect_wallet' | 'connect_wallet';
 
-const CATEGORY = 'Ethereum_Staking_Widget_Insti';
+const CATEGORY = MATOMO_CATEGORY.stakingInsti;
 
 const VARIANT_LABELS: Record<AmountBannerABVariant, string> = {
   A: 'Dedicated support',
