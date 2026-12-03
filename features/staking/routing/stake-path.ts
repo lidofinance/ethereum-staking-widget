@@ -16,6 +16,8 @@ type StakePageConfig = {
   layout: 'narrow' | 'wide';
   /** the document title, before "| Lido" */
   title: string;
+  /** the page marks an APR with *: its footnote under the page */
+  hasAprFootnote?: boolean;
 };
 
 export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
@@ -35,6 +37,7 @@ export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
   [STAKE_PATH.rewards]: {
     layout: 'wide',
     title: 'Rewards history',
+    hasAprFootnote: true,
   },
 };
 

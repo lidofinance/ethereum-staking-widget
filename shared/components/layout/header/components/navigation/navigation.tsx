@@ -1,4 +1,4 @@
-import { type FC, useEffect, useMemo, useState, Fragment } from 'react';
+import { type FC, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 
 import { Stake, ChartColumnIncreasing } from '@lidofinance/lido-ui';
@@ -16,22 +16,15 @@ import { NavIconEarn } from 'assets/earn';
 import { ReactComponent as NavIconSwap } from 'assets/icons/nav-icon-swap.svg';
 
 import { LendNavLink } from './lend-nav-link';
-import { SubNavigation } from './sub-navigation';
 
 import { MobileNavigationBar } from './mobile-navigation-bar';
 import { NavigationLink } from './navigation-link';
 import { Nav } from './styles';
 
-import {
-  filterAvailableRoutes,
-  flattenSingleSection,
-  sanitizePath,
-  isRouteActive,
-} from './utils';
+import { filterAvailableRoutes, sanitizePath, isRouteActive } from './utils';
 import type { PageRoute } from './types';
 
 const routes: PageRoute[] = [
-  // staking's pages are reached from its root: no menu of them
   {
     name: 'Stake',
     path: HOME_PATH,
@@ -51,7 +44,6 @@ const routes: PageRoute[] = [
   {
     name: 'Portfolio',
     path: PORTFOLIO_PATH,
-    standalone: true,
     icon: <ChartColumnIncreasing data-testid="navPortfolio" />,
   },
 ];
@@ -64,7 +56,7 @@ const useNavigation = () => {
   const { externalConfig } = useConfig();
 
   const availableRoutes = useMemo(
-    () => flattenSingleSection(filterAvailableRoutes(routes, externalConfig)),
+    () => filterAvailableRoutes(routes, externalConfig),
     [externalConfig],
   );
 
@@ -108,23 +100,13 @@ export const Navigation: FC = () => {
 
   return (
     <Nav $isPending={isPending}>
-      {availableRoutes.map((route) => {
-        const isActive = isRouteActive(route, pathnameWithoutQuery);
-
-        return (
-          <Fragment key={route.path ?? route.name}>
-            {'subRoutes' in route ? (
-              <SubNavigation
-                route={route}
-                isActive={isActive}
-                currentPath={pathnameWithoutQuery}
-              />
-            ) : (
-              <NavigationLink route={route} isActive={isActive} />
-            )}
-          </Fragment>
-        );
-      })}
+      {availableRoutes.map((route) => (
+        <NavigationLink
+          key={route.path}
+          route={route}
+          isActive={isRouteActive(route, pathnameWithoutQuery)}
+        />
+      ))}
       {lend && <LendNavLink showNew={lend.showNew} />}
     </Nav>
   );

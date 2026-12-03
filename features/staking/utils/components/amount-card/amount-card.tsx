@@ -66,7 +66,6 @@ export const AmountCard = <T extends FieldValues>({
         placeholder="0"
         tokenSelector={tokenSelector}
         {...inputProps}
-        // no amount (empty or 0) fails with no text: not red then
         error={!!error}
       />
       {children && <AmountCardFooter>{children}</AmountCardFooter>}

@@ -43,8 +43,7 @@ const reportedMessage = (schema: z.ZodType, value: unknown) => {
 };
 
 describe('requiredAmount', () => {
-  it('no amount (empty or 0) is required, with no text', () => {
-    // zod would report its default "Invalid input" for an empty message
+  it('no amount (empty or 0) is required', () => {
     expect(reportedMessage(requiredAmount(), null)).toBe(
       general.amountRequired(),
     );

@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { errorTexts } from '../error-texts';
 
-import { SILENT_ISSUE } from './parse';
+import { REQUIRED_ISSUE } from './parse';
 
 // zod refinements chained in order: the first failing check is reported
 
@@ -13,8 +13,8 @@ export const amountSchema = (...checks: AmountCheck[]) =>
   checks.reduce<z.ZodBigInt>((schema, check) => check(schema), z.bigint());
 
 /**
- * `bigint | null` in, `bigint` out; empty or 0 blocks submit without an error
- * text
+ * `bigint | null` in, `bigint` out; empty or 0 blocks submit with its label,
+ * the field stays unmarked
  */
 export const requiredAmount = () =>
   z
@@ -25,8 +25,7 @@ export const requiredAmount = () =>
         ctx.addIssue({
           code: 'custom',
           message: errorTexts.general.form.amountRequired(),
-          // the text is empty on purpose; zod would put its default there
-          params: SILENT_ISSUE,
+          params: REQUIRED_ISSUE,
         });
         return z.NEVER;
       }

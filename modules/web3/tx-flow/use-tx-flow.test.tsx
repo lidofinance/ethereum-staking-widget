@@ -25,6 +25,8 @@ const state = vi.hoisted(() => ({
   sendAACalls: vi.fn(),
   isL2: false,
   l1ChainId: 1,
+  // the wallet's chain by default: the SDK's
+  dappChainId: undefined as number | undefined,
   address: undefined as Address | undefined,
   getBlock: vi.fn(),
 }));
@@ -35,7 +37,10 @@ vi.mock('providers/address-validation-provider', () => ({
 // the error classes too: the error texts read them from the barrel
 vi.mock('modules/web3', async () => ({
   ...(await import('../utils/errors')),
-  useDappStatus: () => ({ address: state.address }),
+  useDappStatus: () => ({
+    address: state.address,
+    chainId: state.dappChainId ?? (state.isL2 ? 10 : state.l1ChainId),
+  }),
 }));
 vi.mock('../hooks/use-aa', () => ({
   useAA: () => ({ isAA: state.isAA }),
@@ -140,6 +145,7 @@ beforeEach(() => {
   state.isAA = false;
   state.isL2 = false;
   state.l1ChainId = 1;
+  state.dappChainId = undefined;
   state.address = ADDRESS;
   state.validateAddress.mockResolvedValue(true);
 });
@@ -294,6 +300,16 @@ describe('useTxFlow with a legacy flow', () => {
 
     await expect(txFlow(args)).rejects.toThrow('User rejected the request');
     expect(invalidateQueries).not.toHaveBeenCalled();
+  });
+
+  it('refuses to send on another chain than the batch support was read for', async () => {
+    state.isL2 = true;
+    state.dappChainId = 1;
+    const txFlow = renderHook(useTxFlow);
+    const args = createLegacyArgs();
+
+    await expect(txFlow(args)).rejects.toThrow();
+    expect(args.sendTransaction).not.toHaveBeenCalled();
   });
 
   it('does nothing for an address that fails validation', async () => {

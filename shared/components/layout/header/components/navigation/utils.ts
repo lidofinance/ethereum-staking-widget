@@ -6,35 +6,12 @@ import { getPathWithoutFirstSlash } from 'consts/urls';
 
 import type { PageRoute } from './types';
 
-/**
- * Recursively filters the available routes: drops routes whose feature is off
- * and sections whose subRoutes are all off.
- * @param routes The array of route declarations to filter.
- * @param config The external configuration whose features decide availability.
- */
+/** the routes whose product is on */
 export const filterAvailableRoutes = (
   routes: PageRoute[],
   config: RouteConfig,
 ): PageRoute[] =>
-  routes
-    .flatMap((route): PageRoute[] => {
-      if (!route.subRoutes) return [route];
-      const filteredSubRoutes = filterAvailableRoutes(route.subRoutes, config);
-      // drops a section whose subRoutes are all disabled
-      if (filteredSubRoutes.length === 0) return [];
-      return [{ ...route, subRoutes: filteredSubRoutes }];
-    })
-    .filter((route) => !route.path || !isRouteDisabled(route.path, config));
-
-// the only section left (e.g. stake-only integrations) is shown as a flat list of its pages
-export const flattenSingleSection = (routes: PageRoute[]): PageRoute[] => {
-  const sections = routes.filter((route) => !route.standalone);
-  const [section] = sections;
-
-  if (sections.length !== 1 || !section.subRoutes) return routes;
-
-  return [...section.subRoutes, ...routes.filter((route) => route.standalone)];
-};
+  routes.filter((route) => !isRouteDisabled(route.path, config));
 
 /**
  * Sanitizes a URL path by removing query parameters and trailing slashes.
@@ -57,22 +34,16 @@ export const sanitizePath = (path: string) => {
  */
 export const isRouteActive = (route: PageRoute, pathName: string): boolean => {
   const sanitizedPathName = sanitizePath(pathName);
-  if ('path' in route && route.path) {
-    // the link path, and `rootActivePath` for pages under another root
-    const isActivePath = (path: string) => {
-      const routePath = sanitizePath(path);
-      return (
-        sanitizedPathName === getPathWithoutFirstSlash(routePath) ||
-        (routePath.length > 1 && sanitizedPathName.startsWith(routePath))
-      );
-    };
-    if (isActivePath(route.path)) return true;
-    if (route.rootActivePath && isActivePath(route.rootActivePath)) return true;
-  }
-  if (Array.isArray(route.subRoutes)) {
-    return route.subRoutes.some((subRoute) =>
-      isRouteActive(subRoute, pathName),
+  // the link path, and `rootActivePath` for pages under another root
+  const isActivePath = (path: string) => {
+    const routePath = sanitizePath(path);
+    return (
+      sanitizedPathName === getPathWithoutFirstSlash(routePath) ||
+      (routePath.length > 1 && sanitizedPathName.startsWith(routePath))
     );
-  }
-  return false;
+  };
+  return (
+    isActivePath(route.path) ||
+    (!!route.rootActivePath && isActivePath(route.rootActivePath))
+  );
 };

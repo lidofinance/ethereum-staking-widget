@@ -7,7 +7,7 @@ export const errorTexts = {
   general: {
     form: {
       /** empty on purpose: no amount only blocks submit */
-      amountRequired: () => '',
+      amountRequired: () => 'Enter amount',
       /** the amount input cannot produce these */
       amountInvalid: (token: string) => `${token} amount is not valid`,
       insufficientBalance: (_balance: bigint, token: string) =>
