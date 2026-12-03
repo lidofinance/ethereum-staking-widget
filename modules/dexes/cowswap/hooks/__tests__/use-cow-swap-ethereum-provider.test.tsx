@@ -85,7 +85,6 @@ const OPTIONS = {
   startSession,
   openTransactionGuardModal: () => Promise.resolve(),
   openSigningErrorModal: () => Promise.resolve(),
-  onNativeSaleWalletRequest: () => {},
   getNetworkTxConfig: () => MAINNET_TX_CONFIG,
   appCode: 'Test App',
 };

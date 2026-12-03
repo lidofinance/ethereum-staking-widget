@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { EthereumProvider } from '@cowprotocol/widget-react';
-import { createPublicClient, http, isAddressEqual, type Hex } from 'viem';
+import { createPublicClient, http, isAddressEqual } from 'viem';
 import { useConnection, useWalletClient } from 'wagmi';
 
 import { useDappStatus, useIsLedgerLive } from 'modules/web3';
@@ -9,7 +9,6 @@ import { useAddressValidation } from 'providers/address-validation-provider';
 import type { NetworkTxConfig } from '../guards/tx';
 import type { CowSwapSession, SigningHelpTip } from '../guards/trade';
 import { createCowSwapProvider } from '../utils';
-import { isFeeExtensionDetected } from '../utils/fee-extension-detector';
 
 type UseCowSwapEthereumProviderArgs = {
   // starts the provider's session; cleanup revokes it
@@ -19,7 +18,6 @@ type UseCowSwapEthereumProviderArgs = {
     reason: string,
     helpTip?: SigningHelpTip,
   ) => Promise<void>;
-  onNativeSaleWalletRequest: (appData: Hex | null) => void;
   getNetworkTxConfig: (chainId: number) => NetworkTxConfig | undefined;
   appCode: string;
 };
@@ -28,7 +26,6 @@ export const useCowSwapEthereumProvider = ({
   startSession,
   openTransactionGuardModal,
   openSigningErrorModal,
-  onNativeSaleWalletRequest,
   getNetworkTxConfig,
   appCode,
 }: UseCowSwapEthereumProviderArgs): {
@@ -109,8 +106,6 @@ export const useCowSwapEthereumProvider = ({
       validateAddress,
       openTransactionGuardModal,
       openSigningErrorModal,
-      isFeeExtensionDetected,
-      onNativeSaleWalletRequest,
       addCleanup: addFrameCleanup,
     });
     return { provider, isProviderPending: false };
@@ -128,6 +123,5 @@ export const useCowSwapEthereumProvider = ({
     validateAddress,
     openTransactionGuardModal,
     openSigningErrorModal,
-    onNativeSaleWalletRequest,
   ]);
 };

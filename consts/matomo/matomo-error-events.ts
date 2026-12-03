@@ -5,7 +5,6 @@ export const enum MATOMO_ERROR_EVENTS_TYPES {
   DENIED_SIG = 'DENIED_SIG',
   DENIED_SIG_LEDGER_LIVE = 'DENIED_SIG_LEDGER_LIVE',
   SIGNED_DATA_MISMATCH = 'SIGNED_DATA_MISMATCH',
-  FEE_EXTENSION_DETECTED = 'FEE_EXTENSION_DETECTED',
   TRANSACTION_REVERTED = 'TRANSACTION_REVERTED',
   ENABLE_BLIND_SIGNING = 'ENABLE_BLIND_SIGNING',
   LIMIT_REACHED = 'LIMIT_REACHED',
@@ -54,11 +53,6 @@ export const MATOMO_ERROR_EVENTS: Record<
     'Ethereum_Staking_Widget_Errors',
     'Wallet signature does not match the verified CoW Swap order.',
     'eth_widget_errors_signed_data_mismatch',
-  ],
-  [MATOMO_ERROR_EVENTS_TYPES.FEE_EXTENSION_DETECTED]: [
-    'Ethereum_Staking_Widget_Errors',
-    'Native ETH sale sent to the wallet with a CoW order-changing extension detected.',
-    'eth_widget_errors_fee_extension_detected',
   ],
   [MATOMO_ERROR_EVENTS_TYPES.TRANSACTION_REVERTED]: [
     'Ethereum_Staking_Widget_Errors',

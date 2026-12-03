@@ -120,8 +120,6 @@ const setup = ({
     validateAddress: vi.fn().mockResolvedValue(true),
     openTransactionGuardModal: vi.fn().mockResolvedValue(undefined),
     openSigningErrorModal: vi.fn().mockResolvedValue(undefined),
-    isFeeExtensionDetected: vi.fn().mockReturnValue(false),
-    onNativeSaleWalletRequest: vi.fn(),
     addCleanup: (fn: () => void) => cleanups.push(fn),
     ...overrides,
   } as unknown as CreateCowSwapProviderParams;
@@ -526,109 +524,6 @@ describe('request — signed data check', () => {
     await provider.request(rpc('eth_sendTransaction', [{ to: SIGNER }]));
 
     expect(verifySignedTypedData).not.toHaveBeenCalled();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// request — native ETH sale app data notice
-// ---------------------------------------------------------------------------
-describe('request — native ETH sale app data notice', () => {
-  const APP_DATA = `0x${'ab'.repeat(32)}`;
-  const NATIVE_SALE = {
-    sellToken: '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
-    appData: APP_DATA,
-  } as unknown as OrderData;
-  const TOKEN_SALE = {
-    sellToken: '0x01',
-    appData: APP_DATA,
-  } as unknown as OrderData;
-  const CREATE_ORDER = rpc('eth_sendTransaction', [{ to: SIGNER }]);
-
-  const validated = (order: OrderData, request: JsonRpcRequest) =>
-    vi.mocked(validateRpcRequest).mockResolvedValue({
-      order,
-      approvals: [],
-      sanitizedRequest: request,
-    });
-
-  it('shows the app data while the wallet confirms, then clears it', async () => {
-    validated(NATIVE_SALE, CREATE_ORDER);
-    const steps: string[] = [];
-    const { provider, walletClient } = setup({
-      onNativeSaleWalletRequest: (appData) =>
-        steps.push(`notice:${appData ?? 'cleared'}`),
-    });
-    walletClient.request.mockImplementation(async () => {
-      steps.push('wallet');
-      return '0xresult';
-    });
-
-    await expect(provider.request(CREATE_ORDER)).resolves.toBe('0xresult');
-
-    expect(steps).toEqual([`notice:${APP_DATA}`, 'wallet', 'notice:cleared']);
-  });
-
-  it('clears the app data when the wallet rejects', async () => {
-    validated(NATIVE_SALE, CREATE_ORDER);
-    const { provider, params, walletClient } = setup();
-    walletClient.request.mockRejectedValue(new Error('rejected'));
-
-    await expect(provider.request(CREATE_ORDER)).rejects.toThrow('rejected');
-
-    expect(vi.mocked(params.onNativeSaleWalletRequest).mock.calls).toEqual([
-      [APP_DATA],
-      [null],
-    ]);
-  });
-
-  it('also shows it for a Safe ETH sale batch', async () => {
-    const batch = rpc('wallet_sendCalls', [{ calls: [] }]);
-    validated(NATIVE_SALE, batch);
-    const { provider, params } = setup();
-
-    await provider.request(batch);
-
-    expect(params.onNativeSaleWalletRequest).toHaveBeenCalledWith(APP_DATA);
-  });
-
-  it('reports the sale to Matomo when the extension is detected', async () => {
-    validated(NATIVE_SALE, CREATE_ORDER);
-    const { provider } = setup({ isFeeExtensionDetected: () => true });
-
-    await provider.request(CREATE_ORDER);
-
-    expect(trackMatomoEvent).toHaveBeenCalledWith('FEE_EXTENSION_DETECTED');
-  });
-
-  it('does not report without the extension', async () => {
-    validated(NATIVE_SALE, CREATE_ORDER);
-    const { provider } = setup({ isFeeExtensionDetected: () => false });
-
-    await provider.request(CREATE_ORDER);
-
-    expect(trackMatomoEvent).not.toHaveBeenCalled();
-  });
-
-  it('shows nothing for token sales: the signature check covers them', async () => {
-    validated(TOKEN_SALE, SIGN_REQUEST);
-    const { provider, params } = setup({ isFeeExtensionDetected: () => true });
-
-    await provider.request(SIGN_REQUEST);
-
-    expect(params.onNativeSaleWalletRequest).not.toHaveBeenCalled();
-    expect(trackMatomoEvent).not.toHaveBeenCalledWith('FEE_EXTENSION_DETECTED');
-  });
-
-  it('shows nothing for a sale the guard blocks', async () => {
-    vi.mocked(validateRpcRequest).mockRejectedValue(new Error('blocked'));
-    const { provider, params, walletClient } = setup();
-
-    await expect(provider.request(CREATE_ORDER)).rejects.toMatchObject({
-      code: InvalidRequestRpcError.code,
-    });
-
-    expect(params.onNativeSaleWalletRequest).not.toHaveBeenCalled();
-    expect(walletClient.request).not.toHaveBeenCalled();
   });
 });
 
