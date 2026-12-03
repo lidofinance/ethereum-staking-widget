@@ -59,9 +59,9 @@ const REWARDS_HISTORY_SCHEMA = z.object({
 export type RewardsHistory = z.infer<typeof REWARDS_HISTORY_SCHEMA>;
 export type RewardsEvent = RewardsHistory['events'][number];
 
-/** every page of one filter is one history */
 export type RewardsSort = 'asc' | 'desc';
 
+/** every page of one filter is one history */
 export type RewardsHistoryFilter = {
   address: Address;
   currency: string;

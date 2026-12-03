@@ -131,6 +131,7 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
           chainId: config.chainOf(pair),
           wagmiConfig,
           queryClient,
+          startRun: tools.startTransactionRun,
           alsoRefetch: config.alsoRefetchAfterSubmit,
         },
         async () => {

@@ -96,11 +96,6 @@ export const ChainButton = styled.button`
   border-radius: var(--lido-app-ui-border-radius-sm);
   cursor: pointer;
 
-  > svg {
-    width: 24px;
-    height: 24px;
-  }
-
   &:hover {
     background-color: var(--lido-app-ui-color-background-default-hover);
   }

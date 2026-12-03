@@ -6,6 +6,8 @@ import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useTokenList } from 'modules/web3';
 
+import { editQueryParams } from 'shared/hooks/use-query-values-form';
+
 import { useNormalizeOnChange } from '../../utils';
 
 import { resolveQueryTokenPair } from './query-token-pair';
@@ -91,7 +93,8 @@ export const useQueryParamsTokenPairForm = (
   { getValues, setValue }: StakeForm,
   tokensOut: readonly StakeTokenOutValue[],
 ) => {
-  const { isReady, query, pathname, replace } = useRouter();
+  const router = useRouter();
+  const { isReady, query } = router;
   const { supportedChainIds } = useDappStatus();
   const { tokens: tokensIn } = useTokenList({ tokenList: 'stakable' });
   const isAppliedRef = useRef(false);
@@ -100,7 +103,7 @@ export const useQueryParamsTokenPairForm = (
     if (!isReady || isAppliedRef.current) return;
     isAppliedRef.current = true;
 
-    const { chain, tokenIn, tokenOut, ...rest } = query;
+    const { chain, tokenIn, tokenOut } = query;
     const params = {
       chain: asParam(chain),
       tokenIn: asParam(tokenIn),
@@ -108,11 +111,7 @@ export const useQueryParamsTokenPairForm = (
     };
     if (!params.chain && !params.tokenIn && !params.tokenOut) return;
 
-    // shallow: the page data does not change; a cancelled route is no error
-    replace({ pathname, query: rest }, undefined, {
-      shallow: true,
-      scroll: false,
-    }).catch(() => {});
+    editQueryParams(router, { drop: ['chain', 'tokenIn', 'tokenOut'] });
 
     const pair = resolveQueryTokenPair(params, {
       current: {
@@ -128,8 +127,7 @@ export const useQueryParamsTokenPairForm = (
   }, [
     isReady,
     query,
-    pathname,
-    replace,
+    router,
     supportedChainIds,
     tokensIn,
     tokensOut,

@@ -12,7 +12,7 @@ type FaqEntryLinkProps = {
 export const FaqEntryLink = ({ entry, children }: FaqEntryLinkProps) => {
   const { open } = useFaqParam();
   return (
-    <TextLink size="inherit" onClick={() => void open(entry)}>
+    <TextLink size="inherit" onClick={() => open(entry)}>
       {children}
     </TextLink>
   );

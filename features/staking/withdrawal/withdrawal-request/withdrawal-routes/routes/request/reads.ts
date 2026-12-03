@@ -14,6 +14,7 @@ import {
   readAllowance,
   readRate,
   shareTotalsQuery,
+  type ShareTotals,
   wstethBySteth,
   type TokenOnChain,
 } from '../../../../../utils';
@@ -23,6 +24,21 @@ export const getWithdrawalQueueAddress = (chainId: number) => {
   invariant(address, `No withdrawal queue on chain ${chainId}`);
   return address;
 };
+
+/**
+ * stETH request limits in wstETH, which the queue unwraps rounding down:
+ * the min rounds up so its unwrap still reaches the stETH min
+ */
+export const toWstethLimits = (
+  totals: ShareTotals,
+  minSteth: bigint,
+  maxSteth: bigint,
+) => ({
+  min:
+    (minSteth * totals.totalShares + totals.totalEther - 1n) /
+    totals.totalEther,
+  max: wstethBySteth(totals, maxSteth),
+});
 
 /** one request's limits in the token withdrawn: contract constants in
  * stETH, read once; wstETH converts them on the cached share totals */
@@ -56,10 +72,7 @@ export const readRequestLimits = async (
     queryClient,
     shareTotalsQuery(wagmiConfig, chainId),
   );
-  return {
-    min: wstethBySteth(totals, minSteth),
-    max: wstethBySteth(totals, maxSteth),
-  };
+  return toWstethLimits(totals, minSteth, maxSteth);
 };
 
 /** paused: no requests at all; bunker: requests are slowed down */

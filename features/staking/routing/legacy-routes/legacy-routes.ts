@@ -1,4 +1,5 @@
 import { STAKE_PATH, type StakePath } from '../stake-path';
+import { MODAL_PARAM } from '../use-modal-routing-state';
 
 type LegacyRoute = {
   path: StakePath;
@@ -13,7 +14,10 @@ const LEGACY_ROUTES: Readonly<Record<string, LegacyRoute>> = {
   '/wrap/unwrap': { path: STAKE_PATH.wrap, query: { tokenIn: 'wsteth' } },
   '/withdrawals': { path: STAKE_PATH.withdraw },
   '/withdrawals/request': { path: STAKE_PATH.withdraw },
-  '/withdrawals/claim': { path: STAKE_PATH.withdraw },
+  '/withdrawals/claim': {
+    path: STAKE_PATH.withdraw,
+    query: { [MODAL_PARAM.claim]: '' },
+  },
   '/rewards': { path: STAKE_PATH.rewards },
 };
 

@@ -1,7 +1,7 @@
 import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 import type { Hash } from 'viem';
 
-import type { TxFlowContext } from 'modules/web3';
+import { TxSettledError, type TxFlowContext } from 'modules/web3';
 import { ErrorMessage } from 'utils/getErrorMessage';
 
 import { txFlowModalStages } from './tx-flow-modal-stages';
@@ -121,5 +121,31 @@ describe('txFlowModalStages', () => {
       ctx: ctxOf('stake'),
     });
     expect(titles()).toEqual(['proposed']);
+  });
+
+  it('a landed last step with a failed read after it is a success', async () => {
+    const { stages, shown } = setup({ retry: () => {} });
+    await stages.onFailure?.({
+      stage: TransactionCallbackStage.ERROR,
+      error: new TxSettledError(new Error('read failed'), TX),
+      isAA: false,
+      ctx: ctxOf('stake', { status: { stake: 'settled' } }),
+    });
+    expect(shown.at(-1)).toMatchObject({
+      type: 'success',
+      title: 'done',
+      description: ErrorMessage.TX_SETTLED_DATA_UNAVAILABLE,
+    });
+  });
+
+  it('a landed earlier step is no success of the flow', async () => {
+    const { stages, shown } = setup();
+    await stages.onFailure?.({
+      stage: TransactionCallbackStage.ERROR,
+      error: new TxSettledError(new Error('read failed'), TX),
+      isAA: false,
+      ctx: ctxOf('unwrap', { status: { unwrap: 'settled' } }),
+    });
+    expect(shown.at(-1)).toMatchObject({ type: 'error' });
   });
 });

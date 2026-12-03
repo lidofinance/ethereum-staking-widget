@@ -6,7 +6,7 @@ import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { useEthUsd } from 'shared/hooks/use-eth-usd';
+import { useEthUsd } from '../use-eth-usd';
 import { bnAmountToNumber } from 'utils/bn';
 
 import { convertToEth, type PositionToken } from './conversion';

@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { isSupportedL2Chain } from 'consts/chains';
-import { useWithdrawalDex } from 'features/dex-withdrawals';
 import { useDappStatus } from 'modules/web3';
 
+import { useWithdrawalDex } from '../../withdrawal-dex';
 import type { WithdrawalFormInputValues } from './types';
 
 /** the mode follows the chain: the DEX on an L2 it swaps on, the queue

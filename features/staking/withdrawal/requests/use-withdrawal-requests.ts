@@ -1,6 +1,6 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import invariant from 'tiny-invariant';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useLidoSDK } from 'modules/web3';
 
@@ -19,18 +19,6 @@ const MAX_SHOWN_REQUEST_PER_TYPE = 1024;
 export type WithdrawalRequests = NonNullable<
   ReturnType<typeof useWithdrawalRequests>['data']
 >;
-
-export type RequestInfoDto = {
-  finalizationIn: number;
-  finalizationAt: string;
-  requestId: string;
-  requestedAt: string;
-};
-
-export type RequestTimeByRequestIds = {
-  requestInfo: RequestInfoDto;
-  nextCalculationAt: string;
-};
 
 /**
  * Latest finalization estimate among pending requests: when the last of them
@@ -51,29 +39,35 @@ const getMaxFinalizationAt = (requests: readonly RequestStatusPending[]) => {
 /** the prefix of the account's requests query: refresh it after a request */
 export const WITHDRAWAL_REQUESTS_QUERY_KEY = 'withdrawals-requests';
 
+/**
+ * the chain requests are read and claimed on: the SDK's, always an L1 (the
+ * wallet's when it is on a supported L1, the default chain otherwise)
+ */
+export const useRequestsChainId = (): number => useLidoSDK().core.chainId;
+
 export const useWithdrawalRequests = () => {
   const { withdraw } = useLidoSDK();
-  const { chainId, address, isSupportedChain } = useDappStatus();
-  const queryClient = useQueryClient();
+  const chainId = useRequestsChainId();
+  const { address } = useDappStatus();
 
   const queryKey = useMemo(
-    () => [WITHDRAWAL_REQUESTS_QUERY_KEY, address, chainId, isSupportedChain],
-    [address, chainId, isSupportedChain],
+    () => [WITHDRAWAL_REQUESTS_QUERY_KEY, address, chainId],
+    [address, chainId],
   );
 
-  const queryResult = useQuery({
+  return useQuery({
     queryKey,
     enabled: !!address,
     ...STRATEGY_LAZY,
     queryFn: async () => {
-      invariant(address, '[useWithdrawalData] The "address" must be defined');
+      invariant(
+        address,
+        '[useWithdrawalRequests] The "address" must be defined',
+      );
 
-      const [requestIds, lastCheckpointIndex] = await Promise.all([
-        withdraw.views
-          .getWithdrawalRequestsIds({ account: address })
-          .then((ids) => [...ids].sort((aId, bId) => (aId > bId ? 1 : -1))),
-        withdraw.views.getLastCheckpointIndex(),
-      ]);
+      const requestIds = await withdraw.views
+        .getWithdrawalRequestsIds({ account: address })
+        .then((ids) => [...ids].sort((aId, bId) => (aId > bId ? 1 : -1)));
 
       const STATUS_BATCH_SIZE = 500;
       const requestStatuses = [];
@@ -114,7 +108,7 @@ export const useWithdrawalRequests = () => {
             }));
         } catch (e) {
           console.warn(
-            `[useWithdrawalData] Failed to fetch request time for requests ids: ${pendingRequestsIds}. Details:`,
+            `[useWithdrawalRequests] Failed to fetch request time for requests ids: ${pendingRequestsIds}. Details:`,
             e,
           );
         }
@@ -138,7 +132,8 @@ export const useWithdrawalRequests = () => {
           pendingRequests.push({
             ...req,
             finalizationAt: r?.finalizationAt ?? null,
-            expectedEth: req.amountOfStETH, // TODO: replace with calcExpectedRequestEth(req, currentShareRate),
+            // TODO: the share rate's expected ETH (calcExpectedRequestEth), not 1:1
+            expectedEth: req.amountOfStETH,
           });
           pendingAmountOfStETH += request.amountOfStETH;
         }
@@ -152,16 +147,20 @@ export const useWithdrawalRequests = () => {
       isClamped ||=
         pendingRequests.splice(MAX_SHOWN_REQUEST_PER_TYPE).length > 0;
 
-      const hints = await withdraw.views.findCheckpointHints({
-        sortedIds: claimableRequests.map(({ id }) => id),
-        firstIndex: 1n,
-        lastIndex: lastCheckpointIndex,
-      });
-
-      const claimableEth = await withdraw.views.getClaimableEther({
-        sortedIds: claimableRequests.map(({ id }) => id),
-        hints,
-      });
+      // hints and claimable ETH only for something to claim
+      const sortedIds = claimableRequests.map(({ id }) => id);
+      const hints =
+        sortedIds.length > 0
+          ? await withdraw.views.findCheckpointHints({
+              sortedIds,
+              firstIndex: 1n,
+              lastIndex: await withdraw.views.getLastCheckpointIndex(),
+            })
+          : [];
+      const claimableEth =
+        sortedIds.length > 0
+          ? await withdraw.views.getClaimableEther({ sortedIds, hints })
+          : [];
 
       let claimableAmountOfETH = 0n;
 
@@ -189,38 +188,4 @@ export const useWithdrawalRequests = () => {
       };
     },
   });
-
-  const oldData = queryResult.data;
-  const refetch = queryResult.refetch;
-
-  const optimisticClaimRequests = useCallback(
-    async (requests: RequestStatusClaimable[]) => {
-      if (!oldData) return;
-
-      const { steth, eth } = requests.reduce(
-        (acc, request) => ({
-          steth: acc.steth + request.amountOfStETH,
-          eth: acc.eth + request.claimableEth,
-        }),
-        { steth: 0n, eth: 0n },
-      );
-
-      const optimisticData = {
-        ...oldData,
-        sortedClaimableRequests: oldData.sortedClaimableRequests.filter(
-          (r) => requests.includes(r), // this works because they are same object refs
-        ),
-        readyCount: oldData.readyCount - requests.length,
-        claimedCount: oldData.claimedCount + requests.length,
-        claimableAmountOfStETH: oldData.claimableAmountOfStETH - steth,
-        claimableAmountOfETH: oldData.claimableAmountOfETH - eth,
-      };
-
-      queryClient.setQueryData(queryKey, optimisticData);
-      await refetch();
-    },
-    [oldData, queryClient, refetch, queryKey],
-  );
-
-  return { ...queryResult, optimisticClaimRequests, revalidate: refetch };
 };

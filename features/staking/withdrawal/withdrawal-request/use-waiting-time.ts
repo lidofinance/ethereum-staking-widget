@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
 import { formatEther } from 'viem';
-import { WQ_API_URLS } from '@lidofinance/lido-ethereum-sdk/common';
 
-import { config } from 'config';
-import { STRATEGY_EAGER } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'consts/react-query-strategies';
 import { useDebouncedValue } from 'shared/hooks';
 import { FetcherError } from 'utils/fetcherError';
 import { standardFetcher } from 'utils/standardFetcher';
+
+import { getWqApiUrl } from '../requests';
 
 import {
   useWithdrawalFormContext,
@@ -23,13 +23,6 @@ type RequestTimeDto = {
   nextCalculationAt: string;
 };
 
-/** a chain's WQ API: the app's own on the default chain, the SDK's known
- * one elsewhere (testnets), none otherwise */
-const getWqApiUrl = (chainId: number): string | undefined =>
-  chainId === config.defaultChain
-    ? config.wqAPIBasePath
-    : WQ_API_URLS[chainId as keyof typeof WQ_API_URLS];
-
 /** days until requests for `amount` are finalized, by the chain's WQ API;
  * the amount is debounced */
 const useWaitingDays = (amount: bigint | null, chainId: number) => {
@@ -43,7 +36,7 @@ const useWaitingDays = (amount: bigint | null, chainId: number) => {
       debouncedAmount?.toString(),
     ],
     enabled: !!apiUrl,
-    ...STRATEGY_EAGER,
+    ...STRATEGY_LAZY,
     queryFn: () => {
       const query = debouncedAmount
         ? `?amount=${formatEther(debouncedAmount)}`

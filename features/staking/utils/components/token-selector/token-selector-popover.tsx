@@ -107,8 +107,7 @@ export const TokenSelectorPopover = ({
         `[data-chain-id="${value.chainId}"]`,
       ),
     );
-    // on open only: later value changes close the popover anyway
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on open only: later value changes close the popover anyway
   }, []);
 
   return (
@@ -137,7 +136,7 @@ export const TokenSelectorPopover = ({
               aria-label={getPrettyChainName(chainId)}
               onClick={() => setChainFilter(chainId)}
             >
-              <ChainIcon chainId={chainId} />
+              <ChainIcon chainId={chainId} width={24} height={24} />
             </ChainButton>
           ))}
         </ChainFilter>
@@ -156,7 +155,6 @@ export const TokenSelectorPopover = ({
         role="listbox"
         aria-labelledby={label ? labelId : undefined}
         aria-label={label ? undefined : 'Tokens'}
-        aria-busy={isLoading}
         onKeyDown={moveListboxFocus}
       >
         {visible.map((option) => (

@@ -63,10 +63,13 @@ export const useRoutedForm = <
   context,
   resolver,
 }: UseRoutedFormArgs<S, TInput, TExtra, TOutput>) => {
+  // stable combine context + routing
   const validationContext = useMemo(
     () => ({ ...(context as TExtra), routing }),
     [context, routing],
   );
+
+  // core hook form setup
   const form = useForm<TInput, RoutedValidationContext<S, TExtra>, TOutput>({
     defaultValues,
     context: validationContext,
@@ -74,9 +77,10 @@ export const useRoutedForm = <
     mode: 'onChange',
   });
 
-  // every routed form has an amount and its pair's fields: read them so
+  // every routed form has an amount and its pair's fields: typed as such for
+  // the shared hooks
   const routedForm = form as unknown as UseFormReturn<RoutedFormValues>;
-  const { control } = routedForm;
+  const { control, getValues, trigger } = routedForm;
 
   // the route's checks sit on the amount but depend on the pair
   useRevalidateOnChange({
@@ -85,10 +89,8 @@ export const useRoutedForm = <
     targets: ['amount'],
   });
 
-  // new account or route data: re-check the entered amount, or the old
-  // verdict stays until the next edit
+  // revalidate on route/account change
   const { address } = useDappStatus();
-  const { getValues, trigger } = routedForm;
   const revalidate = useCallback(() => {
     if (getValues('amount') !== null) void trigger();
   }, [getValues, trigger]);
@@ -96,7 +98,7 @@ export const useRoutedForm = <
 
   const amount = useWatch({ control, name: 'amount' });
   const pairValues = useWatch({ control, name: routing.pairFields });
-  // a pair is plain data: its JSON is its identity
+  // stable key for stable pair object
   const pairKey = JSON.stringify(pairValues);
   const pair = useMemo(
     () =>
@@ -106,6 +108,8 @@ export const useRoutedForm = <
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by JSON
     [routing, pairKey],
   );
+
+  // pick current route
   const routeState = useFormRouteState({
     routing,
     pair,

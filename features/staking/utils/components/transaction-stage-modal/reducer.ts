@@ -12,16 +12,21 @@ export type TransactionModalState = {
   open: boolean;
   /** kept on close, so the modal does not empty while it animates out */
   view: TransactionModalView | null;
+  /** tx runs on: only their stages can be reopened */
+  runs: number;
 };
 
 export type TransactionModalReducerAction =
   | TransactionModalAction
   | ({ type: 'prompt' } & TransactionModalContent)
-  | { type: 'reopen' };
+  | { type: 'reopen' }
+  | { type: 'runStart' }
+  | { type: 'runEnd' };
 
 export const initialTransactionModalState: TransactionModalState = {
   open: false,
   view: null,
+  runs: 0,
 };
 
 export const transactionModalReducer = (
@@ -31,11 +36,21 @@ export const transactionModalReducer = (
   switch (action.type) {
     case 'close':
       return { ...state, open: false };
+    // a closed modal forgets the last run's view; an open one (Try again)
+    // shows it until the run's first stage
+    case 'runStart':
+      return {
+        ...state,
+        view: state.open ? state.view : null,
+        runs: state.runs + 1,
+      };
+    case 'runEnd':
+      return { ...state, runs: Math.max(state.runs - 1, 0) };
     case 'reopen':
-      return state.view && state.view.type !== 'prompt'
+      return state.runs > 0 && state.view && state.view.type !== 'prompt'
         ? { ...state, open: true }
         : state;
     default:
-      return { open: true, view: action };
+      return { ...state, open: true, view: action };
   }
 };

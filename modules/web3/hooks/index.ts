@@ -12,3 +12,4 @@ export * from './use-steth-contract-address';
 export * from './use-wsteth-contract-address';
 export * from './use-aa';
 export * from './use-is-wallet';
+export * from './use-eth-usd';

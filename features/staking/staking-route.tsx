@@ -3,7 +3,7 @@ import Head from 'next/head';
 import { SupportL1AndL2Chains } from 'modules/web3';
 import { Layout } from 'shared/components';
 
-import { StakePageFaq } from './faq';
+import { FaqProvider, FaqSlot } from './faq';
 import {
   LegacyRedirect,
   STAKE_PAGES,
@@ -16,7 +16,7 @@ type StakingRouteProps = {
   path: StakePath;
 };
 
-/** a staking page in its shell: chain set, path context, layout, FAQ */
+/** a staking page in its shell: chain set, path context, layout, FAQ slot */
 export const StakingRoute = ({ path }: StakingRouteProps) => {
   const { layout, title } = STAKE_PAGES[path];
   return (
@@ -24,16 +24,18 @@ export const StakingRoute = ({ path }: StakingRouteProps) => {
     // these providers keep chainId state and cannot nest
     <SupportL1AndL2Chains>
       <StakePathProvider path={path}>
-        <Layout
-          stylesV2
-          containerSize={layout === 'wide' ? 'full' : 'content'}
-          fab={<StakePageFaq />}
-        >
-          <Head>
-            <title>{`${title} | Lido`}</title>
-          </Head>
-          <StakingPage />
-        </Layout>
+        <FaqProvider>
+          <Layout
+            stylesV2
+            containerSize={layout === 'wide' ? 'full' : 'content'}
+            fab={<FaqSlot />}
+          >
+            <Head>
+              <title>{`${title} | Lido`}</title>
+            </Head>
+            <StakingPage />
+          </Layout>
+        </FaqProvider>
       </StakePathProvider>
     </SupportL1AndL2Chains>
   );

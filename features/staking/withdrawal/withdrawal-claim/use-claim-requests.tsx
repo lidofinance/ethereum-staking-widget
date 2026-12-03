@@ -20,6 +20,7 @@ import {
 
 import {
   WITHDRAWAL_REQUESTS_QUERY_KEY,
+  useRequestsChainId,
   type RequestStatusClaimable,
   type WithdrawalRequests,
 } from '../requests';
@@ -65,7 +66,13 @@ const claimRequests = async (
   let isLanded = false;
   // the requests and the SDK are of the dapp chain: the wallet sends there
   const result = await runGuardedSubmit(
-    { name: CLAIM_KIND, chainId, wagmiConfig: tools.wagmiConfig, queryClient },
+    {
+      name: CLAIM_KIND,
+      chainId,
+      wagmiConfig: tools.wagmiConfig,
+      queryClient,
+      startRun: tools.startTransactionRun,
+    },
     async () => {
       // the requests modal is gone: show the claim while it prepares
       tools.dispatchTransactionModal({ type: 'loading', ...signTexts });
@@ -140,7 +147,7 @@ const claimRequests = async (
 /** claims with the claim's own tx modal */
 export const useClaimRequests = () => {
   const tools = useTxSubmitTools();
-  const { chainId } = useDappStatus();
+  const chainId = useRequestsChainId();
   const queryClient = useQueryClient();
 
   return useCallback(
@@ -154,7 +161,8 @@ export const useClaimRequests = () => {
 
 /** a claim of the shown requests is on its way, from the modal or a shortcut */
 export const useIsClaiming = () => {
-  const { chainId, address } = useDappStatus();
+  const { address } = useDappStatus();
+  const chainId = useRequestsChainId();
   return useTransactionState((state) =>
     isClaimPending(state, { chainId, address }),
   );

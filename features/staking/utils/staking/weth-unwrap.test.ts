@@ -27,6 +27,15 @@ describe('wethFlowPartialResultGuard', () => {
     });
   });
 
+  it('an unwrap with its receipt in counts as landed', () => {
+    expect(
+      wethFlowPartialResultGuard(
+        flowResult(false, { [WETH_UNWRAP_STEP]: 'settled' }),
+        CHAIN_ID,
+      ).nextValues,
+    ).toEqual({ tokenIn: { chainId: CHAIN_ID, token: 'eth' } });
+  });
+
   it('a failure before the unwrap landed keeps WETH', () => {
     expect(
       wethFlowPartialResultGuard(

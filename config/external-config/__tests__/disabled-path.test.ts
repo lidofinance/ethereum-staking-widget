@@ -1,9 +1,9 @@
-import { isDisabledPath } from '../disabled-path';
+import { isDisabledPath, toManifestRoute } from '../disabled-path';
 
 const disabled = { shouldDisable: true, showNew: false, sections: [] };
 const enabled = { shouldDisable: false, showNew: false, sections: [] };
 
-// SW-ROUTE-ADMIT-02: `/` matches every path and must not mask disabled keys
+// `/` matches every path and must not mask disabled keys
 describe('isDisabledPath', () => {
   it('disables a route when `/` is listed first', () => {
     const pages = { '/': enabled, '/withdrawals': disabled };
@@ -57,5 +57,27 @@ describe('isDisabledPath', () => {
 
   it('allows everything when no pages are configured', () => {
     expect(isDisabledPath('/withdrawals/request', {})).toBe(false);
+  });
+});
+
+describe('toManifestRoute', () => {
+  it('answers staking pages to the manifest keys they replaced', () => {
+    expect(toManifestRoute('/stake/withdraw')).toBe('/withdrawals');
+    expect(toManifestRoute('/stake/withdraw/')).toBe('/withdrawals');
+    expect(toManifestRoute('/stake/withdraw?x=1')).toBe('/withdrawals');
+    expect(toManifestRoute('/stake/wrap')).toBe('/wrap');
+    expect(toManifestRoute('/stake/rewards')).toBe('/rewards');
+  });
+
+  it('leaves other routes as they are', () => {
+    expect(toManifestRoute('/stake/withdrawals')).toBe('/stake/withdrawals');
+    expect(toManifestRoute('/earn/eth')).toBe('/earn/eth');
+    expect(toManifestRoute('/constructor')).toBe('/constructor');
+  });
+
+  it('disables a staking page through its alias', () => {
+    const pages = { '/withdrawals': disabled };
+    expect(isDisabledPath('/stake/withdraw', pages)).toBe(true);
+    expect(isDisabledPath('/stake/wrap', pages)).toBe(false);
   });
 });

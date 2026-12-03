@@ -13,7 +13,10 @@ import type {
 } from '../../types';
 
 import { getApprovalKind } from './approval';
-import { bunkerModeConfirmation, requestModalStages } from './modal-stages';
+import {
+  bunkerModeConfirmation,
+  requestModalStages,
+} from './request-modal-stages';
 import { splitIntoRequests } from './requests';
 import { REQUEST_STEP } from './steps';
 import type { RequestContext } from './types';

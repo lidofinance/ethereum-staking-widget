@@ -1,4 +1,12 @@
+import { Accordion } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
+
+// the last one's divider is the drawer's edge
+export const Item = styled(Accordion)`
+  &:last-child {
+    border-bottom: none;
+  }
+`;
 
 export const FaqList = styled.ul`
   display: flex;

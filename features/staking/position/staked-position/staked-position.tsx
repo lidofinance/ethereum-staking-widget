@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type MouseEvent } from 'react';
 import { Popover, Typography } from '@lidofinance/lido-app-ui';
 
 import { useCrossStakingChainPosition } from 'modules/web3';
@@ -28,19 +28,22 @@ export const StakedPosition = () => {
   const { data: aprData, isLoading: isAprLoading } = useLidoApr();
 
   const shouldShow = useDelayedShow([isPositionLoading, isAprLoading]);
-  const hasPosition = position?.totalEthValue !== 0n;
+  // a failed read is no position either: nothing to open
+  const hasPosition = !!position && position.totalEthValue > 0n;
 
   const shouldShowPosition = hasPosition && isPositionOpen;
 
   return (
     <>
       <PositionGrid
+        // nothing to open without a position: no control then
+        as={hasPosition ? 'button' : 'div'}
         // inside the forms: Enter in a field must submit, not toggle this
-        type="button"
+        type={hasPosition ? 'button' : undefined}
         data-state={toMotionState(shouldShow)}
-        onClick={(e) => {
-          e.preventDefault();
-          hasPosition && setIsPositionOpen(!isPositionOpen);
+        onClick={(event: MouseEvent<HTMLElement>) => {
+          event.preventDefault();
+          if (hasPosition) setIsPositionOpen(!isPositionOpen);
         }}
         ref={triggerRef}
         data-clickable={hasPosition ? 'true' : 'false'}
@@ -81,14 +84,16 @@ export const StakedPosition = () => {
           APR
         </PositionAPR>
       </PositionGrid>
-      <Popover
-        aria-label="Position details"
-        open={shouldShowPosition}
-        onClose={() => setIsPositionOpen(false)}
-        anchorRef={triggerRef}
-      >
-        <PositionPopover position={position} />
-      </Popover>
+      {hasPosition && (
+        <Popover
+          aria-label="Position details"
+          open={shouldShowPosition}
+          onClose={() => setIsPositionOpen(false)}
+          anchorRef={triggerRef}
+        >
+          <PositionPopover position={position} />
+        </Popover>
+      )}
     </>
   );
 };

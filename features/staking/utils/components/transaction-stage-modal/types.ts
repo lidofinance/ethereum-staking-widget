@@ -41,12 +41,17 @@ export type TransactionStageModalContextValue = {
   dispatchAsyncModal: <TResult>(
     args: AsyncModalArgs<TResult>,
   ) => Promise<TResult | null>;
-  /** shows the last stage again after a close; not a question: closing answered it */
+  /** shows the run's last stage again after a close; not a question: closing answered it */
   reopenTransactionModal: () => void;
+  /**
+   * A tx run begins: the last run's closed stage is gone, and only this
+   * run's stages can be reopened. Returns its end
+   */
+  startTransactionRun: () => () => void;
 };
 
 /** what flows dispatch with: the modal's state stays the provider's */
 export type ModalDispatchers = Pick<
   TransactionStageModalContextValue,
-  'dispatchTransactionModal' | 'dispatchAsyncModal'
+  'dispatchTransactionModal' | 'dispatchAsyncModal' | 'startTransactionRun'
 >;

@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useReducer,
   useState,
@@ -88,7 +89,17 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
     () => dispatch({ type: 'reopen' }),
     [],
   );
+  const startTransactionRun = useCallback(() => {
+    dispatch({ type: 'runStart' });
+    let isEnded = false;
+    return () => {
+      if (isEnded) return;
+      isEnded = true;
+      dispatch({ type: 'runEnd' });
+    };
+  }, []);
 
+  const titleId = useId();
   const type = view?.type ?? null;
   const value = useMemo(
     () => ({
@@ -97,6 +108,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
       dispatchTransactionModal,
       dispatchAsyncModal,
       reopenTransactionModal,
+      startTransactionRun,
     }),
     [
       open,
@@ -104,6 +116,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
       dispatchTransactionModal,
       dispatchAsyncModal,
       reopenTransactionModal,
+      startTransactionRun,
     ],
   );
 
@@ -115,7 +128,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
           dismissible
           withOverlay
           open={open}
-
+          aria-labelledby={titleId}
           onClose={() => dispatchTransactionModal({ type: 'close' })}
           data-stage={view.type}
         >
@@ -123,7 +136,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
             <TxStatus
               role="status"
               status={STATUS_GLYPH[view.type]}
-              title={view.title}
+              title={<span id={titleId}>{view.title}</span>}
               amount={view.subTitle}
               message={view.description}
               footer={view.bottomCTA}

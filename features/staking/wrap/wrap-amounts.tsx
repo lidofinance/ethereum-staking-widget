@@ -1,11 +1,6 @@
 import { useWatch } from 'react-hook-form';
 import { formatEther } from 'viem';
-import {
-  IconArrowDown,
-  IconButton,
-  RichInput,
-  Stack,
-} from '@lidofinance/lido-app-ui';
+import { IconArrowDown, RichInput, Stack } from '@lidofinance/lido-app-ui';
 
 import { FormatPrice, FormatToken } from 'shared/formatters';
 
@@ -23,7 +18,7 @@ import {
   useWrapRouteState,
 } from './wrap-form-context';
 import { getWrapTokenOut, isUnwrap, isWrapRoutable } from './wrap-routes';
-import { FlipRow } from './styles';
+import { FlipButton, FlipRow } from './styles';
 
 const isTokenRoutable = (tokenIn: TokenOnChain) => isWrapRoutable({ tokenIn });
 
@@ -59,7 +54,7 @@ export const WrapAmounts = () => {
         }
       />
       <FlipRow>
-        <IconButton
+        <FlipButton
           variant="surface"
           icon={<IconArrowDown />}
           aria-label={isUnwrap(tokenIn) ? 'Switch to wrap' : 'Switch to unwrap'}

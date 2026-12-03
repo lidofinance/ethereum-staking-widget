@@ -1,4 +1,3 @@
-import { Divider } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
 import { motionFade } from '../utils';
@@ -12,12 +11,8 @@ export const StatsStack = styled.div`
   grid-template-columns: repeat(2, 1fr auto) 1fr;
   align-items: center;
   justify-items: center;
-  column-gap: 5px;
+  column-gap: var(--lido-app-ui-space-4);
   white-space: nowrap;
 
   ${motionFade()}
 `;
-
-export const GridDivivder = styled(Divider).attrs({
-  orientation: 'vertical',
-})``;

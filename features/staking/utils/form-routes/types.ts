@@ -3,6 +3,7 @@ import type { Config } from 'wagmi';
 import type { z } from 'zod';
 
 import type { RateQuery } from '../chain-reads';
+import type { ModalDispatchers } from '../components';
 
 /** chain-explicit clients: reads never depend on the wallet's chain */
 export type RoutePublicEnvironment = {
@@ -18,8 +19,9 @@ export type FormRouteSpec = {
   values: { amount: bigint };
   deps: object;
   quote: object;
-  /** hook-backed tools for submit: routes cannot call hooks */
-  tools: object;
+  /** hook-backed tools for submit: routes cannot call hooks; the run's
+   * stages show in its modal */
+  tools: ModalDispatchers;
   ui: object;
   info?: object;
 };

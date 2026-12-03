@@ -2,13 +2,13 @@ import { useWatch } from 'react-hook-form';
 import { DataListRow, Stack, Body } from '@lidofinance/lido-app-ui';
 
 import { TOKENS } from 'consts/tokens';
+import { FormatToken } from 'shared/formatters';
 
 import {
   AmountCard,
   Loader,
   TokenChainIcon,
   TokenSelectField,
-  formatTokenAmount,
   tokenSymbol,
 } from '../../utils';
 
@@ -67,10 +67,11 @@ export const WithdrawalInput = () => {
               size={24}
             />
             <Body as="span" weight="semibold">
-              {formatTokenAmount(
-                ETH_SYMBOL,
-                amount ? quote?.amountOut : undefined,
-              )}
+              <FormatToken
+                amount={amount ? quote?.amountOut : undefined}
+                symbol={ETH_SYMBOL}
+                fallback={ETH_SYMBOL}
+              />
             </Body>
           </Stack>
         }

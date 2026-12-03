@@ -1,6 +1,11 @@
 import type { MouseEvent, ReactNode } from 'react';
 import styled from 'styled-components';
-import { MessageBox, Spinner, Stack } from '@lidofinance/lido-app-ui';
+import {
+  MessageBox,
+  Spinner,
+  Stack,
+  VisuallyHidden,
+} from '@lidofinance/lido-app-ui';
 import { useFormState, type FieldValues, type Path } from 'react-hook-form';
 
 import { errorTexts } from '../error-texts';
@@ -36,7 +41,7 @@ type FormSubmitButtonProps<T extends FieldValues> = {
  * on the form's chain. A validation error disables it: a short one is its
  * label, a long one a message box above it, in place of any `warning`;
  * fields only turn red. While submitting it spins but stays clickable: a
- * click reopens the closed stage modal, never submits again.
+ * click reopens the run's closed stage modal, never submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
   errorFields,
@@ -67,6 +72,8 @@ export const FormSubmitButton = <T extends FieldValues>({
 
   return (
     <Stack gap={12}>
+      {/* the reason the submit is blocked, for screen readers */}
+      <VisuallyHidden role="status">{message}</VisuallyHidden>
       {isLongMessage ? (
         <MessageBox
           variant="error"

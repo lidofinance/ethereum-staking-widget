@@ -33,6 +33,13 @@ describe('resolveLegacyRoute', () => {
     });
   });
 
+  it('opens the requests modal for the old claim page', () => {
+    expect(resolveLegacyRoute('/withdrawals/claim', { ref: 'r' })).toEqual({
+      path: '/stake/withdraw',
+      query: { ref: 'r', claim: '' },
+    });
+  });
+
   it('takes the trailing slash of IPFS paths', () => {
     expect(resolveLegacyRoute('/withdrawals/claim/')?.path).toBe(
       '/stake/withdraw',

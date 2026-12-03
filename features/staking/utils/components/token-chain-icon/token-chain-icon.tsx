@@ -51,10 +51,12 @@ export const TokenChainIcon = ({
 
   return (
     <IconBox aria-hidden $size={size} {...props}>
-      {isTokenIcon(token) && <TokenIcon token={token} />}
+      {isTokenIcon(token) && (
+        <TokenIcon token={token} width="100%" height="100%" />
+      )}
       {hasChainIcon && (
         <ChainBadge>
-          <ChainIcon chainId={chainId} />
+          <ChainIcon chainId={chainId} width="100%" height="100%" />
         </ChainBadge>
       )}
     </IconBox>

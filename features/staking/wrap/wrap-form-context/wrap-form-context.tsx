@@ -15,6 +15,7 @@ import { useDappStatus, useTokenList } from 'modules/web3';
 import {
   useQueryParamsAmountForm,
   useQueryParamsReferralForm,
+  editQueryParams,
 } from 'shared/hooks/use-query-values-form';
 
 import {
@@ -66,7 +67,8 @@ type WrapForm = Pick<
 
 /** `?chain=&tokenIn=` (e.g. `tokenIn=wsteth` for unwrap), applied once, then dropped */
 const useQueryParamsTokenInForm = ({ getValues, setValue }: WrapForm) => {
-  const { isReady, query, pathname, replace } = useRouter();
+  const router = useRouter();
+  const { isReady, query } = router;
   const { supportedChainIds } = useDappStatus();
   const { tokens: listed } = useTokenList({ tokenList: 'wrappable' });
   const tokens = useMemo(
@@ -82,15 +84,11 @@ const useQueryParamsTokenInForm = ({ getValues, setValue }: WrapForm) => {
     if (!isReady || isAppliedRef.current) return;
     isAppliedRef.current = true;
 
-    const { chain, tokenIn, ...rest } = query;
+    const { chain, tokenIn } = query;
     const params = { chain: asParam(chain), tokenIn: asParam(tokenIn) };
     if (!params.chain && !params.tokenIn) return;
 
-    // shallow: the page data does not change; a cancelled route is no error
-    replace({ pathname, query: rest }, undefined, {
-      shallow: true,
-      scroll: false,
-    }).catch(() => {});
+    editQueryParams(router, { drop: ['chain', 'tokenIn'] });
 
     setValue(
       'tokenIn',
@@ -101,16 +99,7 @@ const useQueryParamsTokenInForm = ({ getValues, setValue }: WrapForm) => {
       }),
       { shouldValidate: true },
     );
-  }, [
-    isReady,
-    query,
-    pathname,
-    replace,
-    supportedChainIds,
-    tokens,
-    getValues,
-    setValue,
-  ]);
+  }, [isReady, query, router, supportedChainIds, tokens, getValues, setValue]);
 };
 
 const { RoutedFormProvider, useRouteState, useRoutedFormContext } =

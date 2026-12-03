@@ -1,5 +1,7 @@
 import { SectionTitle, SegmentedControl } from '@lidofinance/lido-app-ui';
 
+import { useIsTransacting } from 'modules/web3';
+
 import { Position } from './position';
 import { Rewards, RewardsLinkCard } from './rewards';
 import {
@@ -27,12 +29,19 @@ const Staking = () => {
   const navigate = useStakeNavigate();
   // a disabled page's tab stays, greyed out: the card keeps its shape
   const isWithdrawDisabled = useIsStakePageDisabled(STAKE_PATH.withdraw);
+  // leaving the form mid-flow would drop its next step (stake after unwrap)
+  const isTransacting = useIsTransacting();
   const tabs = [
-    { value: STAKE_PATH.stake, label: 'Stake' },
+    {
+      value: STAKE_PATH.stake,
+      label: 'Stake',
+      disabled: isTransacting && path !== STAKE_PATH.stake,
+    },
     {
       value: STAKE_PATH.withdraw,
       label: 'Withdraw',
-      disabled: isWithdrawDisabled,
+      disabled:
+        isWithdrawDisabled || (isTransacting && path !== STAKE_PATH.withdraw),
     },
   ];
 
@@ -42,10 +51,12 @@ const Staking = () => {
       <AnimatedCard gap={12} align="center">
         <SectionTitle
           size="large"
+          titleAs="h1"
           title="Liquid staking"
           action={
             <TabsSizer>
               <SegmentedControl
+                aria-label="Staking action"
                 items={tabs}
                 value={path}
                 onChange={(value) => {
@@ -55,7 +66,7 @@ const Staking = () => {
             </TabsSizer>
           }
         />
-        {/* the WithdrawalRequest сan route to Position Claim modal, via shared context */}
+        {/* the claim state spans the card: the request's success opens its modal */}
         <ClaimProvider>
           <CardBody>
             <Position />

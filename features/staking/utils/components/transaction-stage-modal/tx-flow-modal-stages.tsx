@@ -4,6 +4,7 @@ import { Stack } from '@lidofinance/lido-app-ui';
 import invariant from 'tiny-invariant';
 
 import {
+  TxSettledError,
   detectTxFlowInterruption,
   type StageCallbacks,
   type TxFlowContext,
@@ -120,6 +121,29 @@ export const txFlowModalStages = <TData,>({
   // permit fails the gas estimate in between, still a permit problem
   let isSigningPermit = false;
 
+  // `description` replaces the success one, e.g. when a read after it failed
+  const showSuccess = (txHash?: Hash, description?: ReactNode) => {
+    const tx = txHash ? { txId: txHash, chainId, isAA: false } : sent;
+    const content =
+      typeof success === 'function'
+        ? success({ txHash: txHash ?? sentTxHash })
+        : success;
+    const link = content.bottomCTA ?? (tx && <TransactionLink {...tx} />);
+    dispatch({
+      type: 'success',
+      ...content,
+      ...(description !== undefined && { description }),
+      bottomCTA: addToken ? (
+        <Stack gap={32} align="center" style={{ width: '100%' }}>
+          <AddTokenBanner {...addToken} />
+          {link}
+        </Stack>
+      ) : (
+        link
+      ),
+    });
+  };
+
   return {
     onPermit: () => {
       isSigningPermit = true;
@@ -143,25 +167,7 @@ export const txFlowModalStages = <TData,>({
 
     // an earlier step of an EOA: the next step's sign stage follows
     onSuccess: ({ txHash, ctx }) => {
-      if (!isLastStep(ctx)) return;
-      const tx = txHash ? { txId: txHash, chainId, isAA: false } : sent;
-      const content =
-        typeof success === 'function'
-          ? success({ txHash: txHash ?? sentTxHash })
-          : success;
-      const link = content.bottomCTA ?? (tx && <TransactionLink {...tx} />);
-      dispatch({
-        type: 'success',
-        ...content,
-        bottomCTA: addToken ? (
-          <Stack gap={32} align="center" style={{ width: '100%' }}>
-            <AddTokenBanner {...addToken} />
-            {link}
-          </Stack>
-        ) : (
-          link
-        ),
-      });
+      if (isLastStep(ctx)) showSuccess(txHash);
     },
 
     onMultisigDone: ({ ctx }) => {
@@ -169,6 +175,11 @@ export const txFlowModalStages = <TData,>({
     },
 
     onFailure: ({ error, ctx }) => {
+      // the last step landed, a read after it failed: still a success
+      if (error instanceof TxSettledError && isLastStep(ctx)) {
+        showSuccess(error.txHash, getErrorMessage(error));
+        return;
+      }
       const lastStepId = ctx.calls.at(-1)?.stepId;
       const reported = lastStepId
         ? detectTxFlowInterruption(error, ctx, lastStepId, interruptions)

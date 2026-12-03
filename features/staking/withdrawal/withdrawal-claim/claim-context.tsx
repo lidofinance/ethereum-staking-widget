@@ -9,9 +9,11 @@ import invariant from 'tiny-invariant';
 
 import { useDappStatus, useIsTransacting } from 'modules/web3';
 
+import { MODAL_PARAM, useModalRoutingState } from '../../routing';
 import { TransactionStageModalProvider } from '../../utils';
 
 import {
+  useRequestsChainId,
   useWithdrawalRequests,
   type RequestStatusClaimable,
   type WithdrawalRequests,
@@ -30,9 +32,13 @@ import { useMaxRequestCount } from '../use-max-request-count';
 const DEFAULT_CLAIM_COUNT = 80;
 const NONE: RequestSelection = new Set();
 
+/** where the account's requests are: the modal shows each */
+export type RequestsStatus = 'noAccount' | 'loading' | 'failed' | 'read';
+
 export type ClaimState = {
   /** the account's requests; none until read, or without an account */
   requests: WithdrawalRequests | undefined;
+  requestsStatus: RequestsStatus;
   maxCount: number;
   /** what is ticked: the claim on its way while there is one */
   selection: RequestSelection;
@@ -47,6 +53,7 @@ export type ClaimState = {
   /** one transaction at a time, a claim or any other */
   canSubmit: boolean;
   canClaimAll: boolean;
+  /** `?claim`: open whatever the requests are, a link may lead there */
   isModalOpen: boolean;
   openModal: () => void;
   closeModal: () => void;
@@ -69,30 +76,46 @@ export const useClaim = (): ClaimState => {
 
 /** one claim state for the modal's pick and the "Claim all" shortcut */
 const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
-  const { data: requests } = useWithdrawalRequests();
-  const { isChainMatched, chainId, address } = useDappStatus();
+  const { data: requests, isError } = useWithdrawalRequests();
+  const { walletChainId, address, isWalletResolving } = useDappStatus();
+  const chainId = useRequestsChainId();
+  const isChainMatched = walletChainId === chainId;
   const maxCount = useMaxRequestCount();
   const claim = useClaimRequests();
   const isTransacting = useIsTransacting();
   const isClaiming = useIsClaiming();
 
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // a reconnecting wallet is no missing one
+  const requestsStatus: RequestsStatus = requests
+    ? 'read'
+    : address
+      ? isError
+        ? 'failed'
+        : 'loading'
+      : isWalletResolving
+        ? 'loading'
+        : 'noAccount';
+  const modal = useModalRoutingState(MODAL_PARAM.claim);
+  const isModalOpen = modal.isOpen;
   // null until the user picks: then the default pick, of the current list
   const [picked, setPicked] = useState<RequestSelection | null>(null);
   // what the latest claim was for: shown while it is on its way
   const [submitted, setSubmitted] = useState<RequestSelection | null>(null);
 
-  // another account or chain resets the pick, the claim and the modal; so
-  // does losing the requests
+  // another account or chain resets the pick and the claim
   const scope = `${chainId}:${address ?? ''}`;
   const [pickScope, setPickScope] = useState(scope);
   if (scope !== pickScope) {
     setPickScope(scope);
     setPicked(null);
     setSubmitted(null);
-    setIsModalOpen(false);
   }
-  if (!requests && isModalOpen) setIsModalOpen(false);
+  // a closed modal forgets its pick, however it closed (Back too)
+  const [wasModalOpen, setWasModalOpen] = useState(isModalOpen);
+  if (isModalOpen !== wasModalOpen) {
+    setWasModalOpen(isModalOpen);
+    if (!isModalOpen) setPicked(null);
+  }
 
   const ready = requests?.sortedClaimableRequests ?? [];
   // a pick keeps only still-ready requests (one claimed in another tab
@@ -108,20 +131,16 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const canSubmit = toClaim.length > 0 && !isTransacting;
   const canClaimAll = ready.length > 0 && !isTransacting;
 
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setPicked(null);
-  };
-
   // the claim goes on in its tx modal: this one closes
   const send = (claimed: RequestStatusClaimable[]) => {
     setSubmitted(new Set(claimed.map(({ stringId }) => stringId)));
-    closeModal();
+    modal.close();
     void claim(claimed);
   };
 
   const state: ClaimState = {
     requests,
+    requestsStatus,
     maxCount,
     selection,
     isSelectable,
@@ -132,8 +151,8 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
     canSubmit,
     canClaimAll,
     isModalOpen,
-    openModal: () => setIsModalOpen(true),
-    closeModal,
+    openModal: () => modal.open(),
+    closeModal: modal.close,
     toggle: (stringId) =>
       setPicked(toggleSelected(selection, stringId, maxCount)),
     toggleAll: () =>
@@ -146,7 +165,7 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
       const all = selectFirst(ready, maxCount);
       if (!isChainMatched || ready.length > maxCount) {
         setPicked(all);
-        setIsModalOpen(true);
+        modal.open();
       } else {
         send(pickSelected(ready, all));
       }

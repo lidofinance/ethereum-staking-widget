@@ -13,7 +13,7 @@ const AddressAction = () => {
     return (
       <Tag
         onClick={() => void copy()}
-        aria-label="Copy a link to these rewards"
+        aria-label={copied ? 'Link copied' : 'Copy a link to these rewards'}
         data-testid="copyAddressButton"
       >
         {copied ? 'Copied' : 'Copy'}

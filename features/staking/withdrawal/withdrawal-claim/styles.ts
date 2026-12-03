@@ -23,12 +23,6 @@ export const SectionHeader = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: var(--lido-app-ui-space-8);
-  text-transform: uppercase;
-
-  // the action keeps its own case
-  > :not(:first-child) {
-    text-transform: none;
-  }
 `;
 
 export const RowList = styled.ul`
@@ -36,10 +30,10 @@ export const RowList = styled.ul`
   display: flex;
   flex-direction: column;
   gap: var(--lido-app-ui-space-8);
+`;
 
-  > li {
-    display: block;
-  }
+export const RowItem = styled.li`
+  display: block;
 `;
 
 // a row of a ready request is a label (a click anywhere toggles it): its
@@ -125,12 +119,13 @@ export const SelectionIndicator = styled.span`
     border-color: var(--lido-app-ui-color-border-active);
     background-color: var(--lido-app-ui-color-border-active);
   }
+`;
 
-  input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: inherit;
-  }
+// the real checkbox over the indicator, invisible
+export const SelectionInput = styled.input`
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
 `;

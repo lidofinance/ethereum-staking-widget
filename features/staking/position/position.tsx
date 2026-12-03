@@ -6,6 +6,7 @@ import { useLidoApr } from 'shared/hooks';
 
 import { Loader, toMotionState, useDelayedShow } from '../utils';
 
+import { STAKE_PATH, useIsStakePageDisabled } from '../routing';
 import { WithdrawalClaim } from '../withdrawal';
 
 import { StakedPosition } from './staked-position';
@@ -36,12 +37,16 @@ const UnconnectedPosition = () => {
   );
 };
 
-const ConnectedPosition = () => (
-  <BorderedCard>
-    <StakedPosition />
-    <WithdrawalClaim />
-  </BorderedCard>
-);
+const ConnectedPosition = () => {
+  // claims answer to the withdrawals kill switch on every page
+  const isWithdrawDisabled = useIsStakePageDisabled(STAKE_PATH.withdraw);
+  return (
+    <BorderedCard>
+      <StakedPosition />
+      {!isWithdrawDisabled && <WithdrawalClaim />}
+    </BorderedCard>
+  );
+};
 
 export const Position = () => {
   const { isWalletConnected } = useDappStatus();

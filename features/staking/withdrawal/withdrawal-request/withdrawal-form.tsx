@@ -1,11 +1,11 @@
 import { useWatch } from 'react-hook-form';
 
-import { DexWithdrawal, useWithdrawalDex } from 'features/dex-withdrawals';
-
 import {
   StyledFormController,
   TransactionStageModalProvider,
 } from '../../utils';
+
+import { DexWithdrawal, useWithdrawalDex } from '../withdrawal-dex';
 
 import { ModePicker } from './mode-picker';
 import { Submit } from './submit';

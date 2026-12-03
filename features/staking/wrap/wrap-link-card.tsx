@@ -2,7 +2,7 @@ import { IconArrowRight, SmallCard, TokenIcon } from '@lidofinance/lido-app-ui';
 
 import { STAKE_PATH, useIsStakePageDisabled } from '../routing';
 
-import { PairLogo } from './styles';
+import { PairLogo, PairOverlapIcon } from './styles';
 
 export const WrapLinkCard = () => {
   if (useIsStakePageDisabled(STAKE_PATH.wrap)) return null;
@@ -12,7 +12,7 @@ export const WrapLinkCard = () => {
       logo={
         <PairLogo aria-hidden="true">
           <TokenIcon token="wstETH" width={16} height={16} />
-          <TokenIcon token="stETH" width={16} height={16} />
+          <PairOverlapIcon token="stETH" width={16} height={16} />
         </PairLogo>
       }
       icon={<IconArrowRight />}

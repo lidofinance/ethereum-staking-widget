@@ -1,24 +1,27 @@
 import type { LidoSDKWithdraw } from '@lidofinance/lido-ethereum-sdk/withdraw';
+import { WQ_API_URLS } from '@lidofinance/lido-ethereum-sdk/common';
+import invariant from 'tiny-invariant';
 
-// TODO: fix import in lido-ethereum-sdk
-// import { WqApiCustomUrlGetter } from '@lidofinance/lido-ethereum-sdk/withdraw';
-export type WqApiCustomUrlGetter = Parameters<
+import { config } from 'config';
+
+// TODO: import WqApiCustomUrlGetter from lido-ethereum-sdk once it exports it
+type WqApiCustomUrlGetter = Parameters<
   LidoSDKWithdraw['waitingTime']['getWithdrawalWaitingTimeByAmount']
 >[0]['getCustomApiUrl'];
 
-import { config } from 'config';
-import invariant from 'tiny-invariant';
+/** a chain's WQ API: the app's own on the default chain, the SDK's known
+ * one elsewhere (testnets), none otherwise */
+export const getWqApiUrl = (chainId: number): string | undefined =>
+  chainId === config.defaultChain
+    ? config.wqAPIBasePath
+    : WQ_API_URLS[chainId as keyof typeof WQ_API_URLS];
 
-// used by SDK to get custom API URL
+/** getWqApiUrl for the SDK's waiting time reads */
 export const getWQApiUrlByChain: WqApiCustomUrlGetter = (
   defaultUrl,
   chainId,
 ) => {
-  // if chainId used by SDK is our default chain, use URL from app config
-  // otherwise trust SDK to use correct URL
-  const url =
-    chainId === config.defaultChain ? config.wqAPIBasePath : defaultUrl;
+  const url = getWqApiUrl(chainId) ?? defaultUrl;
   invariant(url, 'Missing URL for WQ API');
-
   return url;
 };

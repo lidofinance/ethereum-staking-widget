@@ -79,7 +79,7 @@ export const useTxSubmitTools = (): TxSubmitTools | null => {
   const txFlow = useTxFlow();
   const lidoSDK = useLidoSDK();
   const wagmiConfig = useConfig();
-  const { dispatchTransactionModal, dispatchAsyncModal } =
+  const { dispatchTransactionModal, dispatchAsyncModal, startTransactionRun } =
     useTransactionStageModal();
   return useMemo(
     () =>
@@ -91,6 +91,7 @@ export const useTxSubmitTools = (): TxSubmitTools | null => {
             wagmiConfig,
             dispatchTransactionModal,
             dispatchAsyncModal,
+            startTransactionRun,
           }
         : null,
     [
@@ -100,6 +101,7 @@ export const useTxSubmitTools = (): TxSubmitTools | null => {
       wagmiConfig,
       dispatchTransactionModal,
       dispatchAsyncModal,
+      startTransactionRun,
     ],
   );
 };

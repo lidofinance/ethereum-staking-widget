@@ -18,7 +18,6 @@ import {
 } from 'modules/web3';
 import { LocalLink } from 'shared/components/local-link';
 import { FormatPrice, FormatToken } from 'shared/formatters';
-import { formatBalance } from 'utils';
 
 import { TokenChainIcon } from '../../../utils';
 
@@ -47,7 +46,9 @@ const Asset = ({ token }: AssetProps) => (
     }
     end={
       <>
-        <Body weight="semibold">{formatBalance(token.balance).trimmed}</Body>
+        <Body weight="semibold">
+          <FormatToken amount={token.balance} />
+        </Body>
         <Description color="secondary">
           <FormatPrice amount={token.usdValue} />
         </Description>

@@ -166,9 +166,12 @@ export const getRedirectQuery = (
   query: ParsedUrlQuery,
   productQuery: ProductQuery,
 ): ParsedUrlQuery => {
-  // Extract dynamic path segment names (e.g. [vault], [action]) to exclude them from query
+  // dynamic segment names ([vault], [...mode], [[...slug]]) are no query
   const dynamicParams = new Set(
-    pathname.match(/\[(\w+)\]/g)?.map((p) => p.slice(1, -1)) ?? [],
+    Array.from(
+      pathname.matchAll(/\[{1,2}(?:\.{3})?(\w+)\]{1,2}/g),
+      ([, name]) => name,
+    ),
   );
   return withProductQuery(
     Object.fromEntries(

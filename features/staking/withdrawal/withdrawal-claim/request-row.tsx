@@ -7,6 +7,7 @@ import {
   Tag,
 } from '@lidofinance/lido-app-ui';
 
+import { FormatToken } from 'shared/formatters';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
 
 import { TokenChainIcon, formatTokenAmount } from '../../utils';
@@ -23,6 +24,7 @@ import {
   RowMain,
   RowMeta,
   SelectionIndicator,
+  SelectionInput,
 } from './styles';
 
 // "14 Nov 2026 9:41", in the user's time zone
@@ -50,7 +52,7 @@ const RequestSummary = ({
     <RowAmount>
       <TokenChainIcon token="ETH" chainId={chainId} size={24} />
       <Body as="span" weight="semibold">
-        {formatTokenAmount('ETH', amount)}
+        <FormatToken amount={amount} symbol="ETH" />
       </Body>
     </RowAmount>
     <RowMeta>
@@ -139,7 +141,7 @@ export const ReadyRow = ({
       {summary}
       <SelectionIndicator data-checked={isSelected || undefined}>
         {isSelected && <IconCheck width={16} height={16} aria-hidden />}
-        <input
+        <SelectionInput
           type="checkbox"
           checked={isSelected}
           disabled={isDisabled}

@@ -4,7 +4,7 @@ import styled from 'styled-components';
 // place page widths live, the pages fill it
 export const TemporaryV2Layout = styled.div<{ $wide?: boolean }>`
   display: flex;
-  gap: 32px;
+  gap: var(--lido-app-ui-space-32);
   flex-direction: column;
   margin: 0 auto;
   max-width: ${({ $wide }) => ($wide ? '1040px' : '520px')};
@@ -15,15 +15,11 @@ export const TabsSizer = styled.div`
   width: 220px;
 `;
 
+// side by side, one under the other on a phone
 export const LinkCards = styled.div`
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--lido-app-ui-space-12);
-
-  // side by side, one under the other on a phone
-  > * {
-    flex: 1 1 200px;
-  }
 `;
 
 // under the title: the position, then the tab

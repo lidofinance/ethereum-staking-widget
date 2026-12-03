@@ -1,3 +1,4 @@
+// deep import: modules/web3 reads these messages, its barrel would cycle
 import {
   SendCallsError,
   TxSettledError,
@@ -5,7 +6,7 @@ import {
   TxFlowInterruptedError,
   TxStaleError,
   QuoteMismatchError,
-} from 'modules/web3';
+} from 'modules/web3/utils/errors';
 import { UnknownBundleIdError, UserRejectedRequestError } from 'viem';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import debounce from 'lodash/debounce';

@@ -18,6 +18,3 @@ export type RequestStatusClaimable = RequestStatus & {
 export type RequestStatusPending = RequestStatus & {
   expectedEth: bigint;
 };
-
-export type RequestStatusesUnion =
-  RequestStatus | RequestStatusClaimable | RequestStatusPending;
