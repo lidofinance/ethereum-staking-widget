@@ -45,7 +45,9 @@ const DexButton = ({ isActive, onClick }: OptionButtonProps) => {
       onClick={onClick}
     >
       <OptionsPickerHeader>
-        <OptionsPickerTitle>Instant Swap</OptionsPickerTitle>
+        <OptionsPickerTitle data-testid="dexTitle">
+          Instant Swap
+        </OptionsPickerTitle>
         <OptionsPickerBadge $variant="neutral" data-testid="dexFee">
           Fee {PARTNER_FEE_PCT}%
         </OptionsPickerBadge>
@@ -89,11 +91,17 @@ const LidoButton = ({ isActive, onClick }: OptionButtonProps) => {
       onClick={onClick}
     >
       <OptionsPickerHeader>
-        <OptionsPickerTitle>Standard</OptionsPickerTitle>
-        <OptionsPickerBadge $variant="success">Free</OptionsPickerBadge>
+        <OptionsPickerTitle data-testid="lidoOptionTitle">
+          Standard
+        </OptionsPickerTitle>
+        <OptionsPickerBadge data-testid="lidoOptionFee" $variant="success">
+          Free
+        </OptionsPickerBadge>
       </OptionsPickerHeader>
       <OptionsPickerDetails>
-        <OptionsPickerDetail>1 stETH = 1 ETH</OptionsPickerDetail>
+        <OptionsPickerDetail data-testid="lidoOptionRate">
+          1 stETH = 1 ETH
+        </OptionsPickerDetail>
         <OptionsPickerDetail data-testid="lidoOptionWaitingTime">
           <span>Waiting time</span>{' '}
           {isCongested && (
