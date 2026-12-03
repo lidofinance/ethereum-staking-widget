@@ -88,7 +88,7 @@ describe('ManifestSchema', () => {
       expect(config).toBeDefined();
       expect(config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
-        enabled: false,
+        enabled: true,
       });
       expect(config?.earnVaults).toEqual([]);
       expect(config?.earnAllocation).toEqual({
@@ -267,13 +267,13 @@ describe('ManifestSchema', () => {
   });
 
   describe('config.products.stake.withdrawals.dex', () => {
-    it('defaults to disabled cowswap when omitted', () => {
+    it('defaults to enabled cowswap when omitted', () => {
       const result = parseManifest({
         '1': { ...validEntry, config: {} },
       });
       expect(result['1']?.config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
-        enabled: false,
+        enabled: true,
       });
     });
 
@@ -296,7 +296,7 @@ describe('ManifestSchema', () => {
       });
     });
 
-    it('defaults enabled to false when not specified', () => {
+    it('defaults enabled to true when not specified', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
@@ -308,7 +308,7 @@ describe('ManifestSchema', () => {
         },
       });
       expect(result['1']?.config?.products.stake.withdrawals.dex?.enabled).toBe(
-        false,
+        true,
       );
     });
 

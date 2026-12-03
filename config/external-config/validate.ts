@@ -222,13 +222,14 @@ const DexWithdrawalIntegrationEntrySchema = z
     },
     z.object({
       integration: ManifestConfigWithdrawalDexIntegrationsSchema,
-      enabled: z.boolean().optional().default(false),
+      // on unless the manifest turns it off
+      enabled: z.boolean().optional().default(true),
     }),
   )
   .optional()
   .default({
     integration: 'cowswap',
-    enabled: false,
+    enabled: true,
   });
 
 //
