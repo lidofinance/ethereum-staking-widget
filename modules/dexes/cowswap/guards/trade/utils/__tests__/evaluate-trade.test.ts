@@ -34,7 +34,8 @@ const TOKEN_DECIMALS = TEST_PROFILE.tokenDecimals;
 
 const STETH = '0xae7ab96520de3a18e5e111b5eaab095312d7fe84';
 const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
-const LDO = '0x5a98fcbea516cf06857215779fd812ca3bef1b32';
+// not in the profile, so no known decimals
+const UNLISTED = '0x1111111111111111111111111111111111111111';
 
 const makePayload = (
   overrides: Partial<Record<string, unknown>> = {},
@@ -459,7 +460,7 @@ describe('evaluateApproval', () => {
     const { options } = setupApproval();
     expect(
       await evaluateApproval(
-        makePayload({ sellToken: { address: LDO, symbol: 'LDO' } }),
+        makePayload({ sellToken: { address: UNLISTED, symbol: 'UNL' } }),
         options,
       ),
     ).toEqual({
@@ -548,7 +549,7 @@ describe('approvalSnapshotFromTrade', () => {
     expect(
       approvalSnapshotFromTrade(
         {
-          sellToken: LDO,
+          sellToken: UNLISTED,
           buyToken: USDC,
           sellAmountUnits: '1',
           buyAmountMinUnits: '1',
