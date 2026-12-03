@@ -403,10 +403,21 @@ describe('prioritizedTokens', () => {
   it.each([
     ['a duplicate key', [{ key: 'lido' }, { key: 'lido' }]],
     ['eth', [{ key: 'eth' }]],
-    ['a key outside sell and buy tokens', [{ key: 'ldo' }]],
   ] as const)('throws for %s', (_, tokens) => {
     expect(() => withPrioritized(tokens)).toThrow(
       'CoW Swap profile has invalid prioritized tokens',
     );
+  });
+
+  it('throws for a key outside sell and buy tokens', () => {
+    expect(() =>
+      createCowswapProfile({
+        ...TEST_PROFILE_CONFIG,
+        buyTokens: TEST_PROFILE_CONFIG.buyTokens.filter(
+          ({ key }) => key !== 'ldo',
+        ),
+        prioritizedTokens: [{ key: 'ldo' }],
+      }),
+    ).toThrow('CoW Swap profile has invalid prioritized tokens');
   });
 });
