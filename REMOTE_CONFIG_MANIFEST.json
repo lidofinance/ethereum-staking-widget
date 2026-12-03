@@ -46,7 +46,7 @@
       "limited": ["US"]
     },
     "lendLink": {
-      "enabled": false
+      "enabled": true
     },
     "pages": {
       "/earn": {
