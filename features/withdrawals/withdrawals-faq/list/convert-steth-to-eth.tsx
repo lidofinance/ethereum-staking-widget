@@ -7,8 +7,8 @@ export const ConvertSTETHtoETH: FC = () => {
       <p>Yes, in two ways:</p>
       <ol>
         <li>
-          Withdraw via Lido Withdrawals and receive ETH 1:1 (subject to protocol
-          conditions) after the waiting period.
+          Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting
+          period.
         </li>
         <li>
           Swap stETH for ETH instantly with Instant Swap, at the market rate.

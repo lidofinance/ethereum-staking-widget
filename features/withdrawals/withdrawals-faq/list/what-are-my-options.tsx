@@ -10,7 +10,7 @@ export const WhatAreMyOptions: React.FC = () => {
       <ol>
         <li>
           <b>Withdraw</b> — unstake via Lido Withdrawals and receive ETH 1:1
-          (subject to protocol conditions) after the withdrawal waiting period.
+          after the withdrawal waiting period.
         </li>
         <li>
           <b>Swap</b> — instantly swap your stETH or wstETH for other tokens

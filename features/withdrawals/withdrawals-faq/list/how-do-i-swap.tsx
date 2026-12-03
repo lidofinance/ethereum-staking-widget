@@ -8,7 +8,7 @@ export const HowDoISwap: React.FC = () => {
     >
       <p>
         In the Lido interface, open Instant Swap, enter the amount, choose the
-        token you want to receive, and confirm in your wallet. There’s no
+        token you want to receive, and confirm in your wallet. There&apos;s no
         withdrawal waiting period.
       </p>
     </AccordionNavigatable>
