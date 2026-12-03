@@ -187,6 +187,18 @@ const findProviderErrorCode = (
   );
 };
 
+// A contract's revert reason (viem `ContractFunctionRevertedError`) sits under
+// viem's execution error, and under the SDK's error on top of that
+const findRevertReason = (
+  error: unknown,
+  depth = MAX_CAUSE_DEPTH,
+): string | null => {
+  if (depth <= 0 || !error || typeof error !== 'object') return null;
+  if ('reason' in error && typeof error.reason === 'string')
+    return error.reason;
+  return 'cause' in error ? findRevertReason(error.cause, depth - 1) : null;
+};
+
 // MetaMask's "temporarily block this site" prompt (offered after a few
 // rejections in a row) rejects every later request with a plain 4100. The
 // marker in `details` is the only thing separating it from a generic
@@ -290,10 +302,11 @@ export const extractCodeFromError = (
     return 'ACTION_REJECTED';
   }
 
-  if ('reason' in error && typeof error.reason == 'string') {
-    if (error.reason.includes('STAKE_LIMIT')) return 'LIMIT_REACHED';
-    if (error.reason.includes('INVALID_REFERRAL')) return 'INVALID_REFERRAL';
-    if (error.reason.includes('INVALID_SIGNATURE')) return 'INVALID_SIGNATURE';
+  const reason = findRevertReason(error);
+  if (reason) {
+    if (reason.includes('STAKE_LIMIT')) return 'LIMIT_REACHED';
+    if (reason.includes('INVALID_REFERRAL')) return 'INVALID_REFERRAL';
+    if (reason.includes('INVALID_SIGNATURE')) return 'INVALID_SIGNATURE';
   }
 
   // sometimes we have error message but bad error code
