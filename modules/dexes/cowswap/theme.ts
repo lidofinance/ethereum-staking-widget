@@ -28,22 +28,21 @@ export const cowSwapThemeLight: CowSwapWidgetPalette = {
   success: themeLight.colors.success,
 };
 
-type ChainWidgetStyle = {
+export type ChainWidgetStyle = {
   // card background, set as an inline style: the palette `paper` is parsed as a color
   card: string;
   // popups, token buttons and modals take the palette `paper`; the widget darkens it by 7% lightness for the amount inputs
   palette: CowSwapWidgetPalette;
 };
 
+export type CowswapWidgetStyle = Record<'light' | 'dark', ChainWidgetStyle>;
+
 type ChainPalettes = {
   light: { card: string };
   dark: { card: string; paper: string };
 };
 
-const chainStyle = ({
-  light,
-  dark,
-}: ChainPalettes): Record<'light' | 'dark', ChainWidgetStyle> => ({
+const chainStyle = ({ light, dark }: ChainPalettes): CowswapWidgetStyle => ({
   light: { card: light.card, palette: cowSwapThemeLight },
   dark: {
     card: dark.card,
@@ -53,10 +52,7 @@ const chainStyle = ({
 
 // widget colors per network from the design (Widget UI Guide, "Swap - Networks"); the dark `paper` is picked so the
 // derived input color matches the design. Linea is sampled from a mockup, TODO: exact values
-export const CHAIN_WIDGET_STYLE: Record<
-  number,
-  Record<'light' | 'dark', ChainWidgetStyle>
-> = {
+export const CHAIN_WIDGET_STYLE: Record<number, CowswapWidgetStyle> = {
   [mainnet.id]: chainStyle({
     light: { card: cowSwapThemeLight.paper },
     // inputs #17171B

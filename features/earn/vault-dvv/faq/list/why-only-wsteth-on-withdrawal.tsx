@@ -4,7 +4,7 @@ import { Accordion, Link } from '@lidofinance/lido-ui';
 import { config } from 'config';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
 import { LocalLink } from 'shared/components/local-link';
-import { WITHDRAWALS_REQUEST_PATH } from 'consts/urls';
+import { WITHDRAW_PATH } from 'consts/urls';
 
 export const WhyOnlyWstethOnWithdrawal: FC = () => {
   const MULTICHAIN_PATH = `${config.rootOrigin}/lido-multichain`;
@@ -23,8 +23,8 @@ export const WhyOnlyWstethOnWithdrawal: FC = () => {
         you can use it across protocols,{' '}
         <Link href={MULTICHAIN_PATH}>bridge it to other networks</Link>, or
         convert it into ETH through{' '}
-        <LocalLink href={WITHDRAWALS_REQUEST_PATH}>Lido withdrawals</LocalLink>,
-        or secondary markets.
+        <LocalLink href={WITHDRAW_PATH}>Lido withdrawals</LocalLink>, or
+        secondary markets.
       </p>
     </Accordion>
   );

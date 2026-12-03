@@ -1,0 +1,285 @@
+import type { ReactNode } from 'react';
+import {
+  Body,
+  Button,
+  Checkbox,
+  EmptyState,
+  IconCloudDownload,
+  Pagination,
+  Select,
+  Spinner,
+  Stack,
+  Table,
+  TextLink,
+  type TableColumn,
+} from '@lidofinance/lido-app-ui';
+
+import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
+import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
+import { extractErrorMessage } from 'utils/extractErrorMessage';
+
+import { STAKE_PATH } from '../routing';
+
+import {
+  CURRENCIES,
+  PAGE_SIZES,
+  useRewards,
+  type Currency,
+  type RewardsErrorReason,
+  type RewardsRow,
+} from './rewards-context';
+import { HistoryPending, HistoryState } from './styles';
+
+const CURRENCY_OPTIONS = CURRENCIES.map(({ id, code }) => ({
+  value: id,
+  label: code,
+}));
+
+const SDK_REWARDS_URL =
+  'https://lidofinance.github.io/lido-ethereum-sdk/modules/rewards/#get-rewards-from-subgraph';
+
+const rowKey = (row: RewardsRow) => row.key;
+
+// the sign shown apart: the formatters take the absolute value
+const signOf = (value: number | bigint) =>
+  value > 0 ? '+' : value < 0 ? '-' : '';
+const abs = (value: bigint) => (value < 0n ? -value : value);
+
+const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
+  {
+    key: 'date',
+    header: 'Date',
+    sortable: true,
+    render: (row) => (
+      <Body as="span" color="secondary">
+        {formatBlockchainTimestamp(row.blockTime)}
+      </Body>
+    ),
+  },
+  {
+    key: 'type',
+    header: 'Type',
+    width: 120,
+    render: (row) => row.label,
+  },
+  {
+    key: 'change',
+    header: 'Change',
+    align: 'right',
+    width: 180,
+    render: (row) => (
+      <Body
+        as="span"
+        weight="semibold"
+        color={row.change < 0n ? 'error' : 'success'}
+      >
+        {signOf(row.change)}
+        <FormatToken
+          amount={abs(row.change)}
+          symbol="stETH"
+          maxDecimalDigits={8}
+        />
+      </Body>
+    ),
+  },
+  {
+    key: 'currencyChange',
+    header: `${currency.symbol} Change`,
+    align: 'right',
+    width: 110,
+    render: (row) => (
+      <>
+        {row.currencyChange !== null && signOf(row.currencyChange)}
+        <FormatPrice
+          amount={
+            row.currencyChange === null ? null : Math.abs(row.currencyChange)
+          }
+          currency={currency.code}
+        />
+      </>
+    ),
+  },
+  {
+    key: 'apr',
+    header: 'APR',
+    align: 'right',
+    width: 100,
+    render: (row) => <FormatPercent value={row.apr} decimals="percent" />,
+  },
+  {
+    key: 'balance',
+    header: 'Balance',
+    align: 'right',
+    width: 132,
+    render: (row) => <FormatToken amount={row.balance} maxDecimalDigits={8} />,
+  },
+];
+
+const errorDescription = (
+  reason: RewardsErrorReason,
+  error: unknown,
+): ReactNode => {
+  switch (reason) {
+    case 'rateLimited':
+      return 'API rate limit exceeded. Please, try again later.';
+    case 'serviceDown':
+      return 'Failed to fetch data from the Subgraph. Maintainers are notified and working on a fix.';
+    case 'tooManyTransfers':
+      return (
+        <>
+          This address has reached the limit for parsed stETH transfers. Fetch
+          rewards directly from the Lido Subgraph with the{' '}
+          <TextLink href={SDK_REWARDS_URL}>
+            Rewards module of the Lido Ethereum SDK
+          </TextLink>
+          .
+        </>
+      );
+    default:
+      return extractErrorMessage(error);
+  }
+};
+
+const HistoryEmpty = () => {
+  const { history, isMaintenance, isUnavailable } = useRewards();
+
+  if (isUnavailable)
+    return (
+      <EmptyState
+        title="Rewards are not available right now"
+        description="The reward history service is not available. Please check back later."
+      />
+    );
+  if (isMaintenance)
+    return (
+      <EmptyState
+        title="Under maintenance"
+        description="The reward history service is currently undergoing maintenance."
+      />
+    );
+  if (history.errorReason)
+    return (
+      <EmptyState
+        title="Could not load the history"
+        description={errorDescription(history.errorReason, history.error)}
+        action={
+          <Button size="small" variant="outline" onClick={history.retry}>
+            Try again
+          </Button>
+        }
+      />
+    );
+  if (history.isLoading) return <Spinner size="lg" label="Loading rewards" />;
+  return (
+    <EmptyState
+      title="No rewards yet"
+      description={
+        <>
+          Stake ETH to start earning rewards.
+          <br />
+          Your rewards will appear here.
+        </>
+      }
+      action={
+        <Button size="small" href={STAKE_PATH.stake}>
+          Start staking
+        </Button>
+      }
+    />
+  );
+};
+
+const Toolbar = () => {
+  const { filters, exportCsv, history } = useRewards();
+
+  return (
+    // the table's toolbar row spreads these two apart
+    <>
+      <Stack direction="row" wrap align="center" gap={24}>
+        <Checkbox
+          label={
+            <Body as="span" color="secondary">
+              Include transfers
+            </Body>
+          }
+          checked={filters.isIncludeTransfers}
+          onChange={filters.toggleIncludeTransfers}
+          dataTestId={{ input: 'includeTransfersCheckbox' }}
+        />
+        <Checkbox
+          label={
+            <Body as="span" color="secondary">
+              Historical stETH price
+            </Body>
+          }
+          checked={filters.isHistoricalPrice}
+          onChange={filters.toggleHistoricalPrice}
+          dataTestId={{ input: 'historicalStEthCheckbox' }}
+        />
+      </Stack>
+      <Stack direction="row" align="center" gap={12}>
+        <Select
+          size="small"
+          aria-label="Currency"
+          options={CURRENCY_OPTIONS}
+          value={filters.currency.id}
+          onChange={filters.setCurrency}
+          dataTestId={{ trigger: 'currencyPicker' }}
+        />
+        <Button
+          size="small"
+          variant="outline"
+          iconLeft={<IconCloudDownload />}
+          loading={exportCsv.isPending}
+          disabled={history.rows.length === 0}
+          onClick={exportCsv.run}
+          data-testid="exportBtn"
+        >
+          Export all to CSV
+        </Button>
+      </Stack>
+    </>
+  );
+};
+
+export const HistoryTable = () => {
+  const { history, pagination, filters } = useRewards();
+  const { rows } = history;
+
+  return (
+    <HistoryPending
+      data-pending={history.isPlaceholderData}
+      aria-busy={history.isPlaceholderData}
+    >
+      <Table
+        columns={getColumns(filters.currency)}
+        rows={rows}
+        rowKey={rowKey}
+        // the backend sorts by date only
+        sort={{ key: 'date', direction: filters.dateSort }}
+        onSortChange={({ direction }) => filters.setDateSort(direction)}
+        minWidth={760}
+        toolbar={<Toolbar />}
+        emptyState={
+          <HistoryState>
+            <HistoryEmpty />
+          </HistoryState>
+        }
+        footer={
+          (rows.length > 0 || pagination.page > 0) && (
+            <Pagination
+              // 1-based here, 0-based in the context
+              page={pagination.page + 1}
+              pageCount={pagination.pageCount}
+              onPageChange={(page) => pagination.setPage(page - 1)}
+              pageSize={pagination.pageSize}
+              pageSizeOptions={PAGE_SIZES}
+              onPageSizeChange={pagination.setPageSize}
+            />
+          )
+        }
+        dataTestId={{ root: 'rewardsContent' }}
+      />
+    </HistoryPending>
+  );
+};

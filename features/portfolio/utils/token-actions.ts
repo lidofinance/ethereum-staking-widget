@@ -1,10 +1,5 @@
 import { TOKENS, type Token } from 'consts/tokens';
-import {
-  EARN_PATH,
-  HOME_PATH,
-  SWAP_PATH,
-  WITHDRAWALS_REQUEST_PATH,
-} from 'consts/urls';
+import { EARN_PATH, HOME_PATH, SWAP_PATH, WITHDRAW_PATH } from 'consts/urls';
 import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_ETH_SLUG,
@@ -30,7 +25,7 @@ const STAKE_MORE_ACTION: TokenAction = {
 };
 const WITHDRAW_ACTION: TokenAction = {
   label: 'Withdraw',
-  href: WITHDRAWALS_REQUEST_PATH,
+  href: WITHDRAW_PATH,
 };
 
 const TOKEN_ACTIONS: Partial<Record<Token, TokenAction[]>> = {

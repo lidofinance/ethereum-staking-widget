@@ -1,108 +1,62 @@
-import { FC, useMemo, useEffect } from 'react';
+import { FC, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
 
+import { SETTINGS_PATH } from 'consts/urls';
+import { SettingsForm } from 'features/settings/settings-form';
 import {
-  getPathWithoutFirstSlash,
-  HOME_PATH,
-  REWARDS_PATH,
-  SETTINGS_PATH,
-  WITHDRAWALS_PATH,
-  WITHDRAWALS_REQUEST_PATH,
-  WRAP_PATH,
-} from 'consts/urls';
+  STAKE_PATH,
+  StakingRoute,
+  parseStakeSegments,
+  resolveLegacyRoute,
+} from 'features/staking';
+import { Layout } from 'shared/components';
 import NoSSRWrapper from 'shared/components/no-ssr-wrapper';
 import { usePrefixedReplace } from 'shared/hooks/use-prefixed-history';
 
-import { StakePage } from 'features/stake';
-import WrapPage from 'pages/wrap/[[...mode]]';
-import WithdrawalsPage from 'pages/withdrawals/[mode]';
-import RewardsPage from 'pages/rewards';
-import SettingsPage from 'pages/settings';
+const asQuery = (query: Record<string, string | string[] | undefined>) =>
+  Object.fromEntries(
+    Object.entries(query).flatMap(([key, value]) =>
+      typeof value === 'string' ? [[key, value]] : [],
+    ),
+  );
 
 /**
- * We are using single index.html endpoint
- * with hash-based routing in ipfs build mode.
- * It is necessary because ipfs infrastructure does not support
- * redirects to make dynamic routes workable.
+ * IPFS serves one index.html, so the page comes from the hash: a staking
+ * page, settings, or an old page sent to its staking page; anything else
+ * goes to the index
  */
-
-const IPFS_ROUTABLE_PAGES = [
-  // HOME_PATH not need here
-  getPathWithoutFirstSlash(WRAP_PATH),
-  getPathWithoutFirstSlash(WITHDRAWALS_PATH),
-  getPathWithoutFirstSlash(REWARDS_PATH),
-  getPathWithoutFirstSlash(SETTINGS_PATH),
-];
-
 export const HomePageIpfs: FC = () => {
   const router = useRouter();
-  const { asPath } = router;
-
   const replace = usePrefixedReplace();
 
-  const parsedPath = useMemo(() => {
-    const hashPath = asPath.split('#')[1];
-    if (!hashPath) return [];
-    return hashPath.split('/').splice(1);
-  }, [asPath]);
+  const segments = useMemo(() => {
+    const hashPath = router.asPath.split('#')[1] ?? '';
+    return hashPath.split('/').filter(Boolean);
+  }, [router.asPath]);
+
+  const hashPath = `/${segments.join('/')}`;
+  const isSettings = hashPath === SETTINGS_PATH;
+  const stakePath = parseStakeSegments(segments);
 
   useEffect(() => {
-    if (
-      parsedPath[0] === getPathWithoutFirstSlash(WITHDRAWALS_PATH) &&
-      !parsedPath[1]
-    ) {
-      void replace(
-        WITHDRAWALS_REQUEST_PATH,
-        router.query as Record<string, string>,
-      );
-    }
-
-    if (parsedPath[0] && !IPFS_ROUTABLE_PAGES.includes(parsedPath[0])) {
-      void replace(HOME_PATH, router.query as Record<string, string>);
-    }
-  }, [replace, parsedPath, router.query]);
-
-  /**
-   * TODO:
-   * We can upgrade this routing algorithm with a `match` method
-   * and router config if we will need more functionality
-   * Example: https://v5.reactrouter.com/web/api/match
-   */
-  let spaPage;
-  switch (parsedPath[0]) {
-    case getPathWithoutFirstSlash(WRAP_PATH): {
-      if (parsedPath[1] === 'unwrap') {
-        spaPage = <WrapPage mode={'unwrap'} />;
-      } else {
-        spaPage = <WrapPage mode={'wrap'} />;
-      }
-      break;
-    }
-
-    case getPathWithoutFirstSlash(WITHDRAWALS_PATH): {
-      if (parsedPath[1] === 'claim') {
-        spaPage = <WithdrawalsPage mode={'claim'} />;
-      } else {
-        spaPage = <WithdrawalsPage mode={'request'} />;
-      }
-      break;
-    }
-
-    case getPathWithoutFirstSlash(REWARDS_PATH): {
-      spaPage = <RewardsPage />;
-      break;
-    }
-
-    case getPathWithoutFirstSlash(SETTINGS_PATH): {
-      spaPage = <SettingsPage />;
-      break;
-    }
-
-    default: {
-      spaPage = <StakePage />;
-    }
-  }
+    if (isSettings || stakePath) return;
+    const legacy = resolveLegacyRoute(hashPath, router.query);
+    void replace(
+      legacy?.path ?? STAKE_PATH.stake,
+      asQuery(legacy?.query ?? router.query),
+    );
+  }, [isSettings, stakePath, hashPath, router.query, replace]);
 
   // Fix for runtime of `dev:ipfs` (see: package.json scripts)
-  return <NoSSRWrapper>{spaPage}</NoSSRWrapper>;
+  return (
+    <NoSSRWrapper>
+      {isSettings ? (
+        <Layout title="Settings">
+          <SettingsForm />
+        </Layout>
+      ) : (
+        <StakingRoute path={stakePath ?? STAKE_PATH.stake} />
+      )}
+    </NoSSRWrapper>
+  );
 };

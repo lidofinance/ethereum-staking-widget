@@ -1,5 +1,4 @@
 import { createServer } from 'http';
-import { parse } from 'url';
 import next from 'next';
 import { getRPCChecks } from './scripts/startup-checks/rpc.mjs';
 import { getValidationFileChecks } from './scripts/startup-checks/validation-file.mjs';
@@ -55,14 +54,11 @@ app
     );
 
     const server = createServer(async (req, res) => {
-      // Be sure to pass `true` as the second argument to `url.parse`.
-      // This tells it to parse the query portion of the URL.
-      const parsedUrl = parse(req.url, true);
-
       overrideCacheControl(res);
       setCspHeaderOnHtml(res, () => cspHeader);
 
-      await handle(req, res, parsedUrl);
+      // Next parses req.url (with query) itself when no parsed URL is passed
+      await handle(req, res);
     }).once('error', (err) => {
       console.error(err);
       process.exit(1);

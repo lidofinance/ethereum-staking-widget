@@ -1,0 +1,188 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type PropsWithChildren,
+} from 'react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import invariant from 'tiny-invariant';
+import { formatEther } from 'viem';
+import { toast } from '@lidofinance/lido-app-ui';
+import { useConfig as useWagmiConfig } from 'wagmi';
+
+import { useConfig } from 'config';
+import {
+  MATOMO_CLICK_EVENTS_TYPES,
+  MATOMO_FETCH_EVENTS_TYPES,
+} from 'consts/matomo';
+import { useMainnetOnlyWagmi } from 'modules/web3';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
+
+import {
+  fetchRewardsHistory,
+  getRewardsHistoryBase,
+  type RewardsHistoryFilter,
+} from './backend';
+import { getRewardsErrorReason } from './errors';
+import { downloadRewardsCsv } from './export-csv';
+import {
+  rewardsHistoryQueryOptions,
+  stethBalanceQueryOptions,
+  stethEthRateQueryOptions,
+} from './queries';
+import { toRewardsRow } from './rows';
+import { usePage } from './use-page';
+import { useRewardsAddress } from './use-rewards-address';
+import { useRewardsFilters } from './use-rewards-filters';
+
+export const PAGE_SIZES = [10, 20, 50];
+
+const toFiat = (wei: bigint, price: number) => Number(formatEther(wei)) * price;
+
+const useRewardsValue = () => {
+  const address = useRewardsAddress();
+  const filters = useRewardsFilters();
+  const { isIncludeTransfers, isHistoricalPrice, currency, dateSort } = filters;
+  const isMaintenance =
+    useConfig().externalConfig.featureFlags.rewardsMaintenance;
+  // no backend configured for this deployment
+  const isUnavailable = !getRewardsHistoryBase();
+
+  // another address, filter or page size starts over from the first page;
+  // the currency changes amounts only, the page stays
+  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
+  const { page, setPage } = usePage(
+    [
+      address.address,
+      isIncludeTransfers,
+      isHistoricalPrice,
+      dateSort,
+      pageSize,
+    ].join(','),
+  );
+
+  const filter: RewardsHistoryFilter | null =
+    address.address && !isMaintenance && !isUnavailable
+      ? {
+          address: address.address,
+          currency: currency.id,
+          onlyRewards: !isIncludeTransfers,
+          archiveRate: isHistoricalPrice,
+          sort: dateSort,
+        }
+      : null;
+  const history = useQuery(
+    rewardsHistoryQueryOptions(filter, { page, pageSize }),
+  );
+  const { data } = history;
+  const rows = useMemo(() => data?.events.map(toRewardsRow) ?? [], [data]);
+  // the history's size, kept through a failed page; another filter starts
+  // from page 1, where it is read again
+  const knownTotalRef = useRef<number>();
+  if (data) knownTotalRef.current = data.totalItems;
+
+  const wagmiConfig = useWagmiConfig();
+  const balance = useQuery(
+    stethBalanceQueryOptions(wagmiConfig, address.address),
+  );
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const stethEthRate = useQuery(stethEthRateQueryOptions(publicClientMainnet));
+
+  const price = data?.stETHCurrencyPrice[currency.id];
+  const stats = {
+    balance: balance.data,
+    balanceFiat:
+      balance.data !== undefined && price !== undefined
+        ? toFiat(balance.data, price)
+        : undefined,
+    rewarded: data ? BigInt(data.totals.ethRewards) : undefined,
+    rewardedFiat: data?.totals.currencyRewards
+      ? Number(data.totals.currencyRewards)
+      : undefined,
+    averageApr: data ? Number(data.averageApr) : undefined,
+    /** 1 stETH in the chosen currency */
+    price,
+    /** 1 stETH in ETH */
+    stethEthRate: stethEthRate.data,
+    isBalanceLoading: balance.isLoading,
+  };
+
+  // the whole history: no skip, no limit
+  const exportCsv = useMutation({
+    mutationFn: async () => {
+      invariant(filter, 'export needs an address');
+      const { events } = await fetchRewardsHistory(filter);
+      downloadRewardsCsv(events, currency);
+      trackMatomoEvent(MATOMO_CLICK_EVENTS_TYPES.rewardsExportCSV);
+    },
+    onError: (error) => {
+      console.error(error);
+      toast({ title: 'Could not export the history', status: 'error' });
+    },
+  });
+
+  // once per visit, on the first history that has events
+  const isLoadTrackedRef = useRef(false);
+  const hasEvents = rows.length > 0;
+  useEffect(() => {
+    if (!hasEvents || isLoadTrackedRef.current) return;
+    isLoadTrackedRef.current = true;
+    trackMatomoEvent(MATOMO_FETCH_EVENTS_TYPES.ethRewardsDashboardDownloaded);
+  }, [hasEvents]);
+
+  return {
+    address,
+    filters,
+    isMaintenance,
+    isUnavailable,
+    history: {
+      rows,
+      error: history.error,
+      errorReason: history.error ? getRewardsErrorReason(history.error) : null,
+      /** nothing to show yet: the first load of this history */
+      isLoading: history.isLoading,
+      /** the previous page shows while this one loads */
+      isPlaceholderData: history.isPlaceholderData,
+      retry: () => void history.refetch(),
+    },
+    stats,
+    pagination: {
+      page,
+      setPage,
+      // the last known count while a page fails: the user can page away
+      pageCount: Math.max(
+        1,
+        page + 1,
+        Math.ceil((knownTotalRef.current ?? 0) / pageSize),
+      ),
+      pageSize,
+      setPageSize,
+    },
+    exportCsv: {
+      run: () => exportCsv.mutate(),
+      isPending: exportCsv.isPending,
+    },
+  };
+};
+
+type RewardsContextValue = ReturnType<typeof useRewardsValue>;
+
+const RewardsContext = createContext<RewardsContextValue | null>(null);
+RewardsContext.displayName = 'RewardsContext';
+
+export const useRewards = () => {
+  const value = useContext(RewardsContext);
+  invariant(value, 'useRewards was used outside the RewardsProvider');
+  return value;
+};
+
+export const RewardsProvider: FC<PropsWithChildren> = ({ children }) => (
+  // not memoized: its consumers render with it anyway
+  <RewardsContext.Provider value={useRewardsValue()}>
+    {children}
+  </RewardsContext.Provider>
+);

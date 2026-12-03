@@ -6,7 +6,7 @@ import {
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/v2/test-utils/stake-test-utils';
 
 import { GGV_TELLER_ABI } from '../../../contracts/abi/teller-abi';
 

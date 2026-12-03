@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import invariant from 'tiny-invariant';
-import { encodeFunctionData } from 'viem';
+import { encodeFunctionData, type Address } from 'viem';
 
 import {
   applyRoundUpTxParameter,
@@ -15,6 +15,23 @@ import { AsyncRedeemQueueWritableContract } from '../types/contracts';
 import { WithdrawRequestData } from '../types/withdraw-request-data';
 import type { TxRetryHandler } from 'shared/transaction-modal';
 
+const STEP = { claim: 'claim' } as const;
+
+type WithdrawClaimAllData = {
+  claimArgs: readonly [Address, readonly number[]];
+};
+
+type UseWithdrawClaimAllArgs<WithdrawToken extends string> = {
+  redeemQueue: AsyncRedeemQueueWritableContract;
+  token: WithdrawToken;
+  txModalStages: TxModalStages;
+  claimableRequests: WithdrawRequestData[];
+  refetchTokenBalance: (token: WithdrawToken) => unknown;
+  onRetry?: TxRetryHandler;
+  matomoEventStart?: MATOMO_EVENT_TYPE;
+  matomoEventSuccess?: MATOMO_EVENT_TYPE;
+};
+
 export const useWithdrawClaimAll = <WithdrawToken extends string>({
   redeemQueue,
   token,
@@ -24,16 +41,7 @@ export const useWithdrawClaimAll = <WithdrawToken extends string>({
   onRetry,
   matomoEventStart,
   matomoEventSuccess,
-}: {
-  redeemQueue: AsyncRedeemQueueWritableContract;
-  token: WithdrawToken;
-  txModalStages: TxModalStages;
-  claimableRequests: WithdrawRequestData[];
-  refetchTokenBalance: (token: WithdrawToken) => unknown;
-  onRetry?: TxRetryHandler;
-  matomoEventStart?: MATOMO_EVENT_TYPE;
-  matomoEventSuccess?: MATOMO_EVENT_TYPE;
-}) => {
+}: UseWithdrawClaimAllArgs<WithdrawToken>) => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
   const txFlow = useTxFlow();
@@ -51,17 +59,19 @@ export const useWithdrawClaimAll = <WithdrawToken extends string>({
   );
 
   const withdrawClaimAll = useCallback(async () => {
-    invariant(address, 'No address provided');
     if (matomoEventStart) trackMatomoEvent(matomoEventStart);
 
     try {
       setIsClaiming(true);
 
-      const claimArgs = [address, timestamps] as const;
-
-      const { isSuccess } = await txFlow({
-        callsFn: async () => [
+      const { isSuccess } = await txFlow<WithdrawClaimAllData>({
+        prepare: async () => {
+          invariant(address, 'No address provided');
+          return { claimArgs: [address, timestamps] };
+        },
+        callsFn: async ({ data: { claimArgs } }) => [
           {
+            stepId: STEP.claim,
             to: redeemQueue.address,
             data: encodeFunctionData({
               abi: redeemQueue.abi,
@@ -70,19 +80,13 @@ export const useWithdrawClaimAll = <WithdrawToken extends string>({
             }),
           },
         ],
-        sendTransaction: async (txStagesCallback) => {
+        sendStep: async (_step, txStagesCallback, { data: { claimArgs } }) => {
           await core.performTransaction({
             getGasLimit: async (opts) =>
               applyRoundUpTxParameter(
-                await redeemQueue.estimateGas.claim(claimArgs, {
-                  ...opts,
-                }),
+                await redeemQueue.estimateGas.claim(claimArgs, opts),
               ),
-            sendTransaction: (opts) => {
-              return redeemQueue.write.claim(claimArgs, {
-                ...opts,
-              });
-            },
+            sendTransaction: (opts) => redeemQueue.write.claim(claimArgs, opts),
             callback: txStagesCallback,
           });
         },
@@ -92,20 +96,17 @@ export const useWithdrawClaimAll = <WithdrawToken extends string>({
         onReceipt: ({ txHashOrCallId, isAA }) => {
           txModalStages.pending(totalClaimableAmount, txHashOrCallId, isAA);
         },
-        onFailure: ({ error }) => {
-          txModalStages.failed(error, onRetry);
-        },
         onSuccess: async ({ txHash }) => {
           txModalStages.success(totalClaimableAmount, txHash);
           await refetchTokenBalance(token);
           if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
         },
+        onFailure: ({ error }) => {
+          console.error(error);
+          txModalStages.failed(error, onRetry);
+        },
       });
       return isSuccess;
-    } catch (error) {
-      console.error(error);
-      txModalStages.failed(error, onRetry);
-      return false;
     } finally {
       setIsClaiming(false);
     }

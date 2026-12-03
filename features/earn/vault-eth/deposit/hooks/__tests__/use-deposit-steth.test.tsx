@@ -16,7 +16,7 @@ import {
   renderHook,
   sentAACalls,
   type PerformTransactionProps,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/v2/test-utils/stake-test-utils';
 import {
   DEPOSIT_QUEUE_ABI,
   SYNC_DEPOSIT_QUEUE_ABI,

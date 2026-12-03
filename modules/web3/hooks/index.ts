@@ -1,5 +1,6 @@
 export * from './use-allowance';
 export * from './use-balance';
+export * from './cross-staking-chain-position';
 export * from './use-contract-address';
 export * from './use-dapp-status';
 export * from './use-tx-conformation';
@@ -11,3 +12,4 @@ export * from './use-steth-contract-address';
 export * from './use-wsteth-contract-address';
 export * from './use-aa';
 export * from './use-is-wallet';
+export * from './use-eth-usd';

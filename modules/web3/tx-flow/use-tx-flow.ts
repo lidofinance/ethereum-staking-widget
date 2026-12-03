@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAddressValidation } from 'providers/address-validation-provider';
 import { useDappStatus } from 'modules/web3';
@@ -10,12 +10,9 @@ import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
 import { useSendAACalls } from './use-send-aa-calls';
 import { TxSentDataUnavailableError } from '../utils/errors';
 import { runTxFlow } from './run-tx-flow';
-import {
-  type TxBlock,
-  isTxBlockOf,
-  recordTxBlock,
-  waitForBlock,
-} from './tx-block';
+import { useTransactionManager } from '../transaction-manager';
+import { waitForBlock } from './tx-block';
+import { resultOfError, resultOfFlow } from './transaction-result';
 import { TxCallbackProps, TxFlowArgs, type TxFlow } from './types';
 
 export type TxStagesCallback = (args: TxCallbackProps) => Promise<void>;
@@ -51,51 +48,43 @@ export const useTxFlow = ({
   const { core: l2core, isL2 } = useLidoSDKL2();
   const core = isL2 ? l2core : l1core;
 
-  // Increase counter when operation ended by UI unmount
-  // this invalidates any ongoing operation
-  const operationRef = useRef(0);
-  useEffect(() => {
-    return () => {
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      operationRef.current++;
-    };
-  }, []);
-
-  // the latest block a tx of this hook got into
-  const lastTxBlockRef = useRef<TxBlock | null>(null);
+  // the hook's transactions stop being followed once it unmounts
+  const manager = useTransactionManager();
+  const owner = useId();
+  useEffect(() => () => manager.release(owner), [manager, owner]);
 
   return useCallback(
     async <TData = undefined>(args: TxFlowArgs<TData>) => {
-      const operation = ++operationRef.current;
-      const isCurrent = () => operationRef.current === operation;
       const { chainId, publicClient } = core;
+      const tx = manager.startTransaction(
+        {
+          ...args.transaction,
+          chainId,
+          from: address,
+          type: isAA ? 'bundle' : 'eoa',
+        },
+        owner,
+      );
 
       // no account, nothing of its own to wait for
       const scope = address ? { chainId, address } : null;
 
       const onTxBlock = (blockNumber: bigint | undefined) => {
-        // nothing to wait for without a block number
-        if (!scope || typeof blockNumber !== 'bigint') return;
-        lastTxBlockRef.current = recordTxBlock(
-          lastTxBlockRef.current,
-          scope,
-          blockNumber,
-        );
+        // nothing to record without a block number
+        if (typeof blockNumber === 'bigint') tx.recordBlock(blockNumber);
       };
 
       const waitForPrevTx = async () => {
-        const last = lastTxBlockRef.current;
-        if (!last || !scope || !isTxBlockOf(last, scope)) return;
+        const block = scope && manager.getPendingBlock(scope);
+        if (!block) return;
         const isReached = await waitForBlock({
           getLatestBlockNumber: async () =>
             (await publicClient.getBlock({ blockTag: 'latest' })).number,
-          blockNumber: last.blockNumber,
-          isCurrent,
+          blockNumber: block.blockNumber,
+          isCurrent: tx.isCurrent,
         });
         // caught up: later flows skip the read until another tx lands
-        if (isReached && lastTxBlockRef.current === last) {
-          lastTxBlockRef.current = null;
-        }
+        if (isReached) manager.markBlockServed(block);
       };
 
       // A transaction that was sent but never read back may have changed
@@ -119,14 +108,17 @@ export const useTxFlow = ({
           address,
           validateAddress,
           sendAACalls,
-          isCurrent,
+          isCurrent: tx.isCurrent,
           onTxBlock,
+          onTxSent: tx.recordSent,
           waitForPrevTx: waitForPrevPendingTx ? waitForPrevTx : undefined,
         });
         refetchOnUnknownOutcome(result.error);
+        tx.finish(resultOfFlow(result));
         return result;
       } catch (error) {
         refetchOnUnknownOutcome(error);
+        tx.finish(resultOfError(error));
         throw error;
       }
     },
@@ -138,6 +130,8 @@ export const useTxFlow = ({
       queryClient,
       core,
       waitForPrevPendingTx,
+      manager,
+      owner,
     ],
   );
 };

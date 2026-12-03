@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import type { Address, Hash, TransactionReceipt } from 'viem';
 import {
   TransactionCallbackStage,
@@ -1237,6 +1238,54 @@ describe('runTxFlow tx blocks', () => {
       { isAA: true, sendAACalls, onTxBlock },
     );
     expect(onTxBlock).toHaveBeenCalledWith(11n);
+  });
+
+  it('reports the hash of every legacy tx at its receipt', async () => {
+    const onTxSent = vi.fn();
+    const sendTransaction = legacySdk(
+      { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+      {
+        stage: TransactionCallbackStage.CONFIRMATION,
+        payload: mined('success', 7n),
+      },
+      { stage: TransactionCallbackStage.DONE },
+    );
+
+    await run({ sendTransaction }, { onTxSent });
+    expect(onTxSent.mock.calls).toEqual([[{ txHash: TX_HASH }]]);
+  });
+
+  it('reports a batch by its call id, then by its hash at DONE', async () => {
+    const onTxSent = vi.fn();
+    const sendAACalls = vi.fn(
+      async (
+        _calls: unknown,
+        callback: (props: TxCallbackProps) => Promise<void>,
+      ) => {
+        await callback({ stage: TransactionCallbackStage.SIGN });
+        await callback({
+          stage: TransactionCallbackStage.RECEIPT,
+          callId: CALL_ID,
+        });
+        await callback({
+          stage: TransactionCallbackStage.DONE,
+          txHash: TX_HASH,
+          blockNumber: 11n,
+        });
+      },
+    );
+
+    await runSteps(
+      {
+        callsFn: async () => [{ stepId: 'main', to: ADDRESS }],
+        sendStep: vi.fn(),
+      },
+      { isAA: true, sendAACalls, onTxSent },
+    );
+    expect(onTxSent.mock.calls).toEqual([
+      [{ callId: CALL_ID }],
+      [{ txHash: TX_HASH }],
+    ]);
   });
 
   it('waits for the previous tx after the address check, before reading', async () => {

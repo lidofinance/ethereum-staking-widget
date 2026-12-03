@@ -1,16 +1,9 @@
 import type { ParsedUrlQuery } from 'querystring';
 
-import {
-  EARN_PATH,
-  HOME_PATH,
-  PORTFOLIO_PATH,
-  REWARDS_PATH,
-  SWAP_PATH,
-  WITHDRAWALS_PATH,
-  WRAP_PATH,
-} from 'consts/urls';
+import { EARN_PATH, HOME_PATH, PORTFOLIO_PATH, SWAP_PATH } from 'consts/urls';
 
 import { isDisabledPath } from './disabled-path';
+import { ManifestConfigPages } from './validate';
 import type { ManifestConfig, ManifestConfigPage } from './types';
 
 export const PRODUCTS = ['stake', 'earn', 'swap'] as const;
@@ -32,7 +25,13 @@ export const PRODUCT_PATHS: Record<Product, string> = {
 
 // pages hidden together with a product
 const PRODUCT_PAGES: Record<Product, ManifestConfigPage[]> = {
-  stake: [HOME_PATH, WRAP_PATH, WITHDRAWALS_PATH, REWARDS_PATH, PORTFOLIO_PATH],
+  stake: [
+    ManifestConfigPages.Stake,
+    ManifestConfigPages.Wrap,
+    ManifestConfigPages.Withdrawals,
+    ManifestConfigPages.Rewards,
+    PORTFOLIO_PATH,
+  ],
   earn: [EARN_PATH],
   swap: [SWAP_PATH],
 };
@@ -167,9 +166,12 @@ export const getRedirectQuery = (
   query: ParsedUrlQuery,
   productQuery: ProductQuery,
 ): ParsedUrlQuery => {
-  // Extract dynamic path segment names (e.g. [vault], [action]) to exclude them from query
+  // dynamic segment names ([vault], [...mode], [[...slug]]) are no query
   const dynamicParams = new Set(
-    pathname.match(/\[(\w+)\]/g)?.map((p) => p.slice(1, -1)) ?? [],
+    Array.from(
+      pathname.matchAll(/\[{1,2}(?:\.{3})?(\w+)\]{1,2}/g),
+      ([, name]) => name,
+    ),
   );
   return withProductQuery(
     Object.fromEntries(

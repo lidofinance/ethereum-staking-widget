@@ -4,6 +4,7 @@ import buildDynamics from './scripts/build-dynamics.mjs';
 import { logEnvironmentVariables } from './scripts/log-environment-variables.mjs';
 import generateBuildId from './scripts/generate-build-id.mjs';
 import { startupCheckRPCs } from './scripts/startup-checks/rpc.mjs';
+import { logChainEnvsWarning } from './scripts/supported-chains.mjs';
 import { startupCheckValidationFile } from './scripts/startup-checks/validation-file.mjs';
 import { startupCheckManifestFile } from './scripts/startup-checks/config-manifest.mjs';
 import {
@@ -14,6 +15,7 @@ import {
 const require = createRequire(import.meta.url);
 
 logEnvironmentVariables();
+logChainEnvsWarning(process.env);
 buildDynamics();
 
 if (process.env.RUN_STARTUP_CHECKS === 'true') {
@@ -91,7 +93,9 @@ export default withBundleAnalyzer({
 
   // IPFS version has hash-based routing,
   // so we provide only index.html in ipfs version
-  exportPathMap: isIPFSMode ? () => ({ '/': { page: '/' } }) : undefined,
+  exportPathMap: isIPFSMode
+    ? () => ({ '/': { page: '/[[...slug]]' } })
+    : undefined,
 
   eslint: {
     ignoreDuringBuilds: true,
@@ -150,6 +154,25 @@ export default withBundleAnalyzer({
       {
         test: /\.md$/,
         use: 'raw-loader',
+      },
+
+      // Strips TS with current Babel so the code can use syntax Next 12's
+      // bundled Babel 7.18 cannot parse (see the loader). Listed before the
+      // preprocessor rule: matched loaders run last-listed first, so this
+      // runs after the preprocessor and before Next's own Babel loader
+      {
+        test: /\.tsx?$/,
+        exclude: /node_modules/,
+        use: [
+          {
+            loader: fileURLToPath(
+              new URL(
+                'scripts/webpack/strip-types-loader.cjs',
+                import.meta.url,
+              ),
+            ),
+          },
+        ],
       },
 
       // Needs for `Conditional Compilation`,

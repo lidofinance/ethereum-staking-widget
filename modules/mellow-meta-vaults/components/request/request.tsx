@@ -43,7 +43,7 @@ export const Request = ({
   actionButtonVariant = 'button',
 }: RequestProps) => {
   const createdDate = createdDateTimestamp
-    ? formatBlockchainTimestamp(createdDateTimestamp, { locale: 'en-GB' }) // TODO: ensure that we should use 'en-GB' instead of default 'en-US'
+    ? formatBlockchainTimestamp(createdDateTimestamp)
     : undefined;
 
   const button =

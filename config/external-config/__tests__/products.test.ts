@@ -1,6 +1,7 @@
 import {
   getHomePath,
   getProductPagesOverride,
+  getRedirectQuery,
   parseProductsUrlState,
   toProductQuery,
   withProductQuery,
@@ -254,5 +255,28 @@ describe('withProductQuery', () => {
       ref: '0x1',
       product: 'earn',
     });
+  });
+});
+
+describe('getRedirectQuery', () => {
+  it('drops the dynamic route params of every kind', () => {
+    const query = {
+      vault: 'eth',
+      action: 'deposit',
+      slug: ['stake'],
+      ref: 'x',
+    };
+    expect(getRedirectQuery('/earn/[vault]/[action]', query, {})).toEqual({
+      slug: ['stake'],
+      ref: 'x',
+    });
+    expect(getRedirectQuery('/[[...slug]]', query, {})).toEqual({
+      vault: 'eth',
+      action: 'deposit',
+      ref: 'x',
+    });
+    expect(
+      getRedirectQuery('/wrap/[...mode]', { mode: ['unwrap'] }, {}),
+    ).toEqual({});
   });
 });

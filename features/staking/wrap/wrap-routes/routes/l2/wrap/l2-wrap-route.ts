@@ -1,0 +1,41 @@
+import { isSupportedL2WrapChain } from 'consts/chains';
+import { WRAP_L2_GAS_LIMIT } from 'consts/tx';
+import { TOKENS } from 'consts/tokens';
+
+import { wstethBySteth, type ShareTotals } from '../../../../../utils';
+import type { WrapRoute } from '../../../types';
+import {
+  l2ShareTotalsQuery,
+  tokenConvertContextQuery,
+  tokenConvertMaxAmount,
+  tokenConvertSchema,
+  type TokenConvertContext,
+} from '../../shared';
+
+import { submitL2Wrap } from './submit';
+
+/**
+ * L2: bridged stETH into wstETH. Bridged stETH wraps wstETH, so this is
+ * its unwrap: it burns the caller's own stETH, no approval
+ */
+export const l2WrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
+  id: 'l2-wrap',
+  ui: { submitLabel: 'Wrap' },
+
+  matches: ({ tokenIn }) =>
+    isSupportedL2WrapChain(tokenIn.chainId) && tokenIn.token === TOKENS.steth,
+
+  rateQuery: ({ wagmiConfig, tokenIn }) =>
+    l2ShareTotalsQuery(wagmiConfig, tokenIn.chainId),
+  quote: (totals, amount) => ({
+    amountOut: wstethBySteth(totals, amount),
+    stethAmount: amount,
+  }),
+
+  contextQuery: (deps) => tokenConvertContextQuery(deps, WRAP_L2_GAS_LIMIT),
+  getMaxAmount: tokenConvertMaxAmount,
+  getInfo: (context) => ({ balanceOut: context.balanceOut }),
+  getSchema: tokenConvertSchema,
+
+  submit: submitL2Wrap,
+};

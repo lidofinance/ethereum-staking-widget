@@ -11,7 +11,7 @@ import {
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/v2/test-utils/stake-test-utils';
 import {
   ASYNC_REDEEM_QUEUE_ABI,
   SYNC_REDEEM_QUEUE_ABI,

@@ -12,13 +12,20 @@ import {
 
 import { LayoutEffectSsrDelayed } from 'shared/components/layout-effect-ssr-delayed';
 
-export const ExternalForbiddenRouteProvider = ({
-  children,
-}: {
+type ForbiddenRouteGuardProps = {
+  path: string;
   children: ReactNode;
-}) => {
+};
+
+/**
+ * Renders nothing for a disabled page and sends the user home; for a page
+ * standing for another (/stake/wrap for /wrap), pass that one's path
+ */
+export const ForbiddenRouteGuard = ({
+  path,
+  children,
+}: ForbiddenRouteGuardProps) => {
   const router = useRouter();
-  const path = useRouterPath();
   const { pages } = useConfig().externalConfig;
   const productsUrlState = useProductsUrlState();
   const productQuery = useProductQuery();
@@ -55,4 +62,13 @@ export const ExternalForbiddenRouteProvider = ({
       {!isDisabled && children}
     </>
   );
+};
+
+export const ExternalForbiddenRouteProvider = ({
+  children,
+}: {
+  children: ReactNode;
+}) => {
+  const path = useRouterPath();
+  return <ForbiddenRouteGuard path={path}>{children}</ForbiddenRouteGuard>;
 };

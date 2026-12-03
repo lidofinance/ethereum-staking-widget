@@ -1,0 +1,158 @@
+import { formatEther } from 'viem';
+import { z } from 'zod';
+
+import { isSupportedL2Chain } from 'consts/chains';
+import { TOKENS } from 'consts/tokens';
+import { formatBalance } from 'utils';
+
+import {
+  amountSchema,
+  atLeast,
+  atMost,
+  atMostWith,
+  available,
+  errorTexts,
+  isOneOf,
+  readIsSmartAccount,
+  readRate,
+  readTokenBalance,
+  shareTotalsQuery,
+  stethByWsteth,
+  tokenSymbol,
+  validAmount,
+  type AmountCheck,
+  type ShareTotals,
+} from '../../../../../utils';
+import { WITHDRAWAL_TOKENS } from '../../consts';
+import type { WithdrawalRoute } from '../../types';
+
+import { readQueueAllowance, readQueueModes, readRequestLimits } from './reads';
+import {
+  countRequests,
+  splitIntoRequests,
+  type RequestLimits,
+} from './requests';
+import { submitRequest } from './submit';
+import type { RequestContext } from './types';
+
+const general = errorTexts.general.form;
+const withdrawal = errorTexts.withdrawal.form;
+
+const isWithdrawalToken = isOneOf(WITHDRAWAL_TOKENS);
+
+/** the amount fits whole requests: not too many, the last not too small */
+const splittable =
+  (limits: RequestLimits): AmountCheck =>
+  (schema) =>
+    schema.superRefine((amount, ctx) => {
+      const split = splitIntoRequests(amount, limits);
+      if (split.isValid) return;
+      ctx.addIssue({
+        code: 'custom',
+        message:
+          split.reason === 'tooManyRequests'
+            ? withdrawal.tooManyRequests(limits.maxRequestCount, split.count)
+            : withdrawal.lastRequestTooSmall(formatEther(split.missing)),
+      });
+    });
+
+/** no more stETH than exists; wstETH is far below it anyway */
+const withinTotalSupply = (totalSupply: bigint): AmountCheck =>
+  atMostWith(totalSupply, (amount) =>
+    withdrawal.moreThanTotalSupply(formatBalance(amount - totalSupply).trimmed),
+  );
+
+/** L1: stETH or wstETH into the withdrawal queue, ETH claimable once finalized */
+export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
+  id: 'request',
+  ui: {
+    submitLabel: 'Request withdrawal',
+    unlockSubmitLabel: 'Unlock tokens and withdraw',
+  },
+
+  matches: ({ tokenIn }) =>
+    !isSupportedL2Chain(tokenIn.chainId) && isWithdrawalToken(tokenIn.token),
+
+  // stETH 1:1, wstETH by the share math on the chain's totals
+  rateQuery: ({ wagmiConfig, tokenIn }) =>
+    shareTotalsQuery(wagmiConfig, tokenIn.chainId),
+  quote: (totals, amount, { tokenIn }) => ({
+    amountOut:
+      tokenIn.token === TOKENS.steth ? amount : stethByWsteth(totals, amount),
+  }),
+
+  contextQuery: (deps) => {
+    const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
+    const { maxRequestCount } = deps;
+    const { chainId } = tokenIn;
+    return {
+      contextQueryKeyDeps: [{ tokenIn, account, isAA, maxRequestCount }],
+      queryFn: async () => {
+        const [balance, limits, shareTotals, modes, allowance, isSmartAccount] =
+          await Promise.all([
+            readTokenBalance(wagmiConfig, tokenIn, account),
+            readRequestLimits(queryClient, wagmiConfig, tokenIn),
+            readRate(queryClient, shareTotalsQuery(wagmiConfig, chainId)),
+            readQueueModes(wagmiConfig, chainId),
+            readQueueAllowance(wagmiConfig, tokenIn, account),
+            readIsSmartAccount({
+              queryClient,
+              wagmiConfig,
+              chainId,
+              account,
+              isAA,
+            }),
+          ]);
+        return {
+          balance,
+          minPerRequest: limits.min,
+          maxPerRequest: limits.max,
+          maxRequestCount,
+          // stETH's total supply is its total pooled ether
+          stethTotalSupply: shareTotals.totalEther,
+          ...modes,
+          allowance,
+          isAA,
+          // a contract cannot sign a permit; an AA batch needs none
+          canSignPermit: !isSmartAccount,
+        };
+      },
+    };
+  },
+
+  // no gas checks: the request is paid in ETH, the amount is not ETH
+  getMaxAmount: (context) => context.balance,
+
+  getInfo: (context, _pair, amount) => ({
+    isPaused: context.isPaused,
+    isBunker: context.isBunker,
+    maxPerRequest: context.maxPerRequest,
+    requestCount: amount ? countRequests(amount, context.maxPerRequest) : 0,
+    needsApproval: !!amount && context.allowance < amount,
+    wallet: { isAA: context.isAA, canSignPermit: context.canSignPermit },
+  }),
+
+  getSchema: (context, { tokenIn }) => {
+    const symbol = tokenSymbol(tokenIn.token);
+    return z.object({
+      amount: amountSchema(
+        available(context.isPaused ? withdrawal.paused() : null),
+        validAmount(symbol),
+        ...(tokenIn.token === TOKENS.steth
+          ? [withinTotalSupply(context.stethTotalSupply)]
+          : []),
+        atLeast(
+          context.minPerRequest,
+          withdrawal.minAmount(formatEther(context.minPerRequest), symbol),
+        ),
+        splittable(context),
+        atMost(
+          context.balance,
+          general.insufficientBalance(context.balance, symbol),
+        ),
+      ),
+    });
+  },
+
+  submit: submitRequest,
+};

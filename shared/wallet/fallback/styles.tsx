@@ -1,4 +1,4 @@
-import { Card } from 'shared/wallet';
+import { Card } from '../card';
 import styled from 'styled-components';
 
 export const FallbackWalletStyle = styled((props) => <Card {...props} />)`

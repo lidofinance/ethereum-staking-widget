@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isAddress } from 'viem';
 
-// MAX_LIMIT: 10× UI page size (PAGE_ITEMS=10 in features/rewards/constants.ts).
+// MAX_LIMIT: above the largest UI page size (rewards PAGE_SIZES).
 // MAX_SKIP:  ~10k pages — well above any realistic UI deep-paging.
 // .strict() below rejects unknown keys (keeps the cache keyspace bounded).
 export const MAX_LIMIT = 100;
@@ -15,6 +15,7 @@ export const rewardsQuerySchema = z
     limit: z.coerce.number().int().min(1).max(MAX_LIMIT).optional(),
     archiveRate: z.coerce.boolean().optional(),
     onlyRewards: z.coerce.boolean().optional(),
+    sort: z.enum(['asc', 'desc']).optional(),
   })
   .strict();
 
@@ -25,4 +26,5 @@ export const REWARDS_ALLOWED_QUERY_PARAMS = [
   'limit',
   'archiveRate',
   'onlyRewards',
+  'sort',
 ];

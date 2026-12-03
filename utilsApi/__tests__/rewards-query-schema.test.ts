@@ -24,6 +24,14 @@ describe('rewardsQuerySchema', () => {
     expect(r.success).toBe(true);
   });
 
+  it('accepts the date sort, and only asc / desc', () => {
+    const ok = (sort: string) =>
+      rewardsQuerySchema.safeParse({ address: VALID_ADDRESS, sort }).success;
+    expect(ok('asc')).toBe(true);
+    expect(ok('desc')).toBe(true);
+    expect(ok('balance')).toBe(false);
+  });
+
   it('rejects invalid address format', () => {
     const r = rewardsQuerySchema.safeParse({ address: '0xdeadbeef' });
     expect(r.success).toBe(false);

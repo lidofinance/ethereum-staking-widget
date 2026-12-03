@@ -35,7 +35,7 @@ export const hexSchema = z.string().refine((hash) => isHex(hash), {
   message: 'Invalid hex string',
 }) as z.ZodType<Hex>;
 
-export const jsonStringSchema = <T extends z.ZodTypeAny>(schema: T) =>
+export const jsonStringSchema = <T extends z.ZodType>(schema: T) =>
   z
     .string()
     .transform((str, ctx) => {

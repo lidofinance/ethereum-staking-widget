@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useController, useFormState, useFormContext } from 'react-hook-form';
 
 import { Option, Eth, Steth, Wsteth, OptionValue } from '@lidofinance/lido-ui';
@@ -13,7 +14,7 @@ export type TokenOption = {
   token: TokenSymbol;
 };
 
-const iconsMap: { [key in TokenSymbol]?: JSX.Element } = {
+const iconsMap: { [key in TokenSymbol]?: ReactElement } = {
   ['ETH']: <Eth />,
   ['WETH']: <TokenWethIcon />,
   ['stETH']: <Steth />,

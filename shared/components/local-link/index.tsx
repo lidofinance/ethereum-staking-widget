@@ -1,23 +1,18 @@
-import React, { AnchorHTMLAttributes, FC, PropsWithChildren } from 'react';
-import { useRouter } from 'next/router';
+import React, {
+  AnchorHTMLAttributes,
+  forwardRef,
+  PropsWithChildren,
+} from 'react';
 import Link, { LinkProps } from 'next/link';
 
 import { config } from 'config';
-import { useProductQuery } from 'config/external-config/use-products-url-state';
+import { useKeptQuery } from 'shared/hooks/use-kept-query';
 import { LinkIpfs } from 'shared/components/link-ipfs';
 
 // TODO: make LocalLink support passing hash
 // Currently, hash is not supported because LinkIpfs does not support it,
 // since routing in IPFS is using hashes like this: /#/path
 // Ideally, LocalLink must be compatible with href as object
-
-const KEPT_QUERY_KEYS = [
-  'ref',
-  'embed',
-  'app',
-  'theme',
-  'forceAllowance',
-] as const;
 
 type LocalLinkProps = PropsWithChildren<
   LinkProps &
@@ -27,33 +22,29 @@ type LocalLinkProps = PropsWithChildren<
     }
 >;
 
-export const LocalLink: FC<LocalLinkProps> = (props) => {
-  const router = useRouter();
-  const productQuery = useProductQuery();
-  const { href, query, ...restProps } = props;
+// forwards its ref to the <a>, as link adapters (lido-app-ui) require
+export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
+  function LocalLink(props, ref) {
+    const { href, query, ...restProps } = props;
+    const extraQuery = useKeptQuery(query);
 
-  const extraQuery: Record<string, string> = { ...query };
-  // does not support duplicates ?ref=01234&ref=56789
-  for (const key of KEPT_QUERY_KEYS) {
-    const value = router.query[key];
-    if (value && typeof value === 'string') extraQuery[key] = value;
-  }
-  // from the products state, so they survive a navigation that lost them
-  Object.assign(extraQuery, productQuery);
+    if (typeof href === 'string') {
+      if (config.ipfsMode) {
+        return (
+          <LinkIpfs {...restProps} ref={ref} href={href} query={extraQuery} />
+        );
+      }
 
-  if (typeof href === 'string') {
-    if (config.ipfsMode) {
-      return <LinkIpfs {...restProps} href={href} query={extraQuery} />;
+      return (
+        <Link
+          {...restProps}
+          ref={ref}
+          legacyBehavior={false}
+          href={{ pathname: href, query: extraQuery }}
+        />
+      );
     }
 
-    return (
-      <Link
-        {...restProps}
-        legacyBehavior={false}
-        href={{ pathname: href, query: extraQuery }}
-      />
-    );
-  }
-
-  throw new Error('Prop href as object is not compatible');
-};
+    throw new Error('Prop href as object is not compatible');
+  },
+);

@@ -1,4 +1,4 @@
-import { FC } from 'react';
+import { FC, ReactElement } from 'react';
 import type { Address } from 'viem';
 
 import { TokenStethIcon, TokenWstethIcon } from 'assets/earn';
@@ -47,7 +47,7 @@ import {
   YieldCell,
 } from './styles';
 
-const TOKEN_ICONS: Record<SmartSuggestToken, JSX.Element> = {
+const TOKEN_ICONS: Record<SmartSuggestToken, ReactElement> = {
   eth: <TokenEthIcon />,
   weth: <TokenWethIcon />,
   steth: <TokenStethIcon />,
