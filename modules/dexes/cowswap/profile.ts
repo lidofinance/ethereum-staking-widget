@@ -28,6 +28,13 @@ export type CowswapTokenList = {
   fallback: string;
 };
 
+// moved up in the token selector after native ETH and held tokens
+export type CowswapPrioritizedToken = {
+  key: DexTokenKey;
+  // every network when omitted
+  chainIds?: readonly number[];
+};
+
 export type CowswapAnalyticsEvents = {
   quoteViewed: MATOMO_TX_EVENTS_TYPES;
   quoteError: MATOMO_TX_EVENTS_TYPES;
@@ -44,6 +51,8 @@ export type CowswapProfileConfig = {
   // token keys selected on load, first available on the network wins
   defaultPair: { sell: readonly DexTokenKey[]; buy: readonly DexTokenKey[] };
   tokenLists: { sell: CowswapTokenList; buy: CowswapTokenList };
+  // in display order; native ETH is always first in the selector
+  prioritizedTokens?: readonly CowswapPrioritizedToken[];
   // token decimals and prices apply on every network, prices come from mainnet Chainlink
   networks: Record<number, CowswapNetwork>;
   analytics: CowswapAnalyticsEvents;
@@ -63,6 +72,8 @@ export type CowswapProfile = {
   // lowercased token address on any enabled network → decimals / price
   tokenDecimals: TokenDecimalsMap;
   oracleFeeds: OracleFeedMaps;
+  // chain id → lowercased token addresses, in display order
+  prioritizedTokens: Record<number, string[]>;
 };
 
 const toAddressMap = <T>(
@@ -101,11 +112,24 @@ const pickAsset = (
   return undefined;
 };
 
+// addresses on the network, in the configured order
+const resolvePrioritizedTokens = (
+  chainId: number,
+  contracts: CowswapNetwork,
+  tokens: readonly CowswapPrioritizedToken[],
+): string[] =>
+  tokens.flatMap(({ key, chainIds }) => {
+    if (chainIds && !chainIds.includes(chainId)) return [];
+    const address = resolveTokenAddress(contracts, key);
+    return address ? [address] : [];
+  });
+
 export const createCowswapProfile = ({
   networks,
   sellTokens,
   buyTokens,
   defaultPair,
+  prioritizedTokens = [],
   ...rest
 }: CowswapProfileConfig): CowswapProfile => {
   invariant(rest.appCode.trim(), 'CoW Swap profile requires appCode');
@@ -132,6 +156,16 @@ export const createCowswapProfile = ({
       `CoW Swap profile token ${sellToken.key} differs between sell and buy`,
     );
   }
+  // keys of listed tokens only, so every address is one the guards allow
+  const prioritizedKeys = prioritizedTokens.map((token) => token.key);
+  invariant(
+    new Set(prioritizedKeys).size === prioritizedKeys.length &&
+      prioritizedKeys.every(
+        (key) =>
+          key !== 'eth' && (sellKeys.includes(key) || buyKeys.includes(key)),
+      ),
+    'CoW Swap profile has invalid prioritized tokens',
+  );
 
   // a network without a partner fee recipient stays disabled
   const enabled = Object.entries(networks).flatMap(([chainId, contracts]) => {
@@ -186,6 +220,16 @@ export const createCowswapProfile = ({
     }),
   );
 
+  const prioritizedByChain: Record<number, string[]> = {};
+  for (const { chainId, contracts } of enabled) {
+    const addresses = resolvePrioritizedTokens(
+      chainId,
+      contracts,
+      prioritizedTokens,
+    );
+    if (addresses.length > 0) prioritizedByChain[chainId] = addresses;
+  }
+
   return {
     ...rest,
     chainIds: enabled.map(({ chainId }) => chainId),
@@ -193,5 +237,6 @@ export const createCowswapProfile = ({
     getDefaultPair: (chainId) => defaultPairs.get(chainId),
     tokenDecimals,
     oracleFeeds,
+    prioritizedTokens: prioritizedByChain,
   };
 };

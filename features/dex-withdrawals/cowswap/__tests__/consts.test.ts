@@ -187,6 +187,12 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     }
   });
 
+  it('prioritizes tokens on mainnet in display order', () => {
+    expect(profile.prioritizedTokens).toEqual({
+      [mainnet.id]: [c.weth, c.usdc, c.usds, c.usdt, c.wbtc, c.ldo].map(lower),
+    });
+  });
+
   it('points to withdrawals DEX token lists', () => {
     expect(profile.tokenLists.sell.url).toMatch(
       /\/public\/token-lists\/withdrawals-dex-sell-tokenlist\.json$/,
