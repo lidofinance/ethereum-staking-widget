@@ -21,6 +21,7 @@ import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
 import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
 import { getTokenSymbol } from 'utils/get-token-symbol';
+import { getEffectiveRequestMode } from './get-effective-request-mode';
 
 // helpers that should be shared when adding next hook-form
 
@@ -144,7 +145,7 @@ export const RequestFormValidationResolver: Resolver<
   // requests are split from and the amount submitted the same if the field
   // changes mid-await
   const values = { ...liveValues };
-  const { amount, mode, token } = values;
+  const { amount, token } = values;
   const validationResults: ValidationResults = {
     requests: null,
   };
@@ -182,6 +183,10 @@ export const RequestFormValidationResolver: Resolver<
     }
 
     // early validation exit for dex option
+    const mode = getEffectiveRequestMode(
+      values.mode,
+      context.isWithdrawalDexEnabled,
+    );
     if (mode === 'dex') {
       return walletNotConnectedResult('requests');
     }

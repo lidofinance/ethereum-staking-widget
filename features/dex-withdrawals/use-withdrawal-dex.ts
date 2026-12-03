@@ -4,7 +4,7 @@ import type { ManifestConfigDexIntegration } from 'config/external-config';
 const INTEGRATION_LABEL: {
   [key in ManifestConfigDexIntegration]: string;
 } = {
-  cowswap: 'CowSwap',
+  cowswap: 'CoW Swap',
 };
 
 export const useWithdrawalDex = () => {

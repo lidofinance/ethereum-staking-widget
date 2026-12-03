@@ -1,17 +1,6 @@
-import styled from 'styled-components';
-import { InlineLoader, Question } from '@lidofinance/lido-ui';
+import styled, { css } from 'styled-components';
+import { InlineLoader, Question, ThemeName } from '@lidofinance/lido-ui';
 import { FormatToken } from 'shared/formatters';
-
-import Lido from 'assets/icons/lido.svg';
-
-// ICONS
-
-export const LidoIcon = styled.img.attrs({
-  src: Lido,
-  alt: '',
-})`
-  display: block;
-`;
 
 export const OptionAmountRow = styled.div`
   display: flex;
@@ -80,9 +69,12 @@ export const OptionsPickerContainer = styled.div`
 
 export const OptionsPickerButton = styled.button<{ $active?: boolean }>`
   flex: 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 12px;
   position: relative;
   cursor: pointer;
 
@@ -96,7 +88,9 @@ export const OptionsPickerButton = styled.button<{ $active?: boolean }>`
   padding: ${({ $active }) => ($active ? '15px 19px' : '16px 20px')};
 
   font-size: 12px;
+  line-height: 20px;
   font-family: inherit;
+  text-align: left;
   color: var(--lido-color-text);
 
   /* safari outline workaround */
@@ -123,57 +117,59 @@ export const OptionsPickerButton = styled.button<{ $active?: boolean }>`
   }
 `;
 
-export const OptionsPickerRow = styled.div`
+export const OptionsPickerHeader = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-
+  gap: 4px 8px;
   width: 100%;
-  line-height: 20px;
-  font-weight: 400;
-  text-align: right;
-  ${({ theme }) => theme.mediaQueries.md} {
-    flex-direction: column;
-    text-align: center;
-  }
-
-  &:first-child {
-    margin-bottom: 12px;
-  }
 `;
 
-export const OptionsPickerLabel = styled.label`
-  color: var(--color-text);
+export const OptionsPickerTitle = styled.span`
+  color: var(--lido-color-text);
   font-weight: 700;
-  text-align: left;
-  ${({ theme }) => theme.mediaQueries.md} {
-    text-align: center;
-  }
-`;
-export const OptionsPickerSubLabel = styled.label`
-  color: var(--lido-color-textSecondary);
-  line-height: 20px;
-  text-align: left;
-  ${({ theme }) => theme.mediaQueries.md} {
-    text-align: center;
-  }
 `;
 
-export const OptionsPickerIcons = styled.div`
+const badgeSuccessColors = css`
+  background-color: rgba(83, 186, 149, 0.2);
+  color: ${({ theme }) =>
+    theme.name === ThemeName.light ? '#095439' : 'var(--lido-color-success)'};
+`;
+
+const badgeNeutralColors = css`
+  background-color: ${({ theme }) =>
+    theme.name === ThemeName.light
+      ? 'rgba(0, 10, 61, 0.06)'
+      : 'rgba(255, 255, 255, 0.1)'};
+  color: var(--lido-color-text);
+`;
+
+export const OptionsPickerBadge = styled.span<{
+  $variant: 'neutral' | 'success';
+}>`
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: normal;
+  white-space: nowrap;
+  ${({ $variant }) =>
+    $variant === 'success' ? badgeSuccessColors : badgeNeutralColors}
+`;
+
+export const OptionsPickerDetails = styled.div`
   display: flex;
-  justify-content: end;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  color: var(--lido-color-textSecondary);
+  font-weight: 400;
+`;
 
-  & > * {
-    box-sizing: content-box;
-    width: 20px;
-    height: 20px;
-    border-radius: 100%;
-    border: 1px solid;
-    border-color: var(--custom-background-secondary);
-    background-color: var(--custom-background-secondary);
-    margin: -1px 0 -1px -8px;
-    &:first-child {
-      margin-left: 0px;
-    }
-  }
+// plain inline text: spaces between parts are real spaces, as in a single-string row
+export const OptionsPickerDetail = styled.div`
+  display: block;
 `;

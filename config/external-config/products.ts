@@ -12,14 +12,20 @@ import {
 import { isDisabledPath } from './disabled-path';
 import type { ManifestConfig, ManifestConfigPage } from './types';
 
+// `lend` is a promo link for now, so `product=lend` is ignored; add it here when Lend moves into the dApp
 export const PRODUCTS = ['stake', 'earn', 'swap'] as const;
 export type Product = (typeof PRODUCTS)[number];
 
 const PRODUCT_PARAM = 'product';
 const PRODUCT_DISABLED = 'disabled';
+const LEND_PARAM = 'lend';
 
 // URL params that control products, kept on internal links
-export const PRODUCT_QUERY_KEYS = [PRODUCT_PARAM, ...PRODUCTS] as const;
+export const PRODUCT_QUERY_KEYS = [
+  PRODUCT_PARAM,
+  ...PRODUCTS,
+  LEND_PARAM,
+] as const;
 type ProductQueryKey = (typeof PRODUCT_QUERY_KEYS)[number];
 
 // entry page of a product
@@ -46,6 +52,8 @@ export type ProductsUrlState = {
   products: Record<Product, ProductUrlState>;
   // products in preference order: `product` params first, then the default order
   order: Product[];
+  // Lend promo link, hidden by `lend=disabled` or by a `product` allowlist
+  isLendLinkEnabled: boolean;
 };
 
 const isProduct = (value: string): value is Product =>
@@ -76,6 +84,7 @@ const getAllowlist = (
  * - A configuration (`earn=eth`) applies only to an enabled product.
  * - Repeated params of one product: the first one wins.
  * - Products not mentioned stay enabled; if all are disabled, stake stays enabled.
+ * - The Lend link follows the same rules: `?lend=disabled` or a `product` allowlist hides it.
  */
 export const parseProductsUrlState = (
   entries: readonly (readonly [string, string])[],
@@ -118,7 +127,10 @@ export const parseProductsUrlState = (
     (product) => products[product].enabled,
   );
 
-  return { products, order };
+  const lendValue = entries.find(([key]) => key === LEND_PARAM)?.[1];
+  const isLendLinkEnabled = !hasAllowlist && lendValue !== PRODUCT_DISABLED;
+
+  return { products, order, isLendLinkEnabled };
 };
 
 export type ProductQuery = Record<string, string>;

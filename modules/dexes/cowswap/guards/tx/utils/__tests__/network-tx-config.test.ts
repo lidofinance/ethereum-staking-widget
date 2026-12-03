@@ -74,18 +74,38 @@ describe('buildNetworkTxConfig', () => {
     expect(MAINNET_TX_CONFIG.buyTokens).toEqual(
       new Set([
         ethAddress,
+        lower(c.ldo),
         lower(c.weth),
         lower(c.usdc),
         lower(c.usdt),
+        lower(c.usde),
+        lower(c.dai),
         lower(c.usds),
+        lower(c.pyusd),
         lower(c.wbtc),
+        lower(c.cbbtc),
+        lower(c.rlusd),
+        lower(c.usdg),
+        lower(c.link),
+        lower(c.uni),
+        lower(c.aave),
+        lower(c.eurc),
+        lower(c.gho),
+        lower(c.paxg),
+        lower(c.tbtc),
+        lower(c.lbtc),
+        lower(c.cbeth),
+        lower(c.susde),
+        lower(c.reth),
+        lower(c.weeth),
+        lower(c.meth),
       ]),
     );
   });
 
   it('includes contract tokens but not ETH placeholder in tokens', () => {
     expect(MAINNET_TX_CONFIG.tokens.has(ethAddress)).toBe(false);
-    expect(MAINNET_TX_CONFIG.tokens.size).toBe(7);
+    expect(MAINNET_TX_CONFIG.tokens.size).toBe(27);
   });
 
   it('builds sepolia config from sepolia contracts', () => {
