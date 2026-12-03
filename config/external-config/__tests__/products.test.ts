@@ -255,3 +255,37 @@ describe('withProductQuery', () => {
     });
   });
 });
+
+describe('Lend link url rules', () => {
+  const lend = (search: string) => parse(search).isLendLinkEnabled;
+
+  it('is enabled without params', () => {
+    expect(lend('')).toBe(true);
+  });
+
+  it('is hidden by `lend=disabled`, first value wins', () => {
+    expect(lend('?lend=disabled')).toBe(false);
+    expect(lend('?lend=disabled&lend=x')).toBe(false);
+    expect(lend('?lend=x&lend=disabled')).toBe(true);
+  });
+
+  it('is hidden by a product allowlist', () => {
+    expect(lend('?product=stake')).toBe(false);
+    expect(lend('?product=earn,swap')).toBe(false);
+    expect(lend('?product=stake,lend')).toBe(false);
+  });
+
+  it('ignores `product=lend` like an unknown value', () => {
+    expect(lend('?product=lend')).toBe(true);
+    expect(enabledProducts('?product=lend')).toEqual(['stake', 'earn', 'swap']);
+  });
+
+  it('keeps `lend` on internal links', () => {
+    expect(
+      toProductQuery([
+        ['lend', 'disabled'],
+        ['ref', '0x1'],
+      ]),
+    ).toEqual({ lend: 'disabled' });
+  });
+});
