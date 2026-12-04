@@ -1,9 +1,9 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
-  formatTokenAmount,
   tokenSymbol,
   txFlowModalStages,
 } from '../../../../utils';
@@ -27,19 +27,25 @@ export const wrapModalStages = <TData,>(
 ) => {
   const { amount, tokenIn } = values;
   const isUnwrapping = isUnwrap(tokenIn);
-  const action = isUnwrapping ? 'unwrap' : 'wrap';
   const actionTitle = isUnwrapping ? 'Unwrapping' : 'Wrapping';
   const actionLabel = isUnwrapping ? 'Unwrap' : 'Wrap';
   const symbolIn = tokenSymbol(tokenIn.token);
   const symbolOut = tokenSymbol(getWrapTokenOut(tokenIn).token);
   const amountIn = <TxAmount symbol={symbolIn} amount={amount} />;
   const amountOut = <TxAmount symbol={symbolOut} amount={quote.amountOut} />;
-  const amountOutText = formatTokenAmount(symbolOut, quote.amountOut);
 
   return txFlowModalStages<TData>({
     dispatch: dispatchTransactionModal,
     chainId: tokenIn.chainId,
     retry,
+    analytics: {
+      steps: {
+        [WRAP_STEP.approve]: {
+          start: MATOMO_TX_EVENTS_TYPES.wrapApprovalStart,
+          finish: MATOMO_TX_EVENTS_TYPES.wrapApprovalFinish,
+        },
+      },
+    },
     // a flow uses the ones it has
     steps: {
       [WRAP_STEP.unwrap]: {
@@ -56,21 +62,21 @@ export const wrapModalStages = <TData,>(
       },
       [WRAP_STEP.approve]: {
         sign: {
-          title: `Approve ${symbolIn}`,
+          title: 'Confirm approval',
           subTitle: amountIn,
-          description: `Approve it for the ${action}. Confirm in your wallet.`,
+          description: `Approve it for ${actionTitle.toLowerCase()}. Confirm in your wallet.`,
         },
         pending: {
-          title: `Approving ${symbolIn}`,
+          title: 'Approval in progress',
           subTitle: amountIn,
           description: AWAITING_BLOCK_CONFIRMATION,
         },
       },
       [WRAP_STEP.convert]: {
         sign: {
-          title: `Confirm ${action}`,
+          title: `Confirm ${actionTitle.toLowerCase()}`,
           subTitle: amountIn,
-          description: `You will receive ${amountOutText}. Confirm in your wallet.`,
+          description: 'Proceed in your wallet',
         },
         pending: {
           title: `${actionTitle} in progress`,
@@ -80,7 +86,7 @@ export const wrapModalStages = <TData,>(
       },
     },
     success: {
-      title: `${actionTitle} complete`,
+      title: `${actionLabel} complete`,
       subTitle: amountOut,
       description: `${actionTitle} completed successfully.`,
     },
@@ -91,11 +97,12 @@ export const wrapModalStages = <TData,>(
       description: 'Confirm the transaction in your multisig wallet.',
     },
     failure: { title: `${actionTitle} transaction failed` },
+    rejected: { title: `${actionTitle} request rejected` },
     // only the steps a flow has can have landed
     interruptions: [
       {
         stepId: WRAP_STEP.unwrap,
-        message: ErrorMessage.STAKE_WETH_INTERRUPTED,
+        message: ErrorMessage.WRAP_WETH_INTERRUPTED,
       },
       {
         stepId: WRAP_STEP.approve,

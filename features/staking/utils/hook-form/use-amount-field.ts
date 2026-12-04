@@ -7,6 +7,8 @@ import {
 } from 'react-hook-form';
 import { formatUnits, parseUnits } from 'viem';
 
+import { REQUIRED_ERROR } from '../validation';
+
 const parseAmount = (text: string, decimals: number) => {
   if (!text) return null;
   try {
@@ -55,8 +57,11 @@ export const useAmountField = <T extends FieldValues>({
         field.onChange(parseAmount(event.target.value, decimals));
       },
     },
-    // an empty error (no amount yet) blocks submit but does not mark the field
-    error: fieldState.error?.message || undefined,
+    // no amount yet blocks submit but does not mark the field
+    error:
+      fieldState.error?.type === REQUIRED_ERROR
+        ? undefined
+        : fieldState.error?.message || undefined,
     setAmount: field.onChange as (amount: bigint) => void,
   };
 };

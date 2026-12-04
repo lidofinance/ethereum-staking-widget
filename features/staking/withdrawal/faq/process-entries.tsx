@@ -60,45 +60,34 @@ export const HowToWithdrawFaq = () => (
 );
 
 export const StethToEthFaq = () => (
-  <FaqItem id="steth-to-eth" title="Can I transform my stETH to ETH?">
+  <FaqItem id="steth-to-eth" title="Can I convert my stETH to ETH?">
     <Stack gap={12}>
-      <Body>Yes, stakers can:</Body>
+      <Body>Yes, in two ways:</Body>
       <FaqList as="ol">
         <Body as="li">
-          transform their stETH to ETH 1:1 using the{' '}
-          <TextLink size="inherit" href={STAKE_PATH.withdraw}>
-            Request
-          </TextLink>{' '}
-          and{' '}
-          <TextLink size="inherit" href={CLAIM_PATH}>
-            Claim
-          </TextLink>{' '}
-          tabs.
+          Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting
+          period.
         </Body>
-        <Body as="li">swap stETH to ETH instantly via CowSwap</Body>
+        <Body as="li">
+          Swap stETH for ETH instantly with Swap on DEX, at the market rate.
+        </Body>
       </FaqList>
     </Stack>
   </FaqItem>
 );
 
 export const WstethToEthFaq = () => (
-  <FaqItem id="wsteth-to-eth" title="Can I transform my wstETH to ETH?">
+  <FaqItem id="wsteth-to-eth" title="Can I convert my wstETH to ETH?">
     <Stack gap={12}>
-      <Body>Yes, you can:</Body>
+      <Body>Yes, in two ways:</Body>
       <FaqList as="ol">
         <Body as="li">
-          transform your wstETH to ETH using the{' '}
-          <TextLink size="inherit" href={STAKE_PATH.withdraw}>
-            Request
-          </TextLink>{' '}
-          and{' '}
-          <TextLink size="inherit" href={CLAIM_PATH}>
-            Claim
-          </TextLink>{' '}
-          tabs. In that case note that, under the hood, wstETH will unwrap to
-          stETH first, so your request or swap will be denominated in stETH
+          Withdraw via Lido Withdrawals. Your wstETH is first unwrapped to
+          stETH, so the withdrawal request is denominated in stETH.
         </Body>
-        <Body as="li">swap wstETH via CowSwap</Body>
+        <Body as="li">
+          Swap wstETH for ETH instantly with Swap on DEX, at the market rate.
+        </Body>
       </FaqList>
     </Stack>
   </FaqItem>

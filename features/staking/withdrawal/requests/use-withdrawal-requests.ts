@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useLidoSDK } from 'modules/web3';
 
+import { useStakeFeatureState } from '../../utils';
+
 import { STRATEGY_LAZY } from 'consts/react-query-strategies';
 
 import type {
@@ -49,6 +51,7 @@ export const useWithdrawalRequests = () => {
   const { withdraw } = useLidoSDK();
   const chainId = useRequestsChainId();
   const { address } = useDappStatus();
+  const { isDisabled } = useStakeFeatureState('claim');
 
   const queryKey = useMemo(
     () => [WITHDRAWAL_REQUESTS_QUERY_KEY, address, chainId],
@@ -57,7 +60,8 @@ export const useWithdrawalRequests = () => {
 
   return useQuery({
     queryKey,
-    enabled: !!address,
+    // claims off remotely: no reads
+    enabled: !!address && !isDisabled,
     ...STRATEGY_LAZY,
     queryFn: async () => {
       invariant(

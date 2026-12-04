@@ -1,14 +1,10 @@
 import type { MouseEvent, ReactNode } from 'react';
 import styled from 'styled-components';
-import {
-  MessageBox,
-  Spinner,
-  Stack,
-  VisuallyHidden,
-} from '@lidofinance/lido-app-ui';
+import { MessageBox, Stack, VisuallyHidden } from '@lidofinance/lido-app-ui';
 import { useFormState, type FieldValues, type Path } from 'react-hook-form';
 
 import { errorTexts } from '../error-texts';
+import { useRoutedFormStatus } from '../form-routes/use-routed-form';
 import { useSubmitError } from '../hook-form';
 
 import { ConnectButton } from './connect-button';
@@ -37,11 +33,13 @@ type FormSubmitButtonProps<T extends FieldValues> = {
 };
 
 /**
- * A form's submit: "Connect Wallet" / "Switch Network" until the wallet is
- * on the form's chain. A validation error disables it: a short one is its
- * label, a long one a message box above it, in place of any `warning`;
- * fields only turn red. While submitting it spins but stays clickable: a
- * click reopens the run's closed stage modal, never submits again.
+ * A form's submit: "Connect wallet" / "Switch to <chain>" until the wallet is
+ * on the form's chain. A blocked route (switched off, unavailable) or a
+ * validation error disables it: a short reason is its label, a long one (or
+ * any without a wallet, e.g. a reached limit) a message box above it, in
+ * place of any `warning`; fields only turn red. While submitting it spins but
+ * stays clickable: a click reopens the run's closed stage modal, never
+ * submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
   errorFields,
@@ -53,28 +51,29 @@ export const FormSubmitButton = <T extends FieldValues>({
 }: FormSubmitButtonProps<T>) => {
   const { isValidating, isSubmitting, disabled } = useFormState<T>();
   const submitError = useSubmitError<T>(errorFields);
+  const { disabledReason, publicNotice, hasWallet } = useRoutedFormStatus();
+  const isBlocked = !!disabledReason;
   const { reopenTransactionModal } = useTransactionStageModal();
-  const message = submitError?.isBlocking ? submitError.message : undefined;
-  const isLongMessage = !!message && message.length > BUTTON_ERROR_MAX_LENGTH;
-  const errorLabel = isLongMessage ? undefined : message;
+  const message =
+    disabledReason ??
+    (submitError?.isBlocking ? submitError.message : undefined) ??
+    publicNotice;
+  // without a wallet the button asks to connect: the reason goes above it
+  const isBoxed =
+    !!message && (!hasWallet || message.length > BUTTON_ERROR_MAX_LENGTH);
+  const errorLabel = isBoxed ? undefined : message;
 
-  // hack, fix upstream in lido-app-ui
-  // `loading` would disable the button: the spinner goes in the icon slot
-  const submittingProps = isSubmitting && {
-    iconLeft: <Spinner size={20} decorative />,
-    'aria-busy': true,
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      // a click, or Enter in a field, must not start a second submit
-      event.preventDefault();
-      reopenTransactionModal();
-    },
+  // a click, or Enter in a field, must not start a second submit
+  const reopenOnClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    reopenTransactionModal();
   };
 
   return (
     <Stack gap={12}>
       {/* the reason the submit is blocked, for screen readers */}
       <VisuallyHidden role="status">{message}</VisuallyHidden>
-      {isLongMessage ? (
+      {isBoxed ? (
         <MessageBox
           variant="error"
           headline={errorTexts.general.form.notPossible(operationLabel)}
@@ -86,11 +85,15 @@ export const FormSubmitButton = <T extends FieldValues>({
       )}
       <ConnectButton
         {...rest}
-        {...submittingProps}
         type="submit"
         chainId={chainId}
-        loading={!isSubmitting && isValidating}
-        disabled={disabled || (!isSubmitting && !!submitError?.isBlocking)}
+        loading={isSubmitting || isValidating}
+        disableOnLoading={!isSubmitting}
+        onClick={isSubmitting ? reopenOnClick : undefined}
+        disabled={
+          disabled ||
+          (!isSubmitting && (isBlocked || !!submitError?.isBlocking))
+        }
       >
         {errorLabel ? <ErrorLabel>{errorLabel}</ErrorLabel> : children}
       </ConnectButton>

@@ -4,17 +4,18 @@ import { z } from 'zod';
 import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 import { formatBalance } from 'utils';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   amountSchema,
   atLeast,
   atMost,
   atMostWith,
-  available,
   errorTexts,
   isOneOf,
   readIsSmartAccount,
-  readRate,
+  readFreshPublicQuery,
+  readPublicQuery,
   readTokenBalance,
   shareTotalsQuery,
   stethByWsteth,
@@ -26,7 +27,13 @@ import {
 import { WITHDRAWAL_TOKENS } from '../../consts';
 import type { WithdrawalRoute } from '../../types';
 
-import { readQueueAllowance, readQueueModes, readRequestLimits } from './reads';
+import {
+  queueModeChecks,
+  queueModesStatusQuery,
+  type QueueModes,
+  readQueueAllowance,
+  readRequestLimits,
+} from './reads';
 import {
   countRequests,
   splitIntoRequests,
@@ -63,25 +70,36 @@ const withinTotalSupply = (totalSupply: bigint): AmountCheck =>
   );
 
 /** L1: stETH or wstETH into the withdrawal queue, ETH claimable once finalized */
-export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
+export const requestRoute: WithdrawalRoute<
+  RequestContext,
+  ShareTotals,
+  QueueModes
+> = {
   id: 'request',
-  ui: {
-    submitLabel: 'Request withdrawal',
-    unlockSubmitLabel: 'Unlock tokens and withdraw',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.withdrawalRequestStart,
+    finish: MATOMO_TX_EVENTS_TYPES.withdrawalRequestFinish,
+    withAmount: true,
   },
+  ui: { submitLabel: 'Request withdrawal' },
 
   matches: ({ tokenIn }) =>
     !isSupportedL2Chain(tokenIn.chainId) && isWithdrawalToken(tokenIn.token),
 
   // stETH 1:1, wstETH by the share math on the chain's totals
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     shareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount, { tokenIn }) => ({
     amountOut:
       tokenIn.token === TOKENS.steth ? amount : stethByWsteth(totals, amount),
   }),
 
-  contextQuery: (deps) => {
+  publicStatusQuery: ({ wagmiConfig, tokenIn }) =>
+    queueModesStatusQuery(wagmiConfig, tokenIn.chainId),
+  getStatusChecks: queueModeChecks,
+  getPublicInfo: ({ isPaused, isBunker }) => ({ isPaused, isBunker }),
+
+  walletContextQuery: (deps) => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
     const { maxRequestCount } = deps;
     const { chainId } = tokenIn;
@@ -92,8 +110,14 @@ export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
           await Promise.all([
             readTokenBalance(wagmiConfig, tokenIn, account),
             readRequestLimits(queryClient, wagmiConfig, tokenIn),
-            readRate(queryClient, shareTotalsQuery(wagmiConfig, chainId)),
-            readQueueModes(wagmiConfig, chainId),
+            readPublicQuery(
+              queryClient,
+              shareTotalsQuery(wagmiConfig, chainId),
+            ),
+            readFreshPublicQuery(
+              queryClient,
+              queueModesStatusQuery(wagmiConfig, chainId),
+            ),
             readQueueAllowance(wagmiConfig, tokenIn, account),
             readIsSmartAccount({
               queryClient,
@@ -124,8 +148,6 @@ export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
   getMaxAmount: (context) => context.balance,
 
   getInfo: (context, _pair, amount) => ({
-    isPaused: context.isPaused,
-    isBunker: context.isBunker,
     maxPerRequest: context.maxPerRequest,
     requestCount: amount ? countRequests(amount, context.maxPerRequest) : 0,
     needsApproval: !!amount && context.allowance < amount,
@@ -136,7 +158,7 @@ export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
     const symbol = tokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
-        available(context.isPaused ? withdrawal.paused() : null),
+        ...queueModeChecks(context),
         validAmount(symbol),
         ...(tokenIn.token === TOKENS.steth
           ? [withinTotalSupply(context.stethTotalSupply)]

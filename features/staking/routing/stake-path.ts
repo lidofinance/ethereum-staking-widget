@@ -1,5 +1,3 @@
-import type { ManifestConfigPage } from 'config/external-config';
-
 // Every staking page: the stake form is the app's index, the rest sit under
 // /stake. Framework-free: keep router imports out
 export const STAKE_PATH = {
@@ -14,35 +12,32 @@ export const STAKE_PATHS = Object.values(STAKE_PATH);
 export type StakePath = (typeof STAKE_PATH)[keyof typeof STAKE_PATH];
 
 type StakePageConfig = {
-  /** the manifest page it stands for: that page's kill switch covers it */
-  manifestPage: ManifestConfigPage;
   /** wide: the page column and its container are wider */
   layout: 'narrow' | 'wide';
   /** the document title, before "| Lido" */
   title: string;
+  /** the page marks an APR with *: its footnote under the page */
+  hasAprFootnote?: boolean;
 };
 
 export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
   [STAKE_PATH.stake]: {
-    manifestPage: '/',
     layout: 'narrow',
     title: 'Stake',
   },
   [STAKE_PATH.withdraw]: {
-    manifestPage: '/withdrawals',
     layout: 'narrow',
     title: 'Withdraw',
   },
   [STAKE_PATH.wrap]: {
-    manifestPage: '/wrap',
     layout: 'narrow',
     title: 'Wrap',
   },
   // the history table needs the width
   [STAKE_PATH.rewards]: {
-    manifestPage: '/rewards',
     layout: 'wide',
     title: 'Rewards history',
+    hasAprFootnote: true,
   },
 };
 

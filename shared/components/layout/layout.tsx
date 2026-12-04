@@ -16,7 +16,6 @@ import {
   IPFSInfoBoxOnlyMobileAndPortableWrapper,
   AmountBannerOnlyMobileWrapper,
 } from './styles';
-import { HolidaysDecorFooter } from '../holiday-decor';
 
 type Props = {
   title?: ReactNode;
@@ -50,7 +49,6 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
       </Main>
       {fab}
       <Footer />
-      <HolidaysDecorFooter />
     </>
   );
 };

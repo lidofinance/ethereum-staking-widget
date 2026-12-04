@@ -9,11 +9,13 @@ import {
   type StageCallbacks,
   type TxFlowContext,
 } from 'modules/web3';
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import {
   ErrorMessage,
   getErrorMessage,
   isRetryableTxError,
 } from 'utils/getErrorMessage';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { errorTexts } from '../../error-texts';
 
@@ -35,6 +37,12 @@ export type TxStepModalTexts = {
   sign: TransactionModalContent;
   /** sent, on its way to a block; the tx link goes under it */
   pending: TransactionModalContent;
+};
+
+/** a step's Matomo events: its signature asked, and landed */
+export type TxStepEvents = {
+  start: MATOMO_EVENT_TYPE;
+  finish: MATOMO_EVENT_TYPE;
 };
 
 /** the tx that landed the last step; no hash for an AA batch's call id */
@@ -65,8 +73,13 @@ type TxFlowModalStagesArgs = {
   addToken?: AddTokenBannerProps;
   /** the last step was proposed to a multisig: no receipt follows */
   multisig: TransactionModalContent;
-  /** a failure: its description is the error's message */
-  failure: Pick<TransactionModalContent, 'title'>;
+  /**
+   * a failure: its description is the error's message, or `description`
+   * when the message says nothing the user can act on
+   */
+  failure: Pick<TransactionModalContent, 'title' | 'description'>;
+  /** the user declined the signature */
+  rejected: Pick<TransactionModalContent, 'title'>;
   /**
    * earlier steps that change what a failure means once they landed (the
    * WETH got unwrapped, the stake was not sent), the most advanced first
@@ -74,19 +87,21 @@ type TxFlowModalStagesArgs = {
   interruptions?: readonly { stepId: string; message: string }[];
   /** offered as Try again when the failure can be retried */
   retry?: () => void;
+  /**
+   * Matomo events, with the flow's chain: per step by id (a separate
+   * approval; an AA batch is one signature, reported as its last step), and
+   * a click on the success stage's tx link
+   */
+  analytics?: {
+    steps?: Record<string, TxStepEvents>;
+    txLink?: MATOMO_EVENT_TYPE;
+  };
 };
 
-// failures that say nothing the user can act on: the generic text instead
-const GENERIC_FAILURES: readonly string[] = [
-  ErrorMessage.DENIED_SIG,
-  ErrorMessage.SOMETHING_WRONG,
-];
-
-const failureDescription = (error: unknown) => {
+const failureDescription = (error: unknown, generic: ReactNode) => {
   const message = getErrorMessage(error);
-  return GENERIC_FAILURES.includes(message)
-    ? errorTexts.general.modal.txFailed()
-    : message;
+  // says nothing the user can act on
+  return message === ErrorMessage.SOMETHING_WRONG ? generic : message;
 };
 
 const isLastStep = ({ stepId, calls }: TxFlowContext<unknown>) =>
@@ -105,15 +120,23 @@ export const txFlowModalStages = <TData,>({
   addToken,
   multisig,
   failure,
+  rejected,
   permit,
   interruptions = [],
   retry,
+  analytics,
 }: TxFlowModalStagesArgs): StageCallbacks<TData> => {
   const textsOf = ({ stepId }: TxFlowContext<unknown>) => {
     const texts = stepId ? steps[stepId] : undefined;
     invariant(texts, `no modal texts for the step "${stepId}"`);
     return texts;
   };
+  const track = (event: MATOMO_EVENT_TYPE | undefined) => {
+    if (event) trackMatomoEvent(event, { chainId });
+  };
+  const stepEventsOf = ({ stepId }: TxFlowContext<unknown>) =>
+    stepId ? analytics?.steps?.[stepId] : undefined;
+
   // the last sent tx: an AA batch reports a call id, its hash only at DONE
   let sent: TransactionLinkProps | undefined;
   let sentTxHash: Hash | undefined;
@@ -128,7 +151,11 @@ export const txFlowModalStages = <TData,>({
       typeof success === 'function'
         ? success({ txHash: txHash ?? sentTxHash })
         : success;
-    const link = content.bottomCTA ?? (tx && <TransactionLink {...tx} />);
+    const link =
+      content.bottomCTA ??
+      (tx && (
+        <TransactionLink {...tx} onClick={() => track(analytics?.txLink)} />
+      ));
     dispatch({
       type: 'success',
       ...content,
@@ -152,6 +179,7 @@ export const txFlowModalStages = <TData,>({
 
     onSign: ({ ctx }) => {
       isSigningPermit = false;
+      track(stepEventsOf(ctx)?.start);
       dispatch({ type: 'loading', ...textsOf(ctx).sign });
     },
 
@@ -167,6 +195,7 @@ export const txFlowModalStages = <TData,>({
 
     // an earlier step of an EOA: the next step's sign stage follows
     onSuccess: ({ txHash, ctx }) => {
+      track(stepEventsOf(ctx)?.finish);
       if (isLastStep(ctx)) showSuccess(txHash);
     },
 
@@ -184,10 +213,21 @@ export const txFlowModalStages = <TData,>({
       const reported = lastStepId
         ? detectTxFlowInterruption(error, ctx, lastStepId, interruptions)
         : error;
+      const isRejected = getErrorMessage(reported) === ErrorMessage.DENIED_SIG;
       dispatch({
         type: 'error',
-        ...failure,
-        description: failureDescription(reported),
+        ...(isRejected
+          ? {
+              title: rejected.title,
+              description: errorTexts.general.modal.txRejected(),
+            }
+          : {
+              title: failure.title,
+              description: failureDescription(
+                reported,
+                failure.description ?? errorTexts.general.modal.txFailed(),
+              ),
+            }),
         bottomCTA: retry && isRetryableTxError(reported) && (
           <TryAgainButton onClick={retry} />
         ),

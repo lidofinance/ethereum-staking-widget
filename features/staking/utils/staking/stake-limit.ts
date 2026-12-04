@@ -6,8 +6,13 @@ import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { LIMIT_LEVEL } from 'types';
 
-import { getClient, getTokenAddressOrThrow } from '../chain-reads';
+import {
+  getClient,
+  getTokenAddressOrThrow,
+  type PublicQuery,
+} from '../chain-reads';
 import { errorTexts } from '../error-texts';
+import { tokenSymbol, type TokenOnChain } from '../token';
 import type { AmountCheck } from '../validation';
 
 export type StakeLimitInfo = {
@@ -51,7 +56,7 @@ const readStakeLimitMock = (): StakeLimitInfo | null => {
   }
 };
 
-export const readStakeLimitInfo = async (
+const readStakeLimitInfo = async (
   wagmiConfig: Config,
   chainId: number,
 ): Promise<StakeLimitInfo> => {
@@ -91,3 +96,20 @@ export const withinStakeLimit =
         currentStakeLimit,
         errorTexts.stake.form.stakeLimitExceeded(currentStakeLimit, symbol),
       );
+
+type StakeLimitPublicDeps = { wagmiConfig: Config; tokenIn: TokenOnChain };
+
+/** a staking route's public status */
+export const stakeLimitStatusQuery = ({
+  wagmiConfig,
+  tokenIn,
+}: StakeLimitPublicDeps): PublicQuery<StakeLimitInfo> => ({
+  queryKey: ['stake-limit', tokenIn.chainId],
+  queryFn: () => readStakeLimitInfo(wagmiConfig, tokenIn.chainId),
+});
+
+/** a staking route's status checks */
+export const stakeLimitChecks = (
+  stakeLimit: StakeLimitInfo,
+  { tokenIn }: { tokenIn: TokenOnChain },
+) => [withinStakeLimit(stakeLimit, tokenSymbol(tokenIn.token))];

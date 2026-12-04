@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import type { Control, FieldPathByValue, FieldValues } from 'react-hook-form';
 
 import { FormatPrice, FormatToken } from 'shared/formatters';
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { useAmountField } from '../../hook-form';
 import { Loader } from '../loader';
@@ -17,9 +19,13 @@ type AmountCardProps<T extends FieldValues> = {
   symbol: string;
   /** what Max fills in, shown as the balance; none disables Max */
   maxAmount?: bigint;
+  /** tracked on a Max click */
+  maxEvent?: MATOMO_EVENT_TYPE;
   isMaxLoading?: boolean;
   amountInUsd?: number;
   tokenSelector: ReactNode;
+  /** the input's test id */
+  inputTestId?: string;
   /** rows under the input, e.g. what the user receives */
   children?: ReactNode;
 };
@@ -31,9 +37,11 @@ export const AmountCard = <T extends FieldValues>({
   label,
   symbol,
   maxAmount,
+  maxEvent,
   isMaxLoading = false,
   amountInUsd,
   tokenSelector,
+  inputTestId,
   children,
 }: AmountCardProps<T>) => {
   const { inputProps, error, setAmount } = useAmountField({ control, name });
@@ -54,12 +62,14 @@ export const AmountCard = <T extends FieldValues>({
         showMaxButton
         maxDisabled={maxAmount === undefined}
         onMaxClick={() => {
-          if (maxAmount !== undefined) setAmount(maxAmount);
+          if (maxAmount === undefined) return;
+          setAmount(maxAmount);
+          if (maxEvent) trackMatomoEvent(maxEvent);
         }}
         placeholder="0"
         tokenSelector={tokenSelector}
+        dataTestId={{ input: inputTestId, maxButton: 'maxBtn' }}
         {...inputProps}
-        // no amount (empty or 0) fails with no text: not red then
         error={!!error}
       />
       {children && <AmountCardFooter>{children}</AmountCardFooter>}

@@ -1,11 +1,14 @@
 import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   hasWstethReferralStaker,
   isEthLike,
   readWrapEthContext,
   shareTotalsQuery,
+  stakeLimitChecks,
+  stakeLimitStatusQuery,
   wrapEthMaxAmount,
   wrapEthSchema,
   wstethBySteth,
@@ -23,6 +26,10 @@ import { submitWrapEth } from './submit';
  */
 export const wrapEthRoute: StakeRoute<WrapEthContext, ShareTotals> = {
   id: 'wrap-eth',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>
@@ -35,11 +42,14 @@ export const wrapEthRoute: StakeRoute<WrapEthContext, ShareTotals> = {
 
   // staking gives stETH 1:1 for ETH; wstETH mints its shares of it, by
   // the contract's share math on the chain's totals
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     shareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => ({ amountOut: wstethBySteth(totals, amount) }),
+  // the ETH is staked on the way
+  publicStatusQuery: stakeLimitStatusQuery,
+  getStatusChecks: stakeLimitChecks,
 
-  contextQuery: (deps) => ({
+  walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: () => readWrapEthContext(deps),
   }),

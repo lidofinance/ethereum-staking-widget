@@ -9,7 +9,7 @@ import { StakeForm } from './stake-form';
 export const Stake = () => (
   <TabContent>
     <StakeForm />
-    <SecurityNote />
+    <SecurityNote>Non-custodial. Audited. Open-source.</SecurityNote>
     <StakeFaq />
   </TabContent>
 );

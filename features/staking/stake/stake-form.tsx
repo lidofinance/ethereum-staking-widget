@@ -9,7 +9,7 @@ export const StakeForm = () => {
   return (
     <TransactionStageModalProvider>
       <StakeFormContext>
-        <StyledFormController>
+        <StyledFormController data-testid="stakeForm">
           <StakeInput />
           <StakeTxInfo />
           <Submit />

@@ -1,7 +1,7 @@
 import Head from 'next/head';
 
 import { SupportL1AndL2Chains } from 'modules/web3';
-import { Layout } from 'shared/components';
+import { Layout } from 'shared/v2/layout';
 
 import { FaqProvider, FaqSlot } from './faq';
 import {
@@ -25,11 +25,7 @@ export const StakingRoute = ({ path }: StakingRouteProps) => {
     <SupportL1AndL2Chains>
       <StakePathProvider path={path}>
         <FaqProvider>
-          <Layout
-            stylesV2
-            containerSize={layout === 'wide' ? 'full' : 'content'}
-            fab={<FaqSlot />}
-          >
+          <Layout wide={layout === 'wide'} fab={<FaqSlot />}>
             <Head>
               <title>{`${title} | Lido`}</title>
             </Head>
@@ -48,7 +44,7 @@ type LegacyStakingRouteProps = {
 
 /** an old page: the shell while it goes to its page now */
 export const LegacyStakingRoute = ({ from }: LegacyStakingRouteProps) => (
-  <Layout stylesV2>
+  <Layout>
     <LegacyRedirect from={from} />
   </Layout>
 );

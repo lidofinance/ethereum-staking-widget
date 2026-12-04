@@ -5,20 +5,24 @@ import { useConfig } from 'wagmi';
 
 import { useFormControllerRetry } from 'shared/hook-form/form-controller';
 import type { EventSubscription } from 'utils/event-subscription';
+import { weiToEth } from 'utils/weiToEth';
+import type { StakeFeaturePart } from 'config/external-config';
 
-import { rateQueryOptions } from '../chain-reads';
+import { publicQueryOptions } from '../chain-reads';
+import { useStakeFeatureState } from '../feature-switch';
 
 import {
   createRouteRequester,
-  routeContextQueryOptions,
+  routeWalletContextQueryOptions,
   type RouteRequester,
 } from './context';
 import { runGuardedSubmit } from './guarded-submit';
 import type {
   FormRoute,
   FormRouteSpec,
-  RoutePublicEnvironment,
-  RouteQuoteDeps,
+  NoPublicEnvironment,
+  RouteClients,
+  RoutePublicDeps,
   RouteSubmitResult,
 } from './types';
 
@@ -26,20 +30,27 @@ import type {
  * one constant per form; its hooks run in useFormRouting, keep their results
  * memoized
  */
-export type FormRoutingConfig<S extends FormRouteSpec, TEnvironment> = {
+export type FormRoutingConfig<S extends FormRouteSpec, TWalletEnvironment> = {
   name: string;
+  /** the part of staking it is: switched off remotely, the form reads and
+   * submits nothing */
+  feature: StakeFeaturePart;
   pairFields: readonly (keyof S['pair'] & string)[];
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   /** submit needs the wallet on this chain */
   chainOf: (pair: S['pair']) => number;
+  /** the token the analytics report the flow with */
+  tokenOf: (pair: S['pair']) => string;
+  /** hook; what public reads need beyond the clients, keep it memoized */
+  usePublicEnvironment: () => S['publicEnvironment'];
   /** hook; null without an account */
-  useEnvironment: () => TEnvironment | null;
+  useWalletEnvironment: () => TWalletEnvironment | null;
   /** hook; null without an account */
   useSubmitTools: () => S['tools'] | null;
-  toDeps: (
+  toWalletDeps: (
     pair: S['pair'],
-    environment: RoutePublicEnvironment & TEnvironment,
-  ) => S['deps'];
+    environment: RouteClients & S['publicEnvironment'] & TWalletEnvironment,
+  ) => S['walletDeps'];
   /** default: the amount itself (ETH-like tokens) */
   amountInEth?: (
     amount: bigint | null,
@@ -52,21 +63,34 @@ export type FormRoutingConfig<S extends FormRouteSpec, TEnvironment> = {
 /** shared by the resolver, UI and submit */
 export type FormRouting<S extends FormRouteSpec> = {
   name: string;
+  /** the form's part of staking is off remotely: why; none while on */
+  disabledReason?: string;
+  /** why the route cannot run, whatever the wallet: the form switched off or
+   * the route unavailable; none while it can */
+  blockedReasonOf: (route: FormRoute<S>, pair: S['pair']) => string | undefined;
   pairFields: readonly (keyof S['pair'] & string)[];
   resolve: (pair: S['pair']) => FormRoute<S> | null;
   chainOf: (pair: S['pair']) => number;
+  tokenOf: (pair: S['pair']) => string;
   toPair: (values: Pick<S['values'], keyof S['pair']>) => S['pair'];
+  hasWallet: boolean;
   /** null without an account */
-  getDeps: (pair: S['pair']) => S['deps'] | null;
+  getWalletDeps: (pair: S['pair']) => S['walletDeps'] | null;
   /** null without an account */
-  contextQueryOptions: (
+  walletContextQueryOptions: (
     route: FormRoute<S>,
     pair: S['pair'],
-  ) => ReturnType<typeof routeContextQueryOptions> | null;
-  rateQueryOptions: (
+  ) => ReturnType<typeof routeWalletContextQueryOptions> | null;
+  publicRateQueryOptions: (
     route: FormRoute<S>,
     pair: S['pair'],
-  ) => ReturnType<typeof rateQueryOptions>;
+  ) => ReturnType<typeof publicQueryOptions>;
+  /** null for a route without a status */
+  publicStatusQueryOptions: (
+    route: FormRoute<S>,
+    pair: S['pair'],
+  ) => (ReturnType<typeof publicQueryOptions> & { enabled: boolean }) | null;
+  getPublicDeps: (pair: S['pair']) => RoutePublicDeps<S>;
   amountInEth: (
     amount: bigint | null,
     quote: S['quote'] | undefined,
@@ -80,40 +104,56 @@ export type FormRouting<S extends FormRouteSpec> = {
 
 const amountIsEth = (amount: bigint | null) => amount;
 
-export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
-  config: FormRoutingConfig<S, TEnvironment>,
+const NO_PUBLIC_ENVIRONMENT: NoPublicEnvironment = {};
+
+/** `usePublicEnvironment` of a form whose public reads need only the clients */
+export const useNoPublicEnvironment = () => NO_PUBLIC_ENVIRONMENT;
+
+export const useFormRouting = <S extends FormRouteSpec, TWalletEnvironment>(
+  config: FormRoutingConfig<S, TWalletEnvironment>,
 ): FormRouting<S> => {
   const queryClient = useQueryClient();
   const wagmiConfig = useConfig();
-  const environment = config.useEnvironment();
+  const publicEnvironment = config.usePublicEnvironment();
+  const walletEnvironment = config.useWalletEnvironment();
   const tools = config.useSubmitTools();
   const { retryEvent, retryFire } = useFormControllerRetry();
+  const { disabledReason } = useStakeFeatureState(config.feature);
 
   return useMemo(() => {
     const { name, pairFields } = config;
-    const publicEnvironment = { queryClient, wagmiConfig };
+    const clients: RouteClients = { queryClient, wagmiConfig };
     const toPair = (values: Pick<S['values'], keyof S['pair']>) =>
       Object.fromEntries(
         pairFields.map((field) => [field, values[field]]),
       ) as S['pair'];
-    const getDeps = (pair: S['pair']) =>
-      environment
-        ? config.toDeps(pair, { ...publicEnvironment, ...environment })
+    const getWalletDeps = (pair: S['pair']) =>
+      walletEnvironment
+        ? config.toWalletDeps(pair, {
+            ...clients,
+            ...publicEnvironment,
+            ...walletEnvironment,
+          })
         : null;
-    const getQuoteDeps = (pair: S['pair']): RouteQuoteDeps<S> => ({
+    const getPublicDeps = (pair: S['pair']): RoutePublicDeps<S> => ({
       ...pair,
+      ...clients,
       ...publicEnvironment,
     });
+    const blockedReasonOf = (route: FormRoute<S>, pair: S['pair']) =>
+      disabledReason ??
+      route.getUnavailableReason?.(getPublicDeps(pair)) ??
+      undefined;
 
     const requester = createRouteRequester<S>({
       form: name,
       queryClient,
-      getDeps: (pair) => {
-        const deps = getDeps(pair);
+      getWalletDeps: (pair) => {
+        const deps = getWalletDeps(pair);
         invariant(deps, 'a route context needs its environment');
         return deps;
       },
-      getQuoteDeps,
+      getPublicDeps,
     });
 
     const submit = async (
@@ -123,8 +163,8 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
       const route = config.resolve(pair);
       invariant(route, 'validated values must have a route');
       invariant(tools, 'submit needs its tools');
+      invariant(!blockedReasonOf(route, pair), `${name} route is blocked`);
       const { amount } = values;
-
       return runGuardedSubmit(
         {
           name,
@@ -132,6 +172,14 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
           wagmiConfig,
           queryClient,
           startRun: tools.startTransactionRun,
+          analytics: {
+            start: route.analytics.start,
+            finish: route.analytics.finish,
+            token: config.tokenOf(pair),
+            finishValue: route.analytics.withAmount
+              ? weiToEth(amount)
+              : undefined,
+          },
           alsoRefetch: config.alsoRefetchAfterSubmit,
         },
         async () => {
@@ -156,17 +204,33 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
 
     return {
       name,
+      disabledReason,
       pairFields,
       resolve: config.resolve,
       chainOf: config.chainOf,
+      tokenOf: config.tokenOf,
       toPair,
-      getDeps,
-      contextQueryOptions: (route, pair) => {
-        const deps = getDeps(pair);
-        return deps ? routeContextQueryOptions(name, route, deps) : null;
+      blockedReasonOf,
+      hasWallet: !!walletEnvironment,
+      getWalletDeps,
+      getPublicDeps,
+      walletContextQueryOptions: (route, pair) => {
+        const deps = blockedReasonOf(route, pair) ? null : getWalletDeps(pair);
+        return deps ? routeWalletContextQueryOptions(name, route, deps) : null;
       },
-      rateQueryOptions: (route, pair) =>
-        rateQueryOptions(route.rateQuery(getQuoteDeps(pair))),
+      publicRateQueryOptions: (route, pair) => ({
+        ...publicQueryOptions(route.publicRateQuery(getPublicDeps(pair))),
+        enabled: !blockedReasonOf(route, pair),
+      }),
+      publicStatusQueryOptions: (route, pair) =>
+        route.publicStatusQuery
+          ? {
+              ...publicQueryOptions(
+                route.publicStatusQuery(getPublicDeps(pair)),
+              ),
+              enabled: !blockedReasonOf(route, pair),
+            }
+          : null,
       amountInEth: config.amountInEth ?? amountIsEth,
       requester,
       submit,
@@ -174,9 +238,11 @@ export const useFormRouting = <S extends FormRouteSpec, TEnvironment>(
     };
   }, [
     config,
+    disabledReason,
     queryClient,
     wagmiConfig,
-    environment,
+    publicEnvironment,
+    walletEnvironment,
     tools,
     retryEvent,
     retryFire,

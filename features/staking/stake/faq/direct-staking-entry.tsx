@@ -11,7 +11,7 @@ type DirectStakingProps = {
 };
 
 const DirectStaking = ({ chainId }: DirectStakingProps) => {
-  const { l2Stake } = useConfig().externalConfig;
+  const l2Stake = useConfig().externalConfig.products.stake.staking.l2;
   const { liquidityTarget } =
     l2Stake.perChain[chainId as CHAINS] ?? l2Stake.common;
   const chain = getPrettyChainName(chainId);

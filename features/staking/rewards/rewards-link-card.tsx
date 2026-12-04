@@ -1,14 +1,16 @@
 import { IconArrowRight, SmallCard } from '@lidofinance/lido-app-ui';
 
-import { STAKE_PATH, useIsStakePageDisabled } from '../routing';
+import { STAKE_PATH } from '../routing';
+import { useStakeFeatureState } from '../utils';
 
 export const RewardsLinkCard = () => {
-  if (useIsStakePageDisabled(STAKE_PATH.rewards)) return null;
+  // the page stays reachable by URL; the way to it goes while it is off
+  if (useStakeFeatureState('rewards').isDisabled) return null;
   return (
     <SmallCard
       href={STAKE_PATH.rewards}
       icon={<IconArrowRight />}
-      title="Reward history"
+      title="Rewards history"
       description="Track your Ethereum staking rewards"
       fill
     />

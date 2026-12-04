@@ -168,6 +168,15 @@ const useSupportedChainLogic = (
     setChainId(config.defaultChain);
   }
 
+  // Guards Ledger Live and Safe, that cannot switch chains from dapp from having access to non-target tokens/chains
+  const supportedChainIds = useMemo(() => {
+    const chainIds = config.supportedChains.filter(isChainSupported);
+    // a wallet that cannot switch acts only on its own chain
+    return !canSwitchChain && walletChainId && chainIds.includes(walletChainId)
+      ? [walletChainId]
+      : chainIds;
+  }, [isChainSupported, canSwitchChain, walletChainId]);
+
   return useMemo(
     () => ({
       chainId,
@@ -184,16 +193,14 @@ const useSupportedChainLogic = (
         : undefined,
 
       isChainIdOnL2: isSupportedL2Chain(chainId),
-      supportedChainIds: config.supportedChains.filter((chain) =>
-        isChainSupported(chain),
-      ),
+      supportedChainIds,
     }),
     [
       canSwitchChain,
       chainId,
-      isChainSupported,
       isSwitchChainPending,
       requestChangeChain,
+      supportedChainIds,
       walletChainId,
     ],
   );

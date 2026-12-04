@@ -1,4 +1,5 @@
 import { ManifestSchema } from '../validate';
+import { PRODUCTS } from '../product-names';
 
 const validEntry = {
   leastSafeVersion: '1.0.0',
@@ -85,9 +86,9 @@ describe('ManifestSchema', () => {
       const result = parseManifest({ '1': validEntry });
       const config = result['1']?.config;
       expect(config).toBeDefined();
-      expect(config?.withdrawalDex).toEqual({
+      expect(config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
-        enabled: false,
+        enabled: true,
       });
       expect(config?.earnVaults).toEqual([]);
       expect(config?.earnAllocation).toEqual({
@@ -95,7 +96,7 @@ describe('ManifestSchema', () => {
         hiddenIds: [],
       });
       expect(config?.featureFlags).toEqual({});
-      expect(config?.pages).toEqual({});
+      expect(config?.products.earn).toEqual({ disabled: false });
     });
   });
 
@@ -199,18 +200,15 @@ describe('ManifestSchema', () => {
           featureFlags: {
             dgBannerEnabled: true,
           },
-          pages: {
-            '/earn': {
-              showNew: true,
-              shouldDisable: false,
-            },
+          products: {
+            stake: { withdrawals: { forceAllowance: true } },
           },
         },
         '1': {
           ...validEntry,
           config: {
             featureFlags: { dgBannerEnabled: false },
-            pages: { '/earn': { shouldDisable: true } },
+            products: { stake: { withdrawals: { disabled: true } } },
           },
         },
       });
@@ -218,10 +216,9 @@ describe('ManifestSchema', () => {
       expect(result['1']?.config.featureFlags).toEqual({
         dgBannerEnabled: false,
       });
-      expect(result['1']?.config.pages['/earn']).toEqual({
-        showNew: true,
-        shouldDisable: true,
-        sections: [],
+      expect(result['1']?.config.products.stake.withdrawals).toMatchObject({
+        disabled: true,
+        forceAllowance: true,
       });
     });
 
@@ -269,14 +266,14 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('config.withdrawalDex', () => {
-    it('defaults to disabled cowswap when omitted', () => {
+  describe('config.products.stake.withdrawals.dex', () => {
+    it('defaults to enabled cowswap when omitted', () => {
       const result = parseManifest({
         '1': { ...validEntry, config: {} },
       });
-      expect(result['1']?.config?.withdrawalDex).toEqual({
+      expect(result['1']?.config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
-        enabled: false,
+        enabled: true,
       });
     });
 
@@ -284,23 +281,35 @@ describe('ManifestSchema', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { withdrawalDex: { integration: 'cowswap', enabled: true } },
+          config: {
+            products: {
+              stake: {
+                withdrawals: { dex: { integration: 'cowswap', enabled: true } },
+              },
+            },
+          },
         },
       });
-      expect(result['1']?.config?.withdrawalDex).toEqual({
+      expect(result['1']?.config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
         enabled: true,
       });
     });
 
-    it('defaults enabled to false when not specified', () => {
+    it('defaults enabled to true when not specified', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { withdrawalDex: { integration: 'cowswap' } },
+          config: {
+            products: {
+              stake: { withdrawals: { dex: { integration: 'cowswap' } } },
+            },
+          },
         },
       });
-      expect(result['1']?.config?.withdrawalDex?.enabled).toBe(false);
+      expect(result['1']?.config?.products.stake.withdrawals.dex?.enabled).toBe(
+        true,
+      );
     });
 
     it('ignores unrecognized integration key and returns default (forward compatibility)', () => {
@@ -308,11 +317,15 @@ describe('ManifestSchema', () => {
         '1': {
           ...validEntry,
           config: {
-            withdrawalDex: { integration: 'unknown', enabled: true },
+            products: {
+              stake: {
+                withdrawals: { dex: { integration: 'unknown', enabled: true } },
+              },
+            },
           },
         },
       });
-      expect(result['1']?.config?.withdrawalDex).toEqual({
+      expect(result['1']?.config?.products.stake.withdrawals.dex).toEqual({
         integration: 'cowswap',
         enabled: false,
       });
@@ -584,79 +597,15 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('config.pages', () => {
-    it('accepts valid page entries', () => {
-      const result = parseManifest({
-        '1': {
-          ...validEntry,
-          config: { pages: { '/wrap': { shouldDisable: true } } },
-        },
-      });
-      expect(result['1']?.config?.pages['/wrap']?.shouldDisable).toBe(true);
+  it('ignores the removed pages section', () => {
+    const result = parseManifest({
+      '1': {
+        ...validEntry,
+        config: { pages: { '/earn': { shouldDisable: true } } },
+      },
     });
-
-    it('applies page field defaults', () => {
-      const result = parseManifest({
-        '1': { ...validEntry, config: { pages: { '/wrap': {} } } },
-      });
-      const page = result['1']?.config?.pages['/wrap'];
-      expect(page?.shouldDisable).toBe(false);
-      expect(page?.showNew).toBe(false);
-      expect(page?.sections).toEqual([]);
-    });
-
-    it('filters out unknown page paths (forward compatibility)', () => {
-      const result = parseManifest({
-        '1': {
-          ...validEntry,
-          config: {
-            pages: {
-              '/wrap': {},
-              '/unknown-future-page': { shouldDisable: true },
-            },
-          },
-        },
-      });
-      expect(result['1']?.config?.pages).toHaveProperty('/wrap');
-      expect(result['1']?.config?.pages).not.toHaveProperty(
-        '/unknown-future-page',
-      );
-    });
-
-    it('filters out page entries with invalid schema', () => {
-      const result = parseManifest({
-        '1': {
-          ...validEntry,
-          config: {
-            pages: { '/wrap': {}, '/withdrawals': { shouldDisable: 'yes' } },
-          },
-        },
-      });
-      expect(result['1']?.config?.pages).toHaveProperty('/wrap');
-      expect(result['1']?.config?.pages).not.toHaveProperty('/withdrawals');
-    });
-
-    it('throws when stake page (/) is disabled', () => {
-      expect(() =>
-        parseManifest({
-          '1': {
-            ...validEntry,
-            config: { pages: { '/': { shouldDisable: true } } },
-          },
-        }),
-      ).toThrow('Stake page cannot be disabled');
-    });
-
-    it('allows stake page when shouldDisable is false', () => {
-      expect(() =>
-        parseManifest({
-          '1': {
-            ...validEntry,
-            config: { pages: { '/': { shouldDisable: false } } },
-          },
-        }),
-      ).not.toThrow();
-    });
+    expect(result['1']?.config).not.toHaveProperty('pages');
+    expect(result['1']?.config.products.earn.disabled).toBe(false);
   });
 
   describe('config.multiChainBanner', () => {
@@ -762,12 +711,14 @@ describe('ManifestSchema', () => {
   });
 });
 
-describe('baseConfig.l2Stake', () => {
+describe('baseConfig.products.stake.staking.l2', () => {
   const BASE = 8453;
   const LINEA = 59144;
 
-  const parseL2Stake = (l2Stake?: unknown) =>
-    ManifestSchema.parse({ baseConfig: { l2Stake } }).baseConfig.l2Stake;
+  const parseL2Stake = (l2?: unknown) =>
+    ManifestSchema.parse({
+      baseConfig: { products: { stake: { staking: { l2 } } } },
+    }).baseConfig.products.stake.staking.l2;
 
   it('applies defaults to every chain when omitted', () => {
     const result = parseL2Stake(undefined);
@@ -914,22 +865,119 @@ describe('baseConfig.l2Stake', () => {
 
   it('is carried into every network entry', () => {
     const manifest = ManifestSchema.parse({
-      baseConfig: { l2Stake: { common: { enabled: false } } },
+      baseConfig: {
+        products: {
+          stake: { staking: { l2: { common: { enabled: false } } } },
+        },
+      },
       '1': { leastSafeVersion: '1.0.0' },
     });
-    expect(manifest['1']?.config.l2Stake.perChain[BASE].enabled).toBe(false);
+    expect(
+      manifest['1']?.config.products.stake.staking.l2.perChain[BASE].enabled,
+    ).toBe(false);
   });
 });
 
-describe('baseConfig.swap', () => {
+describe('baseConfig.products', () => {
+  const parseProducts = (products?: unknown) =>
+    ManifestSchema.parse({ baseConfig: { products } }).baseConfig.products;
+
+  it('has one entry per `?product=` name', () => {
+    expect(Object.keys(parseProducts(undefined))).toEqual([...PRODUCTS]);
+  });
+
+  it('keeps every stake part on when omitted', () => {
+    const { stake, earn, swap } = parseProducts(undefined);
+    expect(stake.disabled).toBe(false);
+    for (const part of [
+      'staking',
+      'wrap',
+      'withdrawals',
+      'claim',
+      'rewards',
+    ] as const) {
+      expect(stake[part].disabled).toBe(false);
+      expect(stake[part].disabledReason).toBeUndefined();
+    }
+    expect(stake.withdrawals.forceAllowance).toBe(false);
+    expect(earn).toEqual({ disabled: false });
+    expect(swap).toEqual({ disabled: false, perChain: {} });
+  });
+
+  it('switches the product and its parts off, with a reason', () => {
+    const { stake } = parseProducts({
+      stake: {
+        disabled: true,
+        wrap: { disabled: true, disabledReason: 'Upgrade in progress' },
+        withdrawals: { forceAllowance: true },
+      },
+    });
+    expect(stake.disabled).toBe(true);
+    expect(stake.wrap).toEqual({
+      disabled: true,
+      disabledReason: 'Upgrade in progress',
+    });
+    expect(stake.withdrawals.forceAllowance).toBe(true);
+    expect(stake.claim.disabled).toBe(false);
+  });
+
+  it('keeps a malformed switch on instead of failing the manifest', () => {
+    const { stake } = parseProducts({
+      stake: {
+        disabled: 'yes',
+        wrap: { disabled: 1, disabledReason: 'x'.repeat(251) },
+        claim: 'off',
+        withdrawals: { forceAllowance: 'true' },
+      },
+    });
+    expect(stake.disabled).toBe(false);
+    expect(stake.wrap).toEqual({ disabled: false });
+    expect(stake.claim.disabled).toBe(false);
+    expect(stake.withdrawals.forceAllowance).toBe(false);
+  });
+
+  it('merges a network override into the base switches', () => {
+    const manifest = ManifestSchema.parse({
+      baseConfig: {
+        products: {
+          stake: {
+            withdrawals: { dex: { integration: 'cowswap', enabled: true } },
+          },
+        },
+      },
+      '1': {
+        leastSafeVersion: '1.0.0',
+        config: {
+          products: {
+            stake: { withdrawals: { disabled: true, dex: { enabled: false } } },
+          },
+        },
+      },
+    });
+    const withdrawals = manifest['1']?.config.products.stake.withdrawals;
+    expect(withdrawals?.disabled).toBe(true);
+    expect(withdrawals?.dex).toEqual({
+      integration: 'cowswap',
+      enabled: false,
+    });
+  });
+});
+
+describe('baseConfig.products.swap', () => {
   const BASE = 8453;
   const ARBITRUM = 42161;
 
   const parseSwap = (swap?: unknown) =>
-    ManifestSchema.parse({ baseConfig: { swap } }).baseConfig.swap;
+    ManifestSchema.parse({ baseConfig: { products: { swap } } }).baseConfig
+      .products.swap;
 
-  it('has no per-chain switches when omitted', () => {
-    expect(parseSwap(undefined)).toEqual({ perChain: {} });
+  it('is on, with no per-chain switches, when omitted', () => {
+    expect(parseSwap(undefined)).toEqual({ disabled: false, perChain: {} });
+  });
+
+  it('switches the product off; a malformed switch stays on', () => {
+    expect(parseSwap({ disabled: true }).disabled).toBe(true);
+    expect(parseSwap({ disabled: 'yes' }).disabled).toBe(false);
   });
 
   it('keeps boolean `enabled` per chain', () => {
@@ -949,18 +997,67 @@ describe('baseConfig.swap', () => {
         [ARBITRUM]: null,
       },
     });
-    expect(result).toEqual({ perChain: {} });
-    expect(parseSwap('broken')).toEqual({ perChain: {} });
+    expect(result).toEqual({ disabled: false, perChain: {} });
+    expect(parseSwap('broken')).toEqual({ disabled: false, perChain: {} });
   });
 
   it('lets a network entry override baseConfig', () => {
     const manifest = ManifestSchema.parse({
-      baseConfig: { swap: { perChain: { [BASE]: { enabled: true } } } },
+      baseConfig: {
+        products: { swap: { perChain: { [BASE]: { enabled: true } } } },
+      },
       '1': {
         leastSafeVersion: '1.0.0',
-        config: { swap: { perChain: { [BASE]: { enabled: false } } } },
+        config: {
+          products: { swap: { perChain: { [BASE]: { enabled: false } } } },
+        },
       },
     });
-    expect(manifest['1']?.config.swap.perChain[BASE]?.enabled).toBe(false);
+    expect(manifest['1']?.config.products.swap.perChain[BASE]?.enabled).toBe(
+      false,
+    );
+  });
+});
+
+describe('baseConfig.products.portfolio', () => {
+  const parsePortfolio = (portfolio?: unknown) =>
+    ManifestSchema.parse({ baseConfig: { products: { portfolio } } }).baseConfig
+      .products.portfolio;
+
+  it('is on when omitted or malformed', () => {
+    expect(parsePortfolio(undefined)).toEqual({ disabled: false });
+    expect(parsePortfolio({ disabled: 'yes' })).toEqual({ disabled: false });
+  });
+
+  it('switches off', () => {
+    expect(parsePortfolio({ disabled: true })).toEqual({ disabled: true });
+  });
+});
+
+describe('baseConfig.products.lend', () => {
+  const parseLend = (lend?: unknown) =>
+    ManifestSchema.parse({ baseConfig: { products: { lend } } }).baseConfig
+      .products.lend;
+
+  it('is off when omitted or malformed', () => {
+    expect(parseLend(undefined)).toEqual({ disabled: true, showNew: false });
+    expect(parseLend('lend')).toEqual({ disabled: true, showNew: false });
+    expect(parseLend({ disabled: 'no', showNew: 'yes' })).toEqual({
+      disabled: true,
+      showNew: false,
+    });
+  });
+
+  it('switches on with the New badge', () => {
+    expect(parseLend({ disabled: false, showNew: true })).toEqual({
+      disabled: false,
+      showNew: true,
+    });
+  });
+
+  it('drops extra keys', () => {
+    expect(parseLend({ disabled: false, url: 'https://evil.example' })).toEqual(
+      { disabled: false, showNew: false },
+    );
   });
 });

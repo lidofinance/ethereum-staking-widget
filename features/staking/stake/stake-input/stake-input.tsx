@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { DataListRow } from '@lidofinance/lido-app-ui';
 import { useWatch } from 'react-hook-form';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AmountCard,
@@ -37,6 +38,7 @@ export const StakeInput = () => {
       maxAmount={maxAmount}
       isMaxLoading={isContextLoading}
       amountInUsd={amountInUsd}
+      inputTestId="stakeInput"
       tokenSelector={
         <TokenSelectField
           control={control}
@@ -44,10 +46,15 @@ export const StakeInput = () => {
           tokenList="stakable"
           filter={isRoutable}
           switchChainOnPick
+          pickEvent={MATOMO_CLICK_EVENTS_TYPES.stakeTokenSelect}
         />
       }
     >
-      <DataListRow label="Receive" value={<TokenOutSelect />} />
+      <DataListRow
+        label="Receive"
+        value={<TokenOutSelect />}
+        dataTestId={{ root: 'youWillReceive' }}
+      />
     </AmountCard>
   );
 };

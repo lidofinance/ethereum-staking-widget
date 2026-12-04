@@ -5,20 +5,16 @@ import { config } from 'config';
 import { STRATEGY_MANIFEST } from 'consts/react-query-strategies';
 import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
-import { PORTFOLIO_PATH } from 'consts/urls';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useEarnRuntimeState } from 'features/earn/shared/hooks/use-earn-state';
 import { useAppFlag } from 'providers/app-flag';
 
-import {
-  overrideManifestConfig,
-  useFallbackManifestEntry,
-} from './frontend-fallback';
+import { useFallbackManifestEntry } from './frontend-fallback';
 import { ManifestSchema } from './validate';
 import { getConfiguredManifestKey } from './utils';
-import { getProductPagesOverride } from './products';
+import { applyDisabledProducts, getDisabledProducts } from './products';
 import { useProductsUrlState } from './use-products-url-state';
-import type { ExternalConfig, ManifestConfig, ManifestEntry } from './types';
+import type { ExternalConfig, ManifestEntry } from './types';
 
 // IPFS builds (no backend) and legacy builds (no CONFIG_MANIFEST_PATH) fetch
 // the manifest from github; file mode serves it from the own API route
@@ -87,36 +83,25 @@ export const useExternalConfigContext = (
   return useMemo(() => {
     const { config: cleanConfig, ...rest } = queryResult.data ?? fallbackData;
 
-    // Products disabled by URL params (and Earn, Swap by Ledger Live) are disabled as pages,
-    // so Navigation and the route guard handle them like config-disabled pages
+    // Products off by URL params or at runtime (Earn, Swap, Portfolio by Ledger Live) are
+    // written into `products`, so Navigation and the route guard handle them like remotely
+    // disabled ones
     // TODO: replace Earn logic with useEarnState hook, which is a single source of truth for Earn state.
     // Current blocker: the Navigation component (navigation.tsx) uses external config to disable pages,
     // we don't want to couple it with specific Earn state logic.
-    const productPages = getProductPagesOverride(
+    const disabledProducts = getDisabledProducts(
       productsUrlState,
-      cleanConfig.pages,
+      cleanConfig,
       {
         // IPFS build exports only `/`, so Earn and Swap pages do not exist there
         earn: isEarnDisabledByRuntimeContext || !!config.ipfsMode,
         swap: isLedgerLive || !!config.ipfsMode,
+        // Portfolio needs /api routes
+        portfolio: isLedgerLive || !!config.ipfsMode,
+        lend: isLedgerLive,
       },
     );
-    // Portfolio needs /api routes; not offered in IPFS builds and Ledger Live
-    const isPortfolioDisabled = !!config.ipfsMode || isLedgerLive;
-    const overridePages: Partial<ManifestConfig> = {
-      pages: isPortfolioDisabled
-        ? {
-            ...productPages,
-            [PORTFOLIO_PATH]: {
-              showNew: false,
-              sections: [],
-              shouldDisable: true,
-            },
-          }
-        : productPages,
-    };
-
-    const overrideConfig = overrideManifestConfig(cleanConfig, overridePages);
+    const overrideConfig = applyDisabledProducts(cleanConfig, disabledProducts);
 
     return { ...overrideConfig, ...rest, fetchMeta: queryResult };
   }, [

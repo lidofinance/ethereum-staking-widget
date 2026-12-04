@@ -9,47 +9,55 @@ import {
   calcFastStakeWstethByEth,
 } from 'modules/l2-staking';
 import { BALANCE_PADDING_L2, getPrettyChainName } from 'modules/web3';
+import {
+  MATOMO_INPUT_EVENTS_TYPES,
+  MATOMO_TX_EVENTS_TYPES,
+} from 'consts/matomo';
 
 import {
   amountSchema,
   atMostWith,
-  available,
   errorTexts,
   isEthLike,
   readIsSmartAccount,
   readMaxTxCost,
+  readFreshPublicQuery,
   readSpendBalances,
   spendChecks,
   spendMaxAmount,
   tokenSymbol,
   validAmount,
   type SpendBalances,
+  type TokenOnChain,
 } from '../../../../utils';
-import type { L2StakeState, StakeRoute } from '../../types';
+import type { StakeRoute } from '../../types';
 import { isSameChain, routeContextKeyDeps } from '../shared';
 
 import {
   fastStakeEstimateTx,
   fastStakeRateQuery,
-  readFastStakeLiquidity,
+  fastStakeStatusQuery,
   readWethAllowance,
+  type FastStakeLiquidity,
   type FastStakeRate,
 } from './reads';
 import { submitFastStake } from './submit';
 
 type FastStakeContext = SpendBalances &
-  L2StakeState & {
-    /** pool wstETH, valued in ETH at the pool price and fee */
-    ethLiquidity: bigint;
+  FastStakeLiquidity & {
+    /** below it a pool shortfall is temporary; from the remote config */
+    liquidityTargetEth?: bigint;
     /** ETH cost of the stake, plus the WETH approve when it may be needed */
     gasCost: bigint;
     /** AA / contract wallet on tokenIn's chain: no gas checks, full Max */
     isSmartAccount: boolean;
   };
 
+type PoolState = Pick<FastStakeContext, 'ethLiquidity' | 'liquidityTargetEth'>;
+
 const liquidityMessage =
   (
-    { ethLiquidity, liquidityTargetEth }: FastStakeContext,
+    { ethLiquidity, liquidityTargetEth }: PoolState,
     symbol: string,
     chainId: number,
   ) =>
@@ -69,9 +77,33 @@ const liquidityMessage =
       : errorTexts.stake.form.poolCapacityExceeded(symbol, chain);
   };
 
+/** the route's status checks: the amount within the pool */
+const liquidityChecks = (
+  pool: PoolState,
+  { tokenIn }: { tokenIn: TokenOnChain },
+) => [
+  atMostWith(
+    pool.ethLiquidity,
+    liquidityMessage(pool, tokenSymbol(tokenIn.token), tokenIn.chainId),
+  ),
+];
+
 /** L2: ETH or WETH into wstETH from the chain's fast stake pool */
-export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
+export const fastStakeRoute: StakeRoute<
+  FastStakeContext,
+  FastStakeRate,
+  FastStakeLiquidity
+> = {
   id: 'fast-stake',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+    // demand the pool cannot serve
+    fromInfo: (info) =>
+      info?.wantsMoreLiquidity
+        ? MATOMO_INPUT_EVENTS_TYPES.stakingMoreLiquidity
+        : undefined,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>
@@ -81,13 +113,25 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
     pair.tokenOut.token === TOKENS.wsteth,
 
   // the pool's own formula on its fee and oracle price
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     fastStakeRateQuery(wagmiConfig, tokenIn.chainId),
   quote: ({ feeRate, price }, amount) => ({
     amountOut: calcFastStakeWstethByEth(amount, feeRate, price),
   }),
 
-  contextQuery: (deps) => {
+  getUnavailableReason: ({ tokenIn, getL2StakeState }) =>
+    getL2StakeState(tokenIn.chainId).unavailableReason,
+  publicStatusQuery: fastStakeStatusQuery,
+  getStatusChecks: (liquidity, { tokenIn, getL2StakeState }) =>
+    liquidityChecks(
+      {
+        ...liquidity,
+        liquidityTargetEth: getL2StakeState(tokenIn.chainId).liquidityTargetEth,
+      },
+      { tokenIn },
+    ),
+
+  walletContextQuery: (deps) => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
     const { chainId } = tokenIn;
     const l2State = deps.getL2StakeState(chainId);
@@ -96,10 +140,10 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
       contextQueryKeyDeps: [...routeContextKeyDeps(deps), l2State],
       queryFn: async () => {
         const isWeth = tokenIn.token === TOKENS.weth;
-        const [balances, ethLiquidity, allowance, isSmartAccount] =
+        const [balances, liquidity, allowance, isSmartAccount] =
           await Promise.all([
             readSpendBalances(wagmiConfig, tokenIn, account),
-            readFastStakeLiquidity(queryClient, wagmiConfig, chainId),
+            readFreshPublicQuery(queryClient, fastStakeStatusQuery(deps)),
             isWeth ? readWethAllowance(wagmiConfig, chainId, account) : null,
             readIsSmartAccount({
               queryClient,
@@ -127,8 +171,8 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
         });
         return {
           ...balances,
-          ...l2State,
-          ethLiquidity,
+          ...liquidity,
+          liquidityTargetEth: l2State.liquidityTargetEth,
           gasCost,
           isSmartAccount,
         };
@@ -144,24 +188,31 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
       limit: context.ethLiquidity,
     }),
 
-  getInfo: ({ ethLiquidity, liquidityTargetEth }, _pair, amount) => ({
+  getInfo: (
+    { wstethLiquidity, ethLiquidity, liquidityTargetEth, balance },
+    _pair,
+    amount,
+  ) => ({
+    availableLiquidity: wstethLiquidity,
     isPoolRefilling:
       amount !== null &&
       liquidityTargetEth !== undefined &&
       amount > ethLiquidity &&
       amount <= liquidityTargetEth,
+    wantsMoreLiquidity:
+      amount !== null &&
+      liquidityTargetEth !== undefined &&
+      amount > liquidityTargetEth &&
+      amount > ethLiquidity &&
+      amount <= balance,
   }),
 
   getSchema: (context, { tokenIn }) => {
     const symbol = tokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
-        available(context.unavailableReason),
         validAmount(symbol),
-        atMostWith(
-          context.ethLiquidity,
-          liquidityMessage(context, symbol, tokenIn.chainId),
-        ),
+        ...liquidityChecks(context, { tokenIn }),
         spendChecks({ ...context, tokenIn }),
       ),
     });

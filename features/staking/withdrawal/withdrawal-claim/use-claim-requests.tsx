@@ -8,6 +8,10 @@ import {
   useDappStatus,
   useTransactionState,
 } from 'modules/web3';
+import {
+  MATOMO_CLICK_EVENTS_TYPES,
+  MATOMO_TX_EVENTS_TYPES,
+} from 'consts/matomo';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
@@ -58,9 +62,9 @@ const claimRequests = async (
     );
   };
   const signTexts = {
-    title: 'Confirm claim',
+    title: 'Confirm claiming',
     subTitle: amountLine,
-    description: 'Confirm the claim in your wallet.',
+    description: 'Proceed in your wallet',
   };
 
   let isLanded = false;
@@ -72,6 +76,10 @@ const claimRequests = async (
       wagmiConfig: tools.wagmiConfig,
       queryClient,
       startRun: tools.startTransactionRun,
+      analytics: {
+        start: MATOMO_TX_EVENTS_TYPES.withdrawalClaimStart,
+        finish: MATOMO_TX_EVENTS_TYPES.withdrawalClaimFinish,
+      },
     },
     async () => {
       // the requests modal is gone: show the claim while it prepares
@@ -80,27 +88,31 @@ const claimRequests = async (
         dispatch: tools.dispatchTransactionModal,
         chainId,
         retry: () => void claimRequests(requests, environment),
+        analytics: {
+          txLink: MATOMO_CLICK_EVENTS_TYPES.claimViewOnEtherscanSuccessTemplate,
+        },
         steps: {
           [CLAIM_STEP]: {
             sign: signTexts,
             pending: {
-              title: 'Claiming ETH',
+              title: 'Claiming in progress',
               subTitle: amountLine,
               description: AWAITING_BLOCK_CONFIRMATION,
             },
           },
         },
         success: {
-          title: 'ETH claimed',
+          title: 'Claim complete',
           subTitle: amountLine,
-          description: 'The ETH is in your wallet.',
+          description: 'Claiming completed successfully.',
         },
         multisig: {
           title: 'Claim proposed',
           subTitle: amountLine,
           description: 'Confirm the transaction in your multisig wallet.',
         },
-        failure: { title: 'Claim failed' },
+        failure: { title: 'Claiming transaction failed' },
+        rejected: { title: 'Claiming request rejected' },
       });
       const flow = await tools.txFlow({
         transaction: {

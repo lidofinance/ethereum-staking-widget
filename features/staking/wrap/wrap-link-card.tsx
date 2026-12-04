@@ -1,11 +1,13 @@
 import { IconArrowRight, SmallCard, TokenIcon } from '@lidofinance/lido-app-ui';
 
-import { STAKE_PATH, useIsStakePageDisabled } from '../routing';
+import { STAKE_PATH } from '../routing';
+import { useStakeFeatureState } from '../utils';
 
 import { PairLogo, PairOverlapIcon } from './styles';
 
 export const WrapLinkCard = () => {
-  if (useIsStakePageDisabled(STAKE_PATH.wrap)) return null;
+  // the page stays reachable by URL; the way to it goes while it is off
+  if (useStakeFeatureState('wrap').isDisabled) return null;
   return (
     <SmallCard
       href={STAKE_PATH.wrap}

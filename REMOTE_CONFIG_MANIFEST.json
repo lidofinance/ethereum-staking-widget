@@ -1,12 +1,32 @@
 {
   "baseConfig": {
+    "products": {
+      "stake": {
+        "disabled": false,
+        "staking": {
+          "disabled": false,
+          "l2": {
+            "common": { "enabled": true, "liquidityTarget": 25 },
+            "perChain": {}
+          }
+        },
+        "wrap": { "disabled": false },
+        "withdrawals": {
+          "disabled": false,
+          "dex": { "integration": "cowswap", "enabled": true },
+          "forceAllowance": false
+        },
+        "claim": { "disabled": false },
+        "rewards": { "disabled": false }
+      },
+      "earn": { "disabled": false },
+      "swap": { "disabled": false },
+      "portfolio": { "disabled": true },
+      "lend": { "disabled": false, "showNew": true }
+    },
     "withdrawalDex": {
       "integration": "cowswap",
       "enabled": true
-    },
-    "l2Stake": {
-      "common": { "enabled": true, "liquidityTarget": 25 },
-      "perChain": {}
     },
     "multiChainBanner": [10, 42161, 8453, 59144, 56, 130],
     "earnVaultsBanner": {
@@ -27,9 +47,7 @@
     ],
     "featureFlags": {
       "dgBannerEnabled": true,
-      "rewardsMaintenance": false,
       "holidayDecorEnabled": false,
-      "forceAllowance": false,
       "amountBannerEnabled": true,
       "ggvBulkWithdrawEnabled": true,
       "earnSmartSuggestEnabled": true
@@ -44,18 +62,6 @@
     },
     "geo": {
       "limited": ["US"]
-    },
-    "pages": {
-      "/earn": {
-        "showNew": false,
-        "shouldDisable": false
-      },
-      "/swap": {
-        "shouldDisable": false
-      },
-      "/portfolio": {
-        "shouldDisable": true
-      }
     },
     "api": {
       "validation": {
@@ -81,13 +87,11 @@
     "cid": "bafybeiecvujvs74xvxgpwctmbfkcucazyaudmwuiw4wfv6ys7uio7o376u",
     "leastSafeVersion": "0.147.0",
     "config": {
+      "products": {
+        "portfolio": { "disabled": false }
+      },
       "featureFlags": {
         "earnInfoBannerEnabled": true
-      },
-      "pages": {
-        "/portfolio": {
-          "shouldDisable": false
-        }
       }
     }
   },
@@ -96,6 +100,15 @@
     "cid": "",
     "leastSafeVersion": "0.36.1",
     "config": {
+      "products": {
+        "stake": {
+          "withdrawals": { "disabled": true, "dex": { "enabled": false } },
+          "claim": { "disabled": true },
+          "rewards": { "disabled": true }
+        },
+        "earn": { "disabled": true },
+        "swap": { "disabled": true }
+      },
       "withdrawalDex": {
         "enabled": false
       },
@@ -109,20 +122,6 @@
         "dgBannerEnabled": false,
         "amountBannerEnabled": false,
         "earnSmartSuggestEnabled": false
-      },
-      "pages": {
-        "/withdrawals": {
-          "shouldDisable": true
-        },
-        "/rewards": {
-          "shouldDisable": true
-        },
-        "/earn": {
-          "shouldDisable": true
-        },
-        "/swap": {
-          "shouldDisable": true
-        }
       }
     }
   },
@@ -131,16 +130,13 @@
     "cid": "",
     "leastSafeVersion": "0.36.1",
     "config": {
+      "products": {
+        "stake": { "withdrawals": { "dex": { "enabled": false } } },
+        "swap": { "disabled": true },
+        "portfolio": { "disabled": false }
+      },
       "withdrawalDex": {
         "enabled": false
-      },
-      "pages": {
-        "/swap": {
-          "shouldDisable": true
-        },
-        "/portfolio": {
-          "shouldDisable": false
-        }
       },
       "multiChainBanner": [],
       "featureFlags": {

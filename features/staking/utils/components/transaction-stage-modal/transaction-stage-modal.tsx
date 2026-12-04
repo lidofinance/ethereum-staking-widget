@@ -140,6 +140,12 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
               amount={view.subTitle}
               message={view.description}
               footer={view.bottomCTA}
+              dataTestId={{
+                root: 'txStage',
+                title: 'title',
+                message: 'description',
+                footer: 'footer',
+              }}
             />
             {view.extra}
           </Stack>

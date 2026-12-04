@@ -8,7 +8,6 @@ import { HomePageIpfs } from 'features/ipfs/home-page-ipfs';
 import {
   LEGACY_SEGMENTS,
   LegacyStakingRoute,
-  STAKE_PAGES,
   STAKE_PATHS,
   StakingRoute,
   parseStakeSegments,
@@ -16,6 +15,7 @@ import {
   toStakeSegments,
   type StakePath,
 } from 'features/staking';
+import { getStakingRedirect } from 'config/external-config';
 import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
 // a staking page, or an old page on its way to one
@@ -44,24 +44,27 @@ export const getStaticPaths: GetStaticPaths<RootPageParams> = async () => ({
   fallback: false, // return 404 on non match
 });
 
-// each page with the defaults (validation file, kill switch) of the manifest
-// page it stands for; an old page with those of where it goes
+// staking's pages and the old ones with the defaults (validation file);
+// while staking is off remotely they go to the first product left
+const stakingStaticProps = (props: RootPageProps) =>
+  getDefaultStaticProps<RootPageProps, RootPageParams>(
+    null,
+    async ({ previewData }) => {
+      const destination =
+        previewData && getStakingRedirect(previewData.manifest);
+      return destination
+        ? { props, redirect: { destination, permanent: false } }
+        : { props };
+    },
+  );
+
 export const getStaticProps: ReturnType<
   typeof getDefaultStaticProps<RootPageProps, RootPageParams>
 > = async (context) => {
   const segments = context.params?.slug ?? [];
   const path = parseStakeSegments(segments);
-  if (path) {
-    return getDefaultStaticProps<RootPageProps, RootPageParams>(
-      STAKE_PAGES[path].manifestPage,
-      async () => ({ props: { path } }),
-    )(context);
-  }
+  if (path) return stakingStaticProps({ path })(context);
   const legacyFrom = `/${segments.join('/')}`;
-  const target = resolveLegacyRoute(legacyFrom);
-  if (!target) return { notFound: true };
-  return getDefaultStaticProps<RootPageProps, RootPageParams>(
-    STAKE_PAGES[target.path].manifestPage,
-    async () => ({ props: { legacyFrom } }),
-  )(context);
+  if (!resolveLegacyRoute(legacyFrom)) return { notFound: true };
+  return stakingStaticProps({ legacyFrom })(context);
 };

@@ -21,6 +21,7 @@ export const Submit = () => {
       chainId={chainId}
       operationLabel="stake"
       warning={warning}
+      data-testid="stakeSubmitBtn"
     >
       {route?.ui.submitLabel ?? 'Stake'}
     </FormSubmitButton>

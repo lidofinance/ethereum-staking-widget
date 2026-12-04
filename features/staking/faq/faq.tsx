@@ -7,12 +7,17 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Drawer, Fab, IconQuestion, Stack } from '@lidofinance/lido-app-ui';
+import {
+  Drawer,
+  FloatingActions,
+  IconButton,
+  IconQuestion,
+  Stack,
+} from '@lidofinance/lido-app-ui';
 import invariant from 'tiny-invariant';
 
 import type { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
-import { useMatomoEventHandle } from 'shared/hooks';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { trackMatomoClick, trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { useFaqParam } from '../routing';
 
@@ -56,7 +61,6 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
   const fabRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const trackedRef = useRef(new Set<string>());
   const toggledInDrawerRef = useRef(false);
-  const onMatomoClick = useMatomoEventHandle();
 
   // an item opened by a link scrolls into view; a toggled one stays put
   useEffect(() => {
@@ -93,13 +97,18 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
     <FaqContext.Provider value={state}>
       {slot &&
         createPortal(
-          <Fab
-            ref={fabRef}
-            icon={<IconQuestion />}
-            aria-label="Frequently asked questions"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            onClick={() => open()}
+          <FloatingActions
+            button={
+              <IconButton
+                ref={fabRef}
+                variant="surface"
+                icon={<IconQuestion />}
+                aria-label="Frequently asked questions"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                onClick={() => open()}
+              />
+            }
           />,
           slot,
         )}
@@ -110,7 +119,7 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
         width={500}
         returnFocusTo={fabRef}
       >
-        <Stack onClick={onMatomoClick}>{children}</Stack>
+        <Stack onClick={trackMatomoClick}>{children}</Stack>
       </Drawer>
     </FaqContext.Provider>
   );

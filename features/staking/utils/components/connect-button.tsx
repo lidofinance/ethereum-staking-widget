@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 import { Button, type ButtonAsButtonProps } from '@lidofinance/lido-app-ui';
 
-import { useDappStatus } from 'modules/web3';
+import { getPrettyChainName, useDappStatus } from 'modules/web3';
 import { useConnectWallet } from 'shared/wallet/connect/use-connect-wallet';
 
 import { motionFade, toMotionState } from '../motion';
@@ -29,6 +29,7 @@ const FadeInText = styled.span`
 export const ConnectButton = ({
   children,
   loading,
+  disableOnLoading,
   onClick,
   disabled,
   type,
@@ -51,13 +52,15 @@ export const ConnectButton = ({
   const showContent = !isWalletResolving;
   let buttonContent = children;
   let buttonLoading = loading ?? false;
+  let buttonDisableOnLoading = disableOnLoading;
   let buttonOnClick = onClick;
   let buttonDisabled = disabled ?? false;
   let buttonType = type;
 
   if (!isWalletConnected) {
-    buttonContent = 'Connect Wallet';
+    buttonContent = 'Connect wallet';
     buttonLoading = showContent && isConnecting;
+    buttonDisableOnLoading = true;
     buttonOnClick = isConnecting ? undefined : () => handleConnect();
     // connecting is not submitting, even inside a form: what disables the
     // submit (e.g. an invalid form) does not disable connecting
@@ -71,8 +74,9 @@ export const ConnectButton = ({
     : isChainMatched;
 
   if (isWalletConnected && !isOnRequiredChain) {
-    buttonContent = 'Switch Network';
+    buttonContent = `Switch to ${getPrettyChainName(requiredChainId)}`;
     buttonLoading = isSwitchChainPending;
+    buttonDisableOnLoading = true;
     buttonDisabled = !canSwitchChain;
     buttonOnClick = isSwitchChainPending
       ? undefined
@@ -84,6 +88,7 @@ export const ConnectButton = ({
     <StyledButton
       fullWidth
       loading={buttonLoading}
+      disableOnLoading={buttonDisableOnLoading}
       onClick={buttonOnClick}
       disabled={buttonDisabled}
       type={buttonType}

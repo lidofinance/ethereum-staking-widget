@@ -26,7 +26,7 @@ export type AsyncModalArgs<TResult> = Omit<TransactionModalContent, 'extra'> & {
 };
 
 /** what a pending stage says while its tx waits for a block */
-export const AWAITING_BLOCK_CONFIRMATION = 'Awaiting block confirmation.';
+export const AWAITING_BLOCK_CONFIRMATION = 'Awaiting block confirmation';
 
 export type TransactionStageModalContextValue = {
   isOpen: boolean;

@@ -69,7 +69,7 @@ const setup = () => {
       chainId: 1,
       tokenDecimals: TOKEN_DECIMALS,
       oracleFeeds: { sell: {}, buy: {} },
-      quoteErrorEvent: 'swapQuoteError' as never,
+      quoteErrorEvent: 'swapQuoteError',
       weth: WETH,
     }),
   );

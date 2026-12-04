@@ -76,7 +76,10 @@ export const buildRoutedFormResolver = <
       const route = routing.resolve(pair);
       invariant(route, `[${formName}] the values must have a route`);
 
-      if (!routing.getDeps(pair))
+      // blocked: no reads; the submit shows why and stays blocked
+      if (routing.blockedReasonOf(route, pair)) return;
+
+      if (!routing.getWalletDeps(pair))
         return walletNotConnectedResult(fallbackField);
 
       let routeContext: unknown;

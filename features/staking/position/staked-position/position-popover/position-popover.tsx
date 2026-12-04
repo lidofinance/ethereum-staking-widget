@@ -68,8 +68,7 @@ type PositionPopoverProps = {
 
 export const PositionPopover = ({ position }: PositionPopoverProps) => {
   const { externalConfig } = useConfig();
-  const isPortfolioDisabled =
-    externalConfig.pages[PORTFOLIO_PATH]?.shouldDisable ?? false;
+  const isPortfolioDisabled = externalConfig.products.portfolio.disabled;
 
   if (!position) return null;
 

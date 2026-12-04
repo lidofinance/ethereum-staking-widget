@@ -12,59 +12,35 @@ import { WRAP_FAQ_ID } from './ids';
 type WrapFaqL2 = {
   name: string;
   bridge: Parameters<typeof superbridgeWstethLink>[0];
-  events: {
-    getWrap: MATOMO_CLICK_EVENTS_TYPES;
-    getBridge: MATOMO_CLICK_EVENTS_TYPES;
-    getIntegrations: MATOMO_CLICK_EVENTS_TYPES;
-    useDefi: MATOMO_CLICK_EVENTS_TYPES;
-    unwrap: MATOMO_CLICK_EVENTS_TYPES;
-    unstakeBridge: MATOMO_CLICK_EVENTS_TYPES;
-    unstakeWithdrawals: MATOMO_CLICK_EVENTS_TYPES;
-  };
 };
 
-export const OPTIMISM_FAQ: WrapFaqL2 = {
-  name: 'Optimism',
-  bridge: 'optimism',
-  events: {
-    getWrap: MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnOptimismWrapLink,
-    getBridge:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnOptimismBridgeYourWstETHFromEthereumToOptimism,
-    getIntegrations:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnOptimismIntegrations,
-    useDefi:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIUseWstethOnOptimismDefiProtocols,
-    unwrap:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCouldIUnwrapWstETHBackToStETHOnOptimismUnwrapLink,
-    unstakeBridge:
-      MATOMO_CLICK_EVENTS_TYPES.faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismBridgeYourWstETHOrStETHBack,
-    unstakeWithdrawals:
-      MATOMO_CLICK_EVENTS_TYPES.faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromOptimismWithdrawalsRequestAndClaim,
-  },
-};
+export const OPTIMISM_FAQ: WrapFaqL2 = { name: 'Optimism', bridge: 'optimism' };
 
-export const UNICHAIN_FAQ: WrapFaqL2 = {
-  name: 'Unichain',
-  bridge: 'unichain',
-  events: {
-    getWrap: MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnUnichainWrapLink,
-    getBridge:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnUnichainBridgeYourWstETHFromEthereumToUnichain,
-    getIntegrations:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethOnUnichainIntegrations,
-    useDefi:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCanIUseWstethOnUnichainDefiProtocols,
-    unwrap:
-      MATOMO_CLICK_EVENTS_TYPES.faqHowCouldIUnwrapWstETHBackToStETHOnUnichainUnwrapLink,
-    unstakeBridge:
-      MATOMO_CLICK_EVENTS_TYPES.faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainBridgeYourWstETHOrStETHBack,
-    unstakeWithdrawals:
-      MATOMO_CLICK_EVENTS_TYPES.faqWhatHappensIfIWantToUnstakeETHOnEthereumCanIDoThatFromUnichainWithdrawalsRequestAndClaim,
-  },
+export const UNICHAIN_FAQ: WrapFaqL2 = { name: 'Unichain', bridge: 'unichain' };
+
+// the same events as the Ethereum FAQ, the chain as their dimension
+const EVENTS = {
+  getWrap: MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethWrapLink,
+  getBridge: MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethBridgeLink,
+  getIntegrations:
+    MATOMO_CLICK_EVENTS_TYPES.faqHowCanIGetWstethIntegrationsLink,
+  useDefi: MATOMO_CLICK_EVENTS_TYPES.faqHowCanIUseWstethDefiProtocols,
+  unwrap: MATOMO_CLICK_EVENTS_TYPES.faqHowDoIUnwrapWstethUnwrapLink,
+  unstakeBridge: MATOMO_CLICK_EVENTS_TYPES.faqUnstakeFromL2BridgeLink,
+  unstakeWithdrawals: MATOMO_CLICK_EVENTS_TYPES.faqUnstakeFromL2WithdrawalsLink,
+} as const;
+
+type L2WrapFaqItemsProps = WrapFaqL2 & {
+  /** the L2 the FAQ is for: its links report this chain */
+  chainId: number;
 };
 
 /** the wrap FAQ items of an L2 with wstETH bridged from Ethereum */
-export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
+export const L2WrapFaqItems = ({
+  name,
+  bridge,
+  chainId,
+}: L2WrapFaqItemsProps) => (
   <>
     <FaqItem id={WRAP_FAQ_ID.whatIsWsteth} title="What is wstETH?">
       <Body>
@@ -85,7 +61,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={STAKE_PATH.wrap}
-          data-matomo={events.getWrap}
+          data-matomo={EVENTS.getWrap}
+          data-matomo-chain={chainId}
         >
           Wrap &amp; Unwrap staking widget
         </TextLink>{' '}
@@ -93,7 +70,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={superbridgeWstethLink(bridge, 'to-l2')}
-          data-matomo={events.getBridge}
+          data-matomo={EVENTS.getBridge}
+          data-matomo-chain={chainId}
         >
           bridge your wstETH from Ethereum to {name}
         </TextLink>
@@ -101,7 +79,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={lidoEcosystemPath({ tokens: ['wstETH'], categories: ['Get'] })}
-          data-matomo={events.getIntegrations}
+          data-matomo={EVENTS.getIntegrations}
+          data-matomo-chain={chainId}
         >
           DEX Lido integrations
         </TextLink>
@@ -117,7 +96,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={lidoEcosystemPath({ tokens: ['wstETH'] })}
-          data-matomo={events.useDefi}
+          data-matomo={EVENTS.useDefi}
+          data-matomo-chain={chainId}
         >
           DeFi protocols
         </TextLink>
@@ -161,7 +141,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={STAKE_PATH.wrap}
-          data-matomo={events.unwrap}
+          data-matomo={EVENTS.unwrap}
+          data-matomo-chain={chainId}
         >
           Wrap &amp; Unwrap staking widget
         </TextLink>
@@ -177,7 +158,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={superbridgeWstethLink(bridge, 'to-mainnet')}
-          data-matomo={events.unstakeBridge}
+          data-matomo={EVENTS.unstakeBridge}
+          data-matomo-chain={chainId}
         >
           bridge your wstETH or stETH back
         </TextLink>{' '}
@@ -186,7 +168,8 @@ export const L2WrapFaqItems = ({ name, bridge, events }: WrapFaqL2) => (
         <TextLink
           size="inherit"
           href={STAKE_PATH.withdraw}
-          data-matomo={events.unstakeWithdrawals}
+          data-matomo={EVENTS.unstakeWithdrawals}
+          data-matomo-chain={chainId}
         >
           Withdrawals Request and Claim
         </TextLink>{' '}

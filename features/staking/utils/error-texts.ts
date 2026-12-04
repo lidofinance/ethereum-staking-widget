@@ -7,7 +7,7 @@ export const errorTexts = {
   general: {
     form: {
       /** empty on purpose: no amount only blocks submit */
-      amountRequired: () => '',
+      amountRequired: () => 'Enter amount',
       /** the amount input cannot produce these */
       amountInvalid: (token: string) => `${token} amount is not valid`,
       insufficientBalance: (_balance: bigint, token: string) =>
@@ -17,6 +17,8 @@ export const errorTexts = {
         `Insufficient ETH balance for deposit and gas`,
       networkDataUnavailable: () =>
         'Could not load network data. Please try again.',
+      /** the form's part of staking is off remotely, without a reason */
+      unavailable: () => 'Temporarily unavailable',
       /** headline of an error too long for the submit button */
       notPossible: (operation: string) => `Not possible to ${operation}`,
     },
@@ -24,6 +26,8 @@ export const errorTexts = {
       /** a failure with nothing more specific to say */
       txFailed: () =>
         'The transaction did not complete. Check your wallet before trying again.',
+      txRejected: () =>
+        'You declined the request in your wallet. Try again when you’re ready.',
       quoteChanged: () => 'The rate changed. Please review and try again.',
     },
   },

@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 
 import { useRouterPath } from 'shared/hooks/use-router-path';
 import { useConfig } from 'config';
-import { isDisabledPath } from 'config/external-config';
+import { isRouteDisabled } from 'config/external-config';
 import { getHomePath, getRedirectQuery } from 'config/external-config/products';
 import {
   useProductQuery,
@@ -12,43 +12,32 @@ import {
 
 import { LayoutEffectSsrDelayed } from 'shared/components/layout-effect-ssr-delayed';
 
-type ForbiddenRouteGuardProps = {
-  path: string;
+type DisabledRouteGuardProps = {
+  isDisabled: boolean;
   children: ReactNode;
 };
 
-/**
- * Renders nothing for a disabled page and sends the user home; for a page
- * standing for another (/stake/wrap for /wrap), pass that one's path
- */
-export const ForbiddenRouteGuard = ({
-  path,
+/** renders nothing for a disabled route and sends the user home */
+export const DisabledRouteGuard = ({
+  isDisabled,
   children,
-}: ForbiddenRouteGuardProps) => {
+}: DisabledRouteGuardProps) => {
   const router = useRouter();
-  const { pages } = useConfig().externalConfig;
+  const { externalConfig } = useConfig();
   const productsUrlState = useProductsUrlState();
   const productQuery = useProductQuery();
 
-  // content admission follows the current path only, never the redirect outcome
-  const isDisabled = !!pages && isDisabledPath(path, pages);
-
   const checkPathEffect = useCallback(() => {
-    if (pages && isDisabledPath(path, pages)) {
-      const query = getRedirectQuery(
-        router.pathname,
-        router.query,
-        productQuery,
-      );
-      // `/` when stake is enabled, else the first enabled product
-      void router.push({
-        pathname: getHomePath(productsUrlState, pages),
-        query,
-      });
-    }
-  }, [pages, path, router, productsUrlState, productQuery]);
+    if (!isDisabled) return;
+    const query = getRedirectQuery(router.pathname, router.query, productQuery);
+    // `/` when stake is enabled, else the first enabled product
+    void router.push({
+      pathname: getHomePath(productsUrlState, externalConfig),
+      query,
+    });
+  }, [isDisabled, router, productsUrlState, productQuery, externalConfig]);
 
-  const effectDeps = useMemo(() => [pages, path], [pages, path]);
+  const effectDeps = useMemo(() => [isDisabled], [isDisabled]);
 
   return (
     <>
@@ -59,8 +48,27 @@ export const ForbiddenRouteGuard = ({
         // and this will cause query params to be empty
         waitForNextRouter
       />
+      {/* content admission follows the current route only, never the redirect outcome */}
       {!isDisabled && children}
     </>
+  );
+};
+
+type ForbiddenRouteGuardProps = {
+  path: string;
+  children: ReactNode;
+};
+
+/** a route whose feature or page is off: remotely, by product params or at runtime */
+export const ForbiddenRouteGuard = ({
+  path,
+  children,
+}: ForbiddenRouteGuardProps) => {
+  const { externalConfig } = useConfig();
+  return (
+    <DisabledRouteGuard isDisabled={isRouteDisabled(path, externalConfig)}>
+      {children}
+    </DisabledRouteGuard>
   );
 };
 

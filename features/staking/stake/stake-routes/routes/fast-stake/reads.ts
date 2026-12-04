@@ -20,8 +20,10 @@ import {
   getClient,
   getTokenAddressOrThrow,
   readAllowance,
-  readRate,
-  type RateQuery,
+  readPublicQuery,
+  type PublicQuery,
+  type RouteClients,
+  type TokenOnChain,
 } from '../../../../utils';
 
 const getStakeReceiver = (chainId: number) => {
@@ -48,7 +50,7 @@ export type FastStakeRate = {
 export const fastStakeRateQuery = (
   wagmiConfig: Config,
   chainId: number,
-): RateQuery<FastStakeRate> => ({
+): PublicQuery<FastStakeRate> => ({
   queryKey: ['fast-stake-rate', chainId],
   queryFn: async () => {
     const client = getClient(wagmiConfig, chainId);
@@ -81,12 +83,12 @@ export const fastStakeRateQuery = (
 });
 
 /** the pool's wstETH, valued in ETH at its rate: what can be staked now */
-export const readFastStakeLiquidity = async (
+const readFastStakeLiquidity = async (
   queryClient: QueryClient,
   wagmiConfig: Config,
   chainId: number,
 ) => {
-  const { pool, feeRate, price } = await readRate(
+  const { pool, feeRate, price } = await readPublicQuery(
     queryClient,
     fastStakeRateQuery(wagmiConfig, chainId),
   );
@@ -96,8 +98,28 @@ export const readFastStakeLiquidity = async (
     functionName: 'balanceOf',
     args: [pool],
   });
-  return calcFastStakeEthByWsteth(wstethLiquidity, feeRate, price);
+  return {
+    wstethLiquidity,
+    ethLiquidity: calcFastStakeEthByWsteth(wstethLiquidity, feeRate, price),
+  };
 };
+
+export type FastStakeLiquidity = Awaited<
+  ReturnType<typeof readFastStakeLiquidity>
+>;
+
+/** the route's public status: the pool's liquidity */
+export const fastStakeStatusQuery = ({
+  queryClient,
+  wagmiConfig,
+  tokenIn,
+}: RouteClients & {
+  tokenIn: TokenOnChain;
+}): PublicQuery<FastStakeLiquidity> => ({
+  queryKey: ['fast-stake-liquidity', tokenIn.chainId],
+  queryFn: () =>
+    readFastStakeLiquidity(queryClient, wagmiConfig, tokenIn.chainId),
+});
 
 /** WETH the stake receiver may take from `account` */
 export const readWethAllowance = (

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getAddress, isAddress, type Address } from 'viem';
 import { useConfig as useWagmiConfig } from 'wagmi';
 
+import { useConfig } from 'config';
 import { MATOMO_INPUT_EVENTS_TYPES } from 'consts/matomo';
 import { useDappStatus } from 'modules/web3';
 import { useDebouncedValue } from 'shared/hooks';
@@ -16,7 +17,7 @@ const ENS_NAME = /^[-a-zA-Z0-9_.]+\.eth$/u;
 const RESOLVE_DELAY_MS = 200;
 
 const ADDRESS_ERRORS = {
-  invalid: 'Invalid ethereum address',
+  invalid: 'Enter a valid Ethereum address or ENS name',
   ensFailed: 'An error happened during ENS name resolving',
   ensNotFound: "The ENS name entered couldn't be found",
 } as const;
@@ -40,7 +41,12 @@ export const useRewardsAddress = (): RewardsAddress => {
   const settled = useDebouncedValue(input, RESOLVE_DELAY_MS);
   const ensName = ENS_NAME.test(settled) ? settled : null;
   const wagmiConfig = useWagmiConfig();
-  const ens = useQuery(ensAddressQueryOptions(wagmiConfig, ensName));
+  // rewards off remotely: no reads
+  const { disabled: isOff } = useConfig().externalConfig.products.stake.rewards;
+  const ens = useQuery({
+    ...ensAddressQueryOptions(wagmiConfig, ensName),
+    enabled: !!ensName && !isOff,
+  });
 
   const { isReady, query } = useRouter();
   const { address: account } = useDappStatus();

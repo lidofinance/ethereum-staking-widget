@@ -1,9 +1,10 @@
-// expanded mobile navigation incl. its top border, without the bottom inset
-// follows MobileNav border, MobileTrack (margin, padding, link) and MobileTabs (padding, tab) sizes
-export const NAV_MOBILE_HEIGHT = 111;
-// mobile navigation without the sub-route track: MobileTabs and the top border
-export const NAV_MOBILE_COLLAPSED_HEIGHT = 61;
+// mobile navigation incl. its top border, without the bottom inset
+// follows MobileNav border and MobileTabs (padding, tab) sizes
+export const NAV_MOBILE_HEIGHT = 61;
 export const NAV_MOBILE_MAX_WIDTH = 950;
+
+/** the v2 design's mobile layout: full width, tighter spacing */
+export const MOBILE_MEDIA = '@media (max-width: 600px)';
 
 export const NAV_Z_INDEX = 60;
 export const HEADER_BANNER_Z_INDEX = 3;

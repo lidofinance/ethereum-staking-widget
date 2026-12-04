@@ -51,7 +51,7 @@ const RequestSummary = ({
   <RowMain>
     <RowAmount>
       <TokenChainIcon token="ETH" chainId={chainId} size={24} />
-      <Body as="span" weight="semibold">
+      <Body as="span" weight="semibold" data-testid="requestAmount">
         <FormatToken amount={amount} symbol="ETH" />
       </Body>
     </RowAmount>
@@ -61,6 +61,7 @@ const RequestSummary = ({
       </Description>
       {nftUrl && (
         <EtherscanLink
+          data-testid="requestNftLink"
           href={nftUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -81,7 +82,7 @@ type PendingRowProps = {
 };
 
 export const PendingRow = ({ request, chainId, nftUrl }: PendingRowProps) => (
-  <Row>
+  <Row data-testid="request-item">
     <RequestSummary
       amount={request.expectedEth}
       timestamp={request.timestamp}
@@ -128,12 +129,13 @@ export const ReadyRow = ({
     </>
   );
 
-  if (!selection) return <Row>{summary}</Row>;
+  if (!selection) return <Row data-testid="request-item">{summary}</Row>;
 
   const { isSelected, isDisabled, onToggle } = selection;
   return (
     <Row
       as="label"
+      data-testid="request-item"
       data-selectable
       data-selected={isSelected || undefined}
       data-disabled={isDisabled || undefined}
@@ -143,6 +145,7 @@ export const ReadyRow = ({
         {isSelected && <IconCheck width={16} height={16} aria-hidden />}
         <SelectionInput
           type="checkbox"
+          data-testid="requestCheckbox"
           checked={isSelected}
           disabled={isDisabled}
           onChange={onToggle}

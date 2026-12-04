@@ -11,3 +11,4 @@ export * from './hook-form';
 export * from './wallet';
 export * from './error-texts';
 export * from './staking';
+export * from './feature-switch';

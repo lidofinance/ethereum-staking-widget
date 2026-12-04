@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { statusNotice } from '../../../../utils';
+
 import { fastStakeRoute } from './fast-stake-route';
 
 type Context = Parameters<NonNullable<typeof fastStakeRoute.getInfo>>[0];
@@ -30,5 +32,41 @@ describe('fastStakeRoute.getInfo', () => {
   it('does not flag without a target or an amount', () => {
     expect(isPoolRefilling(3n * ETH)).toBe(false);
     expect(isPoolRefilling(null, 5n * ETH)).toBe(false);
+  });
+});
+
+describe('fastStakeRoute status', () => {
+  type Deps = Parameters<
+    NonNullable<typeof fastStakeRoute.getUnavailableReason>
+  >[0];
+  const deps = (unavailableReason: string | null = null) =>
+    ({
+      tokenIn: { token: 'eth', chainId: 10 },
+      tokenOut: { token: 'wsteth', chainId: 10 },
+      getL2StakeState: () => ({
+        unavailableReason,
+        liquidityTargetEth: 5n * ETH,
+      }),
+    }) as unknown as Deps;
+  const liquidity = { wstethLiquidity: 2n * ETH, ethLiquidity: 2n * ETH };
+  const notice = (amount: bigint | null) =>
+    statusNotice(
+      fastStakeRoute.getStatusChecks?.(liquidity, deps()) ?? [],
+      amount,
+    );
+
+  it('is unavailable with the config reason, without a read', () => {
+    expect(fastStakeRoute.getUnavailableReason?.(deps('off'))).toBe('off');
+    expect(fastStakeRoute.getUnavailableReason?.(deps())).toBeNull();
+  });
+
+  it('says an amount over the pool exceeds it, by the target', () => {
+    expect(notice(3n * ETH)).toBeTruthy();
+    expect(notice(3n * ETH)).not.toBe(notice(6n * ETH));
+  });
+
+  it('says nothing for what the pool covers or without an amount', () => {
+    expect(notice(2n * ETH)).toBeUndefined();
+    expect(notice(null)).toBeUndefined();
   });
 });

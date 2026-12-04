@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import invariant from 'tiny-invariant';
 import { useAddressValidation } from 'providers/address-validation-provider';
 import { useDappStatus } from 'modules/web3';
 
@@ -41,12 +42,14 @@ export const useTxFlow = ({
   const { isAA } = useAA();
   const sendAACalls = useSendAACalls();
   const { validateAddress } = useAddressValidation();
-  const { address } = useDappStatus();
+  const { address, chainId: dappChainId } = useDappStatus();
   const queryClient = useQueryClient();
   // the client the flows read with, on the chain they send on
   const { core: l1core } = useLidoSDK();
   const { core: l2core, isL2 } = useLidoSDKL2();
   const core = isL2 ? l2core : l1core;
+  // `isAA` is read for the dapp chain: the flow must send on it
+  const isAAChainMatched = core.chainId === dappChainId;
 
   // the hook's transactions stop being followed once it unmounts
   const manager = useTransactionManager();
@@ -56,6 +59,10 @@ export const useTxFlow = ({
   return useCallback(
     async <TData = undefined>(args: TxFlowArgs<TData>) => {
       const { chainId, publicClient } = core;
+      invariant(
+        isAAChainMatched,
+        'the batch support must be read for the chain the flow sends on',
+      );
       const tx = manager.startTransaction(
         {
           ...args.transaction,
@@ -129,6 +136,7 @@ export const useTxFlow = ({
       address,
       queryClient,
       core,
+      isAAChainMatched,
       waitForPrevPendingTx,
       manager,
       owner,

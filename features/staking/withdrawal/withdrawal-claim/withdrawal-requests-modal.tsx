@@ -30,7 +30,15 @@ type UnreadRequestsProps = { status: Exclude<RequestsStatus, 'read'> };
 
 // the requests are not read: what there is instead
 const UnreadRequests = ({ status }: UnreadRequestsProps) => {
+  const { claimDisabledReason } = useClaim();
   switch (status) {
+    case 'off':
+      return (
+        <EmptyState
+          title="Withdrawal requests are unavailable"
+          description={claimDisabledReason}
+        />
+      );
     case 'loading':
       return (
         <EmptyState
@@ -76,6 +84,7 @@ export const WithdrawalRequestsModal = () => {
     claimAmount,
     isClaiming,
     canSubmit,
+    claimDisabledReason,
     isModalOpen,
     closeModal,
     toggle,
@@ -107,7 +116,7 @@ export const WithdrawalRequestsModal = () => {
         />
       ) : (
         <ModalContent>
-          <Sections>
+          <Sections data-testid="claimList">
             {pending.length > 0 && (
               <Section aria-label="Pending requests">
                 {hasBoth && (
@@ -186,16 +195,18 @@ export const WithdrawalRequestsModal = () => {
           </Sections>
 
           {ready.length > 0 && (
-            // "Switch Network" until the wallet is on the requests' chain
+            // "Switch to <chain>" until the wallet is on the requests' chain
             <ConnectButton
               chainId={chainId}
+              data-testid="claimButton"
               loading={isClaiming}
               disabled={!canSubmit}
               onClick={submit}
             >
-              {toClaim.length > 0
-                ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
-                : 'Select a request'}
+              {claimDisabledReason ??
+                (toClaim.length > 0
+                  ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
+                  : 'Select a request')}
             </ConnectButton>
           )}
         </ModalContent>

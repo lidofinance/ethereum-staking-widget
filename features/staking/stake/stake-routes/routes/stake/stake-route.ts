@@ -4,6 +4,7 @@ import { isSupportedL2Chain } from 'consts/chains';
 import { WETH_UNWRAP_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
 import { BALANCE_PADDING } from 'modules/web3';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   amountSchema,
@@ -11,13 +12,14 @@ import {
   readIsSmartAccount,
   readMaxTxCost,
   readSpendBalances,
-  readStakeLimitInfo,
+  readFreshPublicQuery,
   spendChecks,
+  stakeLimitChecks,
+  stakeLimitStatusQuery,
   spendMaxAmount,
   NO_RATE,
   tokenSymbol,
   validAmount,
-  withinStakeLimit,
   type SpendBalances,
   type StakeLimitInfo,
 } from '../../../../utils';
@@ -38,6 +40,10 @@ type StakeContext = SpendBalances & {
 /** L1: ETH or WETH into stETH through Lido submit() */
 export const stakeRoute: StakeRoute<StakeContext> = {
   id: 'stake',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.stakingStart,
+    finish: MATOMO_TX_EVENTS_TYPES.stakingFinish,
+  },
   ui: { submitLabel: 'Stake' },
 
   matches: (pair) =>
@@ -47,10 +53,12 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     pair.tokenOut.token === TOKENS.steth,
 
   // stETH is minted 1:1 for ETH: nothing to read
-  rateQuery: () => NO_RATE,
+  publicRateQuery: () => NO_RATE,
   quote: (_rate, amount) => ({ amountOut: amount }),
+  publicStatusQuery: stakeLimitStatusQuery,
+  getStatusChecks: stakeLimitChecks,
 
-  contextQuery: (deps) => ({
+  walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: async () => {
       const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
@@ -58,7 +66,10 @@ export const stakeRoute: StakeRoute<StakeContext> = {
       const [balances, stakeLimit, submitGasLimit, isSmartAccount] =
         await Promise.all([
           readSpendBalances(wagmiConfig, tokenIn, account),
-          readStakeLimitInfo(wagmiConfig, chainId),
+          readFreshPublicQuery(
+            queryClient,
+            stakeLimitStatusQuery({ wagmiConfig, tokenIn }),
+          ),
           readSubmitGasLimit(queryClient, wagmiConfig, chainId),
           readIsSmartAccount({
             queryClient,
@@ -101,7 +112,7 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     return z.object({
       amount: amountSchema(
         validAmount(symbol),
-        withinStakeLimit(context.stakeLimit, symbol),
+        ...stakeLimitChecks(context.stakeLimit, { tokenIn }),
         spendChecks({ ...context, tokenIn }),
       ),
     });

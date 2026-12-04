@@ -2,7 +2,7 @@ import type { FC, SVGProps } from 'react';
 import { Typography } from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
-import { isDisabledPath } from 'config/external-config/disabled-path';
+import { isRouteDisabled } from 'config/external-config/disabled-path';
 import {
   OpportunityEarnEthIcon,
   OpportunityEarnUsdIcon,
@@ -46,10 +46,10 @@ type TokenOpportunitiesProps = {
 
 // Lido products that accept the token; no section when there is none
 export const TokenOpportunities: FC<TokenOpportunitiesProps> = ({ row }) => {
-  const { pages } = useConfig().externalConfig;
+  const { externalConfig } = useConfig();
   const rates = useOpportunityRates();
   const opportunities = getTokenOpportunities(row.iconToken).filter(
-    (opportunity) => !isDisabledPath(opportunity.href, pages),
+    (opportunity) => !isRouteDisabled(opportunity.href, externalConfig),
   );
   if (opportunities.length === 0) return null;
 

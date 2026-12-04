@@ -25,7 +25,7 @@ export const useRouteQuotes = <S extends FormRouteSpec>(
 ) => {
   const rates = useQueries({
     queries: entries.map(({ route, pair }) =>
-      routing.rateQueryOptions(route, pair),
+      routing.publicRateQueryOptions(route, pair),
     ),
     combine: toRateStates,
   });

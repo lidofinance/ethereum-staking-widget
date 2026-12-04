@@ -40,7 +40,7 @@ export const AddressCard = () => {
   const { address } = useRewards();
 
   return (
-    <AddressCardStyled>
+    <AddressCardStyled data-testid="inputSection">
       <Input
         value={address.input}
         onChange={(event) => address.enterAddress(event.target.value)}

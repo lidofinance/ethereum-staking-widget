@@ -162,6 +162,7 @@ export const TokenSelectorPopover = ({
             key={`${option.chainId}-${option.token}`}
             type="button"
             role="option"
+            data-testid={option.tokenLabel}
             aria-selected={isSameTokenOnChain(option, value)}
             tabIndex={option === focusStop ? 0 : -1}
             onClick={() =>

@@ -1,11 +1,13 @@
 import { isSupportedL2WrapChain } from 'consts/chains';
 import { WRAP_L2_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
+import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import { wstethBySteth, type ShareTotals } from '../../../../../utils';
 import type { WrapRoute } from '../../../types';
 import {
   l2ShareTotalsQuery,
+  l2StethEstimateTx,
   tokenConvertContextQuery,
   tokenConvertMaxAmount,
   tokenConvertSchema,
@@ -20,19 +22,28 @@ import { submitL2Wrap } from './submit';
  */
 export const l2WrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   id: 'l2-wrap',
+  analytics: {
+    start: MATOMO_TX_EVENTS_TYPES.wrapStart,
+    finish: MATOMO_TX_EVENTS_TYPES.wrapFinish,
+  },
   ui: { submitLabel: 'Wrap' },
 
   matches: ({ tokenIn }) =>
     isSupportedL2WrapChain(tokenIn.chainId) && tokenIn.token === TOKENS.steth,
 
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     l2ShareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => ({
     amountOut: wstethBySteth(totals, amount),
     stethAmount: amount,
   }),
 
-  contextQuery: (deps) => tokenConvertContextQuery(deps, WRAP_L2_GAS_LIMIT),
+  // bridged stETH unwraps into wstETH
+  walletContextQuery: (deps) =>
+    tokenConvertContextQuery(deps, {
+      gasLimit: WRAP_L2_GAS_LIMIT,
+      estimateTx: l2StethEstimateTx(deps.tokenIn.chainId, 'unwrap'),
+    }),
   getMaxAmount: tokenConvertMaxAmount,
   getInfo: (context) => ({ balanceOut: context.balanceOut }),
   getSchema: tokenConvertSchema,

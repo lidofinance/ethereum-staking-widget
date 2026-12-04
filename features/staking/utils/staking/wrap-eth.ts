@@ -10,6 +10,7 @@ import { TOKENS } from 'consts/tokens';
 import { BALANCE_PADDING, type TxStep } from 'modules/web3';
 
 import {
+  readFreshPublicQuery,
   readIsSmartAccount,
   readMaxTxCost,
   readSpendBalances,
@@ -25,8 +26,8 @@ import {
 } from '../validation';
 
 import {
-  readStakeLimitInfo,
-  withinStakeLimit,
+  stakeLimitChecks,
+  stakeLimitStatusQuery,
   type StakeLimitInfo,
 } from './stake-limit';
 
@@ -64,7 +65,10 @@ export const readWrapEthContext = async ({
       : config.WRAP_ETH_GASLIMIT_FALLBACK;
   const [balances, stakeLimit, gasCost, isSmartAccount] = await Promise.all([
     readSpendBalances(wagmiConfig, tokenIn, account),
-    readStakeLimitInfo(wagmiConfig, chainId),
+    readFreshPublicQuery(
+      queryClient,
+      stakeLimitStatusQuery({ wagmiConfig, tokenIn }),
+    ),
     readMaxTxCost({ queryClient, wagmiConfig, chainId, gasLimit, isAA }),
     readIsSmartAccount({ queryClient, wagmiConfig, chainId, account, isAA }),
   ]);
@@ -92,7 +96,7 @@ export const wrapEthSchema = (
   return z.object({
     amount: amountSchema(
       validAmount(symbol),
-      withinStakeLimit(context.stakeLimit, symbol),
+      ...stakeLimitChecks(context.stakeLimit, { tokenIn }),
       spendChecks({ ...context, tokenIn }),
     ),
   });

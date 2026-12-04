@@ -1,9 +1,10 @@
 import type {
-  AccountEnvironment,
+  WalletEnvironment,
   FormRoute,
+  NoPublicEnvironment,
   RouteSubmissionBase,
   RouteSubmitResult,
-  TokenInRouteDeps,
+  TokenInWalletDeps,
   TokenOnChain,
   TxSubmitToolsWithL2,
 } from '../../utils';
@@ -19,7 +20,10 @@ export type WrapRouteValues = WrapRoutePair & {
   referral: string | null;
 };
 
-export type WrapRouteDeps = TokenInRouteDeps<WrapRoutePair, AccountEnvironment>;
+export type WrapWalletDeps = TokenInWalletDeps<
+  WrapRoutePair,
+  WalletEnvironment
+>;
 
 /** what a route promises for the entered amount */
 export type WrapQuote = {
@@ -47,11 +51,12 @@ export type WrapRouteSpec = {
   id: WrapRouteId;
   pair: WrapRoutePair;
   values: WrapRouteValues;
-  deps: WrapRouteDeps;
+  walletDeps: WrapWalletDeps;
   quote: WrapQuote;
   tools: WrapRouteSubmitTools;
   ui: WrapRouteUi;
   info: WrapRouteInfo;
+  publicEnvironment: NoPublicEnvironment;
 };
 
 /** one wrap flow; see FormRoute */

@@ -4,6 +4,13 @@ import type { Hash } from 'viem';
 import { TxSettledError, type TxFlowContext } from 'modules/web3';
 import { ErrorMessage } from 'utils/getErrorMessage';
 
+const tracked = vi.hoisted(() => ({ events: [] as string[] }));
+vi.mock('utils/track-matomo-event', () => ({
+  trackMatomoEvent: (event: string) => tracked.events.push(event),
+}));
+
+import { errorTexts } from '../../error-texts';
+
 import { txFlowModalStages } from './tx-flow-modal-stages';
 import type { TransactionModalAction } from './types';
 
@@ -37,9 +44,18 @@ const setup = ({ retry }: { retry?: () => void } = {}) => {
     },
     success: { title: 'done' },
     multisig: { title: 'proposed' },
-    failure: { title: 'failed' },
+    failure: { title: 'failed', description: 'not sent' },
+    rejected: { title: 'rejected' },
     interruptions: [{ stepId: 'unwrap', message: 'unwrapped only' }],
     retry,
+    analytics: {
+      steps: {
+        unwrap: {
+          start: 'wrapApprovalStart',
+          finish: 'wrapApprovalFinish',
+        },
+      },
+    },
   });
   const titles = () =>
     shown.map((action) => ('title' in action ? action.title : action.type));
@@ -113,6 +129,41 @@ describe('txFlowModalStages', () => {
     expect(failure && 'bottomCTA' in failure && failure.bottomCTA).toBeTruthy();
   });
 
+  it('a declined signature is a rejection, with Try again', async () => {
+    const retry = vi.fn();
+    const { stages, shown } = setup({ retry });
+    await stages.onFailure?.({
+      stage: TransactionCallbackStage.ERROR,
+      error: Object.assign(new Error('denied'), { code: 4001 }),
+      isAA: false,
+      ctx: ctxOf('stake'),
+    });
+    const rejection = shown.at(-1);
+    expect(rejection).toMatchObject({
+      type: 'error',
+      title: 'rejected',
+      description: errorTexts.general.modal.txRejected(),
+    });
+    expect(
+      rejection && 'bottomCTA' in rejection && rejection.bottomCTA,
+    ).toBeTruthy();
+  });
+
+  it('a failure that says nothing actionable shows the flow text', async () => {
+    const { stages, shown } = setup();
+    await stages.onFailure?.({
+      stage: TransactionCallbackStage.ERROR,
+      error: new Error(ErrorMessage.SOMETHING_WRONG),
+      isAA: false,
+      ctx: ctxOf('stake'),
+    });
+    expect(shown.at(-1)).toMatchObject({
+      type: 'error',
+      title: 'failed',
+      description: 'not sent',
+    });
+  });
+
   it('a multisig proposal of the last step is its success', async () => {
     const { stages, titles } = setup();
     await stages.onMultisigDone?.({
@@ -147,5 +198,36 @@ describe('txFlowModalStages', () => {
       ctx: ctxOf('unwrap', { status: { unwrap: 'settled' } }),
     });
     expect(shown.at(-1)).toMatchObject({ type: 'error' });
+  });
+
+  it('tracks a step with events when it is signed and when it lands', async () => {
+    tracked.events.length = 0;
+    const { stages } = setup();
+    for (const stepId of STEPS) {
+      const common = { isAA: false, ctx: ctxOf(stepId) };
+      await stages.onSign?.({
+        stage: TransactionCallbackStage.SIGN,
+        ...common,
+      });
+      await stages.onSuccess?.({
+        stage: TransactionCallbackStage.DONE,
+        txHash: TX,
+        ...common,
+      });
+    }
+    expect(tracked.events).toEqual(['wrapApprovalStart', 'wrapApprovalFinish']);
+  });
+
+  it('tracks no step of an AA batch: one signature, as its last step', async () => {
+    tracked.events.length = 0;
+    const { stages } = setup();
+    const common = { isAA: true, ctx: ctxOf('stake', { isAA: true }) };
+    await stages.onSign?.({ stage: TransactionCallbackStage.SIGN, ...common });
+    await stages.onSuccess?.({
+      stage: TransactionCallbackStage.DONE,
+      txHash: TX,
+      ...common,
+    });
+    expect(tracked.events).toEqual([]);
   });
 });

@@ -19,6 +19,7 @@ import {
 import invariant from 'tiny-invariant';
 
 import { useDappStatus } from 'modules/web3';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 import {
   FormControllerProvider,
   type FormControllerContextValueType,
@@ -33,6 +34,22 @@ import { useFormRouteState, type FormRouteState } from './use-form-route-state';
 import { useRoutedFormController } from './use-routed-form-controller';
 
 type RoutedFormValues = FieldValues & { amount: bigint | null };
+
+type RoutedFormStatus = {
+  /** why the picked route cannot run, whatever the wallet; none while it can */
+  disabledReason?: string;
+  /** what the public status blocks, before connecting */
+  publicNotice?: string;
+  hasWallet: boolean;
+};
+
+const RoutedFormStatusContext = createContext<RoutedFormStatus>({
+  hasWallet: false,
+});
+RoutedFormStatusContext.displayName = 'RoutedFormStatus';
+
+/** the open routed form's status, for its shared parts (the submit) */
+export const useRoutedFormStatus = () => useContext(RoutedFormStatusContext);
 
 type UseRoutedFormArgs<
   S extends FormRouteSpec,
@@ -117,6 +134,21 @@ export const useRoutedForm = <
     onContextChange: revalidate,
   });
 
+  // a state the route's info reports, tracked each time it begins (or the
+  // pair changes while it holds)
+  const { route, info } = routeState;
+  const infoEvent =
+    route && info !== undefined ? route.analytics.fromInfo?.(info) : undefined;
+  const trackedChainId = routing.chainOf(pair);
+  const trackedToken = routing.tokenOf(pair);
+  useEffect(() => {
+    if (!infoEvent) return;
+    trackMatomoEvent(infoEvent, {
+      chainId: trackedChainId,
+      token: trackedToken,
+    });
+  }, [infoEvent, trackedChainId, trackedToken]);
+
   const controller = useRoutedFormController<S, TInput, TOutput>({
     routing,
     form,
@@ -166,15 +198,25 @@ export const createRoutedFormContext = <
     routeState,
     controller,
     children,
-  }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => (
-    <FormProvider {...form}>
-      <RouteStateContext.Provider value={routeState}>
-        <FormControllerProvider value={controller}>
-          {children}
-        </FormControllerProvider>
-      </RouteStateContext.Provider>
-    </FormProvider>
-  );
+  }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => {
+    const { blockedReason: disabledReason, publicNotice } = routeState;
+    const { hasWallet } = routeState.routing;
+    const status = useMemo(
+      () => ({ disabledReason, publicNotice, hasWallet }),
+      [disabledReason, publicNotice, hasWallet],
+    );
+    return (
+      <FormProvider {...form}>
+        <RouteStateContext.Provider value={routeState}>
+          <RoutedFormStatusContext.Provider value={status}>
+            <FormControllerProvider value={controller}>
+              {children}
+            </FormControllerProvider>
+          </RoutedFormStatusContext.Provider>
+        </RouteStateContext.Provider>
+      </FormProvider>
+    );
+  };
 
   return { RoutedFormProvider, useRouteState, useRoutedFormContext };
 };

@@ -21,6 +21,7 @@ export const Submit = () => {
       errorFields={ERROR_FIELDS}
       chainId={chainId}
       operationLabel={isUnwrap(tokenIn) ? 'unwrap' : 'wrap'}
+      data-testid={isUnwrap(tokenIn) ? 'unwrapSubmitBtn' : 'wrapBtn'}
     >
       {route?.ui.submitLabel ?? 'Wrap'}
     </FormSubmitButton>

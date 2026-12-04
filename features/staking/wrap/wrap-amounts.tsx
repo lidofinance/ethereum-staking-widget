@@ -3,6 +3,7 @@ import { formatEther } from 'viem';
 import { IconArrowDown, RichInput, Stack } from '@lidofinance/lido-app-ui';
 
 import { FormatPrice, FormatToken } from 'shared/formatters';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   AmountCard,
@@ -42,6 +43,7 @@ export const WrapAmounts = () => {
         maxAmount={maxAmount}
         isMaxLoading={isContextLoading}
         amountInUsd={amountInUsd}
+        inputTestId={isUnwrap(tokenIn) ? 'unwrapInput' : 'wrapInput'}
         tokenSelector={
           <TokenSelectField
             control={control}
@@ -50,6 +52,7 @@ export const WrapAmounts = () => {
             tokenList="wrappable"
             filter={isTokenRoutable}
             switchChainOnPick
+            pickEvent={MATOMO_CLICK_EVENTS_TYPES.wrapTokenSelect}
           />
         }
       />
@@ -63,6 +66,7 @@ export const WrapAmounts = () => {
       </FlipRow>
       <RichInput
         label="You will receive"
+        dataTestId={{ root: 'youWillReceive' }}
         readOnly
         placeholder="0"
         value={amount && quote ? formatEther(quote.amountOut) : ''}

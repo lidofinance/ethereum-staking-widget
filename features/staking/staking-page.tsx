@@ -1,14 +1,14 @@
-import { SectionTitle, SegmentedControl } from '@lidofinance/lido-app-ui';
+import { SegmentedControl } from '@lidofinance/lido-app-ui';
 
 import { useIsTransacting } from 'modules/web3';
 
+import { AprFootnote } from './apr-footnote';
+import { EarnPromo } from './earn-promo';
 import { Position } from './position';
 import { Rewards, RewardsLinkCard } from './rewards';
 import {
   STAKE_PAGES,
   STAKE_PATH,
-  StakePathGuard,
-  useIsStakePageDisabled,
   useStakeNavigate,
   useStakePath,
 } from './routing';
@@ -18,7 +18,7 @@ import { AnimatedCard, LiquidControls, isOneOf } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';
 import { Wrap, WrapLinkCard } from './wrap';
 
-import { CardBody, LinkCards, TabsSizer, TemporaryV2Layout } from './styles';
+import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
 
 // the staking card's tabs are pages: each its own path
 const TAB_PATHS = [STAKE_PATH.stake, STAKE_PATH.withdraw] as const;
@@ -27,8 +27,6 @@ const isTabPath = isOneOf(TAB_PATHS);
 const Staking = () => {
   const path = useStakePath();
   const navigate = useStakeNavigate();
-  // a disabled page's tab stays, greyed out: the card keeps its shape
-  const isWithdrawDisabled = useIsStakePageDisabled(STAKE_PATH.withdraw);
   // leaving the form mid-flow would drop its next step (stake after unwrap)
   const isTransacting = useIsTransacting();
   const tabs = [
@@ -40,8 +38,7 @@ const Staking = () => {
     {
       value: STAKE_PATH.withdraw,
       label: 'Withdraw',
-      disabled:
-        isWithdrawDisabled || (isTransacting && path !== STAKE_PATH.withdraw),
+      disabled: isTransacting && path !== STAKE_PATH.withdraw,
     },
   ];
 
@@ -49,7 +46,7 @@ const Staking = () => {
     <>
       <Stats />
       <AnimatedCard gap={12} align="center">
-        <SectionTitle
+        <CardTitle
           size="large"
           titleAs="h1"
           title="Liquid staking"
@@ -101,10 +98,10 @@ const StakePageContent = () => {
 export const StakingPage = () => {
   const path = useStakePath();
   return (
-    <StakePathGuard path={path}>
-      <TemporaryV2Layout $wide={STAKE_PAGES[path].layout === 'wide'}>
-        <StakePageContent />
-      </TemporaryV2Layout>
-    </StakePathGuard>
+    <>
+      <StakePageContent />
+      {STAKE_PAGES[path].hasAprFootnote && <AprFootnote />}
+      <EarnPromo />
+    </>
   );
 };

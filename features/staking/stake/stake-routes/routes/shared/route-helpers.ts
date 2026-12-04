@@ -1,6 +1,6 @@
 import type { QueryKey } from '@tanstack/react-query';
 
-import type { StakeRouteDeps, StakeRoutePair } from '../../types';
+import type { StakeWalletDeps, StakeRoutePair } from '../../types';
 
 export const isSameChain = ({ tokenIn, tokenOut }: StakeRoutePair) =>
   tokenIn.chainId === tokenOut.chainId;
@@ -11,4 +11,4 @@ export const routeContextKeyDeps = ({
   tokenOut,
   account,
   isAA,
-}: StakeRouteDeps): QueryKey => [{ tokenIn, tokenOut, account, isAA }];
+}: StakeWalletDeps): QueryKey => [{ tokenIn, tokenOut, account, isAA }];

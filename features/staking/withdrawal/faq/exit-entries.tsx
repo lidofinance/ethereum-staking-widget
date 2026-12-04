@@ -1,5 +1,7 @@
 import { Body, Stack } from '@lidofinance/lido-app-ui';
 
+import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap';
+
 import { FaqItem, FaqList } from '../../faq';
 
 import { WITHDRAW_FAQ_ID } from './ids';
@@ -21,21 +23,21 @@ export const ExitOptionsFaq = () => (
     title="What are my options to exit staking?"
   >
     <Stack gap={12}>
-      <Body>Users have two ways to exit their staked position:</Body>
+      <Body>You can exit your staked position in two ways:</Body>
       <FaqList as="ol">
         <Body as="li">
           <Body as="span" weight="semibold">
-            Withdraw via Lido Withdrawals
+            Withdraw
           </Body>{' '}
-          - unstake and receive ETH at a 1:1 ratio after the withdrawal waiting
-          period
+          — unstake via Lido Withdrawals and receive ETH 1:1 after the
+          withdrawal waiting period.
         </Body>
         <Body as="li">
           <Body as="span" weight="semibold">
-            Swap via CowSwap
+            Swap
           </Body>{' '}
-          - instantly exchange stETH or wstETH into other tokens directly using
-          CowSwap through the Lido UI
+          — instantly swap your stETH or wstETH for other tokens with Swap on
+          DEX, powered by CoW Swap.
         </Body>
       </FaqList>
     </Stack>
@@ -48,20 +50,21 @@ export const WithdrawalVsSwapFaq = () => (
     title="What is the difference between withdrawal and swap?"
   >
     <Stack gap={12}>
-      <Body weight="semibold">Withdrawal via Lido:</Body>
-      <FaqList as="ol">
-        <Body as="li">ETH at a fixed 1:1 rate</Body>
-        <Body as="li">Requires waiting time (typically 1–5 days)</Body>
-        <Body as="li">No price impact</Body>
-        <Body as="li">Subject to queue and protocol conditions</Body>
+      <Body weight="semibold">Withdrawal via Lido Withdrawals:</Body>
+      <FaqList as="ul">
+        <Body as="li">
+          Receive ETH 1:1 for stETH (subject to protocol conditions)
+        </Body>
+        <Body as="li">Two steps: request, then claim</Body>
+        <Body as="li">Waiting time, typically 1–5 days</Body>
+        <Body as="li">No protocol fees (network costs only)</Body>
       </FaqList>
-      <Body weight="semibold">Swap via CowSwap:</Body>
-      <FaqList as="ol">
+      <Body weight="semibold">Swap powered by CoW Swap:</Body>
+      <FaqList as="ul">
+        <Body as="li">Market rate, which may differ from 1:1</Body>
         <Body as="li">Instant execution</Body>
-        <Body as="li">No waiting period</Body>
-        <Body as="li">Market-based rate (may differ from 1:1)</Body>
-        <Body as="li">Access to multiple assets</Body>
-        <Body as="li">Powered by CowSwap</Body>
+        <Body as="li">Swap for a range of tokens</Body>
+        <Body as="li">{PARTNER_FEE_PCT}% Lido fee, plus network costs</Body>
       </FaqList>
     </Stack>
   </FaqItem>
@@ -73,8 +76,8 @@ export const SwapAssetsFaq = () => (
     title="Which assets can I receive when using swap?"
   >
     <Body>
-      When using CowSwap, you can swap your stETH or wstETH into: ETH, WETH,
-      USDC, USDT, USDS and WBTC.
+      With Swap on DEX, you can swap your stETH or wstETH for a range of
+      supported tokens.
     </Body>
   </FaqItem>
 );
@@ -85,9 +88,9 @@ export const HowToSwapFaq = () => (
     title="How do I swap my stETH or wstETH?"
   >
     <Body>
-      In the Lido UI, select the DEX option powered by CowSwap, choose the token
-      you want to receive, and confirm the transaction in your wallet. The swap
-      will be executed without a withdrawal waiting period.
+      In the Lido interface, pick Swap on DEX, enter the amount, choose the
+      token you want to receive, and confirm in your wallet. There&apos;s no
+      withdrawal waiting period.
     </Body>
   </FaqItem>
 );
@@ -110,7 +113,7 @@ export const WithdrawalFeeFaq = () => (
     <Body>
       There’s no withdrawal fee, but as with any Ethereum interaction, there
       will be a network gas fee. Lido does not collect a fee when you request a
-      withdrawal. Swaps via CowSwap may include: market pricing differences,
+      withdrawal. Swaps via CoW Swap may include: market pricing differences,
       solver/execution fees, Lido fee, and Ethereum gas fees.
     </Body>
   </FaqItem>

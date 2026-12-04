@@ -200,6 +200,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       rootStyle: {
         width: '100%',
         height: 'var(--dynamicHeight, 432px)',
+        // the CoW app declares no color scheme: an inherited dark one paints a white backdrop behind it
+        colorScheme: 'normal',
       },
 
       theme:
