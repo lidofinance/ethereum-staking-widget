@@ -3,19 +3,12 @@ import { Divider, Typography } from '@lidofinance/lido-app-ui';
 
 import { FormatToken } from 'shared/formatters';
 
-import { useCollapseMotion } from '../../../utils';
+import { Collapse } from '../../../utils';
 
 import { formatTimestamp, type WithdrawalRequests } from '../../requests';
 import { useClaim } from '../claim-context';
 
-import {
-  ArrowButton,
-  ArrowRight,
-  ClaimLink,
-  WithdrawalsClip,
-  WithdrawalsCollapse,
-  WithdrawalsRow,
-} from './styles';
+import { ArrowButton, ArrowRight, ClaimLink, WithdrawalsRow } from './styles';
 
 type Summary = {
   text: ReactNode;
@@ -88,43 +81,36 @@ export const WithdrawalsSummary = () => {
   const { requests: data, openModal, claimAll, canClaimAll } = useClaim();
 
   const summary = data ? getSummary(data) : null;
-  const collapseMotion = useCollapseMotion(!!summary);
 
   return (
-    <WithdrawalsCollapse
-      {...collapseMotion}
-      // set only when hidden: the styles key on the attribute being present
-      aria-hidden={summary ? undefined : true}
-    >
-      <WithdrawalsClip>
-        <Divider />
+    <Collapse open={!!summary}>
+      <Divider />
 
-        <WithdrawalsRow>
-          <Typography as="span" variant="description" color="secondary">
-            {summary?.text}{' '}
-            {summary?.action && (
-              <ClaimLink
-                // the modal's submit with every ready request picked
-                onClick={claimAll}
-                disabled={!canClaimAll}
-                variant="primary"
-              >
-                <Typography as="span" weight="bold">
-                  {summary?.action}
-                </Typography>
-              </ClaimLink>
-            )}
-          </Typography>
-          <ArrowButton
-            onClick={openModal}
-            type="button"
-            aria-label="Withdrawal requests"
-            tabIndex={summary ? 0 : -1}
-          >
-            <ArrowRight />
-          </ArrowButton>
-        </WithdrawalsRow>
-      </WithdrawalsClip>
-    </WithdrawalsCollapse>
+      <WithdrawalsRow>
+        <Typography as="span" variant="description" color="secondary">
+          {summary?.text}{' '}
+          {summary?.action && (
+            <ClaimLink
+              // the modal's submit with every ready request picked
+              onClick={claimAll}
+              disabled={!canClaimAll}
+              variant="primary"
+            >
+              <Typography as="span" weight="bold">
+                {summary.action}
+              </Typography>
+            </ClaimLink>
+          )}
+        </Typography>
+        <ArrowButton
+          onClick={openModal}
+          type="button"
+          aria-label="Withdrawal requests"
+          tabIndex={summary ? 0 : -1}
+        >
+          <ArrowRight />
+        </ArrowButton>
+      </WithdrawalsRow>
+    </Collapse>
   );
 };

@@ -1,24 +1,7 @@
 import { IconArrowRight, TextLink } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
-import {
-  cardButton,
-  cardButtonInteractive,
-  motionCollapse,
-} from '../../../utils';
-
-export const WithdrawalsCollapse = styled.div`
-  ${motionCollapse()}
-  &[aria-hidden] {
-    display: none;
-  }
-`;
-
-// the single child motionCollapse clips
-export const WithdrawalsClip = styled.div`
-  display: flex;
-  flex-direction: column;
-`;
+import { cardButton, cardButtonInteractive } from '../../../utils';
 
 // the whole row clicks through the arrow's overlay; only the arrow is a
 // focus / screen reader stop
