@@ -62,9 +62,9 @@ const claimRequests = async (
     );
   };
   const signTexts = {
-    title: 'Confirm claim',
+    title: 'Confirm claiming',
     subTitle: amountLine,
-    description: 'Confirm the claim in your wallet.',
+    description: 'Proceed in your wallet',
   };
 
   let isLanded = false;
@@ -95,23 +95,24 @@ const claimRequests = async (
           [CLAIM_STEP]: {
             sign: signTexts,
             pending: {
-              title: 'Claiming ETH',
+              title: 'Claiming in progress',
               subTitle: amountLine,
               description: AWAITING_BLOCK_CONFIRMATION,
             },
           },
         },
         success: {
-          title: 'ETH claimed',
+          title: 'Claim complete',
           subTitle: amountLine,
-          description: 'The ETH is in your wallet.',
+          description: 'Claiming completed successfully.',
         },
         multisig: {
           title: 'Claim proposed',
           subTitle: amountLine,
           description: 'Confirm the transaction in your multisig wallet.',
         },
-        failure: { title: 'Claim failed' },
+        failure: { title: 'Claiming transaction failed' },
+        rejected: { title: 'Claiming request rejected' },
       });
       const flow = await tools.txFlow({
         transaction: {

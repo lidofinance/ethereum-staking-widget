@@ -46,8 +46,6 @@ export type WithdrawalRouteId = 'request';
 
 export type WithdrawalRouteUi = {
   submitLabel: string;
-  /** when the approval is a transaction of its own (see getApprovalKind) */
-  unlockSubmitLabel: string;
 };
 
 /** what decides how a request gets its allowance (see getApprovalKind) */

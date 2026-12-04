@@ -53,6 +53,8 @@ export type StakeRouteUi = {
 
 /** plain facts of the picked route for the UI */
 export type StakeRouteInfo = {
+  /** wstETH a pool route can still pay out */
+  availableLiquidity?: bigint;
   /** over the pool's liquidity but within its target: it refills in ~1h */
   isPoolRefilling?: boolean;
   /** over the pool's liquidity and its target, within the balance: demand

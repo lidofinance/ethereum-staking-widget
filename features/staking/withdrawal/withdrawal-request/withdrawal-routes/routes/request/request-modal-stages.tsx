@@ -66,12 +66,12 @@ export const requestModalStages = <TData,>(
     steps: {
       [REQUEST_STEP.approve]: {
         sign: {
-          title: `Approve ${symbol}`,
+          title: 'Confirm approval',
           subTitle: amountLine,
-          description: 'Approve the withdrawal allowance in your wallet.',
+          description: 'Approve it for the withdrawal. Confirm in your wallet.',
         },
         pending: {
-          title: `Approving ${symbol}`,
+          title: 'Approval in progress',
           subTitle: amountLine,
           description: AWAITING_BLOCK_CONFIRMATION,
         },
@@ -126,7 +126,11 @@ export const requestModalStages = <TData,>(
       subTitle: amountLine,
       description: 'Confirm the transaction in your multisig wallet.',
     },
-    failure: { title: 'Withdrawal request failed' },
+    failure: {
+      title: 'Withdrawal transaction failed',
+      description: 'The request was not submitted.',
+    },
+    rejected: { title: 'Withdrawal request rejected' },
     interruptions: [
       {
         stepId: REQUEST_STEP.approve,

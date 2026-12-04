@@ -73,8 +73,13 @@ type TxFlowModalStagesArgs = {
   addToken?: AddTokenBannerProps;
   /** the last step was proposed to a multisig: no receipt follows */
   multisig: TransactionModalContent;
-  /** a failure: its description is the error's message */
-  failure: Pick<TransactionModalContent, 'title'>;
+  /**
+   * a failure: its description is the error's message, or `description`
+   * when the message says nothing the user can act on
+   */
+  failure: Pick<TransactionModalContent, 'title' | 'description'>;
+  /** the user declined the signature */
+  rejected: Pick<TransactionModalContent, 'title'>;
   /**
    * earlier steps that change what a failure means once they landed (the
    * WETH got unwrapped, the stake was not sent), the most advanced first
@@ -93,17 +98,10 @@ type TxFlowModalStagesArgs = {
   };
 };
 
-// failures that say nothing the user can act on: the generic text instead
-const GENERIC_FAILURES: readonly string[] = [
-  ErrorMessage.DENIED_SIG,
-  ErrorMessage.SOMETHING_WRONG,
-];
-
-const failureDescription = (error: unknown) => {
+const failureDescription = (error: unknown, generic: ReactNode) => {
   const message = getErrorMessage(error);
-  return GENERIC_FAILURES.includes(message)
-    ? errorTexts.general.modal.txFailed()
-    : message;
+  // says nothing the user can act on
+  return message === ErrorMessage.SOMETHING_WRONG ? generic : message;
 };
 
 const isLastStep = ({ stepId, calls }: TxFlowContext<unknown>) =>
@@ -122,6 +120,7 @@ export const txFlowModalStages = <TData,>({
   addToken,
   multisig,
   failure,
+  rejected,
   permit,
   interruptions = [],
   retry,
@@ -214,10 +213,21 @@ export const txFlowModalStages = <TData,>({
       const reported = lastStepId
         ? detectTxFlowInterruption(error, ctx, lastStepId, interruptions)
         : error;
+      const isRejected = getErrorMessage(reported) === ErrorMessage.DENIED_SIG;
       dispatch({
         type: 'error',
-        ...failure,
-        description: failureDescription(reported),
+        ...(isRejected
+          ? {
+              title: rejected.title,
+              description: errorTexts.general.modal.txRejected(),
+            }
+          : {
+              title: failure.title,
+              description: failureDescription(
+                reported,
+                failure.description ?? errorTexts.general.modal.txFailed(),
+              ),
+            }),
         bottomCTA: retry && isRetryableTxError(reported) && (
           <TryAgainButton onClick={retry} />
         ),

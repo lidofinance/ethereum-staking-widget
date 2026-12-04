@@ -3,7 +3,9 @@ import { SectionTitle, SegmentedControl } from '@lidofinance/lido-app-ui';
 import { useIsTransacting } from 'modules/web3';
 
 import { AprFootnote } from './apr-footnote';
+import { EarnPromo } from './earn-promo';
 import { Position } from './position';
+import { PrivacyNote } from './privacy-note';
 import { Rewards, RewardsLinkCard } from './rewards';
 import {
   STAKE_PAGES,
@@ -100,6 +102,8 @@ export const StakingPage = () => {
     <TemporaryV2Layout $wide={STAKE_PAGES[path].layout === 'wide'}>
       <StakePageContent />
       {STAKE_PAGES[path].hasAprFootnote && <AprFootnote />}
+      <PrivacyNote />
+      <EarnPromo />
     </TemporaryV2Layout>
   );
 };

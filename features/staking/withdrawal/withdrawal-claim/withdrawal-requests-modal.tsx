@@ -195,7 +195,7 @@ export const WithdrawalRequestsModal = () => {
           </Sections>
 
           {ready.length > 0 && (
-            // "Switch Network" until the wallet is on the requests' chain
+            // "Switch to <chain>" until the wallet is on the requests' chain
             <ConnectButton
               chainId={chainId}
               loading={isClaiming}

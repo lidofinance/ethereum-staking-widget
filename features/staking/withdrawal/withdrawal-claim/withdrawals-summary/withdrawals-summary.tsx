@@ -53,7 +53,7 @@ const getSummary = (requests: WithdrawalRequests): Summary | null => {
       return { text: <>{amount} withdrawal ready.</>, action: 'Claim' };
     }
 
-    return { text: <>All requests ready: {amount}.</>, action: 'Claim all' };
+    return { text: <>All requests ready: {amount}.</>, action: 'Claim' };
   }
 
   if (pendingCount > 0) {

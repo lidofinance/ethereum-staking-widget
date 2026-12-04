@@ -107,7 +107,7 @@ export const useClaim = (): ClaimState => {
   return state;
 };
 
-/** one claim state for the modal's pick and the "Claim all" shortcut */
+/** one claim state for the modal's pick and the summary's Claim shortcut */
 const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const { data, isError } = useWithdrawalRequests();
   const { walletChainId, address, isWalletResolving } = useDappStatus();

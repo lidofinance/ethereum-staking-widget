@@ -33,7 +33,7 @@ type FormSubmitButtonProps<T extends FieldValues> = {
 };
 
 /**
- * A form's submit: "Connect Wallet" / "Switch Network" until the wallet is
+ * A form's submit: "Connect wallet" / "Switch to <chain>" until the wallet is
  * on the form's chain. The form's part of staking off remotely (its routing's
  * `feature`), or a validation error, disables it: a short reason is its label, a long one a message box
  * above it, in place of any `warning`; fields only turn red. While

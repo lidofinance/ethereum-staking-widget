@@ -43,6 +43,8 @@ import { submitFastStake } from './submit';
 
 type FastStakeContext = SpendBalances &
   L2StakeState & {
+    /** pool wstETH */
+    wstethLiquidity: bigint;
     /** pool wstETH, valued in ETH at the pool price and fee */
     ethLiquidity: bigint;
     /** ETH cost of the stake, plus the WETH approve when it may be needed */
@@ -109,7 +111,7 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
       contextQueryKeyDeps: [...routeContextKeyDeps(deps), l2State],
       queryFn: async () => {
         const isWeth = tokenIn.token === TOKENS.weth;
-        const [balances, ethLiquidity, allowance, isSmartAccount] =
+        const [balances, liquidity, allowance, isSmartAccount] =
           await Promise.all([
             readSpendBalances(wagmiConfig, tokenIn, account),
             readFastStakeLiquidity(queryClient, wagmiConfig, chainId),
@@ -141,7 +143,7 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
         return {
           ...balances,
           ...l2State,
-          ethLiquidity,
+          ...liquidity,
           gasCost,
           isSmartAccount,
         };
@@ -157,7 +159,12 @@ export const fastStakeRoute: StakeRoute<FastStakeContext, FastStakeRate> = {
       limit: context.ethLiquidity,
     }),
 
-  getInfo: ({ ethLiquidity, liquidityTargetEth, balance }, _pair, amount) => ({
+  getInfo: (
+    { wstethLiquidity, ethLiquidity, liquidityTargetEth, balance },
+    _pair,
+    amount,
+  ) => ({
+    availableLiquidity: wstethLiquidity,
     isPoolRefilling:
       amount !== null &&
       liquidityTargetEth !== undefined &&

@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 import { Button, type ButtonAsButtonProps } from '@lidofinance/lido-app-ui';
 
-import { useDappStatus } from 'modules/web3';
+import { getPrettyChainName, useDappStatus } from 'modules/web3';
 import { useConnectWallet } from 'shared/wallet/connect/use-connect-wallet';
 
 import { motionFade, toMotionState } from '../motion';
@@ -58,7 +58,7 @@ export const ConnectButton = ({
   let buttonType = type;
 
   if (!isWalletConnected) {
-    buttonContent = 'Connect Wallet';
+    buttonContent = 'Connect wallet';
     buttonLoading = showContent && isConnecting;
     buttonDisableOnLoading = true;
     buttonOnClick = isConnecting ? undefined : () => handleConnect();
@@ -74,7 +74,7 @@ export const ConnectButton = ({
     : isChainMatched;
 
   if (isWalletConnected && !isOnRequiredChain) {
-    buttonContent = 'Switch Network';
+    buttonContent = `Switch to ${getPrettyChainName(requiredChainId)}`;
     buttonLoading = isSwitchChainPending;
     buttonDisableOnLoading = true;
     buttonDisabled = !canSwitchChain;

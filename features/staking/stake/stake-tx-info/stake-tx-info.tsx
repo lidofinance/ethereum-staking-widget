@@ -1,16 +1,27 @@
 import { DataList, DataListRow } from '@lidofinance/lido-app-ui';
 
 import { DATA_UNAVAILABLE } from 'consts/text';
-import { FormatPercent } from 'shared/formatters';
+import { FormatPercent, FormatToken } from 'shared/formatters';
 import { useProtocolFee } from 'shared/hooks/use-protocol-fee';
 
 import { Loader } from '../../utils';
 
+import { useStakeRouteState } from '../stake-form-context';
+
 export const StakeTxInfo = () => {
   const { data: protocolFee, isLoading: isFeeLoading } = useProtocolFee();
+  const { info } = useStakeRouteState();
 
   return (
     <DataList>
+      {info?.availableLiquidity !== undefined && (
+        <DataListRow
+          label="Available liquidity"
+          value={
+            <FormatToken amount={info.availableLiquidity} symbol="wstETH" />
+          }
+        />
+      )}
       <DataListRow
         label="Reward fee"
         data-testid="lidoFee"

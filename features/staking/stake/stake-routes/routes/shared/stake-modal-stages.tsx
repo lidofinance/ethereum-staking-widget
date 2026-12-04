@@ -3,7 +3,6 @@ import { ErrorMessage } from 'utils/getErrorMessage';
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
-  formatTokenAmount,
   tokenSymbol,
   txFlowModalStages,
 } from '../../../../utils';
@@ -28,7 +27,6 @@ export const stakeModalStages = <TData,>(
   const symbolOut = tokenSymbol(tokenOut.token);
   const amountIn = <TxAmount symbol={symbolIn} amount={amount} />;
   const amountOut = <TxAmount symbol={symbolOut} amount={quote.amountOut} />;
-  const amountOutText = formatTokenAmount(symbolOut, quote.amountOut);
 
   return txFlowModalStages<TData>({
     dispatch: dispatchTransactionModal,
@@ -64,7 +62,7 @@ export const stakeModalStages = <TData,>(
         sign: {
           title: 'Confirm staking',
           subTitle: amountIn,
-          description: `You will receive ${amountOutText}. Confirm in your wallet.`,
+          description: 'Proceed in your wallet',
         },
         pending: {
           title: 'Staking in progress',
@@ -85,6 +83,7 @@ export const stakeModalStages = <TData,>(
       description: 'Confirm the transaction in your multisig wallet.',
     },
     failure: { title: 'Staking transaction failed' },
+    rejected: { title: 'Staking request rejected' },
     // only the steps a flow has can have landed
     interruptions: [
       {

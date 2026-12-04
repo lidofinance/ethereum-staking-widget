@@ -96,7 +96,10 @@ export const readFastStakeLiquidity = async (
     functionName: 'balanceOf',
     args: [pool],
   });
-  return calcFastStakeEthByWsteth(wstethLiquidity, feeRate, price);
+  return {
+    wstethLiquidity,
+    ethLiquidity: calcFastStakeEthByWsteth(wstethLiquidity, feeRate, price),
+  };
 };
 
 /** WETH the stake receiver may take from `account` */

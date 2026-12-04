@@ -17,7 +17,7 @@ const ENS_NAME = /^[-a-zA-Z0-9_.]+\.eth$/u;
 const RESOLVE_DELAY_MS = 200;
 
 const ADDRESS_ERRORS = {
-  invalid: 'Invalid ethereum address',
+  invalid: 'Enter a valid Ethereum address or ENS name',
   ensFailed: 'An error happened during ENS name resolving',
   ensNotFound: "The ENS name entered couldn't be found",
 } as const;

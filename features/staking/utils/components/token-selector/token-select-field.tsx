@@ -26,7 +26,7 @@ type TokenSelectFieldProps<T extends FieldValues> = {
   tokenList: PositionTokenList;
   /**
    * a pick on another chain asks the wallet for it; the value does not wait,
-   * the submit shows "Switch Network" until the wallet follows
+   * the submit shows "Switch to <chain>" until the wallet follows
    */
   switchChainOnPick?: boolean;
   /** keeps only the tokens the form can take, e.g. the routable ones */

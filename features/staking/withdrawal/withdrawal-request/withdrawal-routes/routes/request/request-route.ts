@@ -71,10 +71,7 @@ export const requestRoute: WithdrawalRoute<RequestContext, ShareTotals> = {
     finish: MATOMO_TX_EVENTS_TYPES.withdrawalRequestFinish,
     withAmount: true,
   },
-  ui: {
-    submitLabel: 'Request withdrawal',
-    unlockSubmitLabel: 'Unlock tokens and withdraw',
-  },
+  ui: { submitLabel: 'Request withdrawal' },
 
   matches: ({ tokenIn }) =>
     !isSupportedL2Chain(tokenIn.chainId) && isWithdrawalToken(tokenIn.token),

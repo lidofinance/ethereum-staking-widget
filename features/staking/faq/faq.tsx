@@ -7,7 +7,13 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Drawer, Fab, IconQuestion, Stack } from '@lidofinance/lido-app-ui';
+import {
+  Drawer,
+  FloatingActions,
+  IconButton,
+  IconQuestion,
+  Stack,
+} from '@lidofinance/lido-app-ui';
 import invariant from 'tiny-invariant';
 
 import type { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
@@ -91,13 +97,18 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
     <FaqContext.Provider value={state}>
       {slot &&
         createPortal(
-          <Fab
-            ref={fabRef}
-            icon={<IconQuestion />}
-            aria-label="Frequently asked questions"
-            aria-haspopup="dialog"
-            aria-expanded={isOpen}
-            onClick={() => open()}
+          <FloatingActions
+            button={
+              <IconButton
+                ref={fabRef}
+                variant="surface"
+                icon={<IconQuestion />}
+                aria-label="Frequently asked questions"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                onClick={() => open()}
+              />
+            }
           />,
           slot,
         )}
