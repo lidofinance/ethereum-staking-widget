@@ -29,6 +29,7 @@ const FadeInText = styled.span`
 export const ConnectButton = ({
   children,
   loading,
+  disableOnLoading,
   onClick,
   disabled,
   type,
@@ -51,6 +52,7 @@ export const ConnectButton = ({
   const showContent = !isWalletResolving;
   let buttonContent = children;
   let buttonLoading = loading ?? false;
+  let buttonDisableOnLoading = disableOnLoading;
   let buttonOnClick = onClick;
   let buttonDisabled = disabled ?? false;
   let buttonType = type;
@@ -58,6 +60,7 @@ export const ConnectButton = ({
   if (!isWalletConnected) {
     buttonContent = 'Connect Wallet';
     buttonLoading = showContent && isConnecting;
+    buttonDisableOnLoading = true;
     buttonOnClick = isConnecting ? undefined : () => handleConnect();
     // connecting is not submitting, even inside a form: what disables the
     // submit (e.g. an invalid form) does not disable connecting
@@ -73,6 +76,7 @@ export const ConnectButton = ({
   if (isWalletConnected && !isOnRequiredChain) {
     buttonContent = 'Switch Network';
     buttonLoading = isSwitchChainPending;
+    buttonDisableOnLoading = true;
     buttonDisabled = !canSwitchChain;
     buttonOnClick = isSwitchChainPending
       ? undefined
@@ -84,6 +88,7 @@ export const ConnectButton = ({
     <StyledButton
       fullWidth
       loading={buttonLoading}
+      disableOnLoading={buttonDisableOnLoading}
       onClick={buttonOnClick}
       disabled={buttonDisabled}
       type={buttonType}

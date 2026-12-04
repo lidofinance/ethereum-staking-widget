@@ -1,11 +1,16 @@
 import { useController } from 'react-hook-form';
-import { SegmentedControlCard } from '@lidofinance/lido-app-ui';
+import { SegmentedControlCard, Tag } from '@lidofinance/lido-app-ui';
 
+import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { Loader, isOneOf } from '../../utils';
 
-import { useWithdrawalDex } from '../withdrawal-dex';
+import {
+  formatRate,
+  useCowswapStethRate,
+  useWithdrawalDex,
+} from '../withdrawal-dex';
 
 import { useWaitingTime } from './use-waiting-time';
 import {
@@ -15,6 +20,21 @@ import {
 } from './withdrawal-form-context';
 
 const isWithdrawalMode = isOneOf(WITHDRAWAL_MODES);
+
+const DexRate = () => {
+  const { data: rate, isLoading, isError } = useCowswapStethRate();
+  // a failed refetch keeps the old rate, which must not show as current
+  const text =
+    rate === undefined || isError ? 'market rate' : `~${formatRate(rate)} ETH`;
+  return (
+    <>
+      1 stETH ={' '}
+      <Loader isLoading={isLoading} variant="text" width={64}>
+        {text}
+      </Loader>
+    </>
+  );
+};
 
 /** the Lido queue or a DEX swap; the DEX only where it is on offer */
 export const ModePicker = () => {
@@ -37,11 +57,26 @@ export const ModePicker = () => {
       }}
       items={[
         {
-          value: 'lido',
-          title: 'Use Lido',
+          value: 'dex',
+          title: 'Instant Swap',
+          tag: `Fee ${PARTNER_FEE_PCT}%`,
           description: (
             <>
-              Est. wait:{' '}
+              <DexRate />
+              <br />
+              Waiting time ~30 seconds
+            </>
+          ),
+        },
+        {
+          value: 'lido',
+          title: 'Standard',
+          tag: <Tag variant="success">Free</Tag>,
+          description: (
+            <>
+              1 stETH = 1 ETH
+              <br />
+              Waiting time{' '}
               <Loader
                 isLoading={isWaitingTimeLoading}
                 variant="text"
@@ -51,11 +86,6 @@ export const ModePicker = () => {
               </Loader>
             </>
           ),
-        },
-        {
-          value: 'dex',
-          title: 'Swap on DEX',
-          description: 'Timing varies by quote',
         },
       ]}
     />

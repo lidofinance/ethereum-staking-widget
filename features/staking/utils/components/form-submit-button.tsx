@@ -1,11 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import styled from 'styled-components';
-import {
-  MessageBox,
-  Spinner,
-  Stack,
-  VisuallyHidden,
-} from '@lidofinance/lido-app-ui';
+import { MessageBox, Stack, VisuallyHidden } from '@lidofinance/lido-app-ui';
 import { useFormState, type FieldValues, type Path } from 'react-hook-form';
 
 import { errorTexts } from '../error-texts';
@@ -64,16 +59,10 @@ export const FormSubmitButton = <T extends FieldValues>({
   const isLongMessage = !!message && message.length > BUTTON_ERROR_MAX_LENGTH;
   const errorLabel = isLongMessage ? undefined : message;
 
-  // hack, fix upstream in lido-app-ui
-  // `loading` would disable the button: the spinner goes in the icon slot
-  const submittingProps = isSubmitting && {
-    iconLeft: <Spinner size={20} decorative />,
-    'aria-busy': true,
-    onClick: (event: MouseEvent<HTMLButtonElement>) => {
-      // a click, or Enter in a field, must not start a second submit
-      event.preventDefault();
-      reopenTransactionModal();
-    },
+  // a click, or Enter in a field, must not start a second submit
+  const reopenOnClick = (event: MouseEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    reopenTransactionModal();
   };
 
   return (
@@ -92,10 +81,11 @@ export const FormSubmitButton = <T extends FieldValues>({
       )}
       <ConnectButton
         {...rest}
-        {...submittingProps}
         type="submit"
         chainId={chainId}
-        loading={!isSubmitting && isValidating}
+        loading={isSubmitting || isValidating}
+        disableOnLoading={!isSubmitting}
+        onClick={isSubmitting ? reopenOnClick : undefined}
         disabled={
           disabled ||
           (!isSubmitting && (isFeatureDisabled || !!submitError?.isBlocking))
