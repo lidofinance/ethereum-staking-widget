@@ -1,18 +1,23 @@
 import styled from 'styled-components';
+import { SectionTitle } from '@lidofinance/lido-app-ui';
 
-// Should be proper lido-app-ui layout/pageContent components; the only
-// place page widths live, the pages fill it
-export const TemporaryV2Layout = styled.div<{ $wide?: boolean }>`
-  display: flex;
-  gap: var(--lido-app-ui-space-32);
-  flex-direction: column;
-  margin: 0 auto;
-  max-width: ${({ $wide }) => ($wide ? '1040px' : '520px')};
-  width: 100%;
-`;
+import { MOBILE_MEDIA } from 'styles/constants';
 
 export const TabsSizer = styled.div`
   width: 220px;
+
+  ${MOBILE_MEDIA} {
+    width: 100%;
+  }
+`;
+
+// on a phone the tabs take their own row, full width
+export const CardTitle = styled(SectionTitle)`
+  ${MOBILE_MEDIA} {
+    & > :last-child {
+      flex-basis: 100%;
+    }
+  }
 `;
 
 // side by side, one under the other on a phone
@@ -29,4 +34,9 @@ export const CardBody = styled.div`
   flex-direction: column;
   gap: var(--lido-app-ui-space-16);
   margin-top: var(--lido-app-ui-space-12);
+
+  ${MOBILE_MEDIA} {
+    gap: var(--lido-app-ui-space-20);
+    margin-top: var(--lido-app-ui-space-8);
+  }
 `;

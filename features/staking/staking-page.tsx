@@ -1,11 +1,10 @@
-import { SectionTitle, SegmentedControl } from '@lidofinance/lido-app-ui';
+import { SegmentedControl } from '@lidofinance/lido-app-ui';
 
 import { useIsTransacting } from 'modules/web3';
 
 import { AprFootnote } from './apr-footnote';
 import { EarnPromo } from './earn-promo';
 import { Position } from './position';
-import { PrivacyNote } from './privacy-note';
 import { Rewards, RewardsLinkCard } from './rewards';
 import {
   STAKE_PAGES,
@@ -19,7 +18,7 @@ import { AnimatedCard, LiquidControls, isOneOf } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';
 import { Wrap, WrapLinkCard } from './wrap';
 
-import { CardBody, LinkCards, TabsSizer, TemporaryV2Layout } from './styles';
+import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
 
 // the staking card's tabs are pages: each its own path
 const TAB_PATHS = [STAKE_PATH.stake, STAKE_PATH.withdraw] as const;
@@ -47,7 +46,7 @@ const Staking = () => {
     <>
       <Stats />
       <AnimatedCard gap={12} align="center">
-        <SectionTitle
+        <CardTitle
           size="large"
           titleAs="h1"
           title="Liquid staking"
@@ -99,11 +98,10 @@ const StakePageContent = () => {
 export const StakingPage = () => {
   const path = useStakePath();
   return (
-    <TemporaryV2Layout $wide={STAKE_PAGES[path].layout === 'wide'}>
+    <>
       <StakePageContent />
       {STAKE_PAGES[path].hasAprFootnote && <AprFootnote />}
-      <PrivacyNote />
       <EarnPromo />
-    </TemporaryV2Layout>
+    </>
   );
 };

@@ -1,9 +1,11 @@
-import { Caption, TextLink } from '@lidofinance/lido-app-ui';
+import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 
+import { Disclaimer } from './styles';
+
 export const PrivacyNote = () => (
-  <Caption color="tertiary" data-testid="legal-disclaimer">
+  <Disclaimer as="p" color="tertiary" data-testid="legal-disclaimer">
     Your privacy matters. We use cookieless analytics and collect only
     anonymized data for improvements. Cookies are used for functionality only.
     For more info read{' '}
@@ -11,5 +13,5 @@ export const PrivacyNote = () => (
       Privacy Notice
     </TextLink>
     .
-  </Caption>
+  </Disclaimer>
 );
