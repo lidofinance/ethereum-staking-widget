@@ -33,6 +33,7 @@ export enum ErrorMessage {
   UPGRADE_UNAVAILABLE = 'Upgrade is not available right now. Try again later.',
   STAKE_WETH_INTERRUPTED = 'Your WETH was unwrapped, but the stake was not sent. Retry to stake the ETH.',
   STAKE_WETH_L2_INTERRUPTED = 'Your WETH was approved, but the stake was not sent. Retry to stake it.',
+  WRAP_WETH_INTERRUPTED = 'Your WETH was unwrapped, but the wrap was not sent. Retry to wrap the ETH.',
   WRAP_INTERRUPTED = 'Your stETH was approved, but the wrap was not sent. Retry to wrap it.',
   UNWRAP_INTERRUPTED = 'Your wstETH was approved, but the unwrap was not sent. Retry to unwrap it.',
   DEPOSIT_INTERRUPTED = 'Your tokens were approved, but the deposit was not sent. Retry to deposit them.',
@@ -414,6 +415,8 @@ const ERROR_TO_MATOMO_MAP: Record<ErrorMessage, MATOMO_ERROR_EVENTS_TYPES> = {
     MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_INTERRUPTED,
   [ErrorMessage.STAKE_WETH_L2_INTERRUPTED]:
     MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_L2_INTERRUPTED,
+  [ErrorMessage.WRAP_WETH_INTERRUPTED]:
+    MATOMO_ERROR_EVENTS_TYPES.WRAP_WETH_INTERRUPTED,
   [ErrorMessage.WRAP_INTERRUPTED]: MATOMO_ERROR_EVENTS_TYPES.WRAP_INTERRUPTED,
   [ErrorMessage.UNWRAP_INTERRUPTED]:
     MATOMO_ERROR_EVENTS_TYPES.UNWRAP_INTERRUPTED,

@@ -1,16 +1,19 @@
+import { encodeFunctionData } from 'viem';
 import { rebasableL2StethAbi } from '@lidofinance/lido-ethereum-sdk/l2';
 import type { Config } from 'wagmi';
 
+import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
+import { ESTIMATE_AMOUNT, type FeeEstimateTx } from 'modules/web3';
 
 import {
   getClient,
   getTokenAddressOrThrow,
   readTokenBalance,
-  type RateQuery,
+  type PublicQuery,
   type ShareTotals,
 } from '../../../../utils';
-import type { WrapRouteDeps } from '../../types';
+import type { WrapWalletDeps } from '../../types';
 import { getWrapTokenOut } from '../../tokens';
 
 /**
@@ -21,7 +24,7 @@ import { getWrapTokenOut } from '../../tokens';
 export const l2ShareTotalsQuery = (
   wagmiConfig: Config,
   chainId: number,
-): RateQuery<ShareTotals> => ({
+): PublicQuery<ShareTotals> => ({
   queryKey: ['l2-steth-share-totals', chainId],
   queryFn: async () => {
     const client = getClient(wagmiConfig, chainId);
@@ -49,5 +52,19 @@ export const readBalanceOut = ({
   wagmiConfig,
   tokenIn,
   account,
-}: WrapRouteDeps) =>
+}: WrapWalletDeps) =>
   readTokenBalance(wagmiConfig, getWrapTokenOut(tokenIn), account);
+
+/** an L2 conversion as the L1 data fee prices it: its calldata, any sender */
+export const l2StethEstimateTx = (
+  chainId: number,
+  functionName: 'wrap' | 'unwrap',
+): FeeEstimateTx => ({
+  account: config.ESTIMATE_ACCOUNT,
+  to: getTokenAddressOrThrow(chainId, TOKENS.steth),
+  data: encodeFunctionData({
+    abi: rebasableL2StethAbi,
+    functionName,
+    args: [ESTIMATE_AMOUNT],
+  }),
+});

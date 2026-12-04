@@ -3,30 +3,27 @@ import { useMemo } from 'react';
 import {
   chainOfTokenIn,
   tokenOfTokenIn,
-  useAccountEnvironment,
+  useWalletEnvironment,
   useTxSubmitToolsWithL2,
   withTokenInAA,
+  type WalletEnvironment,
   type FormRoutingConfig,
 } from '../../utils';
 
 import { resolveStakeRoute } from './registry';
-import type { StakeAccountEnvironment, StakeRouteSpec } from './types';
+import type { StakePublicEnvironment, StakeRouteSpec } from './types';
 import { useGetL2StakeState } from './use-get-l2-stake-state';
 
-/** the account environment, plus per-chain fast stake state */
-const useStakeAccountEnvironment = (): StakeAccountEnvironment | null => {
-  const environment = useAccountEnvironment();
+/** per-chain fast stake state, read before connecting too */
+const useStakePublicEnvironment = (): StakePublicEnvironment => {
   const getL2StakeState = useGetL2StakeState();
-  return useMemo(
-    () => environment && { ...environment, getL2StakeState },
-    [environment, getL2StakeState],
-  );
+  return useMemo(() => ({ getL2StakeState }), [getL2StakeState]);
 };
 
 /** how the stake form reaches its routes; see useFormRouting */
 export const stakeRouting: FormRoutingConfig<
   StakeRouteSpec,
-  StakeAccountEnvironment
+  WalletEnvironment
 > = {
   name: 'stake',
   feature: 'staking',
@@ -34,7 +31,8 @@ export const stakeRouting: FormRoutingConfig<
   resolve: resolveStakeRoute,
   chainOf: chainOfTokenIn,
   tokenOf: tokenOfTokenIn,
-  useEnvironment: useStakeAccountEnvironment,
+  usePublicEnvironment: useStakePublicEnvironment,
+  useWalletEnvironment,
   useSubmitTools: useTxSubmitToolsWithL2,
-  toDeps: withTokenInAA,
+  toWalletDeps: withTokenInAA,
 };

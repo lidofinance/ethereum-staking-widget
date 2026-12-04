@@ -65,7 +65,7 @@ const useWaitingDays = (amount: bigint | null, chainId: number) => {
  * answers for the amount
  */
 export const useWaitingTime = (amount: bigint | null) => {
-  const { info } = useWithdrawalRouteState();
+  const { publicInfo: modes } = useWithdrawalRouteState();
   const { control } = useWithdrawalFormContext();
   // the queue of the picked token's chain
   const { chainId } = useWatch({ control, name: 'tokenIn' });
@@ -77,9 +77,9 @@ export const useWaitingTime = (amount: bigint | null) => {
   const isRejected = error instanceof FetcherError && error.status < 500;
   const hasApi = !!getWqApiUrl(chainId);
 
-  const isEstimated = !info?.isBunker && !info?.isPaused && hasApi;
+  const isEstimated = !modes?.isBunker && !modes?.isPaused && hasApi;
 
-  const text = info?.isBunker
+  const text = modes?.isBunker
     ? 'Not estimated'
     : !isEstimated || isRejected
       ? '—'

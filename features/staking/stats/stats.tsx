@@ -17,11 +17,11 @@ export const Stats = () => {
   return (
     <StatsStack data-state={toMotionState(shouldShow)}>
       <Body as="span">
-        <b>{data?.totalStaked}</b> staked
+        <b data-testid="totalStaked">{data?.totalStaked}</b> staked
       </Body>
       <Divider orientation="vertical" />
       <Body as="span">
-        <b>{data?.stakers}</b> stakers
+        <b data-testid="stakers">{data?.stakers}</b> stakers
       </Body>
       <Divider orientation="vertical" />
       <Body as="span">

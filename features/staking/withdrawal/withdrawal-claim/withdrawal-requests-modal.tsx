@@ -116,7 +116,7 @@ export const WithdrawalRequestsModal = () => {
         />
       ) : (
         <ModalContent>
-          <Sections>
+          <Sections data-testid="claimList">
             {pending.length > 0 && (
               <Section aria-label="Pending requests">
                 {hasBoth && (
@@ -198,6 +198,7 @@ export const WithdrawalRequestsModal = () => {
             // "Switch to <chain>" until the wallet is on the requests' chain
             <ConnectButton
               chainId={chainId}
+              data-testid="claimButton"
               loading={isClaiming}
               disabled={!canSubmit}
               onClick={submit}

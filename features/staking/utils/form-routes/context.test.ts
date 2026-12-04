@@ -15,7 +15,7 @@ const createRoute = () => {
   const readRate = vi.fn(async () => ++rate);
   const route = {
     id: 'test',
-    rateQuery: ({ chainId }: { chainId: number }) => ({
+    publicRateQuery: ({ chainId }: { chainId: number }) => ({
       queryKey: ['test-rate', chainId],
       queryFn: readRate,
     }),
@@ -29,8 +29,8 @@ const createRequester = () => {
   const requester = createRouteRequester<TestSpec>({
     form: 'test',
     queryClient,
-    getDeps: (pair) => pair,
-    getQuoteDeps: (pair) => ({
+    getWalletDeps: (pair) => pair,
+    getPublicDeps: (pair) => ({
       ...pair,
       queryClient,
       wagmiConfig: {} as never,

@@ -6,6 +6,8 @@ import {
   isEthLike,
   readWrapEthContext,
   shareTotalsQuery,
+  stakeLimitChecks,
+  stakeLimitStatusQuery,
   wrapEthMaxAmount,
   wrapEthSchema,
   wstethBySteth,
@@ -40,14 +42,17 @@ export const l1WrapEthRoute: WrapRoute<L1WrapEthContext, ShareTotals> = {
     isEthLike(tokenIn.token),
 
   // staking gives stETH 1:1 for ETH; wstETH mints its shares of it
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     shareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => ({
     amountOut: wstethBySteth(totals, amount),
     stethAmount: amount,
   }),
+  // the ETH is staked on the way
+  publicStatusQuery: stakeLimitStatusQuery,
+  getStatusChecks: stakeLimitChecks,
 
-  contextQuery: (deps) => ({
+  walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: async () => {
       const [context, balanceOut] = await Promise.all([

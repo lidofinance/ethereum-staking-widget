@@ -7,6 +7,7 @@ import { wstethBySteth, type ShareTotals } from '../../../../../utils';
 import type { WrapRoute } from '../../../types';
 import {
   l2ShareTotalsQuery,
+  l2StethEstimateTx,
   tokenConvertContextQuery,
   tokenConvertMaxAmount,
   tokenConvertSchema,
@@ -30,14 +31,19 @@ export const l2WrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   matches: ({ tokenIn }) =>
     isSupportedL2WrapChain(tokenIn.chainId) && tokenIn.token === TOKENS.steth,
 
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     l2ShareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => ({
     amountOut: wstethBySteth(totals, amount),
     stethAmount: amount,
   }),
 
-  contextQuery: (deps) => tokenConvertContextQuery(deps, WRAP_L2_GAS_LIMIT),
+  // bridged stETH unwraps into wstETH
+  walletContextQuery: (deps) =>
+    tokenConvertContextQuery(deps, {
+      gasLimit: WRAP_L2_GAS_LIMIT,
+      estimateTx: l2StethEstimateTx(deps.tokenIn.chainId, 'unwrap'),
+    }),
   getMaxAmount: tokenConvertMaxAmount,
   getInfo: (context) => ({ balanceOut: context.balanceOut }),
   getSchema: tokenConvertSchema,

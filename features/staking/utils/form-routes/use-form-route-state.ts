@@ -6,6 +6,7 @@ import type { FormRouting } from './routing';
 import type { FormRouteSpec } from './types';
 import { useRouteContext } from './use-route-context';
 import { useRouteQuotes } from './use-route-quotes';
+import { usePublicStatus } from './use-public-status';
 
 type UseFormRouteStateArgs<S extends FormRouteSpec> = {
   routing: FormRouting<S>;
@@ -37,6 +38,15 @@ export const useFormRouteState = <S extends FormRouteSpec>({
         : undefined,
     [route, data, pair, amount],
   );
+  const blockedReason = route
+    ? routing.blockedReasonOf(route, pair)
+    : undefined;
+  const { publicInfo, publicNotice } = usePublicStatus({
+    routing,
+    route,
+    pair,
+    amount,
+  });
   const entries = useMemo(
     () => (route ? [{ route, pair }] : []),
     [route, pair],
@@ -56,6 +66,11 @@ export const useFormRouteState = <S extends FormRouteSpec>({
       isContextLoading,
       maxAmount,
       info,
+      /** why the route cannot run, whatever the wallet */
+      blockedReason,
+      publicInfo,
+      /** what the public status blocks, said before connecting */
+      publicNotice,
       quote,
       /** null while unknown (empty, no quote) */
       amountInEth,
@@ -69,6 +84,9 @@ export const useFormRouteState = <S extends FormRouteSpec>({
       isContextLoading,
       maxAmount,
       info,
+      blockedReason,
+      publicInfo,
+      publicNotice,
       quote,
       amountInEth,
       amountInUsd,

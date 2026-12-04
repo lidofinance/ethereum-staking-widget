@@ -31,7 +31,7 @@ export const l1WrapStethRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
     !isSupportedL2Chain(tokenIn.chainId) && tokenIn.token === TOKENS.steth,
 
   // wstETH is stETH's shares, by the share math on the chain's totals
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     shareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => ({
     amountOut: wstethBySteth(totals, amount),
@@ -39,8 +39,10 @@ export const l1WrapStethRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
   }),
 
   // the approval may be needed: counted in, as the upper bound
-  contextQuery: (deps) =>
-    tokenConvertContextQuery(deps, WSTETH_APPROVE_GAS_LIMIT + WRAP_GAS_LIMIT),
+  walletContextQuery: (deps) =>
+    tokenConvertContextQuery(deps, {
+      gasLimit: WSTETH_APPROVE_GAS_LIMIT + WRAP_GAS_LIMIT,
+    }),
   getMaxAmount: tokenConvertMaxAmount,
   getInfo: (context) => ({ balanceOut: context.balanceOut }),
   getSchema: tokenConvertSchema,

@@ -36,11 +36,16 @@ import { useRoutedFormController } from './use-routed-form-controller';
 type RoutedFormValues = FieldValues & { amount: bigint | null };
 
 type RoutedFormStatus = {
-  /** the form's part of staking is off remotely: why; none while on */
+  /** why the picked route cannot run, whatever the wallet; none while it can */
   disabledReason?: string;
+  /** what the public status blocks, before connecting */
+  publicNotice?: string;
+  hasWallet: boolean;
 };
 
-const RoutedFormStatusContext = createContext<RoutedFormStatus>({});
+const RoutedFormStatusContext = createContext<RoutedFormStatus>({
+  hasWallet: false,
+});
 RoutedFormStatusContext.displayName = 'RoutedFormStatus';
 
 /** the open routed form's status, for its shared parts (the submit) */
@@ -194,8 +199,12 @@ export const createRoutedFormContext = <
     controller,
     children,
   }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => {
-    const { disabledReason } = routeState.routing;
-    const status = useMemo(() => ({ disabledReason }), [disabledReason]);
+    const { blockedReason: disabledReason, publicNotice } = routeState;
+    const { hasWallet } = routeState.routing;
+    const status = useMemo(
+      () => ({ disabledReason, publicNotice, hasWallet }),
+      [disabledReason, publicNotice, hasWallet],
+    );
     return (
       <FormProvider {...form}>
         <RouteStateContext.Provider value={routeState}>

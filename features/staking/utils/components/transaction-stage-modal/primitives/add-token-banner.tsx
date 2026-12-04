@@ -80,6 +80,7 @@ export const AddTokenBanner = ({
         <Button
           size="small"
           variant="outline"
+          data-testid="txSuccessAddToken"
           loading={isPending}
           onClick={() => void addToWallet()}
         >

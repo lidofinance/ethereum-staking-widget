@@ -20,6 +20,7 @@ type TokenDropdownProps = {
   popoverLabel: string;
   /** popover content; it owns its padding, the panel has none */
   children: (close: () => void) => ReactNode;
+  'data-testid'?: string;
 };
 
 /** the token pickers' chip and popover; the content mounts only while open */
@@ -30,6 +31,7 @@ export const TokenDropdown = ({
   isStatic = false,
   popoverLabel,
   children,
+  'data-testid': testId,
 }: TokenDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -44,13 +46,16 @@ export const TokenDropdown = ({
     </>
   );
 
-  if (isStatic) return <SingleToken>{content}</SingleToken>;
+  if (isStatic) {
+    return <SingleToken data-testid={testId}>{content}</SingleToken>;
+  }
 
   return (
     <>
       <Trigger
         ref={triggerRef}
         type="button"
+        data-testid={testId}
         aria-label={
           ariaLabel ?? `${tokenLabel} on ${getPrettyChainName(value.chainId)}`
         }

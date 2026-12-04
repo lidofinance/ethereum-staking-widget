@@ -97,6 +97,11 @@ export const MATOMO_ERROR_EVENTS = defineMatomoEvents({
     'WETH approved but the L2 stake was not sent',
     'eth_widget_errors_stake_weth_l2_interrupted',
   ],
+  WRAP_WETH_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
+    'WETH unwrapped but the wrap was not sent',
+    'eth_widget_errors_wrap_weth_interrupted',
+  ],
   WRAP_INTERRUPTED: [
     MATOMO_CATEGORY.stakingErrors,
     'stETH approved but the wrap was not sent',

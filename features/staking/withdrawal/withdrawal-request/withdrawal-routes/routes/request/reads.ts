@@ -9,11 +9,14 @@ import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { TOKENS } from 'consts/tokens';
 
 import {
+  available,
   cachedRead,
+  errorTexts,
   getClient,
   readAllowance,
-  readRate,
+  readPublicQuery,
   shareTotalsQuery,
+  type PublicQuery,
   type ShareTotals,
   wstethBySteth,
   type TokenOnChain,
@@ -68,7 +71,7 @@ export const readRequestLimits = async (
     Infinity,
   );
   if (token === TOKENS.steth) return { min: minSteth, max: maxSteth };
-  const totals = await readRate(
+  const totals = await readPublicQuery(
     queryClient,
     shareTotalsQuery(wagmiConfig, chainId),
   );
@@ -93,6 +96,22 @@ export const readQueueModes = async (wagmiConfig: Config, chainId: number) => {
   ]);
   return { isPaused, isBunker };
 };
+
+export type QueueModes = Awaited<ReturnType<typeof readQueueModes>>;
+
+/** the request route's status checks: no requests while paused */
+export const queueModeChecks = ({ isPaused }: Pick<QueueModes, 'isPaused'>) => [
+  available(isPaused ? errorTexts.withdrawal.form.paused() : null),
+];
+
+/** the request route's public status */
+export const queueModesStatusQuery = (
+  wagmiConfig: Config,
+  chainId: number,
+): PublicQuery<QueueModes> => ({
+  queryKey: ['withdrawal-queue-modes', chainId],
+  queryFn: () => readQueueModes(wagmiConfig, chainId),
+});
 
 /** what the queue may take from `account` */
 export const readQueueAllowance = (

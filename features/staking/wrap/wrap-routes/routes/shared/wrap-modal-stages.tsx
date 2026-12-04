@@ -102,7 +102,7 @@ export const wrapModalStages = <TData,>(
     interruptions: [
       {
         stepId: WRAP_STEP.unwrap,
-        message: ErrorMessage.STAKE_WETH_INTERRUPTED,
+        message: ErrorMessage.WRAP_WETH_INTERRUPTED,
       },
       {
         stepId: WRAP_STEP.approve,

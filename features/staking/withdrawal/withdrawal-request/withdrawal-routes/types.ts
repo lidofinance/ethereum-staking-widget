@@ -1,10 +1,11 @@
 import type {
-  AccountEnvironment,
+  WalletEnvironment,
   FormRoute,
+  NoPublicEnvironment,
   RouteSubmission,
   RouteSubmissionBase,
   RouteSubmitResult,
-  TokenInRouteDeps,
+  TokenInWalletDeps,
   TokenOnChain,
   TxSubmitTools,
 } from '../../../utils';
@@ -20,14 +21,14 @@ export type WithdrawalRouteValues = WithdrawalRoutePair & {
 };
 
 /** what route contexts need beyond the public environment */
-export type WithdrawalAccountEnvironment = AccountEnvironment & {
+export type WithdrawalWalletEnvironment = WalletEnvironment & {
   /** requests one transaction may carry (Ledger clear signing takes 2) */
   maxRequestCount: number;
 };
 
-export type WithdrawalRouteDeps = TokenInRouteDeps<
+export type WithdrawalWalletDeps = TokenInWalletDeps<
   WithdrawalRoutePair,
-  WithdrawalAccountEnvironment
+  WithdrawalWalletEnvironment
 >;
 
 /** the ETH the requests are for (the claim can differ, e.g. bunker) */
@@ -56,10 +57,14 @@ export type ApprovalWallet = {
   canSignPermit: boolean;
 };
 
-/** the context facts the form shows, for the entered amount */
-export type WithdrawalRouteInfo = {
+/** the queue's modes, known with or without a wallet */
+export type WithdrawalRoutePublicInfo = {
   isPaused: boolean;
   isBunker: boolean;
+};
+
+/** the context facts the form shows, for the entered amount */
+export type WithdrawalRouteInfo = {
   /** one request takes at most this much tokenIn: more is split */
   maxPerRequest: bigint;
   /** requests the amount goes as; 0 without an amount */
@@ -73,19 +78,21 @@ export type WithdrawalRouteSpec = {
   id: WithdrawalRouteId;
   pair: WithdrawalRoutePair;
   values: WithdrawalRouteValues;
-  deps: WithdrawalRouteDeps;
+  walletDeps: WithdrawalWalletDeps;
   quote: WithdrawalQuote;
   tools: WithdrawalRouteSubmitTools;
   ui: WithdrawalRouteUi;
   info: WithdrawalRouteInfo;
+  publicInfo: WithdrawalRoutePublicInfo;
+  publicEnvironment: NoPublicEnvironment;
 };
 
 /** one withdrawal flow; see FormRoute */
-export type WithdrawalRoute<TContext = unknown, TRate = unknown> = FormRoute<
-  WithdrawalRouteSpec,
-  TContext,
-  TRate
->;
+export type WithdrawalRoute<
+  TContext = unknown,
+  TRate = unknown,
+  TStatus = unknown,
+> = FormRoute<WithdrawalRouteSpec, TContext, TRate, TStatus>;
 
 export type WithdrawalRouteSubmission<TContext> = RouteSubmission<
   WithdrawalRouteSpec,

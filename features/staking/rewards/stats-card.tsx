@@ -28,7 +28,7 @@ export const StatsCard = () => {
   const currency = filters.currency.code;
 
   return (
-    <Card align="stretch">
+    <Card align="stretch" dataTestId={{ root: 'topCard' }}>
       <StatsRow>
         <Stat
           label={label('stETH balance')}
@@ -36,7 +36,11 @@ export const StatsCard = () => {
           // the label names the token: the amount goes bare
           value={<FormatToken amount={stats.balance} />}
           subValue={fiatSubValue(stats.balanceFiat, currency)}
-          dataTestId={{ value: 'stEthBalance' }}
+          dataTestId={{
+            root: 'stEthBalanceBlock',
+            value: 'stEthBalance',
+            subValue: 'stEthBalanceIn$',
+          }}
         />
         <StatDivider />
         <Stat
@@ -49,7 +53,11 @@ export const StatsCard = () => {
             </>
           }
           subValue={fiatSubValue(stats.rewardedFiat, currency)}
-          dataTestId={{ value: 'stEthRewarded' }}
+          dataTestId={{
+            root: 'stEthRewardedBlock',
+            value: 'stEthRewarded',
+            subValue: 'stEthRewardedIn$',
+          }}
         />
         <StatDivider />
         <Stat
@@ -57,7 +65,7 @@ export const StatsCard = () => {
           info="APR on stETH over your staking period"
           loading={history.isLoading}
           value={<FormatPercent value={stats.averageApr} decimals="percent" />}
-          dataTestId={{ value: 'averageApr' }}
+          dataTestId={{ root: 'averageAprBlock', value: 'averageApr' }}
         />
         <StatDivider />
         <Stat
@@ -72,7 +80,11 @@ export const StatsCard = () => {
               showAmountTip={false}
             />,
           )}
-          dataTestId={{ value: 'stEthPrice' }}
+          dataTestId={{
+            root: 'stEthPriceBlock',
+            value: 'stEthPrice',
+            subValue: 'ethRate',
+          }}
         />
       </StatsRow>
     </Card>

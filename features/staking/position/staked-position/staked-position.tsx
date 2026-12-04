@@ -77,7 +77,7 @@ export const StakedPosition = () => {
             )}
           </Loader>
         </PositionAmount>
-        <PositionAPR>
+        <PositionAPR data-testid="lidoAprHeader">
           {aprData?.data?.smaApr && (
             <FormatPercent decimals="percent" value={aprData.data.smaApr} />
           )}{' '}

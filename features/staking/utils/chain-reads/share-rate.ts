@@ -5,7 +5,7 @@ import type { Config } from 'wagmi';
 import { TOKENS } from 'consts/tokens';
 
 import { getClient, getTokenAddressOrThrow } from './chain-reads';
-import type { RateQuery } from './rates';
+import type { PublicQuery } from './public-query';
 
 /** stETH's totals on an L1, on any chain (the SDK reads its own only) */
 export type ShareTotals = {
@@ -16,7 +16,7 @@ export type ShareTotals = {
 export const shareTotalsQuery = (
   wagmiConfig: Config,
   chainId: number,
-): RateQuery<ShareTotals> => ({
+): PublicQuery<ShareTotals> => ({
   queryKey: ['share-totals', chainId],
   queryFn: async () => {
     const client = getClient(wagmiConfig, chainId);

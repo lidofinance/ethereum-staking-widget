@@ -31,14 +31,15 @@ export const l1UnwrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
     !isSupportedL2Chain(tokenIn.chainId) && isUnwrap(tokenIn),
 
   // the stETH its shares are worth, by the share math on the chain's totals
-  rateQuery: ({ wagmiConfig, tokenIn }) =>
+  publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     shareTotalsQuery(wagmiConfig, tokenIn.chainId),
   quote: (totals, amount) => {
     const amountOut = stethByWsteth(totals, amount);
     return { amountOut, stethAmount: amountOut };
   },
 
-  contextQuery: (deps) => tokenConvertContextQuery(deps, UNWRAP_GAS_LIMIT),
+  walletContextQuery: (deps) =>
+    tokenConvertContextQuery(deps, { gasLimit: UNWRAP_GAS_LIMIT }),
   getMaxAmount: tokenConvertMaxAmount,
   getInfo: (context) => ({ balanceOut: context.balanceOut }),
   getSchema: tokenConvertSchema,

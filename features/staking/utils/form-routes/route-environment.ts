@@ -15,15 +15,15 @@ import { useTransactionStageModal, type ModalDispatchers } from '../components';
 import type { TokenOnChain } from '../token';
 import { isAtomicBatchSupported, type CapabilitiesByChain } from '../wallet';
 
-import type { RoutePublicEnvironment } from './types';
+import type { RouteClients } from './types';
 
-export type AccountEnvironment = {
+export type WalletEnvironment = {
   account: Address;
   capabilities: CapabilitiesByChain;
 };
 
 /** null without an account */
-export const useAccountEnvironment = (): AccountEnvironment | null => {
+export const useWalletEnvironment = (): WalletEnvironment | null => {
   const { address: account } = useDappStatus();
   // by chain: AA is resolved for tokenIn's chain, not the dapp chain
   const { data: capabilities } = useAA();
@@ -39,12 +39,12 @@ export const chainOfTokenIn = ({ tokenIn }: TokenInPair) => tokenIn.chainId;
 
 export const tokenOfTokenIn = ({ tokenIn }: TokenInPair) => tokenIn.token;
 
-export type TokenInRouteDeps<
+export type TokenInWalletDeps<
   TPair extends TokenInPair,
-  TEnvironment extends AccountEnvironment,
+  TWalletEnvironment extends WalletEnvironment,
 > = TPair &
-  RoutePublicEnvironment &
-  TEnvironment & {
+  RouteClients &
+  TWalletEnvironment & {
     /**
      * atomic batches on tokenIn's chain: the wallet prices gas, may sponsor it
      */
@@ -54,11 +54,11 @@ export type TokenInRouteDeps<
 /** AA is decided on tokenIn's chain, not the dapp chain */
 export const withTokenInAA = <
   TPair extends TokenInPair,
-  TEnvironment extends AccountEnvironment,
+  TWalletEnvironment extends WalletEnvironment,
 >(
   pair: TPair,
-  environment: RoutePublicEnvironment & TEnvironment,
-): TokenInRouteDeps<TPair, TEnvironment> => ({
+  environment: RouteClients & TWalletEnvironment,
+): TokenInWalletDeps<TPair, TWalletEnvironment> => ({
   ...pair,
   ...environment,
   isAA: isAtomicBatchSupported(environment.capabilities, pair.tokenIn.chainId),

@@ -13,10 +13,14 @@ export const StakeTxInfo = () => {
   const { info } = useStakeRouteState();
 
   return (
-    <DataList>
+    <DataList dataTestId={{ root: 'stakeFormInfo' }}>
       {info?.availableLiquidity !== undefined && (
         <DataListRow
           label="Available liquidity"
+          dataTestId={{
+            root: 'availableLiquidity',
+            value: 'availableLiquidityValue',
+          }}
           value={
             <FormatToken amount={info.availableLiquidity} symbol="wstETH" />
           }

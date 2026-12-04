@@ -1,9 +1,9 @@
 import type {
-  AccountEnvironment,
+  WalletEnvironment,
   FormRoute,
   RouteSubmissionBase,
   RouteSubmitResult,
-  TokenInRouteDeps,
+  TokenInWalletDeps,
   TokenOnChain,
   TxSubmitToolsWithL2,
 } from '../../utils';
@@ -28,14 +28,14 @@ export type L2StakeState = {
   liquidityTargetEth?: bigint;
 };
 
-/** what route contexts need beyond the public environment */
-export type StakeAccountEnvironment = AccountEnvironment & {
+/** what public reads need beyond the clients: remote config */
+export type StakePublicEnvironment = {
   getL2StakeState: (chainId: number) => L2StakeState;
 };
 
-export type StakeRouteDeps = TokenInRouteDeps<
+export type StakeWalletDeps = TokenInWalletDeps<
   StakeRoutePair,
-  StakeAccountEnvironment
+  WalletEnvironment & StakePublicEnvironment
 >;
 
 /** what a route promises for the entered amount */
@@ -66,19 +66,20 @@ export type StakeRouteSpec = {
   id: StakeRouteId;
   pair: StakeRoutePair;
   values: StakeRouteValues;
-  deps: StakeRouteDeps;
+  walletDeps: StakeWalletDeps;
   quote: StakeQuote;
   tools: StakeRouteSubmitTools;
   ui: StakeRouteUi;
   info: StakeRouteInfo;
+  publicEnvironment: StakePublicEnvironment;
 };
 
 /** one stake flow; see FormRoute */
-export type StakeRoute<TContext = unknown, TRate = unknown> = FormRoute<
-  StakeRouteSpec,
-  TContext,
-  TRate
->;
+export type StakeRoute<
+  TContext = unknown,
+  TRate = unknown,
+  TStatus = unknown,
+> = FormRoute<StakeRouteSpec, TContext, TRate, TStatus>;
 
 /** what a submit that needs no route context gets */
 export type StakeRouteSubmissionBase = RouteSubmissionBase<StakeRouteSpec>;

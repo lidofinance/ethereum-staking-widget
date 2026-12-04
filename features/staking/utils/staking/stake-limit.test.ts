@@ -5,7 +5,14 @@ import { LIMIT_LEVEL } from 'types';
 import { errorTexts } from '../error-texts';
 import { amountSchema } from '../validation';
 
-import { getLimitLevel, withinStakeLimit } from './stake-limit';
+import { statusNotice } from '../form-routes';
+
+import {
+  getLimitLevel,
+  stakeLimitChecks,
+  withinStakeLimit,
+  type StakeLimitInfo,
+} from './stake-limit';
 
 // asserts which check fires, through errorTexts: the wording can change
 const stake = errorTexts.stake.form;
@@ -66,5 +73,33 @@ describe('getLimitLevel', () => {
     expect(getLimitLevel(100n, 25n)).toBe(LIMIT_LEVEL.WARN);
     expect(getLimitLevel(100n, 26n)).toBe(LIMIT_LEVEL.SAFE);
     expect(getLimitLevel(100n, 100n)).toBe(LIMIT_LEVEL.SAFE);
+  });
+});
+
+describe('stakeLimitChecks as a notice', () => {
+  const pair = { tokenIn: { token: 'eth', chainId: 1 } } as const;
+  const limit = (currentStakeLimit: bigint): StakeLimitInfo => ({
+    isStakingPaused: false,
+    isStakingLimitSet: true,
+    currentStakeLimit,
+    maxStakeLimit: 100n * ONE,
+    level: getLimitLevel(100n * ONE, currentStakeLimit),
+  });
+  const notice = (current: bigint, amount: bigint | null) =>
+    statusNotice(stakeLimitChecks(limit(current), pair), amount);
+
+  it('says the limit is reached, whatever the amount', () => {
+    expect(notice(0n, null)).toBe(stake.stakeLimitReached());
+  });
+
+  it('says an amount over the limit exceeds it', () => {
+    expect(notice(50n * ONE, 51n * ONE)).toBe(
+      stake.stakeLimitExceeded(50n * ONE, 'ETH'),
+    );
+  });
+
+  it('says nothing within the limit or without an amount', () => {
+    expect(notice(50n * ONE, 50n * ONE)).toBeUndefined();
+    expect(notice(50n * ONE, null)).toBeUndefined();
   });
 });

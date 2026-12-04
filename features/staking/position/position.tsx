@@ -25,7 +25,9 @@ const UnconnectedPosition = () => {
         Stake with{' '}
         {apr && (
           <Loader isLoading={isLoading}>
-            <FormatPercent decimals="percent" value={apr} /> APR
+            <span data-testid="lidoAprHeader">
+              <FormatPercent decimals="percent" value={apr} /> APR
+            </span>
           </Loader>
         )}
         <BodyLarge as="span" color="tertiary">

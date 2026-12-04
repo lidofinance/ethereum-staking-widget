@@ -34,11 +34,12 @@ type FormSubmitButtonProps<T extends FieldValues> = {
 
 /**
  * A form's submit: "Connect wallet" / "Switch to <chain>" until the wallet is
- * on the form's chain. The form's part of staking off remotely (its routing's
- * `feature`), or a validation error, disables it: a short reason is its label, a long one a message box
- * above it, in place of any `warning`; fields only turn red. While
- * submitting it spins but stays clickable: a click reopens the run's closed
- * stage modal, never submits again.
+ * on the form's chain. A blocked route (switched off, unavailable) or a
+ * validation error disables it: a short reason is its label, a long one (or
+ * any without a wallet, e.g. a reached limit) a message box above it, in
+ * place of any `warning`; fields only turn red. While submitting it spins but
+ * stays clickable: a click reopens the run's closed stage modal, never
+ * submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
   errorFields,
@@ -50,14 +51,17 @@ export const FormSubmitButton = <T extends FieldValues>({
 }: FormSubmitButtonProps<T>) => {
   const { isValidating, isSubmitting, disabled } = useFormState<T>();
   const submitError = useSubmitError<T>(errorFields);
-  const { disabledReason } = useRoutedFormStatus();
-  const isFeatureDisabled = !!disabledReason;
+  const { disabledReason, publicNotice, hasWallet } = useRoutedFormStatus();
+  const isBlocked = !!disabledReason;
   const { reopenTransactionModal } = useTransactionStageModal();
   const message =
     disabledReason ??
-    (submitError?.isBlocking ? submitError.message : undefined);
-  const isLongMessage = !!message && message.length > BUTTON_ERROR_MAX_LENGTH;
-  const errorLabel = isLongMessage ? undefined : message;
+    (submitError?.isBlocking ? submitError.message : undefined) ??
+    publicNotice;
+  // without a wallet the button asks to connect: the reason goes above it
+  const isBoxed =
+    !!message && (!hasWallet || message.length > BUTTON_ERROR_MAX_LENGTH);
+  const errorLabel = isBoxed ? undefined : message;
 
   // a click, or Enter in a field, must not start a second submit
   const reopenOnClick = (event: MouseEvent<HTMLButtonElement>) => {
@@ -69,7 +73,7 @@ export const FormSubmitButton = <T extends FieldValues>({
     <Stack gap={12}>
       {/* the reason the submit is blocked, for screen readers */}
       <VisuallyHidden role="status">{message}</VisuallyHidden>
-      {isLongMessage ? (
+      {isBoxed ? (
         <MessageBox
           variant="error"
           headline={errorTexts.general.form.notPossible(operationLabel)}
@@ -88,7 +92,7 @@ export const FormSubmitButton = <T extends FieldValues>({
         onClick={isSubmitting ? reopenOnClick : undefined}
         disabled={
           disabled ||
-          (!isSubmitting && (isFeatureDisabled || !!submitError?.isBlocking))
+          (!isSubmitting && (isBlocked || !!submitError?.isBlocking))
         }
       >
         {errorLabel ? <ErrorLabel>{errorLabel}</ErrorLabel> : children}

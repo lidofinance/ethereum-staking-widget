@@ -38,6 +38,7 @@ export const StakeInput = () => {
       maxAmount={maxAmount}
       isMaxLoading={isContextLoading}
       amountInUsd={amountInUsd}
+      inputTestId="stakeInput"
       tokenSelector={
         <TokenSelectField
           control={control}
@@ -49,7 +50,11 @@ export const StakeInput = () => {
         />
       }
     >
-      <DataListRow label="Receive" value={<TokenOutSelect />} />
+      <DataListRow
+        label="Receive"
+        value={<TokenOutSelect />}
+        dataTestId={{ root: 'youWillReceive' }}
+      />
     </AmountCard>
   );
 };

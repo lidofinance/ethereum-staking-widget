@@ -2,7 +2,7 @@ import { Caption, Stack } from '@lidofinance/lido-app-ui';
 
 /** what an APR marked with * on the page refers to */
 export const AprFootnote = () => (
-  <Stack gap={8}>
+  <Stack gap={8} data-testid="vault-disclaimer">
     <Caption color="tertiary">
       * APR figures are estimates, not guaranteed, and are subject to change
       based on network conditions.

@@ -28,10 +28,12 @@ const DexRate = () => {
     rate === undefined || isError ? 'market rate' : `~${formatRate(rate)} ETH`;
   return (
     <>
-      1 stETH ={' '}
-      <Loader isLoading={isLoading} variant="text" width={64}>
-        {text}
-      </Loader>
+      <span data-testid="dexRate">
+        1 stETH ={' '}
+        <Loader isLoading={isLoading} variant="text" width={64}>
+          {text}
+        </Loader>
+      </span>
     </>
   );
 };
@@ -64,28 +66,36 @@ export const ModePicker = () => {
             <>
               <DexRate />
               <br />
-              Waiting time ~30 seconds
+              <span data-testid="dexWaitingTime">Waiting time ~30 seconds</span>
             </>
           ),
+          dataTestId: { root: 'dexOptions', title: 'dexTitle', tag: 'dexFee' },
         },
         {
           value: 'lido',
           title: 'Standard',
-          tag: <Tag variant="success">Free</Tag>,
+          tag: (
+            <Tag variant="success" dataTestId={{ root: 'lidoOptionFee' }}>
+              Free
+            </Tag>
+          ),
           description: (
             <>
-              1 stETH = 1 ETH
+              <span data-testid="lidoOptionRate">1 stETH = 1 ETH</span>
               <br />
-              Waiting time{' '}
-              <Loader
-                isLoading={isWaitingTimeLoading}
-                variant="text"
-                width={52}
-              >
-                {waitingTime}
-              </Loader>
+              <span data-testid="lidoOptionWaitingTime">
+                Waiting time{' '}
+                <Loader
+                  isLoading={isWaitingTimeLoading}
+                  variant="text"
+                  width={52}
+                >
+                  {waitingTime}
+                </Loader>
+              </span>
             </>
           ),
+          dataTestId: { root: 'lidoOption', title: 'lidoOptionTitle' },
         },
       ]}
     />

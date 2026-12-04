@@ -279,10 +279,11 @@ export const HistoryTable = () => {
               pageSize={pagination.pageSize}
               pageSizeOptions={PAGE_SIZES}
               onPageSizeChange={pagination.setPageSize}
+              dataTestId={{ root: 'pagination' }}
             />
           )
         }
-        dataTestId={{ root: 'rewardsContent' }}
+        dataTestId={{ root: 'rewardsContent', toolbar: 'rewardsHeader' }}
       />
     </HistoryPending>
   );

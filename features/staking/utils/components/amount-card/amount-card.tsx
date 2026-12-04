@@ -24,6 +24,8 @@ type AmountCardProps<T extends FieldValues> = {
   isMaxLoading?: boolean;
   amountInUsd?: number;
   tokenSelector: ReactNode;
+  /** the input's test id */
+  inputTestId?: string;
   /** rows under the input, e.g. what the user receives */
   children?: ReactNode;
 };
@@ -39,6 +41,7 @@ export const AmountCard = <T extends FieldValues>({
   isMaxLoading = false,
   amountInUsd,
   tokenSelector,
+  inputTestId,
   children,
 }: AmountCardProps<T>) => {
   const { inputProps, error, setAmount } = useAmountField({ control, name });
@@ -65,6 +68,7 @@ export const AmountCard = <T extends FieldValues>({
         }}
         placeholder="0"
         tokenSelector={tokenSelector}
+        dataTestId={{ input: inputTestId, maxButton: 'maxBtn' }}
         {...inputProps}
         error={!!error}
       />

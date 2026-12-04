@@ -12,13 +12,14 @@ import {
   readIsSmartAccount,
   readMaxTxCost,
   readSpendBalances,
-  readStakeLimitInfo,
+  readFreshPublicQuery,
   spendChecks,
+  stakeLimitChecks,
+  stakeLimitStatusQuery,
   spendMaxAmount,
   NO_RATE,
   tokenSymbol,
   validAmount,
-  withinStakeLimit,
   type SpendBalances,
   type StakeLimitInfo,
 } from '../../../../utils';
@@ -52,10 +53,12 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     pair.tokenOut.token === TOKENS.steth,
 
   // stETH is minted 1:1 for ETH: nothing to read
-  rateQuery: () => NO_RATE,
+  publicRateQuery: () => NO_RATE,
   quote: (_rate, amount) => ({ amountOut: amount }),
+  publicStatusQuery: stakeLimitStatusQuery,
+  getStatusChecks: stakeLimitChecks,
 
-  contextQuery: (deps) => ({
+  walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: async () => {
       const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
@@ -63,7 +66,10 @@ export const stakeRoute: StakeRoute<StakeContext> = {
       const [balances, stakeLimit, submitGasLimit, isSmartAccount] =
         await Promise.all([
           readSpendBalances(wagmiConfig, tokenIn, account),
-          readStakeLimitInfo(wagmiConfig, chainId),
+          readFreshPublicQuery(
+            queryClient,
+            stakeLimitStatusQuery({ wagmiConfig, tokenIn }),
+          ),
           readSubmitGasLimit(queryClient, wagmiConfig, chainId),
           readIsSmartAccount({
             queryClient,
@@ -106,7 +112,7 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     return z.object({
       amount: amountSchema(
         validAmount(symbol),
-        withinStakeLimit(context.stakeLimit, symbol),
+        ...stakeLimitChecks(context.stakeLimit, { tokenIn }),
         spendChecks({ ...context, tokenIn }),
       ),
     });

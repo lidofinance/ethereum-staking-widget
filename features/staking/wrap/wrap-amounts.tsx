@@ -43,6 +43,7 @@ export const WrapAmounts = () => {
         maxAmount={maxAmount}
         isMaxLoading={isContextLoading}
         amountInUsd={amountInUsd}
+        inputTestId={isUnwrap(tokenIn) ? 'unwrapInput' : 'wrapInput'}
         tokenSelector={
           <TokenSelectField
             control={control}
@@ -65,6 +66,7 @@ export const WrapAmounts = () => {
       </FlipRow>
       <RichInput
         label="You will receive"
+        dataTestId={{ root: 'youWillReceive' }}
         readOnly
         placeholder="0"
         value={amount && quote ? formatEther(quote.amountOut) : ''}

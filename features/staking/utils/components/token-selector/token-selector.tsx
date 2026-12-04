@@ -29,6 +29,7 @@ export const TokenSelector = ({
     value={value}
     isStatic={options.length === 1}
     popoverLabel="Select token"
+    data-testid="drop-down"
   >
     {(close) => (
       <TokenSelectorPopover

@@ -9,7 +9,7 @@ export const useRouteContext = <S extends FormRouteSpec>(
   route: FormRoute<S> | null,
   pair: S['pair'],
 ) => {
-  const options = route ? routing.contextQueryOptions(route, pair) : null;
+  const options = route ? routing.walletContextQueryOptions(route, pair) : null;
   const context = useQuery({
     ...options,
     queryKey: options?.queryKey ?? ['form-route-context', null],
