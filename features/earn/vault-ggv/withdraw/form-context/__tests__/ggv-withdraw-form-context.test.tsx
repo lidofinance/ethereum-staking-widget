@@ -144,6 +144,11 @@ describe('GGVWithdrawFormProvider state read failure', () => {
     const { form, isFormDisabled, preview } = render();
 
     expect(form).toMatchObject({ canWithdraw: true, reason: null });
+    // The amount input checks the amount again when these change
+    expect(form).toMatchObject({
+      withdrawCapacity: BULK_STATE.withdrawCapacity,
+      minimumShares: BULK_STATE.minimumShares,
+    });
     expect(isFormDisabled).toBe(false);
     // 1 GG at 2 WETH per share
     expect(preview).toMatchObject({

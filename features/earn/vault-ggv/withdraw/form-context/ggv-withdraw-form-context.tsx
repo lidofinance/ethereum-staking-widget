@@ -85,12 +85,16 @@ export const GGVWithdrawFormProvider: FC<PropsWithChildren> = ({
       isLoading: isLoadingFormState,
       bulkRate: bulkWithdrawalStateQuery.data?.rate,
       shareDecimals: bulkWithdrawalStateQuery.data?.shareDecimals,
+      withdrawCapacity: bulkWithdrawalStateQuery.data?.withdrawCapacity,
+      minimumShares: bulkWithdrawalStateQuery.data?.minimumShares,
     }),
     [
       isLoadingFormState,
       withdrawalState,
       bulkWithdrawalStateQuery.data?.rate,
       bulkWithdrawalStateQuery.data?.shareDecimals,
+      bulkWithdrawalStateQuery.data?.withdrawCapacity,
+      bulkWithdrawalStateQuery.data?.minimumShares,
     ],
   );
 

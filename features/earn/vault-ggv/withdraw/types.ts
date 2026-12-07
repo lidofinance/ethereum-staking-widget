@@ -100,4 +100,7 @@ export type GGVWithdrawalFormDataContextValue = GGVWithdrawalState & {
   // WETH per one share, for the withdraw preview
   bulkRate?: bigint | null;
   shareDecimals?: number;
+  // in shares, for the amount check
+  withdrawCapacity?: bigint | null;
+  minimumShares?: bigint;
 };

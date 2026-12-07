@@ -28,10 +28,19 @@ export const parseAmount = (text: string, decimals: number): bigint | null => {
   }
 };
 
+// A string, because a new limits array in each render must not start a check
+export const getRevalidationKey = (
+  maxAmount: bigint | undefined,
+  limits: readonly (bigint | null | undefined)[] = [],
+): string => [maxAmount, ...limits].join(',');
+
 type VaultAmountInputProps = {
   label: ReactNode;
   decimals: number;
   maxAmount?: bigint;
+  // Other limits that the resolver checks, e.g. the vault capacity.
+  // The amount is checked again when one of them changes.
+  limits?: readonly (bigint | null | undefined)[];
   // the wallet balance line, bottom right
   balance?: ReactNode;
   // the fiat value, bottom left
@@ -46,6 +55,7 @@ export const VaultAmountInput = ({
   label,
   decimals,
   maxAmount,
+  limits,
   balance,
   secondaryValue,
   tokenSelector,
@@ -80,15 +90,16 @@ export const VaultAmountInput = ({
     );
   }, [field.value, decimals]);
 
-  // A new balance can make the last error wrong, and the error disables the
-  // submit button. Check the amount again when the balance changes.
-  // The form context must give the new balance in this render, see useCurrentValueAwaiter.
+  // A new balance or limit can make the last error wrong, and the error disables
+  // the submit button. Check the amount again when one of them changes.
+  // The form context must give the new values in this render, see useCurrentValueAwaiter.
+  const revalidationKey = getRevalidationKey(maxAmount, limits);
   const hasAmount = field.value != null;
   useEffect(() => {
     if (hasAmount && !isSubmitting) void trigger(fieldName);
     // the amount and the submit state must not start a new check
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [maxAmount, fieldName, trigger]);
+  }, [revalidationKey, fieldName, trigger]);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.value;
