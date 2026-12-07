@@ -55,6 +55,7 @@ export const TokenDropdown = ({
       <Trigger
         ref={triggerRef}
         type="button"
+        aria-expanded={isOpen}
         data-testid={testId}
         aria-label={
           ariaLabel ?? `${tokenLabel} on ${getPrettyChainName(value.chainId)}`

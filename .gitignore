@@ -58,3 +58,6 @@ yarn-error.log*
 
 AGENTS.md
 CLAUDE.md
+
+# Claude Code skills
+.claude/skills/

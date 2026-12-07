@@ -23,7 +23,13 @@ export type ManifestConfigVaultApyType =
 export type StakeProductConfig = ManifestConfig['products']['stake'];
 
 /** a part of staking that `disabled` turns off on its own */
-export type StakeFeaturePart = Exclude<keyof StakeProductConfig, 'disabled'>;
+export type StakeFeaturePart = Exclude<
+  keyof StakeProductConfig,
+  'disabled' | 'banners'
+>;
+
+/** the stake pages' promo banner switches */
+export type StakeBannersConfig = StakeProductConfig['banners'];
 
 export type ManifestConfigDexIntegration =
   (typeof ManifestConfigWithdrawalDexIntegrations)[keyof typeof ManifestConfigWithdrawalDexIntegrations];

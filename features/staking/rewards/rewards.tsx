@@ -29,7 +29,7 @@ export const Rewards = () => (
     <BackLink href={STAKE_PATH.stake}>Back to stake</BackLink>
     <Stack gap={8} align="center">
       <H2 as="h1" color="default">
-        Rewards history
+        Reward History
       </H2>
       <BodyLarge color="secondary">
         Only available on Ethereum mainnet

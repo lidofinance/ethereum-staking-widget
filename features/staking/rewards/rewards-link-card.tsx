@@ -10,7 +10,7 @@ export const RewardsLinkCard = () => {
     <SmallCard
       href={STAKE_PATH.rewards}
       icon={<IconArrowRight />}
-      title="Rewards history"
+      title="Reward History"
       description="Track your Ethereum staking rewards"
       fill
     />

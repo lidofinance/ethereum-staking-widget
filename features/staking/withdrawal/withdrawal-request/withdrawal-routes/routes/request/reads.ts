@@ -78,11 +78,12 @@ export const readRequestLimits = async (
   return toWstethLimits(totals, minSteth, maxSteth);
 };
 
-/** paused: no requests at all; bunker: requests are slowed down */
-export const readQueueModes = async (wagmiConfig: Config, chainId: number) => {
+/** paused: no requests at all; bunker: requests are slowed down;
+ * unfinalizedSteth: the stETH waiting in the queue */
+const readQueueState = async (wagmiConfig: Config, chainId: number) => {
   const client = getClient(wagmiConfig, chainId);
   const address = getWithdrawalQueueAddress(chainId);
-  const [isPaused, isBunker] = await Promise.all([
+  const [isPaused, isBunker, unfinalizedSteth] = await Promise.all([
     client.readContract({
       address,
       abi: WithdrawalQueueAbi,
@@ -93,24 +94,31 @@ export const readQueueModes = async (wagmiConfig: Config, chainId: number) => {
       abi: WithdrawalQueueAbi,
       functionName: 'isBunkerModeActive',
     }),
+    client.readContract({
+      address,
+      abi: WithdrawalQueueAbi,
+      functionName: 'unfinalizedStETH',
+    }),
   ]);
-  return { isPaused, isBunker };
+  return { isPaused, isBunker, unfinalizedSteth };
 };
 
-export type QueueModes = Awaited<ReturnType<typeof readQueueModes>>;
+export type QueueState = Awaited<ReturnType<typeof readQueueState>>;
 
 /** the request route's status checks: no requests while paused */
-export const queueModeChecks = ({ isPaused }: Pick<QueueModes, 'isPaused'>) => [
+export const queueStateChecks = ({
+  isPaused,
+}: Pick<QueueState, 'isPaused'>) => [
   available(isPaused ? errorTexts.withdrawal.form.paused() : null),
 ];
 
 /** the request route's public status */
-export const queueModesStatusQuery = (
+export const queueStatusQuery = (
   wagmiConfig: Config,
   chainId: number,
-): PublicQuery<QueueModes> => ({
-  queryKey: ['withdrawal-queue-modes', chainId],
-  queryFn: () => readQueueModes(wagmiConfig, chainId),
+): PublicQuery<QueueState> => ({
+  queryKey: ['withdrawal-queue-state', chainId],
+  queryFn: () => readQueueState(wagmiConfig, chainId),
 });
 
 /** what the queue may take from `account` */

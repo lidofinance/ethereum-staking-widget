@@ -1,4 +1,9 @@
-import type { PropsWithChildren } from 'react';
+import {
+  useEffect,
+  useRef,
+  type PropsWithChildren,
+  type ReactNode,
+} from 'react';
 import styled, { css } from 'styled-components';
 
 import { motionCollapse } from './motion';
@@ -30,6 +35,11 @@ const Content = styled.div<{ $gapAfter?: string }>`
 /** shows and hides its content with a height and fade transition */
 export const Collapse = ({ open, gapAfter, children }: CollapseProps) => {
   const motion = useCollapseMotion(open);
+  // what was last shown stays while it closes: the height closes over it
+  const shownChildren = useRef<ReactNode>(children);
+  useEffect(() => {
+    if (open) shownChildren.current = children;
+  });
   return (
     <Root
       {...motion}
@@ -37,7 +47,9 @@ export const Collapse = ({ open, gapAfter, children }: CollapseProps) => {
       $gapAfter={gapAfter}
     >
       <div>
-        <Content $gapAfter={gapAfter}>{children}</Content>
+        <Content $gapAfter={gapAfter}>
+          {open ? children : shownChildren.current}
+        </Content>
       </div>
     </Root>
   );

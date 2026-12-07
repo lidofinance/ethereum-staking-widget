@@ -1,5 +1,7 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
 
+import { AfterStakeBannerRouter } from '../../../../banners';
+
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
@@ -14,6 +16,11 @@ import type {
 
 import { STAKE_STEP } from './steps';
 
+type StakeModalStagesOptions<TData> = {
+  /** stETH and wstETH (as stETH) before the stake, from the flow's data */
+  holdingsBefore?: (data: TData) => bigint | undefined;
+};
+
 /**
  * What the modal shows through a stake: an EOA sees each step (the WETH
  * unwrap or approve, then the stake), an AA batch only the stake
@@ -22,6 +29,7 @@ export const stakeModalStages = <TData,>(
   { amount, tokenIn, tokenOut }: StakeRouteValues,
   { quote, retry }: StakeRouteSubmissionBase,
   { dispatchTransactionModal }: StakeRouteSubmitTools,
+  { holdingsBefore }: StakeModalStagesOptions<TData> = {},
 ) => {
   const symbolIn = tokenSymbol(tokenIn.token);
   const symbolOut = tokenSymbol(tokenOut.token);
@@ -48,9 +56,9 @@ export const stakeModalStages = <TData,>(
       },
       [STAKE_STEP.approve]: {
         sign: {
-          title: 'Confirm approval',
+          title: `Approve ${symbolIn}`,
           subTitle: amountIn,
-          description: 'Approve it for staking. Confirm in your wallet.',
+          description: 'Approve token spending in your wallet',
         },
         pending: {
           title: 'Approval in progress',
@@ -71,18 +79,26 @@ export const stakeModalStages = <TData,>(
         },
       },
     },
-    success: {
+    success: ({ data }) => ({
       title: 'Stake complete',
       subTitle: amountOut,
-      description: 'Staking completed successfully.',
-    },
+      description: 'Staking completed successfully',
+      extra: (
+        <AfterStakeBannerRouter
+          stakedAmount={amount}
+          holdingsBefore={
+            data === undefined ? undefined : holdingsBefore?.(data)
+          }
+        />
+      ),
+    }),
     addToken: { ...tokenOut, tracks: 'your deposit' },
     multisig: {
       title: 'Stake proposed',
       subTitle: amountIn,
-      description: 'Confirm the transaction in your multisig wallet.',
+      description: 'Confirm the transaction in your multisig wallet',
     },
-    failure: { title: 'Staking transaction failed' },
+    failure: { title: 'Staking transaction failed', subTitle: amountIn },
     rejected: { title: 'Staking request rejected' },
     // only the steps a flow has can have landed
     interruptions: [

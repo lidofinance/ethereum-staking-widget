@@ -55,8 +55,6 @@ export const stakeRoute: StakeRoute<StakeContext> = {
   // stETH is minted 1:1 for ETH: nothing to read
   publicRateQuery: () => NO_RATE,
   quote: (_rate, amount) => ({ amountOut: amount }),
-  publicStatusQuery: stakeLimitStatusQuery,
-  getStatusChecks: stakeLimitChecks,
 
   walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),

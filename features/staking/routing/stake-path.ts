@@ -36,7 +36,7 @@ export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
   // the history table needs the width
   [STAKE_PATH.rewards]: {
     layout: 'wide',
-    title: 'Rewards history',
+    title: 'Reward History',
     hasAprFootnote: true,
   },
 };

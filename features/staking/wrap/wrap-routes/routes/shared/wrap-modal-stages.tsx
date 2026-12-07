@@ -62,9 +62,9 @@ export const wrapModalStages = <TData,>(
       },
       [WRAP_STEP.approve]: {
         sign: {
-          title: 'Confirm approval',
+          title: `Approve ${symbolIn}`,
           subTitle: amountIn,
-          description: `Approve it for ${actionTitle.toLowerCase()}. Confirm in your wallet.`,
+          description: 'Approve token spending in your wallet',
         },
         pending: {
           title: 'Approval in progress',
@@ -88,15 +88,15 @@ export const wrapModalStages = <TData,>(
     success: {
       title: `${actionLabel} complete`,
       subTitle: amountOut,
-      description: `${actionTitle} completed successfully.`,
+      description: `${actionTitle} completed successfully`,
     },
     addToken: { ...getWrapTokenOut(tokenIn), tracks: 'your balance' },
     multisig: {
       title: `${actionLabel} proposed`,
       subTitle: amountIn,
-      description: 'Confirm the transaction in your multisig wallet.',
+      description: 'Confirm the transaction in your multisig wallet',
     },
-    failure: { title: `${actionTitle} transaction failed` },
+    failure: { title: `${actionTitle} transaction failed`, subTitle: amountIn },
     rejected: { title: `${actionTitle} request rejected` },
     // only the steps a flow has can have landed
     interruptions: [

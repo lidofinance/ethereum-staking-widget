@@ -22,6 +22,7 @@ import { trackMatomoClick, trackMatomoEvent } from 'utils/track-matomo-event';
 import { useFaqParam } from '../routing';
 
 import { useFaqSlot } from './faq-slot';
+import { HiddenFaqText } from './hidden-faq-text';
 
 type FaqState = {
   /** the open item's id */
@@ -53,7 +54,7 @@ type FaqProps = {
 
 /**
  * A page's FAQ, driven by `?faq` / `?faq=<item>`: its items in a drawer,
- * its button in the layout's `FaqSlot`
+ * its button in the layout's `FaqSlot`, and as hidden text in the page
  */
 export const Faq = ({ legacyAnchors, children }: FaqProps) => {
   const slot = useFaqSlot();
@@ -121,6 +122,7 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
       >
         <Stack onClick={trackMatomoClick}>{children}</Stack>
       </Drawer>
+      <HiddenFaqText>{children}</HiddenFaqText>
     </FaqContext.Provider>
   );
 };

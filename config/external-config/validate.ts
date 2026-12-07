@@ -87,21 +87,6 @@ const EarnVaultListSchema = z.preprocess(
 );
 
 //
-// Earn Vault Banner
-//
-
-const EarnVaultsBannerSchema = z
-  .object({
-    showOnStakeForm: z.boolean().optional().default(false),
-    showAfterStake: z.boolean().optional().default(false),
-  })
-  .optional()
-  .default({
-    showOnStakeForm: false,
-    showAfterStake: false,
-  });
-
-//
 // Earn Info Banner
 //
 
@@ -180,10 +165,7 @@ const GeoSchema = z
 const FeatureFlagsSchema = z
   .object({
     ledgerLiveL2: z.boolean(),
-    dgBannerEnabled: z.boolean(),
-    dgWarningState: z.boolean(),
     holidayDecorEnabled: z.boolean(),
-    amountBannerEnabled: z.boolean(),
     earnSmartSuggestEnabled: z.boolean(),
     earnInfoBannerEnabled: z.boolean(),
     ggvBulkWithdrawEnabled: z.boolean(),
@@ -431,6 +413,24 @@ const featurePartSchema = <T extends z.ZodRawShape>(shape: T) =>
     }),
   );
 
+// a promo banner's switch; a malformed one keeps its default
+const bannerSwitchSchema = (enabledByDefault: boolean) =>
+  z.preprocess(
+    (value) => (isUnknownRecord(value) ? value : {}),
+    z.object({ enabled: z.boolean().catch(enabledByDefault) }),
+  );
+
+// the stake pages' promo switches
+const StakeBannersSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    amountBanner: bannerSwitchSchema(false),
+    swapBanner: bannerSwitchSchema(true),
+    earnUpToBanner: bannerSwitchSchema(false),
+    exploreEarnBanner: bannerSwitchSchema(true),
+  }),
+);
+
 const StakeProductSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({
@@ -444,6 +444,7 @@ const StakeProductSchema = z.preprocess(
     }),
     claim: featurePartSchema({}),
     rewards: featurePartSchema({}),
+    banners: StakeBannersSchema,
   }),
 );
 
@@ -488,7 +489,6 @@ const ManifestConfigSchema = z.object({
   multiChainBanner: MultiChainBannerSchema.optional().default([]),
   featureFlags: FeatureFlagsSchema.optional().default({}),
   earnVaults: EarnVaultListSchema.optional().default([]),
-  earnVaultsBanner: EarnVaultsBannerSchema,
   earnInfoBanner: EarnInfoBannerSchema,
   earnAllocation: EarnAllocationSchema,
   geo: GeoSchema,

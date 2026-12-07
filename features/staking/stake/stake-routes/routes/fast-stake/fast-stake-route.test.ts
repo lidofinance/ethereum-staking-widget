@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { statusNotice } from '../../../../utils';
+import { TOKENS } from 'consts/tokens';
 
 import { fastStakeRoute } from './fast-stake-route';
 
@@ -41,32 +41,48 @@ describe('fastStakeRoute status', () => {
   >[0];
   const deps = (unavailableReason: string | null = null) =>
     ({
-      tokenIn: { token: 'eth', chainId: 10 },
-      tokenOut: { token: 'wsteth', chainId: 10 },
+      tokenIn: { token: TOKENS.eth, chainId: 10 },
+      tokenOut: { token: TOKENS.wsteth, chainId: 10 },
       getL2StakeState: () => ({
         unavailableReason,
         liquidityTargetEth: 5n * ETH,
       }),
     }) as unknown as Deps;
-  const liquidity = { wstethLiquidity: 2n * ETH, ethLiquidity: 2n * ETH };
-  const notice = (amount: bigint | null) =>
-    statusNotice(
-      fastStakeRoute.getStatusChecks?.(liquidity, deps()) ?? [],
-      amount,
-    );
 
   it('is unavailable with the config reason, without a read', () => {
     expect(fastStakeRoute.getUnavailableReason?.(deps('off'))).toBe('off');
     expect(fastStakeRoute.getUnavailableReason?.(deps())).toBeNull();
   });
+});
+
+describe('fastStakeRoute schema: the pool', () => {
+  type SchemaContext = Parameters<typeof fastStakeRoute.getSchema>[0];
+  // only the pool can fail: plenty to spend, no gas to keep
+  const context = {
+    ethLiquidity: 2n * ETH,
+    liquidityTargetEth: 5n * ETH,
+    balance: 100n * ETH,
+    etherBalance: 100n * ETH,
+    gasCost: 0n,
+    isSmartAccount: true,
+  } as unknown as SchemaContext;
+  const schemaPair = {
+    tokenIn: { token: TOKENS.eth, chainId: 10 },
+    tokenOut: { token: TOKENS.wsteth, chainId: 10 },
+  };
+  const issue = (amount: bigint) => {
+    const result = fastStakeRoute
+      .getSchema(context, schemaPair)
+      .safeParse({ amount });
+    return result.success ? undefined : result.error.issues[0]?.message;
+  };
 
   it('says an amount over the pool exceeds it, by the target', () => {
-    expect(notice(3n * ETH)).toBeTruthy();
-    expect(notice(3n * ETH)).not.toBe(notice(6n * ETH));
+    expect(issue(3n * ETH)).toBeTruthy();
+    expect(issue(3n * ETH)).not.toBe(issue(6n * ETH));
   });
 
-  it('says nothing for what the pool covers or without an amount', () => {
-    expect(notice(2n * ETH)).toBeUndefined();
-    expect(notice(null)).toBeUndefined();
+  it('passes what the pool covers', () => {
+    expect(issue(2n * ETH)).toBeUndefined();
   });
 });

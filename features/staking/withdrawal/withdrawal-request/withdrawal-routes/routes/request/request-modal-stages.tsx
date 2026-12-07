@@ -66,9 +66,9 @@ export const requestModalStages = <TData,>(
     steps: {
       [REQUEST_STEP.approve]: {
         sign: {
-          title: 'Confirm approval',
+          title: `Approve ${symbol}`,
           subTitle: amountLine,
-          description: 'Approve it for the withdrawal. Confirm in your wallet.',
+          description: 'Approve token spending in your wallet',
         },
         pending: {
           title: 'Approval in progress',
@@ -80,7 +80,7 @@ export const requestModalStages = <TData,>(
         sign: {
           title: 'Confirm withdrawal request',
           subTitle: amountLine,
-          description: 'Confirm the request in your wallet.',
+          description: 'Confirm the request in your wallet',
         },
         pending: {
           title: 'Sending withdrawal request',
@@ -114,7 +114,7 @@ export const requestModalStages = <TData,>(
     success: ({ txHash }) => ({
       title: 'Withdrawal request submitted',
       subTitle: amountLine,
-      description: 'Claim your ETH once the request is ready.',
+      description: 'Claim your ETH once the request is ready',
       bottomCTA: <ManageRequestsLink onClick={close} />,
       extra: (
         // without the hash (an AA batch's call id) the example shows
@@ -124,11 +124,12 @@ export const requestModalStages = <TData,>(
     multisig: {
       title: 'Withdrawal request proposed',
       subTitle: amountLine,
-      description: 'Confirm the transaction in your multisig wallet.',
+      description: 'Confirm the transaction in your multisig wallet',
     },
     failure: {
-      title: 'Withdrawal transaction failed',
-      description: 'The request was not submitted.',
+      title: 'Withdrawal request failed',
+      subTitle: amountLine,
+      description: 'The request was not submitted',
     },
     rejected: { title: 'Withdrawal request rejected' },
     interruptions: [

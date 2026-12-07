@@ -34,12 +34,11 @@ type FormSubmitButtonProps<T extends FieldValues> = {
 
 /**
  * A form's submit: "Connect wallet" / "Switch to <chain>" until the wallet is
- * on the form's chain. A blocked route (switched off, unavailable) or a
- * validation error disables it: a short reason is its label, a long one (or
- * any without a wallet, e.g. a reached limit) a message box above it, in
- * place of any `warning`; fields only turn red. While submitting it spins but
- * stays clickable: a click reopens the run's closed stage modal, never
- * submits again.
+ * on the form's chain; without a wallet it says nothing else. A blocked route
+ * (switched off, unavailable) or a validation error disables it: a short
+ * reason is its label, a long one a message box above it, in place of any
+ * `warning`; fields only turn red. While submitting it spins but stays
+ * clickable: a click reopens the run's closed stage modal, never submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
   errorFields,
@@ -51,16 +50,15 @@ export const FormSubmitButton = <T extends FieldValues>({
 }: FormSubmitButtonProps<T>) => {
   const { isValidating, isSubmitting, disabled } = useFormState<T>();
   const submitError = useSubmitError<T>(errorFields);
-  const { disabledReason, publicNotice, hasWallet } = useRoutedFormStatus();
+  const { disabledReason, hasWallet } = useRoutedFormStatus();
   const isBlocked = !!disabledReason;
   const { reopenTransactionModal } = useTransactionStageModal();
-  const message =
-    disabledReason ??
-    (submitError?.isBlocking ? submitError.message : undefined) ??
-    publicNotice;
-  // without a wallet the button asks to connect: the reason goes above it
-  const isBoxed =
-    !!message && (!hasWallet || message.length > BUTTON_ERROR_MAX_LENGTH);
+  // without a wallet the button asks to connect, nothing more
+  const message = hasWallet
+    ? (disabledReason ??
+      (submitError?.isBlocking ? submitError.message : undefined))
+    : undefined;
+  const isBoxed = !!message && message.length > BUTTON_ERROR_MAX_LENGTH;
   const errorLabel = isBoxed ? undefined : message;
 
   // a click, or Enter in a field, must not start a second submit

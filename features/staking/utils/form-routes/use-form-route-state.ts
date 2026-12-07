@@ -41,12 +41,7 @@ export const useFormRouteState = <S extends FormRouteSpec>({
   const blockedReason = route
     ? routing.blockedReasonOf(route, pair)
     : undefined;
-  const { publicInfo, publicNotice } = usePublicStatus({
-    routing,
-    route,
-    pair,
-    amount,
-  });
+  const { publicInfo } = usePublicStatus({ routing, route, pair });
   const entries = useMemo(
     () => (route ? [{ route, pair }] : []),
     [route, pair],
@@ -69,8 +64,6 @@ export const useFormRouteState = <S extends FormRouteSpec>({
       /** why the route cannot run, whatever the wallet */
       blockedReason,
       publicInfo,
-      /** what the public status blocks, said before connecting */
-      publicNotice,
       quote,
       /** null while unknown (empty, no quote) */
       amountInEth,
@@ -86,7 +79,6 @@ export const useFormRouteState = <S extends FormRouteSpec>({
       info,
       blockedReason,
       publicInfo,
-      publicNotice,
       quote,
       amountInEth,
       amountInUsd,

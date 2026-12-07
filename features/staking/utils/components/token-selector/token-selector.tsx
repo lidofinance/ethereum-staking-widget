@@ -13,7 +13,7 @@ type TokenSelectorProps = {
   options: readonly TokenListItem[];
   /** `isLoading` of useTokenList: balances show as skeletons */
   isLoading?: boolean;
-  /** caption above the list, e.g. "My tokens"; none when omitted */
+  /** caption above the list, e.g. "Your tokens"; none when omitted */
   label?: ReactNode;
 };
 

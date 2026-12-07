@@ -38,8 +38,6 @@ type RoutedFormValues = FieldValues & { amount: bigint | null };
 type RoutedFormStatus = {
   /** why the picked route cannot run, whatever the wallet; none while it can */
   disabledReason?: string;
-  /** what the public status blocks, before connecting */
-  publicNotice?: string;
   hasWallet: boolean;
 };
 
@@ -199,11 +197,11 @@ export const createRoutedFormContext = <
     controller,
     children,
   }: RoutedFormProviderProps<S, TInput, TContext, TOutput>) => {
-    const { blockedReason: disabledReason, publicNotice } = routeState;
+    const { blockedReason: disabledReason } = routeState;
     const { hasWallet } = routeState.routing;
     const status = useMemo(
-      () => ({ disabledReason, publicNotice, hasWallet }),
-      [disabledReason, publicNotice, hasWallet],
+      () => ({ disabledReason, hasWallet }),
+      [disabledReason, hasWallet],
     );
     return (
       <FormProvider {...form}>

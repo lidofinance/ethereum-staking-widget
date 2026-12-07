@@ -6,7 +6,6 @@ import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 
 import type { PublicQuery } from '../chain-reads';
 import type { ModalDispatchers } from '../components';
-import type { AmountCheck } from '../validation';
 
 /** chain-explicit clients: reads never depend on the wallet's chain */
 export type RouteClients = {
@@ -89,8 +88,8 @@ export type RouteAnalytics<TInfo = object | undefined> = {
 /**
  * One flow of a form. Reads shared by UI, resolver and submit: the wallet
  * context (account data), the public rate (not keyed by amount: quoting is
- * plain math on it) and an optional public status (facts that block the flow,
- * e.g. a limit). Method syntax keeps routes of any context/rate/status type
+ * plain math on it) and an optional public status (facts the form shows with
+ * or without a wallet, e.g. the queue). Method syntax keeps routes of any context/rate/status type
  * assignable to FormRoute<S> in a registry.
  */
 export type FormRoute<
@@ -110,11 +109,8 @@ export type FormRoute<
   /** blocks the route whatever the wallet (e.g. off by remote config): the
    * submit says why, nothing is read */
   getUnavailableReason?(deps: RoutePublicDeps<S>): string | null;
-  /** the wallet context reads it through the same query: one source */
+  /** read for `getPublicInfo`; the wallet context can read the same query */
   publicStatusQuery?(deps: RoutePublicDeps<S>): PublicQuery<TStatus>;
-  /** the status as amount checks: the schema spreads them; without a wallet
-   * the first failing one is the notice */
-  getStatusChecks?(status: TStatus, deps: RoutePublicDeps<S>): AmountCheck[];
   getPublicInfo?(status: TStatus): S['publicInfo'];
   getMaxAmount(context: TContext, pair: S['pair']): bigint;
   /** plain facts for the UI, so the context stays the route's own */

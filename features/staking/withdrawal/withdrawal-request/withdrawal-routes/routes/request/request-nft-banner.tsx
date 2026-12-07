@@ -7,24 +7,20 @@ import { useConfig } from 'wagmi';
 import { z } from 'zod';
 
 import NFTExample from 'assets/nft-example.png';
-import { config } from 'config';
 import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
-import { useIsMetamask } from 'modules/web3';
 import { standardFetcher } from 'utils/standardFetcher';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
-import { getClient } from '../../../../../utils';
+import { getClient, useAddToWallet } from '../../../../../utils';
 
 import { getWithdrawalQueueAddress } from './reads';
-
-const LINK_ADD_NFT_GUIDE = `${config.helpOrigin}/en/articles/7858367-how-do-i-add-the-lido-nft-to-metamask`;
 
 // only `image` is rendered
 const NFT_METADATA_SCHEMA = z.looseObject({ image: z.string() });
 
-/** the request NFT a tx minted; several requests show the example instead */
-const useRequestNftImage = (chainId: number, txHash?: Hash) => {
+/** the request NFT a tx minted, its id and image; none for several requests */
+const useRequestNft = (chainId: number, txHash?: Hash) => {
   const wagmiConfig = useConfig();
   return useQuery({
     queryKey: ['staking', 'withdrawal-request-nft', chainId, txHash],
@@ -40,14 +36,19 @@ const useRequestNftImage = (chainId: number, txHash?: Hash) => {
         logs: receipt.logs,
       });
       if (!request || rest.length > 0) return null;
-      const tokenURI = await client.readContract({
-        address: getWithdrawalQueueAddress(chainId),
-        abi: WithdrawalQueueAbi,
-        functionName: 'tokenURI',
-        args: [request.args.requestId],
-      });
-      const metadata = await standardFetcher<unknown>(tokenURI);
-      return NFT_METADATA_SCHEMA.parse(metadata).image;
+      const { requestId } = request.args;
+      // the picture is optional: the NFT can be added without it
+      const image = await client
+        .readContract({
+          address: getWithdrawalQueueAddress(chainId),
+          abi: WithdrawalQueueAbi,
+          functionName: 'tokenURI',
+          args: [requestId],
+        })
+        .then((tokenURI) => standardFetcher<unknown>(tokenURI))
+        .then((metadata) => NFT_METADATA_SCHEMA.parse(metadata).image)
+        .catch(() => undefined);
+      return { requestId, image };
     },
   });
 };
@@ -80,24 +81,30 @@ export const RequestNftBanner = ({
   chainId,
   txHash,
 }: RequestNftBannerProps) => {
-  const { data: image } = useRequestNftImage(chainId, txHash);
-  // the guide is for MetaMask
-  const isMetamask = useIsMetamask();
+  const { data: nft } = useRequestNft(chainId, txHash);
+  const { canAdd, isPending, addToWallet } = useAddToWallet();
   return (
     <NftBanner>
-      <NftImage src={image ?? NFTExample.src} alt="" />
+      <NftImage src={nft?.image ?? NFTExample.src} alt="" />
       <Stack gap={4} align="start">
         <Body as="span" color="secondary">
           Add NFT to your wallet to monitor the status of your request.
         </Body>
-        {isMetamask && (
+        {/* one request: its NFT id is known */}
+        {canAdd && nft && (
           <TextLink
-            href={LINK_ADD_NFT_GUIDE}
-            onClick={() =>
+            disabled={isPending}
+            onClick={() => {
               trackMatomoEvent(
-                MATOMO_CLICK_EVENTS_TYPES.withdrawalGuideSuccessTemplate,
-              )
-            }
+                MATOMO_CLICK_EVENTS_TYPES.withdrawalAddNftSuccessTemplate,
+              );
+              void addToWallet({
+                type: 'ERC721',
+                address: getWithdrawalQueueAddress(chainId),
+                tokenId: nft.requestId,
+                name: 'the withdrawal NFT',
+              });
+            }}
           >
             Add NFT
           </TextLink>

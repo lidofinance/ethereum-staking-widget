@@ -28,9 +28,9 @@ import { WITHDRAWAL_TOKENS } from '../../consts';
 import type { WithdrawalRoute } from '../../types';
 
 import {
-  queueModeChecks,
-  queueModesStatusQuery,
-  type QueueModes,
+  queueStateChecks,
+  queueStatusQuery,
+  type QueueState,
   readQueueAllowance,
   readRequestLimits,
 } from './reads';
@@ -73,7 +73,7 @@ const withinTotalSupply = (totalSupply: bigint): AmountCheck =>
 export const requestRoute: WithdrawalRoute<
   RequestContext,
   ShareTotals,
-  QueueModes
+  QueueState
 > = {
   id: 'request',
   analytics: {
@@ -95,9 +95,12 @@ export const requestRoute: WithdrawalRoute<
   }),
 
   publicStatusQuery: ({ wagmiConfig, tokenIn }) =>
-    queueModesStatusQuery(wagmiConfig, tokenIn.chainId),
-  getStatusChecks: queueModeChecks,
-  getPublicInfo: ({ isPaused, isBunker }) => ({ isPaused, isBunker }),
+    queueStatusQuery(wagmiConfig, tokenIn.chainId),
+  getPublicInfo: ({ isPaused, isBunker, unfinalizedSteth }) => ({
+    isPaused,
+    isBunker,
+    queueAmount: unfinalizedSteth,
+  }),
 
   walletContextQuery: (deps) => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
@@ -116,7 +119,7 @@ export const requestRoute: WithdrawalRoute<
             ),
             readFreshPublicQuery(
               queryClient,
-              queueModesStatusQuery(wagmiConfig, chainId),
+              queueStatusQuery(wagmiConfig, chainId),
             ),
             readQueueAllowance(wagmiConfig, tokenIn, account),
             readIsSmartAccount({
@@ -158,7 +161,7 @@ export const requestRoute: WithdrawalRoute<
     const symbol = tokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
-        ...queueModeChecks(context),
+        ...queueStateChecks(context),
         validAmount(symbol),
         ...(tokenIn.token === TOKENS.steth
           ? [withinTotalSupply(context.stethTotalSupply)]

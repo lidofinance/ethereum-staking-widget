@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Body,
   Button,
@@ -15,6 +15,7 @@ import {
 } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
+import { useIsMobile } from 'shared/hooks';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
 import { extractErrorMessage } from 'utils/extractErrorMessage';
 
@@ -28,7 +29,7 @@ import {
   type RewardsErrorReason,
   type RewardsRow,
 } from './rewards-context';
-import { HistoryPending, HistoryState } from './styles';
+import { HistoryFrame, HistoryState, ToolbarActions } from './styles';
 
 const CURRENCY_OPTIONS = CURRENCIES.map(({ id, code }) => ({
   value: id,
@@ -45,16 +46,39 @@ const signOf = (value: number | bigint) =>
   value > 0 ? '+' : value < 0 ? '-' : '';
 const abs = (value: bigint) => (value < 0n ? -value : value);
 
+const renderDate = (row: RewardsRow) => (
+  <Body as="span" color="secondary">
+    {formatBlockchainTimestamp(row.blockTime)}
+  </Body>
+);
+
+const renderChange = (row: RewardsRow) => (
+  <Body
+    as="span"
+    weight="semibold"
+    color={row.change < 0n ? 'error' : 'success'}
+  >
+    {signOf(row.change)}
+    <FormatToken amount={abs(row.change)} symbol="stETH" maxDecimalDigits={8} />
+  </Body>
+);
+
+const renderCurrencyChange = (row: RewardsRow, currency: Currency) => (
+  <>
+    {row.currencyChange !== null && signOf(row.currencyChange)}
+    <FormatPrice
+      amount={row.currencyChange === null ? null : Math.abs(row.currencyChange)}
+      currency={currency.code}
+    />
+  </>
+);
+
 const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
   {
     key: 'date',
     header: 'Date',
     sortable: true,
-    render: (row) => (
-      <Body as="span" color="secondary">
-        {formatBlockchainTimestamp(row.blockTime)}
-      </Body>
-    ),
+    render: renderDate,
   },
   {
     key: 'type',
@@ -67,51 +91,55 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
     header: 'Change',
     align: 'right',
     width: 180,
-    render: (row) => (
-      <Body
-        as="span"
-        weight="semibold"
-        color={row.change < 0n ? 'error' : 'success'}
-      >
-        {signOf(row.change)}
-        <FormatToken
-          amount={abs(row.change)}
-          symbol="stETH"
-          maxDecimalDigits={8}
-        />
-      </Body>
-    ),
+    render: renderChange,
   },
   {
     key: 'currencyChange',
     header: `${currency.symbol} Change`,
     align: 'right',
     width: 110,
-    render: (row) => (
-      <>
-        {row.currencyChange !== null && signOf(row.currencyChange)}
-        <FormatPrice
-          amount={
-            row.currencyChange === null ? null : Math.abs(row.currencyChange)
-          }
-          currency={currency.code}
-        />
-      </>
-    ),
+    render: (row) => renderCurrencyChange(row, currency),
   },
   {
     key: 'apr',
     header: 'APR',
     align: 'right',
     width: 100,
-    render: (row) => <FormatPercent value={row.apr} decimals="percent" />,
+    render: (row) => (
+      <FormatPercent value={row.apr} decimals="percent" fractionDigits={2} />
+    ),
   },
   {
     key: 'balance',
-    header: 'Balance',
+    header: 'stETH Balance',
     align: 'right',
     width: 132,
     render: (row) => <FormatToken amount={row.balance} maxDecimalDigits={8} />,
+  },
+];
+
+// a phone: two lines a row, no APR and balance
+const getMobileColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
+  {
+    key: 'date',
+    header: 'Date',
+    render: (row) => (
+      <Stack as="span" gap={0} align="start">
+        {renderDate(row)}
+        <Body as="span">{row.label}</Body>
+      </Stack>
+    ),
+  },
+  {
+    key: 'change',
+    header: 'Change',
+    align: 'right',
+    render: (row) => (
+      <Stack as="span" gap={0} align="end">
+        {renderChange(row)}
+        <Body as="span">{renderCurrencyChange(row, currency)}</Body>
+      </Stack>
+    ),
   },
 ];
 
@@ -199,7 +227,13 @@ const Toolbar = () => {
   return (
     // the table's toolbar row spreads these two apart
     <>
-      <Stack direction="row" wrap align="center" gap={24}>
+      <Stack
+        direction="row"
+        wrap
+        align="center"
+        rowGap={8}
+        columnGap={{ base: 24, smDown: 16 }}
+      >
         <Checkbox
           label={
             <Body as="span" color="secondary">
@@ -221,15 +255,17 @@ const Toolbar = () => {
           dataTestId={{ input: 'historicalStEthCheckbox' }}
         />
       </Stack>
-      <Stack direction="row" align="center" gap={12}>
-        <Select
-          size="small"
-          aria-label="Currency"
-          options={CURRENCY_OPTIONS}
-          value={filters.currency.id}
-          onChange={filters.setCurrency}
-          dataTestId={{ trigger: 'currencyPicker' }}
-        />
+      <ToolbarActions>
+        <Stack grow>
+          <Select
+            size="small"
+            aria-label="Currency"
+            options={CURRENCY_OPTIONS}
+            value={filters.currency.id}
+            onChange={filters.setCurrency}
+            dataTestId={{ trigger: 'currencyPicker' }}
+          />
+        </Stack>
         <Button
           size="small"
           variant="outline"
@@ -241,29 +277,51 @@ const Toolbar = () => {
         >
           Export all to CSV
         </Button>
-      </Stack>
+      </ToolbarActions>
     </>
   );
+};
+
+// The toolbar shows once an address has results, then stays for it: a filter
+// change empties the rows while it loads, and an empty filter must be undoable
+const useShowsToolbar = () => {
+  const { address, history, filters, isMaintenance, isUnavailable } =
+    useRewards();
+  const [toolbarAddress, setToolbarAddress] = useState<string>();
+  const hasResults = history.rows.length > 0 || filters.isIncludeTransfers;
+  if (hasResults && address.address && toolbarAddress !== address.address) {
+    setToolbarAddress(address.address);
+  }
+  const isServiceState =
+    isMaintenance || isUnavailable || !!history.errorReason;
+  return !isServiceState && (hasResults || toolbarAddress === address.address);
 };
 
 export const HistoryTable = () => {
   const { history, pagination, filters } = useRewards();
   const { rows } = history;
+  const isMobile = useIsMobile();
+  const showsToolbar = useShowsToolbar();
 
   return (
-    <HistoryPending
+    <HistoryFrame
       data-pending={history.isPlaceholderData}
+      data-headless={isMobile || rows.length === 0}
       aria-busy={history.isPlaceholderData}
     >
       <Table
-        columns={getColumns(filters.currency)}
+        columns={
+          isMobile
+            ? getMobileColumns(filters.currency)
+            : getColumns(filters.currency)
+        }
         rows={rows}
         rowKey={rowKey}
         // the backend sorts by date only
         sort={{ key: 'date', direction: filters.dateSort }}
         onSortChange={({ direction }) => filters.setDateSort(direction)}
-        minWidth={760}
-        toolbar={<Toolbar />}
+        minWidth={isMobile ? undefined : 760}
+        toolbar={showsToolbar && <Toolbar />}
         emptyState={
           <HistoryState>
             <HistoryEmpty />
@@ -285,6 +343,6 @@ export const HistoryTable = () => {
         }
         dataTestId={{ root: 'rewardsContent', toolbar: 'rewardsHeader' }}
       />
-    </HistoryPending>
+    </HistoryFrame>
   );
 };

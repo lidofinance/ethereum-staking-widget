@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { Caption } from '@lidofinance/lido-app-ui';
+import { Description } from '@lidofinance/lido-app-ui';
 
 import { MOBILE_MEDIA } from 'styles/constants';
 import { devicesHeaderMedia } from 'styles/global';
@@ -35,7 +35,7 @@ export const OnlyMobileNav = styled.div`
 `;
 
 // the design's footer disclaimer, above the footer's links
-export const Disclaimer = styled(Caption)`
+export const Disclaimer = styled(Description)`
   box-sizing: border-box;
   width: 100%;
   max-width: 1064px;

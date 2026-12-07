@@ -18,10 +18,11 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import { STAKE_STEP, stakeModalStages } from '../shared';
+import { STAKE_STEP, readHoldingsBefore, stakeModalStages } from '../shared';
 
 type StakeData = {
   referralAddress: Address;
+  holdingsBefore?: bigint;
 };
 
 /**
@@ -33,15 +34,19 @@ export const submitStake = async (
   submission: StakeRouteSubmissionBase,
   tools: StakeRouteSubmitTools,
 ): Promise<StakeRouteSubmitResult> => {
-  const { amount, tokenIn, referral } = values;
+  const { amount, tokenIn, tokenOut, referral } = values;
   const { core, stake } = tools.lidoSDK;
 
   const result = await tools.txFlow<StakeData>({
     transaction: { label: 'Stake', token: tokenIn.token, amount },
 
-    prepare: async () => ({
-      referralAddress: await getReferralAddress(referral, core.publicClient),
-    }),
+    prepare: async () => {
+      const [referralAddress, holdingsBefore] = await Promise.all([
+        getReferralAddress(referral, core.publicClient),
+        readHoldingsBefore(tools, tokenOut.chainId),
+      ]);
+      return { referralAddress, holdingsBefore };
+    },
     // encoded without a gas estimate: for WETH the ETH only exists once
     // the unwrap landed
     callsFn: async ({ data }) => [
@@ -68,7 +73,9 @@ export const submitStake = async (
               config.STAKE_GASLIMIT_FALLBACK,
             ),
           }),
-    ...stakeModalStages<StakeData>(values, submission, tools),
+    ...stakeModalStages<StakeData>(values, submission, tools, {
+      holdingsBefore: (data) => data.holdingsBefore,
+    }),
   });
 
   return wethFlowPartialResultGuard(result, tokenIn.chainId);
