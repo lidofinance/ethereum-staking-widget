@@ -49,6 +49,7 @@
     ],
     "featureFlags": {
       "holidayDecorEnabled": false,
+      "ggvBulkWithdrawEnabled": true,
       "earnSmartSuggestEnabled": true
     },
     "earnInfoBanner": {
