@@ -1,14 +1,11 @@
-import { Button, Skeleton, Typography } from '@lidofinance/lido-app-ui';
+import { Button, CtaBar, Skeleton } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent } from 'shared/formatters/format-percent';
-
-import { Bar, BarText } from './styles';
 
 type VaultCtaBarProps = {
   title: string;
   apx?: number | null;
   isApxLoading?: boolean;
-  visible: boolean;
   onDepositClick: () => void;
 };
 
@@ -24,29 +21,21 @@ const BarApy = ({ apx, isApxLoading }: BarApyProps) =>
     </>
   );
 
-// Floating bar on tablets and phones; it brings the user back to the deposit form
+// It brings the user back to the deposit form
 export const VaultCtaBar = ({
   title,
   apx,
   isApxLoading,
-  visible,
   onDepositClick,
 }: VaultCtaBarProps) => (
-  <Bar $visible={visible} aria-hidden={!visible} data-testid="vault-cta-bar">
-    <BarText>
-      <Typography as="span" variant="body" weight="semibold">
-        {title}
-      </Typography>
-      <Typography as="span" variant="body" color="tertiary">
-        <BarApy apx={apx} isApxLoading={isApxLoading} />
-      </Typography>
-    </BarText>
-    <Button
-      size="small"
-      onClick={onDepositClick}
-      tabIndex={visible ? undefined : -1}
-    >
-      Deposit
-    </Button>
-  </Bar>
+  <CtaBar
+    title={title}
+    detail={<BarApy apx={apx} isApxLoading={isApxLoading} />}
+    action={
+      <Button size="small" onClick={onDepositClick}>
+        Deposit
+      </Button>
+    }
+    dataTestId={{ root: 'vault-cta-bar' }}
+  />
 );

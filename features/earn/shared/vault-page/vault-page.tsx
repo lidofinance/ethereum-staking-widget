@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useInpageNavigation } from 'providers/inpage-navigation';
 
@@ -76,18 +70,6 @@ export const VaultPage = ({
 }: VaultPageProps) => {
   const { hashNav } = useInpageNavigation();
   const sideRef = useRef<HTMLDivElement>(null);
-  // the floating bar shows only while the side panel is out of view
-  const [isSidePanelInView, setIsSidePanelInView] = useState(true);
-
-  useEffect(() => {
-    const node = sideRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setIsSidePanelInView(entry.isIntersecting),
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
 
   // links to the old tabs ('#performance', '#strategy') now scroll to the cards
   useEffect(() => {
@@ -98,8 +80,6 @@ export const VaultPage = ({
   const scrollToSidePanel = useCallback(() => {
     sideRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
-
-  const isCtaBarVisible = !isSidePanelInView;
 
   return (
     <PageRoot data-testid="vault-page">
@@ -142,14 +122,20 @@ export const VaultPage = ({
 
       <EarnDisclaimers />
 
-      <VaultCtaBar
-        title={title}
-        apx={apx.value}
-        isApxLoading={apx.isLoading}
-        visible={isCtaBarVisible}
-        onDepositClick={scrollToSidePanel}
-      />
-      <VaultFaq raised={isCtaBarVisible}>{faqContent}</VaultFaq>
+      <VaultFaq
+        bar={
+          <VaultCtaBar
+            title={title}
+            apx={apx.value}
+            isApxLoading={apx.isLoading}
+            onDepositClick={scrollToSidePanel}
+          />
+        }
+        // the bar leads to the side panel, so it is not needed while the panel is visible
+        hideBarWhileVisible={sideRef}
+      >
+        {faqContent}
+      </VaultFaq>
     </PageRoot>
   );
 };

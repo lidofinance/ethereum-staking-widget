@@ -95,6 +95,6 @@ export const LegacyVaultPage = ({
 
     <EarnDisclaimers />
 
-    <VaultFaq raised={false}>{faqContent}</VaultFaq>
+    <VaultFaq>{faqContent}</VaultFaq>
   </PageRoot>
 );

@@ -1,6 +1,9 @@
 import { ReactNode, FC, PropsWithChildren, useState } from 'react';
 import { TestEnvBanner } from './test-env-banner';
-import { FabSlot, FabSlotContext } from './fab-slot';
+import {
+  FloatingActionsSlot,
+  FloatingActionsSlotContext,
+} from './floating-actions-slot';
 
 import type { ContainerProps } from '@lidofinance/lido-ui';
 
@@ -25,10 +28,11 @@ type Props = {
 export const Layout: FC<PropsWithChildren<Props>> = (props) => {
   const { title, subtitle, containerSize } = props;
   const { children } = props;
-  const [fabSlot, setFabSlot] = useState<HTMLDivElement | null>(null);
+  const [floatingActionsSlot, setFloatingActionsSlot] =
+    useState<HTMLDivElement | null>(null);
 
   return (
-    <FabSlotContext.Provider value={fabSlot}>
+    <FloatingActionsSlotContext.Provider value={floatingActionsSlot}>
       <TestEnvBanner />
       <Header />
       <Main size={containerSize}>
@@ -41,8 +45,8 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
         {subtitle && <LayoutSubTitleStyle>{subtitle}</LayoutSubTitleStyle>}
         {children}
       </Main>
-      <FabSlot ref={setFabSlot} />
+      <FloatingActionsSlot ref={setFloatingActionsSlot} />
       <Footer />
-    </FabSlotContext.Provider>
+    </FloatingActionsSlotContext.Provider>
   );
 };

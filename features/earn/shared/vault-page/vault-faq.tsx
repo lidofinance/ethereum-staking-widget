@@ -1,10 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 
 import { useInpageNavigation } from 'providers/inpage-navigation';
 
 import { FaqDrawer } from '../faq';
-
-import { CTA_BAR_FAB_RAISE } from './vault-cta-bar';
 
 // '#faq' and every '#faq-…' item hash open the drawer
 export const isFaqHash = (hash?: string) =>
@@ -12,11 +10,17 @@ export const isFaqHash = (hash?: string) =>
 
 type VaultFaqProps = {
   children: ReactNode;
-  // the floating bar is visible, so the FAQ button moves up to its middle
-  raised: boolean;
+  // a CtaBar beside the FAQ button, on tablets and phones
+  bar?: ReactNode;
+  // the bar hides while this element is on screen
+  hideBarWhileVisible?: RefObject<Element | null>;
 };
 
-export const VaultFaq = ({ children, raised }: VaultFaqProps) => {
+export const VaultFaq = ({
+  children,
+  bar,
+  hideBarWhileVisible,
+}: VaultFaqProps) => {
   const { hashNav, resetInpageAnchor } = useInpageNavigation();
   const isHashOpen = isFaqHash(hashNav);
   const [isOpen, setIsOpen] = useState(isHashOpen);
@@ -35,7 +39,8 @@ export const VaultFaq = ({ children, raised }: VaultFaqProps) => {
     <FaqDrawer
       open={isOpen}
       onOpenChange={handleOpenChange}
-      raiseBy={raised ? CTA_BAR_FAB_RAISE : undefined}
+      bar={bar}
+      hideBarWhileVisible={hideBarWhileVisible}
     >
       {children}
     </FaqDrawer>

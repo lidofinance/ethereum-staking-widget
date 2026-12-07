@@ -1,38 +1,37 @@
-import { useRef, type ReactNode } from 'react';
-import styled, { css } from 'styled-components';
-import { Drawer, Fab, IconQuestion, downQuery } from '@lidofinance/lido-app-ui';
+import { useRef, type ReactNode, type RefObject } from 'react';
+import styled from 'styled-components';
+import {
+  Drawer,
+  FloatingActions,
+  IconButton,
+  IconQuestion,
+} from '@lidofinance/lido-app-ui';
 
-import { FabPortal } from 'shared/components/layout/fab-slot';
+import { FloatingActionsPortal } from 'shared/components/layout/floating-actions-slot';
 import { devicesHeaderMedia } from 'styles/global';
 
 const DRAWER_WIDTH = 500;
 
-// The Fab gives its className to the button, so the offsets apply to the button only
-const PositionedFab = styled(Fab)<{ $raiseBy?: string }>`
-  translate: 0
-    calc(-1 * (var(--earn-fab-nav-offset, 0px) + var(--earn-fab-raise, 0px)));
-
-  // Keep the button above the mobile navigation of the app.
+// Keep the row above the mobile navigation of the app
+const PositionedActions = styled(FloatingActions)`
   @media ${devicesHeaderMedia.mobile} {
-    --earn-fab-nav-offset: var(--nav-mobile-height);
+    && {
+      bottom: calc(
+        var(--local-bottom) + var(--nav-mobile-height) +
+          var(--nav-mobile-bottom-inset)
+      );
+    }
   }
-
-  // The floating bar shows only on tablets and phones.
-  ${({ $raiseBy }) =>
-    $raiseBy &&
-    css`
-      @media ${downQuery('lg')} {
-        --earn-fab-raise: ${$raiseBy};
-      }
-    `}
 `;
 
 type FaqDrawerProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
-  // CSS length that lifts the button, e.g. to the middle of a floating bar
-  raiseBy?: string;
+  // a CtaBar beside the button, on tablets and phones
+  bar?: ReactNode;
+  // the bar hides while this element is on screen
+  hideBarWhileVisible?: RefObject<Element | null>;
 };
 
 // floating help button with the FAQ, as in the library FAQ drawer recipe
@@ -40,31 +39,38 @@ export const FaqDrawer = ({
   open,
   onOpenChange,
   children,
-  raiseBy,
+  bar,
+  hideBarWhileVisible,
 }: FaqDrawerProps) => {
   // Safari does not focus a clicked button, so give the drawer a target
-  const fabRef = useRef<HTMLButtonElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <>
-      <FabPortal>
-        <PositionedFab
-          ref={fabRef}
-          icon={<IconQuestion />}
-          aria-label="Frequently asked questions"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => onOpenChange(true)}
-          $raiseBy={raiseBy}
-          data-testid="earn-faq-button"
+      <FloatingActionsPortal>
+        <PositionedActions
+          bar={bar}
+          hideBarWhileVisible={hideBarWhileVisible}
+          button={
+            <IconButton
+              ref={buttonRef}
+              variant="surface"
+              icon={<IconQuestion />}
+              aria-label="Frequently asked questions"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={() => onOpenChange(true)}
+              dataTestId={{ root: 'earn-faq-button' }}
+            />
+          }
         />
-      </FabPortal>
+      </FloatingActionsPortal>
       <Drawer
         open={open}
         onClose={() => onOpenChange(false)}
         title="FAQ"
         width={DRAWER_WIDTH}
-        returnFocusTo={fabRef}
+        returnFocusTo={buttonRef}
         labels={{ close: 'Close' }}
         dataTestId={{ root: 'earn-faq-drawer' }}
       >

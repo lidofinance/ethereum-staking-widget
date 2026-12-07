@@ -36,13 +36,13 @@ describe('isFaqHash', () => {
 describe('VaultFaq', () => {
   it('is closed without a FAQ hash', () => {
     state.hashNav = 'strategy';
-    renderToStaticMarkup(<VaultFaq raised={false}>answers</VaultFaq>);
+    renderToStaticMarkup(<VaultFaq>answers</VaultFaq>);
     expect(state.open).toBe(false);
   });
 
   it('opens for a FAQ item hash', () => {
     state.hashNav = 'faq-apy';
-    renderToStaticMarkup(<VaultFaq raised={false}>answers</VaultFaq>);
+    renderToStaticMarkup(<VaultFaq>answers</VaultFaq>);
     expect(state.open).toBe(true);
   });
 });
