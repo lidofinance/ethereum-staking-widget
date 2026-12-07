@@ -1,8 +1,6 @@
 import { useRouter } from 'next/router';
 
 import { useConfig } from 'config';
-import { isDisabledPath } from 'config/external-config/disabled-path';
-import { PORTFOLIO_PATH } from 'consts/urls';
 import { useIsLedgerLive } from 'modules/web3';
 
 const LEDGER_LIVE_APP = 'ledger-live';
@@ -11,13 +9,11 @@ const LEDGER_LIVE_APP = 'ledger-live';
 export const usePortfolioAccess = () => {
   const { isReady, query } = useRouter();
   const isLedgerLive = useIsLedgerLive();
-  const { pages } = useConfig().externalConfig;
+  const { portfolio } = useConfig().externalConfig.products;
 
   // the URL flag is read directly: the shared app flag lands a render later
   const isBlocked =
-    isLedgerLive ||
-    query.app === LEDGER_LIVE_APP ||
-    isDisabledPath(PORTFOLIO_PATH, pages);
+    isLedgerLive || query.app === LEDGER_LIVE_APP || portfolio.disabled;
 
   return {
     isAllowed: isReady && !isBlocked,

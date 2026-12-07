@@ -14,6 +14,7 @@ import { useEarnState } from '../shared/hooks/use-earn-state';
 import { DrawerRight } from '../shared/drawer-right';
 import { EarnInfoBanner } from '../shared/earn-info-banner';
 import { EarnDisclaimers } from '../shared/disclaimers';
+import { SmartSuggest } from '../smart-suggest';
 
 import { VaultCardGGV } from '../vault-ggv/vault-card-ggv';
 import { VaultCardDVV } from '../vault-dvv/vault-card-dvv';
@@ -75,6 +76,7 @@ export const EarnVaultsList = () => {
 
         <CardsColumn>
           <EarnInfoBanner />
+          <SmartSuggest />
 
           {actualVaults.map((vault) => {
             const VaultCard = VAULT_CARDS[vault.name];

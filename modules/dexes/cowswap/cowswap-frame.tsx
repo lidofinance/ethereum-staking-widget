@@ -4,16 +4,16 @@ import {
   CowSwapWidgetProps,
   TradeType,
 } from '@cowprotocol/widget-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
+import { Spinner } from '@lidofinance/lido-app-ui';
 import { useTheme } from 'styled-components';
 
 import { useDappStatus } from 'modules/web3';
 import { LOCALE } from 'config/groups/locale';
-import { useAddressValidation } from 'providers/address-validation-provider';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import {
@@ -29,37 +29,43 @@ import {
   useCspBlocked,
   useIsGhAvailable,
   useLoadingStates,
+  useRefetchBalances,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
-import type { CowswapProfile } from './profile';
+import type { CowswapProfile, CowswapTokenList } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
-import { LoaderStyled, DexWrapper } from './styles';
+import { DexWrapper, LoaderCover } from './styles';
 import {
   CHAIN_WIDGET_STYLE,
   cowSwapThemeDark,
   cowSwapThemeLight,
+  type CowswapWidgetStyle,
 } from './theme';
+
+// the published list while GitHub answers, the self-hosted copy otherwise
+const tokenListUrl = (list: CowswapTokenList, isGithubAvailable: boolean) =>
+  isGithubAvailable && list.url
+    ? list.url
+    : `${window.location.origin}/${list.fallback}`;
 
 export type CowswapFrameProps = {
   profile: CowswapProfile;
-  refetchBalances: () => void;
   // subset of profile.chainIds still enabled, e.g. by the manifest
   chainIds?: readonly number[];
-  // cancel the host Block bottom padding once loaded
-  consumeBottomSpace?: boolean;
   // px, when the widget card is narrower than its iframe
   loaderMaxWidth?: number;
   // CSS box-shadow of the widget card, when the host block does not draw its own
   cardShadow?: string;
+  // the host's colors on every network, in place of the per-network ones
+  widgetStyle?: CowswapWidgetStyle;
 };
 
 export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   profile,
-  refetchBalances,
   chainIds = profile.chainIds,
-  consumeBottomSpace = true,
   loaderMaxWidth,
   cardShadow,
+  widgetStyle,
 }) => {
   const {
     appCode,
@@ -85,7 +91,6 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   if (!networkTxConfig || !defaultPair)
     throw new Error('CoW Swap is not enabled on this network');
   const { sellTokens, feeRecipient, weth } = networkTxConfig;
-  const { validateAddress } = useAddressValidation();
   const { name: themeName } = useTheme();
   // Fall back to self-hosted token lists if GitHub is unavailable
   const isGithubAvailable = useIsGhAvailable(tokenLists.sell.url);
@@ -100,9 +105,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     reportTradeParams,
     openTransactionGuardModal,
     openSigningErrorModal,
-    consumeSignedOrder,
-    verifyApproval,
     rejectWrapOrUnwrap,
+    startSession,
   } = useTradeGuard({
     chainId: widgetChainId,
     isTestnet,
@@ -127,14 +131,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     [analytics.quoteViewed, tokenPairs],
   );
 
-  const validate = useCallback(
-    () => validateAddress(address),
-    [validateAddress, address],
-  );
-
   const { provider, isProviderPending } = useCowSwapEthereumProvider({
-    consumeSignedOrder,
-    verifyApproval,
+    startSession,
     openTransactionGuardModal,
     openSigningErrorModal,
     getNetworkTxConfig,
@@ -142,12 +140,15 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   });
 
   // throws on loading timeout/onError; a new provider or a pending one recreates the widget
-  const { isLoading, isLoaded, onLoaded, onError, triggerRefresh, refreshId } =
+  const { isLoading, onLoaded, onError, triggerRefresh, refreshId } =
     useLoadingStates(provider ?? isProviderPending);
 
+  const refetchBalances = useRefetchBalances();
+
   const isDarkTheme = themeName === 'dark';
-  const chainStyle =
-    CHAIN_WIDGET_STYLE[widgetChainId]?.[isDarkTheme ? 'dark' : 'light'];
+  const chainStyle = (widgetStyle ?? CHAIN_WIDGET_STYLE[widgetChainId])?.[
+    isDarkTheme ? 'dark' : 'light'
+  ];
 
   const params = useMemo<CowSwapWidgetParams>(
     () => ({
@@ -171,16 +172,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       buy: {
         asset: defaultPair.buy,
       },
-      sellTokenLists: [
-        isGithubAvailable
-          ? tokenLists.sell.url
-          : `${window.location.origin}/${tokenLists.sell.fallback}`,
-      ],
-      buyTokenLists: [
-        isGithubAvailable
-          ? tokenLists.buy.url
-          : `${window.location.origin}/${tokenLists.buy.fallback}`,
-      ],
+      sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
+      buyTokenLists: [tokenListUrl(tokenLists.buy, isGithubAvailable)],
       slippage: {
         max: MAX_SLIPPAGE,
       },
@@ -205,6 +198,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       rootStyle: {
         width: '100%',
         height: 'var(--dynamicHeight, 432px)',
+        // the CoW app declares no color scheme: an inherited dark one paints a white backdrop behind it
+        colorScheme: 'normal',
       },
 
       theme:
@@ -217,6 +212,9 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       // enables opening explorer and `powered by cowswap` links
       // ONLY safe when used with pinned IPFS cowswap UI,
       // otherwise prone to security risks during domain takeover
+      // Kept enabled: the widget is expected to run a pinned build of the CoW UI, so its window-open
+      // targets come from fixed content. The base URL is a configured hostname (COWSWAP_WIDGET_BASE_URL),
+      // not a content-addressed one, so the pin is operational and not enforced in code.
       disableWindowOpen: false,
       disableSwitchingTokens: true,
       // wrapping ETH is blocked by the trade guard, so the banner offering it is hidden
@@ -242,10 +240,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       locale: LOCALE,
 
       hooks: {
-        onBeforeApproval: async () => {
-          if (!(await validateApproval())) return false;
-          return await validate();
-        },
+        // the signer address is checked by the provider, right before each signature
+        onBeforeApproval: validateApproval,
         // ETH ↔ WETH wrap/unwrap is not allowed; explain instead of failing silently
         onBeforeWrapOrUnwrap: rejectWrapOrUnwrap,
         onBeforeTrade: async (payload) => {
@@ -254,13 +250,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
           trackMatomoEvent(analytics.swapStart, {
             token: tokenPairs.pair(payload.sellToken, payload.buyToken),
           });
-          return await validate();
-        },
-        onBeforeOrderCancel: async () => {
-          return await validate();
-        },
-        onBeforeOrdersCancel: async () => {
-          return await validate();
+          return true;
         },
       },
       //ignored by widget but triggers refresh
@@ -280,7 +270,6 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       cardShadow,
       refreshId,
       validateApproval,
-      validate,
       validateTrade,
       rejectWrapOrUnwrap,
     ],
@@ -348,7 +337,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   return (
     <>
-      <DexWrapper $consumeBottomSpace={consumeBottomSpace && isLoaded}>
+      <DexWrapper>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (
           <CowSwapWidget
@@ -364,7 +353,9 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             onReady={onLoaded}
           />
         )}
-        <LoaderStyled $isVisible={isLoading} $maxWidth={loaderMaxWidth} />
+        <LoaderCover $isVisible={isLoading} $maxWidth={loaderMaxWidth}>
+          {isLoading && <Spinner size="lg" label="Loading the swap" />}
+        </LoaderCover>
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
     </>

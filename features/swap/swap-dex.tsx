@@ -1,7 +1,6 @@
 import { LIDO_MULTICHAIN_CHAINS } from 'consts/chains';
 import { useDappStatus } from 'modules/web3';
 import { CowswapDex } from 'modules/dexes/cowswap';
-import { useRefetchBalances } from 'features/dex-withdrawals/cowswap';
 
 import { SWAP_COWSWAP_PROFILE } from './cowswap';
 import { useSwapChainIds } from './hooks';
@@ -13,7 +12,6 @@ import {
 } from './styles';
 
 export const SwapDex = () => {
-  const refetchBalances = useRefetchBalances();
   const chainIds = useSwapChainIds();
   const { walletChainId } = useDappStatus();
   const chainName = walletChainId && LIDO_MULTICHAIN_CHAINS[walletChainId];
@@ -32,9 +30,7 @@ export const SwapDex = () => {
       />
       <CowswapDex
         profile={SWAP_COWSWAP_PROFILE}
-        refetchBalances={refetchBalances}
         chainIds={chainIds}
-        consumeBottomSpace={false}
         loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
         cardShadow={SWAP_CARD_SHADOW}
       />

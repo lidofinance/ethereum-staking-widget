@@ -155,6 +155,26 @@ export const ChainName = styled.span`
   }
 `;
 
+export const ActivitySection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-20);
+`;
+
+// the title on the left, the update time and Refresh on the right
+export const ActivityHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lido-app-ui-space-12);
+`;
+
+export const ActivityList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-16);
+`;
+
 export const ActivityItem = styled.div`
   display: flex;
   align-items: flex-start;
@@ -165,7 +185,7 @@ export const ActivityItem = styled.div`
 export const ActivityMain = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--lido-app-ui-space-4);
+  gap: var(--lido-app-ui-space-2);
   min-width: 0;
 `;
 

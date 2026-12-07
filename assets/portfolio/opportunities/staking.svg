@@ -1,0 +1,37 @@
+<svg width="44" height="44" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_7828_68470)">
+<rect width="44" height="44" rx="12" fill="url(#paint0_linear_7828_68470)"/>
+<g opacity="0.4" filter="url(#filter0_f_7828_68470)">
+<path opacity="0.6" d="M48.61 29.45L48.99 30.03C53.34 36.65 52.37 45.33 46.66 50.88C43.29 54.15 38.89 55.79 34.48 55.79C34.48 55.79 34.48 55.79 48.61 29.45Z" fill="#00A3FF"/>
+<path opacity="0.2" d="M34.48 37.45L48.6 29.45C34.48 55.79 34.48 55.79 34.48 55.79C34.48 50.05 34.48 43.48 34.48 37.45Z" fill="#00A3FF"/>
+<path d="M20.34 29.45L19.96 30.03C15.61 36.65 16.58 45.33 22.29 50.88C25.66 54.15 30.06 55.79 34.47 55.79C34.47 55.79 34.47 55.79 20.34 29.45Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M34.46 37.45L20.34 29.45C34.46 55.79 34.46 55.79 34.46 55.79C34.46 50.05 34.46 43.48 34.46 37.45Z" fill="#00A3FF"/>
+<path opacity="0.2" d="M34.49 19.57V33.38L46.65 26.48L34.49 19.57Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M34.48 19.57L22.31 26.48L34.48 33.38V19.57Z" fill="#00A3FF"/>
+<path d="M34.48 7.96L22.31 26.49L34.48 19.56V7.96Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M34.49 19.54L46.66 26.47L34.49 7.94V19.54Z" fill="#00A3FF"/>
+</g>
+<path opacity="0.6" d="M45.16 27.67L45.55 28.26C49.9 34.88 48.93 43.55 43.21 49.11C39.85 52.38 35.45 54.01 31.04 54.01C31.04 54.01 31.04 54.01 45.16 27.67Z" fill="#00A3FF"/>
+<path opacity="0.2" d="M31.04 35.68L45.16 27.67C31.04 54.01 31.04 54.01 31.04 54.01C31.04 48.28 31.04 41.7 31.04 35.68Z" fill="#00A3FF"/>
+<path d="M16.9 27.67L16.52 28.26C12.17 34.88 13.14 43.55 18.85 49.11C22.21 52.38 26.62 54.01 31.02 54.01C31.02 54.01 31.02 54.01 16.9 27.67Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M31.02 35.68L16.9 27.67C31.02 54.01 31.02 54.01 31.02 54.01C31.02 48.28 31.02 41.7 31.02 35.68Z" fill="#00A3FF"/>
+<path opacity="0.2" d="M31.04 17.8V31.61L43.21 24.71L31.04 17.8Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M31.04 17.8L18.87 24.71L31.04 31.61V17.8Z" fill="#00A3FF"/>
+<path d="M31.04 6.18L18.87 24.71L31.04 17.78V6.18Z" fill="#00A3FF"/>
+<path opacity="0.6" d="M31.04 17.78L43.22 24.71L31.04 6.17V17.78Z" fill="#00A3FF"/>
+</g>
+<defs>
+<filter id="filter0_f_7828_68470" x="8.45" y="-0.86" width="52.05" height="65.45" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="4.4" result="effect1_foregroundBlur_7828_68470"/>
+</filter>
+<linearGradient id="paint0_linear_7828_68470" x1="6.27" y1="9.98" x2="55.91" y2="59.38" gradientUnits="userSpaceOnUse">
+<stop stop-color="#F9F9FB"/>
+<stop offset="1" stop-color="#AAECFF"/>
+</linearGradient>
+<clipPath id="clip0_7828_68470">
+<rect width="44" height="44" rx="12" fill="white"/>
+</clipPath>
+</defs>
+</svg>

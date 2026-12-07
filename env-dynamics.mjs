@@ -1,3 +1,5 @@
+import { enforceChainEnvs } from './scripts/supported-chains.mjs';
+
 /**
  * Convert to bool:
  * - true to true
@@ -46,13 +48,16 @@ export const researchOrigin =
 export const blogOrigin = process.env.BLOG_ORIGIN || 'https://blog.lido.fi';
 // Fix in the build time (build time don't have env vars)
 
-// Keep fallback as in 'config/get-secret-config.ts'
+// the default chain first, each chain once, whatever the env order: see
+// scripts/supported-chains.mjs (the startup log says what it fixed)
+const chainEnv = enforceChainEnvs({
+  DEFAULT_CHAIN: process.env.DEFAULT_CHAIN,
+  SUPPORTED_CHAINS: process.env?.SUPPORTED_CHAINS,
+});
 /** @type number */
-export const defaultChain = parseInt(process.env.DEFAULT_CHAIN, 10) || 560048;
+export const defaultChain = chainEnv.defaultChain;
 /** @type number[] */
-export const supportedChains = process.env?.SUPPORTED_CHAINS?.split(',').map(
-  (chainId) => parseInt(chainId, 10),
-) ?? [560048];
+export const supportedChains = chainEnv.supportedChains;
 // Keep fallback as in 'config/get-secret-config.ts'
 /** @type string | undefined */
 export const manifestOverride = process.env.MANIFEST_OVERRIDE;
@@ -120,6 +125,10 @@ export const cowswapWidgetBaseUrl = process.env.COWSWAP_WIDGET_BASE_URL;
 
 /** @type string */
 export const rewardsBackendBasePath = process.env.REWARDS_BACKEND_BASE_PATH;
+
+/** @type boolean */
+// REWARDS_BACKEND is a server secret: only whether it is set reaches the browser
+export const rewardsApiEnabled = !!process.env.REWARDS_BACKEND;
 
 /** @type string */
 export const devnetOverrides = process.env.DEVNET_OVERRIDES;

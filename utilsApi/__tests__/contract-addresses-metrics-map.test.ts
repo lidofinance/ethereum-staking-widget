@@ -5,7 +5,8 @@ import { mainnet } from 'viem/chains';
 import { CHAINS } from 'consts/chains';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
-import { WITHDRAWALS_COWSWAP_PROFILE } from 'features/dex-withdrawals/cowswap';
+// the profile file alone: the staking barrel brings the whole UI
+import { WITHDRAWALS_COWSWAP_PROFILE } from 'features/staking/withdrawal/withdrawal-dex/cowswap-profile';
 import { SWAP_COWSWAP_PROFILE } from 'features/swap/cowswap';
 import {
   CHAINLINK_FEEDS,

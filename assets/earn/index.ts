@@ -15,6 +15,10 @@ import { ReactComponent as TokenStrethIcon } from './token-streth.svg';
 import { ReactComponent as SidePanelGlowEth } from './side-panel-glow-eth.svg';
 import { ReactComponent as SidePanelGlowUsd } from './side-panel-glow-usd.svg';
 import { ReactComponent as LossProtectionIllustration } from './loss-protection.svg';
+import { ReactComponent as IconSparkles } from './icon-sparkles.svg';
+import { ReactComponent as TokenEthIcon } from './token-eth.svg';
+// not the same art as TokenWethIcon
+import { ReactComponent as TokenWethIcon20 } from './token-weth-20.svg';
 
 // Other Earn icons
 import { ReactComponent as Partner7SeasIcon } from './partner-7seas.svg';
@@ -23,6 +27,7 @@ import { ReactComponent as PartnerRuntimeLabsIconInverted } from './partner-runt
 
 import { ReactComponent as TokenEthScalableIcon } from './token-eth-scalable.svg';
 import { ReactComponent as TokenEthIcon32 } from './token-eth-32.svg';
+import { ReactComponent as TokenStethIcon } from './token-steth.svg';
 import { ReactComponent as TokenStethScalableIcon } from './token-steth-scalable.svg';
 import { ReactComponent as TokenWethIcon } from './token-weth.svg';
 import { ReactComponent as TokenWethScalableIcon } from './token-weth-scalable.svg';
@@ -33,8 +38,6 @@ import { ReactComponent as TokenWstethIcon32 } from './token-wsteth-32.svg';
 import { ReactComponent as TokenStethDarkIcon } from './token-steth-dark.svg';
 
 import { ReactComponent as NavIconEarn } from './nav-icon-earn.svg';
-
-import { ReactComponent as EarnUpToBannerIcon } from './earn-up-to-banner.svg';
 
 export { ReactComponent as BaseIcon } from './allocation/base.svg';
 export { ReactComponent as ArbitrumIcon } from './allocation/arbitrum.svg';
@@ -87,6 +90,7 @@ export {
   TokenStethDarkIcon,
   TokenEthScalableIcon,
   TokenEthIcon32,
+  TokenStethIcon,
   TokenStethScalableIcon,
   TokenWethIcon,
   TokenWethScalableIcon,
@@ -95,5 +99,7 @@ export {
   TokenWstethScalableIcon,
   TokenWstethIcon32,
   NavIconEarn,
-  EarnUpToBannerIcon,
+  IconSparkles,
+  TokenEthIcon,
+  TokenWethIcon20,
 };

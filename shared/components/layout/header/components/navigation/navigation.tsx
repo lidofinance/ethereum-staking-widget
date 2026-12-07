@@ -1,20 +1,11 @@
-import { type FC, useEffect, useMemo, useState, Fragment } from 'react';
+import { type FC, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/router';
 
-import {
-  Wallet,
-  Stake,
-  Wrap,
-  Withdraw,
-  ChartColumnIncreasing,
-} from '@lidofinance/lido-ui';
+import { Stake, ChartColumnIncreasing } from '@lidofinance/lido-ui';
 
 import {
   HOME_PATH,
-  WRAP_PATH,
-  WITHDRAWALS_REQUEST_PATH,
-  REWARDS_PATH,
-  WITHDRAWALS_PATH,
+  STAKE_SECTION_PATH,
   SWAP_PATH,
   PORTFOLIO_PATH,
 } from 'consts/urls';
@@ -24,48 +15,21 @@ import { useRouterPath } from 'shared/hooks/use-router-path';
 import { NavIconEarn } from 'assets/earn';
 import { ReactComponent as NavIconSwap } from 'assets/icons/nav-icon-swap.svg';
 
-import { SubNavigation } from './sub-navigation';
+import { LendNavLink } from './lend-nav-link';
 
 import { MobileNavigationBar } from './mobile-navigation-bar';
 import { NavigationLink } from './navigation-link';
 import { Nav } from './styles';
 
-import {
-  filterAvailableRoutes,
-  flattenSingleSection,
-  sanitizePath,
-  isRouteActive,
-} from './utils';
+import { filterAvailableRoutes, sanitizePath, isRouteActive } from './utils';
 import type { PageRoute } from './types';
 
 const routes: PageRoute[] = [
   {
     name: 'Stake',
+    path: HOME_PATH,
+    rootActivePath: STAKE_SECTION_PATH,
     icon: <Stake data-testid="navStake" />,
-    subRoutes: [
-      {
-        name: 'Stake',
-        path: HOME_PATH,
-        icon: <Stake data-testid="navStake" />,
-      },
-      {
-        name: 'Wrap',
-        menuName: 'Wrap & Unwrap',
-        path: WRAP_PATH,
-        icon: <Wrap data-testid="navWrap" />,
-      },
-      {
-        name: 'Withdrawals',
-        path: WITHDRAWALS_REQUEST_PATH,
-        rootActivePath: WITHDRAWALS_PATH,
-        icon: <Withdraw data-testid="navWithdrawals" />,
-      },
-      {
-        name: 'Rewards',
-        path: REWARDS_PATH,
-        icon: <Wallet data-testid="navRewards" />,
-      },
-    ],
   },
   {
     name: 'Earn',
@@ -80,7 +44,6 @@ const routes: PageRoute[] = [
   {
     name: 'Portfolio',
     path: PORTFOLIO_PATH,
-    standalone: true,
     icon: <ChartColumnIncreasing data-testid="navPortfolio" />,
   },
 ];
@@ -90,13 +53,12 @@ let wasRouterReady = false;
 
 const useNavigation = () => {
   const pathname = useRouterPath();
-  const {
-    externalConfig: { pages },
-  } = useConfig();
+  const { externalConfig } = useConfig();
 
-  const availableRoutes = useMemo(() => {
-    return flattenSingleSection(filterAvailableRoutes(routes, pages));
-  }, [pages]);
+  const availableRoutes = useMemo(
+    () => filterAvailableRoutes(routes, externalConfig),
+    [externalConfig],
+  );
 
   const pathnameWithoutQuery = sanitizePath(pathname);
   // URL product params are read only once the router is ready;
@@ -108,47 +70,44 @@ const useNavigation = () => {
     setIsPending(!isReady);
   }, [isReady]);
 
+  const { lend } = externalConfig.products;
   return {
     availableRoutes,
     pathnameWithoutQuery,
     isPending,
+    // shown whatever the number of products with pages
+    lend: lend.disabled ? null : { showNew: lend.showNew },
   };
 };
 
 export const MobileNavigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const { availableRoutes, pathnameWithoutQuery, isPending, lend } =
+    useNavigation();
 
   return (
     <MobileNavigationBar
       routes={availableRoutes}
       currentPath={pathnameWithoutQuery}
       isPending={isPending}
+      lend={lend}
     />
   );
 };
 
 export const Navigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const { availableRoutes, pathnameWithoutQuery, isPending, lend } =
+    useNavigation();
 
   return (
     <Nav $isPending={isPending}>
-      {availableRoutes.map((route) => {
-        const isActive = isRouteActive(route, pathnameWithoutQuery);
-
-        return (
-          <Fragment key={route.path ?? route.name}>
-            {'subRoutes' in route ? (
-              <SubNavigation
-                route={route}
-                isActive={isActive}
-                currentPath={pathnameWithoutQuery}
-              />
-            ) : (
-              <NavigationLink route={route} isActive={isActive} />
-            )}
-          </Fragment>
-        );
-      })}
+      {availableRoutes.map((route) => (
+        <NavigationLink
+          key={route.path}
+          route={route}
+          isActive={isRouteActive(route, pathnameWithoutQuery)}
+        />
+      ))}
+      {lend && <LendNavLink showNew={lend.showNew} />}
     </Nav>
   );
 };

@@ -1,5 +1,7 @@
 /* eslint-disable no-console, no-prototype-builtins */
 
+import { enforceChainEnvs } from './supported-chains.mjs';
+
 export const openKeys = [
   'SELF_ORIGIN',
   'ROOT_ORIGIN',
@@ -41,7 +43,6 @@ export const openKeys = [
 ];
 
 export const secretKeys = [
-  'ONE_INCH_API_KEY',
   'P2P_LAMBDA_API_KEY',
   'EL_RPC_URLS_1',
   'EL_RPC_URLS_10',
@@ -82,9 +83,10 @@ export const logSecretEnvironmentVariables = () => {
     return;
   }
 
-  const supportedChains = process.env['SUPPORTED_CHAINS']
-    .split(',')
-    .map((s) => s.trim());
+  // as the app reads them: the default chain is checked too
+  const supportedChains = enforceChainEnvs(process.env).supportedChains.map(
+    String,
+  );
 
   for (const key of secretKeys) {
     if (key.startsWith('EL_RPC_URLS_')) {

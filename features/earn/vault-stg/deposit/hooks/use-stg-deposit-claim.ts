@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, WalletClient } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
@@ -9,8 +10,9 @@ import { useTxModalStagesSTGDepositClaim } from './use-stg-deposit-claim-tx-moda
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { STG_QUERY_SCOPE } from '../../consts';
+import type { TxRetryHandler } from 'shared/transaction-modal';
 
-export const useSTGDepositClaim = (onRetry?: () => void) => {
+export const useSTGDepositClaim = (onRetry?: TxRetryHandler) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const queryClient = useQueryClient();

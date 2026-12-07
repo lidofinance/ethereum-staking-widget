@@ -13,8 +13,9 @@ type LinkIpfsProps = React.ComponentPropsWithoutRef<'a'> & {
   query: Record<string, string>;
 };
 
+// forwards its ref to the <a>, as link adapters (lido-app-ui) require
 export const LinkIpfs = forwardRef<HTMLAnchorElement, LinkIpfsProps>(
-  ({ href, query, onClick, children, ...props }, ref) => {
+  function LinkIpfs({ href, query, onClick, children, ...props }, ref) {
     const push = usePrefixedPush();
 
     // Actual for click (opening in same tab)
@@ -45,4 +46,3 @@ export const LinkIpfs = forwardRef<HTMLAnchorElement, LinkIpfsProps>(
     );
   },
 );
-LinkIpfs.displayName = 'LinkIpfs';

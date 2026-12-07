@@ -1,4 +1,4 @@
-import { Tooltip } from '@lidofinance/lido-ui';
+import { Tooltip, TooltipProps } from '@lidofinance/lido-ui';
 
 import { DATA_UNAVAILABLE } from 'consts/text';
 import { Component } from 'types';
@@ -7,10 +7,12 @@ import { FormatBalanceArgs, useFormattedBalance } from 'utils';
 import { getShortenedNumber } from './utils';
 
 export type FormatTokenProps = FormatBalanceArgs & {
-  symbol: string;
+  /** omitted: the bare amount, e.g. under a label that names the token */
+  symbol?: string;
   amount?: bigint | null;
   approx?: boolean;
   showAmountTip?: boolean;
+  tooltipPlacement?: TooltipProps['placement'];
   fallback?: string;
   decimals?: number;
   shortened?: boolean;
@@ -24,6 +26,7 @@ export const FormatToken: FormatTokenComponent = ({
   maxDecimalDigits = 4,
   maxTotalLength = 15,
   showAmountTip = true,
+  tooltipPlacement = 'topRight',
   trimEllipsis,
   fallback = DATA_UNAVAILABLE,
   adaptiveDecimals,
@@ -54,17 +57,18 @@ export const FormatToken: FormatTokenComponent = ({
     <span {...rest}>
       {prefix}
       {shortened ? getShortenedNumber(Number(trimmed), fallback) : trimmed}
-      &nbsp;{symbol}
+      {symbol && <>&nbsp;{symbol}</>}
     </span>
   );
 
   if (showTooltip) {
     return (
       <Tooltip
-        placement="topRight"
+        placement={tooltipPlacement}
         title={
           <span>
-            {actual}&nbsp;{symbol}
+            {actual}
+            {symbol && <>&nbsp;{symbol}</>}
           </span>
         }
       >

@@ -5,21 +5,21 @@ const labels = (token?: Parameters<typeof getTokenActions>[0]) =>
 
 describe('getTokenActions', () => {
   it('matches the design for Lido tokens', () => {
-    expect(labels('steth')).toEqual(['Stake more', 'Unstake', 'Wrap', 'Swap']);
-    expect(labels('wsteth')).toEqual([
-      'Stake more',
-      'Unstake',
-      'Unwrap',
-      'Swap',
-    ]);
-    expect(labels('earneth')).toEqual(['Supply more', 'Withdraw', 'Swap']);
+    expect(labels('steth')).toEqual(['Stake more', 'Withdraw']);
+    expect(labels('wsteth')).toEqual(['Stake more', 'Withdraw']);
+    expect(labels('earneth')).toEqual(['Supply more', 'Withdraw']);
+  });
+
+  it('gives other tokens Swap only', () => {
+    expect(labels('eth')).toEqual(['Swap']);
+    expect(labels('weth')).toEqual(['Swap']);
+    expect(labels('usdc')).toEqual(['Swap']);
   });
 
   it('links Earn actions to the vault pages', () => {
     expect(getTokenActions('earnusd').map((action) => action.href)).toEqual([
       '/earn/usd/deposit',
       '/earn/usd/withdraw',
-      '/swap',
     ]);
   });
 

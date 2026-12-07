@@ -3,28 +3,7 @@ import invariant from 'tiny-invariant';
 
 import { ManifestSchema, type ManifestKey } from './validate';
 import { getLocalFallbackManifest } from './utils';
-import type { ManifestConfig, ManifestEntry } from './types';
-
-export const overrideManifestConfig = (
-  config: ManifestConfig,
-  override: Partial<ManifestConfig> = {},
-): ManifestConfig => {
-  return {
-    ...config,
-    withdrawalDex: { ...config.withdrawalDex, ...override.withdrawalDex },
-    featureFlags: { ...config.featureFlags, ...override.featureFlags },
-    multiChainBanner: override.multiChainBanner ?? config.multiChainBanner,
-    earnVaults: override.earnVaults ?? config.earnVaults,
-    earnVaultsBanner: override.earnVaultsBanner ?? config.earnVaultsBanner,
-    earnAllocation: {
-      ...config.earnAllocation,
-      ...override.earnAllocation,
-    },
-    geo: { ...config.geo, ...override.geo },
-    pages: { ...config.pages, ...override.pages },
-    api: { ...config.api, ...override.api },
-  };
-};
+import type { ManifestEntry } from './types';
 
 export const getFallbackedManifestEntry = (
   prefetchedManifest: unknown,

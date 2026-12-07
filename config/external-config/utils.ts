@@ -3,7 +3,13 @@ import { config } from 'config';
 
 import { ManifestSchema, type ManifestKey } from './validate';
 
-import type { Manifest, ManifestConfigPage } from './types';
+import {
+  getDisabledProducts,
+  getHomePath,
+  parseProductsUrlState,
+} from './products';
+import { isRouteDisabled } from './disabled-path';
+import type { Manifest, ManifestEntry } from './types';
 
 import FallbackLocalManifest from 'REMOTE_CONFIG_MANIFEST.json';
 
@@ -31,16 +37,41 @@ export const getLocalFallbackManifest = () => {
   return fallbackParsing.data;
 };
 
+// https://nextjs.org/docs/messages/gsp-redirect-during-prerender
+const isStaticBuild = () => process.env.npm_lifecycle_event === 'build';
+
 export const shouldRedirectToRoot = (
   currentPath: string,
   manifest: Manifest | null,
 ): boolean => {
-  const chainSettings = manifest?.[getConfiguredManifestKey()];
-  const pages = chainSettings?.config?.pages;
-  const isDisabled =
-    !!pages?.[currentPath as ManifestConfigPage]?.shouldDisable;
-  // https://nextjs.org/docs/messages/gsp-redirect-during-prerender
-  const isBuild = process.env.npm_lifecycle_event === 'build';
+  const entryConfig = manifest?.[getConfiguredManifestKey()]?.config;
+  const isDisabled = !!entryConfig && isRouteDisabled(currentPath, entryConfig);
 
-  return isDisabled && !isBuild;
+  return isDisabled && !isStaticBuild();
+};
+
+// the server sees no URL params: every product in its default order
+const SERVER_PRODUCTS = parseProductsUrlState([]);
+
+/**
+ * Where a staking page goes while staking is off remotely: the first product
+ * left; null to stay (staking on, or nothing else to go to)
+ */
+export const getStakingRedirect = ({
+  config,
+}: ManifestEntry): string | null => {
+  if (isStaticBuild()) return null;
+  const disabled = getDisabledProducts(SERVER_PRODUCTS, config, {
+    earn: false,
+    swap: false,
+    portfolio: false,
+    lend: false,
+  });
+  if (!disabled.stake) return null;
+  return getHomePath(SERVER_PRODUCTS, {
+    products: {
+      ...config.products,
+      stake: { ...config.products.stake, disabled: true },
+    },
+  });
 };

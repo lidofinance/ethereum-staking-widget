@@ -1,20 +1,18 @@
 import type { ParsedUrlQuery } from 'querystring';
 
+import { HOME_PATH } from 'consts/urls';
+
+import type { RouteConfig } from './disabled-path';
 import {
-  EARN_PATH,
-  HOME_PATH,
-  PORTFOLIO_PATH,
-  REWARDS_PATH,
-  SWAP_PATH,
-  WITHDRAWALS_PATH,
-  WRAP_PATH,
-} from 'consts/urls';
+  OPTIONAL_PRODUCTS,
+  PRODUCT_PATHS,
+  PRODUCTS,
+  ROUTED_PRODUCTS,
+  type OptionalProduct,
+  type Product,
+} from './product-names';
 
-import { isDisabledPath } from './disabled-path';
-import type { ManifestConfig, ManifestConfigPage } from './types';
-
-export const PRODUCTS = ['stake', 'earn', 'swap'] as const;
-export type Product = (typeof PRODUCTS)[number];
+export { PRODUCT_PATHS, PRODUCTS, type Product };
 
 const PRODUCT_PARAM = 'product';
 const PRODUCT_DISABLED = 'disabled';
@@ -22,20 +20,6 @@ const PRODUCT_DISABLED = 'disabled';
 // URL params that control products, kept on internal links
 export const PRODUCT_QUERY_KEYS = [PRODUCT_PARAM, ...PRODUCTS] as const;
 type ProductQueryKey = (typeof PRODUCT_QUERY_KEYS)[number];
-
-// entry page of a product
-export const PRODUCT_PATHS: Record<Product, string> = {
-  stake: HOME_PATH,
-  earn: EARN_PATH,
-  swap: SWAP_PATH,
-};
-
-// pages hidden together with a product
-const PRODUCT_PAGES: Record<Product, ManifestConfigPage[]> = {
-  stake: [HOME_PATH, WRAP_PATH, WITHDRAWALS_PATH, REWARDS_PATH, PORTFOLIO_PATH],
-  earn: [EARN_PATH],
-  swap: [SWAP_PATH],
-};
 
 export type ProductUrlState = {
   enabled: boolean;
@@ -61,13 +45,15 @@ const splitProducts = (value: string): Product[] =>
     .map((item) => item.trim())
     .filter(isProduct);
 
-// products listed in `product` params, in URL order
+// products with pages listed in `product` params, in URL order; a link
+// product (Lend) alone would leave the app without a page
 const getAllowlist = (
   entries: readonly (readonly [string, string])[],
 ): Product[] =>
   entries
     .filter(([key]) => key === PRODUCT_PARAM)
-    .flatMap(([, value]) => splitProducts(value));
+    .flatMap(([, value]) => splitProducts(value))
+    .filter((product) => PRODUCT_PATHS[product] !== null);
 
 /**
  * Products state from URL params.
@@ -76,7 +62,7 @@ const getAllowlist = (
  * - Without `product`, `?swap=disabled` disables a product, `?earn=eth` enables it with a configuration.
  * - A configuration (`earn=eth`) applies only to an enabled product.
  * - Repeated params of one product: the first one wins.
- * - Products not mentioned stay enabled; if all are disabled, stake stays enabled.
+ * - Products not mentioned stay enabled; if all with pages are disabled, stake stays enabled.
  */
 export const parseProductsUrlState = (
   entries: readonly (readonly [string, string])[],
@@ -86,11 +72,9 @@ export const parseProductsUrlState = (
   const isAllowed = (product: Product) =>
     !hasAllowlist || allowlist.includes(product);
 
-  const products: Record<Product, ProductUrlState> = {
-    stake: { enabled: isAllowed('stake') },
-    earn: { enabled: isAllowed('earn') },
-    swap: { enabled: isAllowed('swap') },
-  };
+  const products = Object.fromEntries(
+    PRODUCTS.map((product) => [product, { enabled: isAllowed(product) }]),
+  ) as Record<Product, ProductUrlState>;
 
   const seen = new Set<Product>();
   for (const [key, value] of entries) {
@@ -111,13 +95,13 @@ export const parseProductsUrlState = (
       : { enabled: true, value };
   }
 
-  if (PRODUCTS.every((product) => !products[product].enabled)) {
+  if (ROUTED_PRODUCTS.every((product) => !products[product].enabled)) {
     products.stake = { enabled: true };
   }
 
-  const order = [...new Set<Product>([...allowlist, ...PRODUCTS])].filter(
-    (product) => products[product].enabled,
-  );
+  const order = [
+    ...new Set<Product>([...allowlist, ...ROUTED_PRODUCTS]),
+  ].filter((product) => products[product].enabled);
 
   return { products, order };
 };
@@ -167,9 +151,12 @@ export const getRedirectQuery = (
   query: ParsedUrlQuery,
   productQuery: ProductQuery,
 ): ParsedUrlQuery => {
-  // Extract dynamic path segment names (e.g. [vault], [action]) to exclude them from query
+  // dynamic segment names ([vault], [...mode], [[...slug]]) are no query
   const dynamicParams = new Set(
-    pathname.match(/\[(\w+)\]/g)?.map((p) => p.slice(1, -1)) ?? [],
+    Array.from(
+      pathname.matchAll(/\[{1,2}(?:\.{3})?(\w+)\]{1,2}/g),
+      ([, name]) => name,
+    ),
   );
   return withProductQuery(
     Object.fromEntries(
@@ -179,51 +166,69 @@ export const getRedirectQuery = (
   );
 };
 
-// products disabled at runtime regardless of URL params, e.g. by Ledger Live
-export type RuntimeDisabledProducts = Record<'earn' | 'swap', boolean>;
+// every product but stake can be off at runtime regardless of URL params,
+// e.g. by Ledger Live or in IPFS builds
+export type RuntimeDisabledProducts = Record<OptionalProduct, boolean>;
+
+export type DisabledProducts = Record<Product, boolean>;
+
+// the products with pages but stake: when all are off, stake stays
+const ROUTED_OPTIONAL_PRODUCTS = OPTIONAL_PRODUCTS.filter((product) =>
+  ROUTED_PRODUCTS.includes(product),
+);
 
 /**
- * Pages to disable for products disabled by URL or at runtime.
- * Stake stays available when every other product is disabled, so the app is never empty.
+ * Products off by URL params, at runtime or remotely (`products`). Stake
+ * stays available when every other product with pages is off, so the app is
+ * never empty.
  */
-export const getProductPagesOverride = (
+export const getDisabledProducts = (
   { products }: ProductsUrlState,
-  pages: ManifestConfig['pages'],
+  config: RouteConfig,
   runtimeDisabled: RuntimeDisabledProducts,
-): ManifestConfig['pages'] => {
-  const isOptionalDisabled = (product: keyof RuntimeDisabledProducts) =>
-    !products[product].enabled ||
-    runtimeDisabled[product] ||
-    isDisabledPath(PRODUCT_PATHS[product], pages);
-
-  const isDisabled: Record<Product, boolean> = {
-    stake: !products.stake.enabled,
-    earn: isOptionalDisabled('earn'),
-    swap: isOptionalDisabled('swap'),
-  };
-  if (isDisabled.earn && isDisabled.swap) isDisabled.stake = false;
-
-  const override: ManifestConfig['pages'] = {};
-  for (const product of PRODUCTS) {
-    if (!isDisabled[product]) continue;
-    for (const page of PRODUCT_PAGES[product]) {
-      override[page] = {
-        showNew: pages[page]?.showNew ?? false,
-        sections: pages[page]?.sections ?? [],
-        shouldDisable: true,
-      };
-    }
+): DisabledProducts => {
+  const isDisabled = Object.fromEntries(
+    PRODUCTS.map((product) => [
+      product,
+      !products[product].enabled ||
+        (product !== 'stake' && runtimeDisabled[product]) ||
+        config.products[product].disabled,
+    ]),
+  ) as DisabledProducts;
+  if (ROUTED_OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
+    isDisabled.stake = false;
   }
-  return override;
+  return isDisabled;
 };
+
+/** the config with every product's effective state in `products` */
+export const applyDisabledProducts = <T extends RouteConfig>(
+  config: T,
+  isDisabled: DisabledProducts,
+): T => ({
+  ...config,
+  products: Object.fromEntries(
+    PRODUCTS.map((product) => [
+      product,
+      { ...config.products[product], disabled: isDisabled[product] },
+    ]),
+  ) as T['products'],
+});
+
+/** whether a product is off in an effective config (overrides applied) */
+export const isProductDisabled = (
+  product: Product,
+  config: RouteConfig,
+): boolean => config.products[product].disabled;
 
 // first available product page, used instead of `/` when stake is disabled
 export const getHomePath = (
   { order }: ProductsUrlState,
-  pages: ManifestConfig['pages'],
+  config: RouteConfig,
 ): string => {
-  const product = order.find(
-    (item) => !isDisabledPath(PRODUCT_PATHS[item], pages),
-  );
-  return product ? PRODUCT_PATHS[product] : HOME_PATH;
+  const path = order
+    .filter((item) => !isProductDisabled(item, config))
+    .map((item) => PRODUCT_PATHS[item])
+    .find((item) => item !== null);
+  return path ?? HOME_PATH;
 };

@@ -1,49 +1,53 @@
 import { CowSwapWidgetPalette } from '@cowprotocol/widget-react';
 import { arbitrum, base, linea, mainnet } from 'viem/chains';
-import { themeDark, themeLight } from '@lidofinance/lido-ui';
+
+// literal colors: the widget renders in an iframe, the app's CSS variables do not reach it
+const PRIMARY = '#00a3ff';
+const WARNING = '#EC8600';
+const DANGER = '#e14d4d';
+const SUCCESS = '#53BA95';
 
 export const cowSwapThemeDark: CowSwapWidgetPalette = {
   baseTheme: 'dark',
-  primary: themeDark.colors.primary,
-  background: themeDark.colors.background,
+  primary: PRIMARY,
+  background: '#1c1c21',
   paper: '#2D2D35',
-  text: themeDark.colors.text,
-  warning: themeDark.colors.warning,
-  alert: themeDark.colors.warningBackground,
-  danger: themeDark.colors.error,
-  info: themeDark.colors.warning,
-  success: themeDark.colors.success,
+  text: '#fff',
+  warning: WARNING,
+  alert: '#FFFAE0',
+  danger: DANGER,
+  info: WARNING,
+  success: SUCCESS,
 };
 
 export const cowSwapThemeLight: CowSwapWidgetPalette = {
   baseTheme: 'light',
-  primary: themeLight.colors.primary,
+  primary: PRIMARY,
   background: '#F2F2F2',
-  paper: themeLight.colors.foreground,
-  text: themeLight.colors.text,
-  warning: themeLight.colors.warning,
-  alert: themeLight.colors.warning,
-  danger: themeLight.colors.error,
-  info: themeLight.colors.warning,
-  success: themeLight.colors.success,
+  paper: '#fff',
+  text: '#273852',
+  warning: WARNING,
+  alert: WARNING,
+  danger: DANGER,
+  info: WARNING,
+  success: SUCCESS,
 };
 
-type ChainWidgetStyle = {
+export type ChainWidgetStyle = {
   // card background, set as an inline style: the palette `paper` is parsed as a color
   card: string;
   // popups, token buttons and modals take the palette `paper`; the widget darkens it by 7% lightness for the amount inputs
   palette: CowSwapWidgetPalette;
 };
 
+export type CowswapWidgetStyle = Record<'light' | 'dark', ChainWidgetStyle>;
+
 type ChainPalettes = {
   light: { card: string };
   dark: { card: string; paper: string };
 };
 
-const chainStyle = ({
-  light,
-  dark,
-}: ChainPalettes): Record<'light' | 'dark', ChainWidgetStyle> => ({
+const chainStyle = ({ light, dark }: ChainPalettes): CowswapWidgetStyle => ({
   light: { card: light.card, palette: cowSwapThemeLight },
   dark: {
     card: dark.card,
@@ -53,10 +57,7 @@ const chainStyle = ({
 
 // widget colors per network from the design (Widget UI Guide, "Swap - Networks"); the dark `paper` is picked so the
 // derived input color matches the design. Linea is sampled from a mockup, TODO: exact values
-export const CHAIN_WIDGET_STYLE: Record<
-  number,
-  Record<'light' | 'dark', ChainWidgetStyle>
-> = {
+export const CHAIN_WIDGET_STYLE: Record<number, CowswapWidgetStyle> = {
   [mainnet.id]: chainStyle({
     light: { card: cowSwapThemeLight.paper },
     // inputs #17171B

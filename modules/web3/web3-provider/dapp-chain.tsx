@@ -127,16 +127,11 @@ const useSupportedChainLogic = (
   // callback that requests a chain change, soft syncing on edge-cases
   const requestChangeChain = useCallback(
     async (newChainId: number) => {
-      if (!canSwitchChain) {
-        return setChainId(newChainId);
+      if (canSwitchChain) {
+        // wallet-state sync does not fire when the wallet is already on newChainId, so set it explicitly
+        await trySwitchChain(newChainId);
       }
-
-      const { success } = await trySwitchChain(newChainId);
-      // if the chain switch was unsuccessful, we still set the chainId to the newChainId
-      if (!success) {
-        return setChainId(newChainId);
-      }
-      // success is no-op, wagmi changes the state and we sync it to chainId during render below
+      setChainId(newChainId);
     },
     [trySwitchChain, canSwitchChain],
   );
@@ -173,6 +168,15 @@ const useSupportedChainLogic = (
     setChainId(config.defaultChain);
   }
 
+  // Guards Ledger Live and Safe, that cannot switch chains from dapp from having access to non-target tokens/chains
+  const supportedChainIds = useMemo(() => {
+    const chainIds = config.supportedChains.filter(isChainSupported);
+    // a wallet that cannot switch acts only on its own chain
+    return !canSwitchChain && walletChainId && chainIds.includes(walletChainId)
+      ? [walletChainId]
+      : chainIds;
+  }, [isChainSupported, canSwitchChain, walletChainId]);
+
   return useMemo(
     () => ({
       chainId,
@@ -189,16 +193,14 @@ const useSupportedChainLogic = (
         : undefined,
 
       isChainIdOnL2: isSupportedL2Chain(chainId),
-      supportedChainIds: config.supportedChains.filter((chain) =>
-        isChainSupported(chain),
-      ),
+      supportedChainIds,
     }),
     [
       canSwitchChain,
       chainId,
-      isChainSupported,
       isSwitchChainPending,
       requestChangeChain,
+      supportedChainIds,
       walletChainId,
     ],
   );
@@ -213,6 +215,29 @@ export const SupportL1AndL2WrapChains: React.FC<React.PropsWithChildren> = ({
   const isChainSupported = useCallback(
     (chainId: number) =>
       isSupportedL1Chain(chainId) || isSupportedL2WrapChain(chainId),
+    [],
+  );
+  const contextValue = useSupportedChainLogic(isChainSupported);
+
+  return (
+    <DappChainContext.Provider value={contextValue}>
+      <LidoSDKL2Provider>
+        {/* Some modals depend on the LidoSDKL2Provider */}
+        <ModalProvider>{children}</ModalProvider>
+      </LidoSDKL2Provider>
+    </DappChainContext.Provider>
+  );
+};
+
+/**
+ * Enables L1 and every Lido L2, for pages whose flows check their own chain
+ */
+export const SupportL1AndL2Chains: React.FC<React.PropsWithChildren> = ({
+  children,
+}) => {
+  const isChainSupported = useCallback(
+    (chainId: number) =>
+      isSupportedL1Chain(chainId) || isSupportedL2Chain(chainId),
     [],
   );
   const contextValue = useSupportedChainLogic(isChainSupported);

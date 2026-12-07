@@ -9,6 +9,23 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { TxModalStages } from '../types/tx-modal-stages';
 import { AsyncDepositQueueGetter } from '../types/deposit-queue-getter';
+import { AsyncDepositQueueWritableContract } from '../types/contracts';
+import type { TxRetryHandler } from 'shared/transaction-modal';
+
+const STEP = { cancel: 'cancel' } as const;
+
+type DepositCancelData = {
+  depositQueue: AsyncDepositQueueWritableContract;
+};
+
+type UseDepositCancelArgs<DepositQueueToken extends string> = {
+  depositQueueGetter: AsyncDepositQueueGetter<DepositQueueToken>;
+  txModalStages: TxModalStages;
+  refetchTokenBalance: (token: DepositQueueToken) => unknown;
+  onRetry?: TxRetryHandler;
+  matomoEventStart?: MATOMO_EVENT_TYPE;
+  matomoEventSuccess?: MATOMO_EVENT_TYPE;
+};
 
 export const useDepositCancel = <DepositQueueToken extends string>({
   depositQueueGetter,
@@ -17,14 +34,7 @@ export const useDepositCancel = <DepositQueueToken extends string>({
   onRetry,
   matomoEventStart,
   matomoEventSuccess,
-}: {
-  depositQueueGetter: AsyncDepositQueueGetter<DepositQueueToken>;
-  txModalStages: TxModalStages;
-  refetchTokenBalance: (token: DepositQueueToken) => unknown;
-  onRetry?: () => void;
-  matomoEventStart?: MATOMO_EVENT_TYPE;
-  matomoEventSuccess?: MATOMO_EVENT_TYPE;
-}) => {
+}: UseDepositCancelArgs<DepositQueueToken>) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const txFlow = useTxFlow();
@@ -34,19 +44,24 @@ export const useDepositCancel = <DepositQueueToken extends string>({
   const cancel = useCallback(
     async (amount: bigint, token: Token) => {
       if (matomoEventStart) trackMatomoEvent(matomoEventStart);
-      invariant(address, 'Address is not available');
 
       try {
-        const depositQueue = depositQueueGetter({
-          publicClient: core.publicClient,
-          walletClient: core.walletClient as WalletClient,
-          token: token as DepositQueueToken,
-        });
-
         setIsCanceling(true);
-        await txFlow({
-          callsFn: async () => [
+        const { isSuccess } = await txFlow<DepositCancelData>({
+          // built inside the flow, so a failure goes to onFailure
+          prepare: async () => {
+            invariant(address, 'Address is not available');
+            return {
+              depositQueue: depositQueueGetter({
+                publicClient: core.publicClient,
+                walletClient: core.walletClient as WalletClient,
+                token: token as DepositQueueToken,
+              }),
+            };
+          },
+          callsFn: async ({ data: { depositQueue } }) => [
             {
+              stepId: STEP.cancel,
               to: depositQueue.address,
               data: encodeFunctionData({
                 abi: depositQueue.abi,
@@ -54,10 +69,11 @@ export const useDepositCancel = <DepositQueueToken extends string>({
               }),
             },
           ],
-          sendTransaction: async (txStagesCallback) => {
+          sendStep: async (_step, txStagesCallback, { data }) => {
+            const { depositQueue } = data;
             await core.performTransaction({
-              getGasLimit: async (opts) =>
-                await depositQueue.estimateGas.cancelDepositRequest(opts),
+              getGasLimit: (opts) =>
+                depositQueue.estimateGas.cancelDepositRequest(opts),
               sendTransaction: (opts) =>
                 depositQueue.write.cancelDepositRequest(opts as never), // TODO: fix opts type
               callback: txStagesCallback,
@@ -74,13 +90,13 @@ export const useDepositCancel = <DepositQueueToken extends string>({
             await refetchTokenBalance(token as DepositQueueToken);
             if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
           },
+          onFailure: ({ error }) => {
+            console.error(error);
+            txModalStages.failed(error, onRetry);
+          },
         });
 
-        return true;
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error, onRetry);
-        return false;
+        return isSuccess;
       } finally {
         setIsCanceling(false);
       }

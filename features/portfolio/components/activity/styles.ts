@@ -4,15 +4,21 @@ import { downQuery } from '@lidofinance/lido-app-ui';
 export const ActivityWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--lido-app-ui-space-32);
+  gap: var(--lido-app-ui-space-16);
 `;
 
-// the header lines run edge to edge of the card, row lines from the text
+// the header line runs edge to edge of the card; rows have no lines
 export const Table = styled.table`
   width: calc(100% + 2 * var(--portfolio-gutter));
   margin: 0 calc(-1 * var(--portfolio-gutter));
   border-collapse: collapse;
   table-layout: fixed;
+
+  // the design leaves 12px between the header line and the first row
+  tbody tr:first-child > td {
+    height: 72px;
+    padding-top: var(--lido-app-ui-space-20);
+  }
 `;
 
 type CellProps = {
@@ -58,23 +64,11 @@ const edgeCss = (start: string, end: string) => css`
 
   &:first-child:last-child {
     padding-right: var(--portfolio-gutter);
-    background-size: calc(100% - 2 * var(--portfolio-gutter)) 1px;
-    background-position: center bottom;
   }
 `;
 
-const EDGE_START = `
-  padding-left: var(--portfolio-gutter);
-  background-size: calc(100% - var(--portfolio-gutter)) 1px;
-  background-position: right bottom;
-`;
-const EDGE_END = `
-  padding-right: var(--portfolio-gutter);
-  background-size: calc(100% - var(--portfolio-gutter)) 1px;
-  background-position: left bottom;
-`;
-const HEAD_START = 'padding-left: var(--portfolio-gutter);';
-const HEAD_END = 'padding-right: var(--portfolio-gutter);';
+const EDGE_START = 'padding-left: var(--portfolio-gutter);';
+const EDGE_END = 'padding-right: var(--portfolio-gutter);';
 
 const cellWidth = (width?: number) => (width ? `${width}px` : 'auto');
 // edge columns also hold the card gutter
@@ -83,8 +77,7 @@ const edgeWidth = (width?: number) =>
 
 export const Th = styled.th<CellProps>`
   width: ${({ $width }) => cellWidth($width)};
-  padding: var(--lido-app-ui-space-12) var(--lido-app-ui-space-8);
-  border-top: 1px solid var(--lido-app-ui-color-border-default);
+  padding: 0 var(--lido-app-ui-space-8) var(--lido-app-ui-space-8);
   border-bottom: 1px solid var(--lido-app-ui-color-border-default);
   font-size: 12px;
   line-height: 20px;
@@ -107,17 +100,12 @@ export const Th = styled.th<CellProps>`
   }
 
   ${hiddenOnPhoneCss}
-  ${edgeCss(HEAD_START, HEAD_END)}
+  ${edgeCss(EDGE_START, EDGE_END)}
 `;
 
 export const Td = styled.td<CellProps>`
   height: 60px;
   padding: var(--lido-app-ui-space-8);
-  background: linear-gradient(
-      var(--lido-app-ui-color-border-default),
-      var(--lido-app-ui-color-border-default)
-    )
-    left bottom / 100% 1px no-repeat;
   vertical-align: middle;
 
   @media ${downQuery('sm')} {

@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { TransactionCallbackStage as Stage } from '@lidofinance/lido-ethereum-sdk/core';
-import { TransactionRevertedError } from 'modules/web3/utils/errors';
-import type {
-  LegacyTxFlowArgs,
-  TxFlowContext,
-} from 'modules/web3/hooks/tx-flow/types';
+import { SendCallsError } from 'modules/web3/utils/errors';
+import type { TxCallbackProps } from 'modules/web3/tx-flow/types';
 import type { Hash, TransactionReceipt } from 'viem';
 import type { TokenClaim } from '../claim-all-utils';
 
@@ -20,7 +17,7 @@ const mocks = vi.hoisted(() => ({
   // the signature (before a call id exists) or a batch that fails afterwards.
   batchError: undefined as
     { error: Error; stage: 'sign' | 'receipt' } | undefined,
-  // Mirrors useTxFlow returning early when address validation fails.
+  // Fails address validation, so the flow returns before any step.
   skipFlow: false,
 }));
 vi.mock('react', () => ({
@@ -62,84 +59,39 @@ vi.mock('../hooks/use-withdraw-form-data', () => ({
 vi.mock('../hooks/use-withdraw-claim-all-tx-modal', () => ({
   useUsdVaultWithdrawClaimAllTxModal: () => ({ txModalStages: mocks }),
 }));
-vi.mock('modules/web3', () => ({
-  useDappStatus: () => ({
-    address: '0x0000000000000000000000000000000000000001',
-  }),
-  useMainnetOnlyWagmi: () => ({ publicClientMainnet: {} }),
-  // The same flag steers the fake txFlow below, so the hook and the flow
-  // cannot disagree about which path is running.
-  useAA: () => ({ isAA: mocks.aa }),
-  useLidoSDK: () => ({
-    core: { performTransaction: mocks.perform, walletClient: {} },
-  }),
-  applyRoundUpTxParameter: (value: bigint) => value,
-  // The hook uses the legacy flow, so the fake accepts only its arguments.
-  useTxFlow: () => async (args: LegacyTxFlowArgs) => {
-    if (mocks.skipFlow) return;
-
-    const ctx: TxFlowContext = {
-      calls: [],
-      status: {},
-      isAA: mocks.aa,
-      data: undefined,
-    };
-
-    if (mocks.aa) {
-      const common = { isAA: true, ctx } as const;
-      await args.callsFn?.(ctx);
-      await args.onSign?.({ ...common, stage: Stage.SIGN });
-      if (mocks.batchError?.stage === 'sign') throw mocks.batchError.error;
-      await args.onReceipt?.({
-        ...common,
-        stage: Stage.RECEIPT,
-        txHashOrCallId: callId,
-      });
-      if (mocks.batchError?.stage === 'receipt') throw mocks.batchError.error;
-      await args.onSuccess?.({
-        ...common,
-        stage: Stage.DONE,
-        txHash: batchHash,
-      });
-      return;
-    }
-
-    // Mirrors useTxFlow: the hash seen at RECEIPT is memoized and handed to
-    // DONE, which is what makes a later mined hash worth preferring.
-    let submitted: Hash | undefined;
-    await args.sendTransaction(async (stage) => {
-      const common = { isAA: false, ctx } as const;
-      if (stage.stage === Stage.SIGN)
-        await args.onSign?.({ ...common, stage: Stage.SIGN });
-      if (stage.stage === Stage.RECEIPT) {
-        submitted = stage.payload;
-        await args.onReceipt?.({
-          ...common,
-          stage: Stage.RECEIPT,
-          txHashOrCallId: stage.payload,
-        });
-      }
-      // Mirrors useTxFlow: a reverted receipt aborts the flow right here, so
-      // this call never returns and the DONE stage never runs.
-      if (
-        stage.stage === Stage.CONFIRMATION &&
-        stage.payload?.status === 'reverted'
-      )
-        throw new TransactionRevertedError(stage.payload);
-      if (stage.stage === Stage.MULTISIG_DONE)
-        await args.onMultisigDone?.({
-          ...common,
-          stage: Stage.MULTISIG_DONE,
-        });
-      if (stage.stage === Stage.DONE)
-        await args.onSuccess?.({
-          ...common,
-          stage: Stage.DONE,
-          txHash: submitted,
-        });
-    });
-  },
-}));
+vi.mock('modules/web3', async () => {
+  // The real flow runner, so the hook is driven exactly as useTxFlow drives
+  // it: steps from callsFn, sendStep per step or one batch for AA.
+  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
+  const sendAACalls = async (
+    _calls: unknown[],
+    callback: (props: TxCallbackProps) => Promise<void>,
+  ) => {
+    await callback({ stage: Stage.SIGN });
+    if (mocks.batchError?.stage === 'sign') throw mocks.batchError.error;
+    await callback({ stage: Stage.RECEIPT, callId });
+    if (mocks.batchError?.stage === 'receipt') throw mocks.batchError.error;
+    await callback({ stage: Stage.DONE, txHash: batchHash });
+  };
+  return {
+    useDappStatus: () => ({
+      address: '0x0000000000000000000000000000000000000001',
+    }),
+    useMainnetOnlyWagmi: () => ({ publicClientMainnet: {} }),
+    useLidoSDK: () => ({
+      core: { performTransaction: mocks.perform, walletClient: {} },
+    }),
+    applyRoundUpTxParameter: (value: bigint) => value,
+    useTxFlow: () => (args: Parameters<typeof runTxFlow>[0]) =>
+      runTxFlow(args, {
+        isAA: mocks.aa,
+        address: '0x0000000000000000000000000000000000000001',
+        validateAddress: async () => !mocks.skipFlow,
+        sendAACalls,
+        isCurrent: () => true,
+      }),
+  };
+});
 
 import { useUsdVaultWithdrawClaimAll } from '../hooks/use-withdraw-claim-all';
 
@@ -337,7 +289,11 @@ describe('batch claims', () => {
   });
 
   it('fails every token when the batch fails, keeping the call id', async () => {
-    mocks.batchError = { error: new Error('batch failed'), stage: 'receipt' };
+    // what useSendAACalls throws for a batch that failed after its call id
+    mocks.batchError = {
+      error: new SendCallsError('batch failed'),
+      stage: 'receipt',
+    };
 
     await useUsdVaultWithdrawClaimAll().withdrawClaimAll();
 

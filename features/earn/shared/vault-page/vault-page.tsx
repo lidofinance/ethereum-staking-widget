@@ -11,7 +11,7 @@ import { useInpageNavigation } from 'providers/inpage-navigation';
 import { EarnInfoBanner } from '../earn-info-banner';
 import { LossProtectionBanner } from '../loss-protection-banner';
 import { EarnDisclaimers } from '../disclaimers';
-import { VaultPerformance } from '../vault-chart';
+import { VaultChartErrorBoundary, VaultPerformance } from '../vault-chart';
 import { MetavaultAllocation } from '../metavault-allocation';
 import type { VaultVisualVariant } from '../vault-visual';
 
@@ -117,11 +117,13 @@ export const VaultPage = ({
           <CardsStack>
             <LossProtectionBanner />
             <EarnInfoBanner />
-            <VaultPerformance
-              vaultName={vaultName}
-              id={SECTION_IDS.performance}
-              matomo={chartMatomo}
-            />
+            <VaultChartErrorBoundary>
+              <VaultPerformance
+                vaultName={vaultName}
+                id={SECTION_IDS.performance}
+                matomo={chartMatomo}
+              />
+            </VaultChartErrorBoundary>
             <MetavaultAllocation
               vaultName={vaultName}
               id={SECTION_IDS.strategy}

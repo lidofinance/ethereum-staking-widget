@@ -1,6 +1,5 @@
 import { FC } from 'react';
 import { ContainerProps } from '@lidofinance/lido-ui';
-import { useConfig } from 'config';
 import { useRouter } from 'next/router';
 
 import { MainStyle } from './styles';
@@ -10,7 +9,6 @@ import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 export const Main: FC<ContainerProps> = (props) => {
   const { size = 'tight', ...rest } = props;
-  const { featureFlags } = useConfig().externalConfig;
   const router = useRouter();
 
   const isEarnListPage = router.pathname === EARN_PATH;
@@ -20,13 +18,5 @@ export const Main: FC<ContainerProps> = (props) => {
   // Earn pages set their own column width; the wide container puts the FAQ button near the screen edge
   const mainSize = isFullWidthEarnVault || isEarnListPage ? 'full' : size;
 
-  return (
-    <MainStyle
-      size={mainSize}
-      forwardedAs="main"
-      isHolidayDecorEnabled={featureFlags.holidayDecorEnabled}
-      isEarnVault={isEarnVault}
-      {...rest}
-    />
-  );
+  return <MainStyle size={mainSize} forwardedAs="main" {...rest} />;
 };

@@ -6,9 +6,8 @@ import React, {
 import Link, { LinkProps } from 'next/link';
 
 import { config } from 'config';
+import { useKeptQuery } from 'shared/hooks/use-kept-query';
 import { LinkIpfs } from 'shared/components/link-ipfs';
-
-import { usePreservedQueryParams } from './use-local-navigate';
 
 export { useLocalNavigate } from './use-local-navigate';
 
@@ -17,24 +16,23 @@ export { useLocalNavigate } from './use-local-navigate';
 // Ideally, LocalLink must be compatible with href as object
 
 type LocalLinkProps = PropsWithChildren<
-  LinkProps & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps>
+  LinkProps &
+    Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> & {
+      // Use this prop for page params. A "?" in href breaks the link.
+      query?: Record<string, string>;
+    }
 >;
 
-// forwardRef: lido-app-ui LinkProvider needs the ref on the <a>
+// forwards its ref to the <a>, as link adapters (lido-app-ui) require
 export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
-  (props, ref) => {
-    const preservedQuery = usePreservedQueryParams();
-    const { href, ...restProps } = props;
+  function LocalLink(props, ref) {
+    const { href, query, ...restProps } = props;
+    const extraQuery = useKeptQuery(query);
 
     if (typeof href === 'string') {
       if (config.ipfsMode) {
         return (
-          <LinkIpfs
-            {...restProps}
-            ref={ref}
-            href={href}
-            query={preservedQuery}
-          />
+          <LinkIpfs {...restProps} ref={ref} href={href} query={extraQuery} />
         );
       }
 
@@ -46,7 +44,7 @@ export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
           {...restProps}
           ref={ref}
           legacyBehavior={false}
-          href={{ pathname, query: preservedQuery, hash }}
+          href={{ pathname, query: extraQuery, hash }}
         />
       );
     }
@@ -54,4 +52,3 @@ export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
     throw new Error('Prop href as object is not compatible');
   },
 );
-LocalLink.displayName = 'LocalLink';

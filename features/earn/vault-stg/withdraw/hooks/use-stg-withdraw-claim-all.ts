@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import invariant from 'tiny-invariant';
 import { encodeFunctionData, WalletClient } from 'viem';
@@ -15,8 +16,9 @@ import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-mo
 import { useSTGWithdrawRequests } from './use-stg-withdraw-requests';
 import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import type { TxRetryHandler } from 'shared/transaction-modal';
 
-export const useSTGWithdrawClaimAll = (onRetry?: () => void) => {
+export const useSTGWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
   const { txModalStages } = useTxModalStagesSTGWithdrawClaim();

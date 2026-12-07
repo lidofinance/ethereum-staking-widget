@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, WalletClient } from 'viem';
 import { useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
@@ -8,8 +9,9 @@ import { getSTGDepositQueueWritableContract } from '../../contracts';
 import { useTxModalStagesSTGDepositCancel } from './use-stg-deposit-cancel-tx-modal';
 import type { STGDepositTokens } from '../../consts';
 import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
+import type { TxRetryHandler } from 'shared/transaction-modal';
 
-export const useSTGDepositCancel = (onRetry?: () => void) => {
+export const useSTGDepositCancel = (onRetry?: TxRetryHandler) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const { txModalStages } = useTxModalStagesSTGDepositCancel();

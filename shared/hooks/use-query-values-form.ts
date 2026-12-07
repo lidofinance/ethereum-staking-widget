@@ -1,7 +1,56 @@
 import { useEffect } from 'react';
-import { useRouter } from 'next/router';
-import { Path, PathValue, UseFormSetValue } from 'react-hook-form';
+import { useRouter, type NextRouter } from 'next/router';
+import type {
+  FieldPathByValue,
+  FieldValues,
+  Path,
+  PathValue,
+  UseFormReturn,
+  UseFormSetValue,
+} from 'react-hook-form';
 import { parseEther } from 'viem';
+
+type QueryParamsEdit = {
+  /** applied link params, so a reload keeps the user's own choice */
+  drop?: readonly string[];
+  set?: Readonly<Record<string, string>>;
+};
+
+let pending: { drop: Set<string>; set: Record<string, string> } | null = null;
+
+/**
+ * Edits the URL query in place (shallow): drops and sets params. Edits of
+ * one render go in one replace: a second replace would cancel the first, or
+ * undo it
+ */
+export const editQueryParams = (
+  router: NextRouter,
+  { drop = [], set = {} }: QueryParamsEdit,
+) => {
+  if (pending) {
+    drop.forEach((key) => pending?.drop.add(key));
+    Object.assign(pending.set, set);
+    return;
+  }
+  const edit = { drop: new Set(drop), set: { ...set } };
+  pending = edit;
+  queueMicrotask(() => {
+    pending = null;
+    const query = {
+      ...Object.fromEntries(
+        Object.entries(router.query).filter(([key]) => !edit.drop.has(key)),
+      ),
+      ...edit.set,
+    };
+    // a cancelled route is no error
+    router
+      .replace({ pathname: router.pathname, query }, undefined, {
+        shallow: true,
+        scroll: false,
+      })
+      .catch(() => {});
+  });
+};
 
 export const useReferralQueryValue = () => {
   const { isReady, query } = useRouter();
@@ -14,48 +63,93 @@ export const useReferralQueryValue = () => {
   return ref;
 };
 
-type UseQueryParamsReferralFormArgs<T extends { referral: string | null }> = {
-  setValue: UseFormSetValue<T>;
-};
+type UseQueryParamsReferralFormArgs<T extends FieldValues> = Pick<
+  UseFormReturn<T>,
+  'setValue'
+>;
 
-export const useQueryParamsReferralForm = <
-  T extends { referral: string | null },
->({
-  setValue,
-}: UseQueryParamsReferralFormArgs<T>) => {
+/**
+ * fills the referral field from `?ref=`; `field` is a `string | null`
+ * field, `referral` by default
+ */
+export const useQueryParamsReferralForm = <T extends FieldValues>(
+  { setValue }: UseQueryParamsReferralFormArgs<T>,
+  field = 'referral' as FieldPathByValue<T, string | null>,
+) => {
   const referral = useReferralQueryValue();
 
   useEffect(() => {
     if (!referral) return;
     try {
-      setValue('referral' as Path<T>, referral as PathValue<T, Path<T>>);
+      setValue(field, referral as PathValue<T, typeof field>);
     } catch (error) {
       console.warn('Error setting referral value from query params', error);
     }
-  }, [referral, setValue]);
+  }, [referral, setValue, field]);
 };
 
-type UseQueryParamsAmountFormArgs<T extends { amount: bigint | null }> = {
+type UseQueryParamsTokenFormArgs<T extends { token: string }> = {
   setValue: UseFormSetValue<T>;
+  // Lowercase token key from the URL -> token value of the form
+  tokens: Readonly<Record<string, T['token']>>;
 };
 
-export const useQueryParamsAmountForm = <T extends { amount: bigint | null }>({
+export const useQueryParamsTokenForm = <T extends { token: string }>({
   setValue,
-}: UseQueryParamsAmountFormArgs<T>) => {
-  const { isReady, query, pathname, replace } = useRouter();
+  tokens,
+}: UseQueryParamsTokenFormArgs<T>) => {
+  const router = useRouter();
+  const { isReady, query } = router;
 
   useEffect(() => {
     if (!isReady) return;
     try {
-      const { amount, ...rest } = query;
+      const { token } = query;
+
+      if (typeof token === 'string') {
+        editQueryParams(router, { drop: ['token'] });
+        // Own keys only: the maps are plain objects, so a name like
+        // `constructor` would otherwise resolve through the prototype
+        const key = token.toLowerCase();
+        const formToken = Object.hasOwn(tokens, key) ? tokens[key] : undefined;
+        if (typeof formToken === 'string') {
+          setValue('token' as Path<T>, formToken as PathValue<T, Path<T>>);
+        }
+      }
+    } catch (error) {
+      console.warn('Error setting token value from query params', error);
+    }
+  }, [isReady, query, router, setValue, tokens]);
+};
+
+type UseQueryParamsAmountFormArgs<T extends FieldValues> = Pick<
+  UseFormReturn<T>,
+  'setValue'
+>;
+
+/**
+ * fills the amount field from `?amount=` (in ether), then drops the param;
+ * `field` is a `bigint | null` field, `amount` by default
+ */
+export const useQueryParamsAmountForm = <T extends FieldValues>(
+  { setValue }: UseQueryParamsAmountFormArgs<T>,
+  field = 'amount' as FieldPathByValue<T, bigint | null>,
+) => {
+  const router = useRouter();
+  const { isReady, query } = router;
+
+  useEffect(() => {
+    if (!isReady) return;
+    try {
+      const { amount } = query;
 
       if (typeof amount === 'string') {
-        void replace({ pathname, query: rest });
+        editQueryParams(router, { drop: ['amount'] });
         const amountBigInt = parseEther(amount);
-        setValue('amount' as Path<T>, amountBigInt as PathValue<T, Path<T>>);
+        setValue(field, amountBigInt as PathValue<T, typeof field>);
       }
     } catch (error) {
       console.warn('Error setting amount value from query params', error);
     }
-  }, [isReady, pathname, query, replace, setValue]);
+  }, [isReady, query, router, setValue, field]);
 };

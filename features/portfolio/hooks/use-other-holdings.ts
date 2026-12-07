@@ -2,10 +2,6 @@ import { useMemo } from 'react';
 import type { Address } from 'viem';
 
 import { TOKENS, type Token } from 'consts/tokens';
-import { useLidoApr } from 'shared/hooks/useLidoApr';
-import { useEthVaultApy } from 'features/earn/vault-eth/hooks/use-vault-apy';
-import { useUsdVaultApy } from 'features/earn/vault-usd/hooks/use-vault-apy';
-
 import {
   isLidoApiToken,
   isLimitError,
@@ -15,6 +11,7 @@ import {
   tokenToRow,
 } from '../utils';
 import { useMainnetMainTokens } from './use-mainnet-main-tokens';
+import { useOpportunityRates } from './use-opportunity-rates';
 import { usePortfolioPositions } from './use-portfolio-positions';
 
 const ETH_LIKE_TOKENS: Token[] = [TOKENS.eth, TOKENS.weth];
@@ -22,16 +19,14 @@ const STABLECOIN_TOKENS: Token[] = [TOKENS.usdc, TOKENS.usdt, TOKENS.usde];
 
 // what stake/Earn ETH and Earn USD pay on the asset; none for the rest
 const usePotentialAprs = () => {
-  const { apr: lidoApr } = useLidoApr();
-  const { apy: earnEthApy } = useEthVaultApy();
-  const { apy: earnUsdApy } = useUsdVaultApy();
+  const rates = useOpportunityRates();
 
   return useMemo(
     () => ({
-      eth: toAprRange([lidoApr ? Number(lidoApr) : undefined, earnEthApy]),
-      stable: toAprRange([earnUsdApy]),
+      eth: toAprRange([rates.staking, rates.earnEth]),
+      stable: toAprRange([rates.earnUsd]),
     }),
-    [lidoApr, earnEthApy, earnUsdApy],
+    [rates],
   );
 };
 

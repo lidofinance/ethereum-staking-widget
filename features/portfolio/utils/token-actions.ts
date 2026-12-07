@@ -1,12 +1,5 @@
 import { TOKENS, type Token } from 'consts/tokens';
-import {
-  EARN_PATH,
-  HOME_PATH,
-  SWAP_PATH,
-  WITHDRAWALS_REQUEST_PATH,
-  WRAP_PATH,
-  WRAP_UNWRAP_PATH,
-} from 'consts/urls';
+import { EARN_PATH, HOME_PATH, SWAP_PATH, WITHDRAW_PATH } from 'consts/urls';
 import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_ETH_SLUG,
@@ -30,25 +23,15 @@ const STAKE_MORE_ACTION: TokenAction = {
   href: HOME_PATH,
   highlight: true,
 };
-const UNSTAKE_ACTION: TokenAction = {
-  label: 'Unstake',
-  href: WITHDRAWALS_REQUEST_PATH,
+const WITHDRAW_ACTION: TokenAction = {
+  label: 'Withdraw',
+  href: WITHDRAW_PATH,
 };
 
 const TOKEN_ACTIONS: Partial<Record<Token, TokenAction[]>> = {
-  [TOKENS.steth]: [
-    STAKE_MORE_ACTION,
-    UNSTAKE_ACTION,
-    { label: 'Wrap', href: WRAP_PATH },
-    SWAP_ACTION,
-  ],
-  [TOKENS.wsteth]: [
-    STAKE_MORE_ACTION,
-    UNSTAKE_ACTION,
-    { label: 'Unwrap', href: WRAP_UNWRAP_PATH },
-    SWAP_ACTION,
-  ],
-  [TOKENS.eth]: [{ label: 'Wrap', href: WRAP_PATH }, SWAP_ACTION],
+  [TOKENS.steth]: [STAKE_MORE_ACTION, WITHDRAW_ACTION],
+  [TOKENS.wsteth]: [STAKE_MORE_ACTION, WITHDRAW_ACTION],
+  [TOKENS.eth]: [SWAP_ACTION],
   [TOKENS.earneth]: [
     {
       label: 'Supply more',
@@ -59,7 +42,6 @@ const TOKEN_ACTIONS: Partial<Record<Token, TokenAction[]>> = {
       label: 'Withdraw',
       href: earnPath(EARN_VAULT_ETH_SLUG, EARN_VAULT_WITHDRAW_SLUG),
     },
-    SWAP_ACTION,
   ],
   [TOKENS.earnusd]: [
     {
@@ -71,7 +53,6 @@ const TOKEN_ACTIONS: Partial<Record<Token, TokenAction[]>> = {
       label: 'Withdraw',
       href: earnPath(EARN_VAULT_USD_SLUG, EARN_VAULT_WITHDRAW_SLUG),
     },
-    SWAP_ACTION,
   ],
   [TOKENS.weth]: [SWAP_ACTION],
   [TOKENS.usdc]: [SWAP_ACTION],

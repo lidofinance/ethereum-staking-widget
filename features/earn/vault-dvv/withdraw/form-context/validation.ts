@@ -3,7 +3,7 @@ import invariant from 'tiny-invariant';
 
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
 import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
+import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 import { awaitWithTimeout } from 'utils/await-with-timeout';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
 import { TOKEN_SYMBOLS } from 'consts/tokens';

@@ -1,6 +1,8 @@
 import {
+  applyDisabledProducts,
+  getDisabledProducts,
   getHomePath,
-  getProductPagesOverride,
+  getRedirectQuery,
   parseProductsUrlState,
   toProductQuery,
   withProductQuery,
@@ -16,18 +18,38 @@ const enabledProducts = (search: string) => {
     .map(([product]) => product);
 };
 
-const disabled = { shouldDisable: true, showNew: false, sections: [] };
-const noRuntime = { earn: false, swap: false };
+const noRuntime = { earn: false, swap: false, portfolio: false, lend: false };
 
 describe('parseProductsUrlState', () => {
   it('enables every product without params', () => {
-    expect(enabledProducts('')).toEqual(['stake', 'earn', 'swap']);
-    expect(parse('').order).toEqual(['stake', 'earn', 'swap']);
+    expect(enabledProducts('')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
+    expect(parse('').order).toEqual(['stake', 'earn', 'swap', 'portfolio']);
   });
 
   it('disables a product with `disabled`', () => {
-    expect(enabledProducts('?swap=disabled')).toEqual(['stake', 'earn']);
-    expect(enabledProducts('?stake=disabled&earn=disabled')).toEqual(['swap']);
+    expect(enabledProducts('?swap=disabled')).toEqual([
+      'stake',
+      'earn',
+      'portfolio',
+      'lend',
+    ]);
+    expect(enabledProducts('?stake=disabled&earn=disabled')).toEqual([
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
+    expect(enabledProducts('?portfolio=disabled')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'lend',
+    ]);
   });
 
   it('keeps a configuration value', () => {
@@ -50,9 +72,21 @@ describe('parseProductsUrlState', () => {
   });
 
   it('ignores unknown products and an empty allowlist', () => {
-    expect(enabledProducts('?product=foo')).toEqual(['stake', 'earn', 'swap']);
+    expect(enabledProducts('?product=foo')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
     expect(enabledProducts('?product=foo&product=earn')).toEqual(['earn']);
-    expect(enabledProducts('?foo=disabled')).toEqual(['stake', 'earn', 'swap']);
+    expect(enabledProducts('?foo=disabled')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
   });
 
   it('lets `product` win over product params in any order', () => {
@@ -67,6 +101,8 @@ describe('parseProductsUrlState', () => {
     expect(enabledProducts('?swap=disabled&swap=enabled')).toEqual([
       'stake',
       'earn',
+      'portfolio',
+      'lend',
     ]);
     expect(parse('?earn=eth&earn=usd').products.earn.value).toBe('eth');
   });
@@ -96,95 +132,206 @@ describe('parseProductsUrlState', () => {
 
   it('keeps stake when every product is disabled', () => {
     expect(
-      enabledProducts('?stake=disabled&earn=disabled&swap=disabled'),
+      enabledProducts(
+        '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled&lend=disabled',
+      ),
     ).toEqual(['stake']);
+  });
+
+  it('keeps stake when only the Lend link is left', () => {
+    expect(
+      enabledProducts(
+        '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled',
+      ),
+    ).toEqual(['stake', 'lend']);
+  });
+
+  it('ignores Lend in `product`, it has no page', () => {
+    expect(enabledProducts('?product=lend')).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
+    expect(enabledProducts('?product=lend&product=earn')).toEqual(['earn']);
+    expect(parse('?product=lend&product=earn').order).toEqual(['earn']);
   });
 });
 
-describe('getProductPagesOverride', () => {
-  it('disables every stake page with stake', () => {
-    const override = getProductPagesOverride(
-      parse('?stake=disabled'),
-      {},
-      noRuntime,
-    );
-    expect(Object.keys(override)).toEqual([
-      '/',
-      '/wrap',
-      '/withdrawals',
-      '/rewards',
-      '/portfolio',
-    ]);
+type Features = Parameters<typeof getHomePath>[1]['products'];
+const products = (
+  off: {
+    stake?: boolean;
+    earn?: boolean;
+    swap?: boolean;
+    portfolio?: boolean;
+    lend?: boolean;
+  } = {},
+) =>
+  ({
+    stake: { disabled: !!off.stake },
+    earn: { disabled: !!off.earn },
+    swap: { disabled: !!off.swap, perChain: {} },
+    portfolio: { disabled: !!off.portfolio },
+    lend: { disabled: !!off.lend, showNew: false },
+  }) as unknown as Features;
+const stakeOff = products({ stake: true });
+const config = (productsConfig = products()) => ({
+  products: productsConfig,
+});
+
+describe('getDisabledProducts', () => {
+  it('disables stake by URL params', () => {
+    expect(
+      getDisabledProducts(parse('?stake=disabled'), config(), noRuntime),
+    ).toEqual({
+      stake: true,
+      earn: false,
+      swap: false,
+      portfolio: false,
+      lend: false,
+    });
   });
 
-  it('disables earn and swap pages', () => {
-    const override = getProductPagesOverride(
-      parse('?product=stake'),
-      {},
-      {
+  it('disables stake remotely', () => {
+    expect(
+      getDisabledProducts(parse(''), config(stakeOff), noRuntime).stake,
+    ).toBe(true);
+  });
+
+  it('disables earn at runtime and swap remotely', () => {
+    expect(
+      getDisabledProducts(parse(''), config(products({ swap: true })), {
         earn: true,
         swap: false,
-      },
-    );
-    expect(Object.keys(override)).toEqual(['/earn', '/swap']);
+        portfolio: false,
+        lend: false,
+      }),
+    ).toEqual({
+      stake: false,
+      earn: true,
+      swap: true,
+      portfolio: false,
+      lend: false,
+    });
   });
 
-  it('keeps stake when the config disables every other product', () => {
-    const override = getProductPagesOverride(
-      parse('?product=swap'),
-      { '/swap': disabled },
-      noRuntime,
-    );
-    expect(override['/']).toBeUndefined();
-    expect(override['/earn']?.shouldDisable).toBe(true);
+  it('disables earn remotely', () => {
+    expect(
+      getDisabledProducts(
+        parse(''),
+        config(products({ earn: true })),
+        noRuntime,
+      ).earn,
+    ).toBe(true);
+  });
+
+  it('keeps stake when every other product is off', () => {
+    expect(
+      getDisabledProducts(
+        parse('?product=swap'),
+        config(products({ stake: true, swap: true })),
+        noRuntime,
+      ).stake,
+    ).toBe(false);
   });
 
   it('keeps stake when Ledger Live disables earn and swap is off', () => {
-    const override = getProductPagesOverride(
-      parse('?product=earn'),
-      {},
-      {
+    expect(
+      getDisabledProducts(parse('?product=earn'), config(), {
         earn: true,
         swap: false,
-      },
-    );
-    expect(override['/']).toBeUndefined();
+        portfolio: false,
+        lend: false,
+      }).stake,
+    ).toBe(false);
+  });
+});
+
+describe('getDisabledProducts: lend', () => {
+  it('disables Lend by URL params, at runtime and remotely', () => {
+    expect(
+      getDisabledProducts(parse('?lend=disabled'), config(), noRuntime).lend,
+    ).toBe(true);
+    expect(
+      getDisabledProducts(parse(''), config(), { ...noRuntime, lend: true })
+        .lend,
+    ).toBe(true);
+    expect(
+      getDisabledProducts(
+        parse(''),
+        config(products({ lend: true })),
+        noRuntime,
+      ).lend,
+    ).toBe(true);
   });
 
-  it('disables swap at runtime even if the URL enables it', () => {
-    const override = getProductPagesOverride(
-      parse('?product=swap'),
-      {},
-      {
-        earn: false,
-        swap: true,
-      },
-    );
-    expect(override['/swap']?.shouldDisable).toBe(true);
-    expect(override['/']).toBeUndefined();
+  it('turns stake back on when only Lend is left', () => {
+    expect(
+      getDisabledProducts(
+        parse(''),
+        config(
+          products({ stake: true, earn: true, swap: true, portfolio: true }),
+        ),
+        noRuntime,
+      ),
+    ).toEqual({
+      stake: false,
+      earn: true,
+      swap: true,
+      portfolio: true,
+      lend: false,
+    });
+  });
+});
+
+describe('applyDisabledProducts', () => {
+  it('writes the effective state into products', () => {
+    const applied = applyDisabledProducts(config(), {
+      stake: true,
+      earn: true,
+      swap: true,
+      portfolio: true,
+      lend: true,
+    });
+    expect(applied.products.stake.disabled).toBe(true);
+    expect(applied.products.swap.disabled).toBe(true);
+    expect(applied.products.earn.disabled).toBe(true);
+  });
+
+  it('turns a remotely off product back on when it must stay', () => {
+    const applied = applyDisabledProducts(config(stakeOff), {
+      stake: false,
+      earn: true,
+      swap: true,
+      portfolio: true,
+      lend: true,
+    });
+    expect(applied.products.stake.disabled).toBe(false);
   });
 });
 
 describe('getHomePath', () => {
   it('is `/` while stake is enabled', () => {
-    expect(getHomePath(parse(''), {})).toBe('/');
+    expect(getHomePath(parse(''), config())).toBe('/');
   });
 
   it('is the first enabled product without stake', () => {
-    expect(getHomePath(parse('?stake=disabled'), { '/': disabled })).toBe(
+    expect(getHomePath(parse('?stake=disabled'), config(stakeOff))).toBe(
       '/earn',
     );
     expect(
-      getHomePath(parse('?product=swap&product=earn'), { '/': disabled }),
+      getHomePath(parse('?product=swap&product=earn'), config(stakeOff)),
     ).toBe('/swap');
   });
 
   it('skips a product disabled by config', () => {
     expect(
-      getHomePath(parse('?stake=disabled'), {
-        '/': disabled,
-        '/earn': disabled,
-      }),
+      getHomePath(
+        parse('?stake=disabled'),
+        config(products({ stake: true, earn: true })),
+      ),
     ).toBe('/swap');
   });
 });
@@ -254,5 +401,28 @@ describe('withProductQuery', () => {
       ref: '0x1',
       product: 'earn',
     });
+  });
+});
+
+describe('getRedirectQuery', () => {
+  it('drops the dynamic route params of every kind', () => {
+    const query = {
+      vault: 'eth',
+      action: 'deposit',
+      slug: ['stake'],
+      ref: 'x',
+    };
+    expect(getRedirectQuery('/earn/[vault]/[action]', query, {})).toEqual({
+      slug: ['stake'],
+      ref: 'x',
+    });
+    expect(getRedirectQuery('/[[...slug]]', query, {})).toEqual({
+      vault: 'eth',
+      action: 'deposit',
+      ref: 'x',
+    });
+    expect(
+      getRedirectQuery('/wrap/[...mode]', { mode: ['unwrap'] }, {}),
+    ).toEqual({});
   });
 });

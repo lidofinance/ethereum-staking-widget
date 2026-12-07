@@ -9,12 +9,12 @@ import { Web3Provider } from 'modules/web3';
 import { AddressValidationFile } from 'utils/address-validation';
 
 import { AppFlagProvider } from './app-flag';
-import { AppUiLinkProvider } from './app-ui-link-provider';
 import { IPFSInfoBoxStatusesProvider } from './ipfs-info-box-statuses';
 import { InpageNavigationProvider } from './inpage-navigation';
 import { ModalProvider } from './modal-provider';
 import { ExternalForbiddenRouteProvider } from './external-forbidden-route';
 import { AddressValidationProvider } from './address-validation-provider';
+import { LidoAppUiProvider } from './lido-app-ui-provider';
 import { queryClient } from './query-client';
 
 type ProvidersProps = {
@@ -32,19 +32,23 @@ export const Providers: FC<PropsWithChildren<ProvidersProps>> = ({
       <ConfigProvider prefetchedManifest={prefetchedManifest}>
         <CookieThemeProvider>
           <GlobalStyle />
-          <Web3Provider>
-            <IPFSInfoBoxStatusesProvider>
-              <InpageNavigationProvider>
-                <ModalProvider>
-                  <ExternalForbiddenRouteProvider>
-                    <AddressValidationProvider validationFile={validationFile}>
-                      <AppUiLinkProvider>{children}</AppUiLinkProvider>
-                    </AddressValidationProvider>
-                  </ExternalForbiddenRouteProvider>
-                </ModalProvider>
-              </InpageNavigationProvider>
-            </IPFSInfoBoxStatusesProvider>
-          </Web3Provider>
+          <LidoAppUiProvider>
+            <Web3Provider>
+              <IPFSInfoBoxStatusesProvider>
+                <InpageNavigationProvider>
+                  <ModalProvider>
+                    <ExternalForbiddenRouteProvider>
+                      <AddressValidationProvider
+                        validationFile={validationFile}
+                      >
+                        {children}
+                      </AddressValidationProvider>
+                    </ExternalForbiddenRouteProvider>
+                  </ModalProvider>
+                </InpageNavigationProvider>
+              </IPFSInfoBoxStatusesProvider>
+            </Web3Provider>
+          </LidoAppUiProvider>
         </CookieThemeProvider>
       </ConfigProvider>
     </AppFlagProvider>

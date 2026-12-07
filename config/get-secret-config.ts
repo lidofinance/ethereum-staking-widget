@@ -1,4 +1,5 @@
 import getConfigNext from 'next/config';
+import { parseDefaultChain } from 'scripts/supported-chains.mjs';
 import { type Modify, toBoolean } from './helpers';
 
 const { serverRuntimeConfig } = getConfigNext();
@@ -42,8 +43,8 @@ export const getSecretConfig = (): SecretConfigType => {
   return {
     ...serverRuntimeConfig,
 
-    // Keep fallback as in 'env-dynamics.mjs'
-    defaultChain: Number(serverRuntimeConfig.defaultChain) || 560048,
+    // parsed as env-dynamics does
+    defaultChain: parseDefaultChain(serverRuntimeConfig.defaultChain),
 
     // Hack: in the current implementation we can treat an empty array as a "tuple" (conditionally)
     rpcUrls_1: (serverRuntimeConfig.rpcUrls_1?.split(',') ?? []) as [

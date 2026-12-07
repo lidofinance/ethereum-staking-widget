@@ -1,6 +1,5 @@
 import { FC } from 'react';
 import { LogoLido } from 'shared/components/logos/logos';
-import { HolidaysDecorHeader } from 'shared/components/holiday-decor';
 
 import { MobileNavigation, Navigation } from './components/navigation';
 import { HeaderActions } from './components/header-actions';
@@ -13,7 +12,6 @@ export const Header: FC = () => (
       <LogoLido />
       <Navigation />
       <HeaderActions />
-      <HolidaysDecorHeader />
     </HeaderStyled>
     <MobileNavigation />
   </>

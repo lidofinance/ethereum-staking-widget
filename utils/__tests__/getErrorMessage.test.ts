@@ -1,14 +1,21 @@
 import {
+  ContractFunctionExecutionError,
+  ContractFunctionRevertedError,
+  parseAbi,
   TransactionExecutionError,
   UserRejectedRequestError,
   type BaseError,
   type TransactionReceipt,
 } from 'viem';
 
+import { SDKError } from '@lidofinance/lido-ethereum-sdk';
+
 import {
+  QuoteMismatchError,
   TransactionRevertedError,
   TxSentDataUnavailableError,
   TxSettledError,
+  TxStaleError,
 } from 'modules/web3';
 import {
   getErrorMessage,
@@ -35,8 +42,16 @@ describe('isRetryableTxError', () => {
     ).toBe(false);
   });
 
+  it('refuses a retry of a flow superseded by a newer one', () => {
+    expect(isRetryableTxError(new TxStaleError())).toBe(false);
+  });
+
   it('refuses a retry the wallet cannot pay for', () => {
     expect(isRetryableTxError({ code: -32000 })).toBe(false);
+  });
+
+  it('refuses a retry after the quote changed: the form shows the new one first', () => {
+    expect(isRetryableTxError(new QuoteMismatchError())).toBe(false);
   });
 });
 
@@ -70,6 +85,43 @@ describe('getErrorMessage', () => {
   it('should return LIMIT_REACHED error message when error reason includes STAKE_LIMIT', () => {
     const error = { reason: 'STAKE_LIMIT' };
     expect(getErrorMessage(error)).toBe(ErrorMessage.LIMIT_REACHED);
+  });
+
+  describe('a revert reason wrapped the way reverts arrive', () => {
+    const abi = parseAbi([
+      'function submit(address) payable returns (uint256)',
+    ]);
+    const executionError = (reason: string) =>
+      new ContractFunctionExecutionError(
+        new ContractFunctionRevertedError({
+          abi,
+          functionName: 'submit',
+          message: reason,
+        }),
+        {
+          abi,
+          functionName: 'submit',
+          args: ['0x0000000000000000000000000000000000000000'],
+        },
+      );
+
+    it('maps a stake limit revert under the viem execution error', () => {
+      expect(getErrorMessage(executionError('STAKE_LIMIT'))).toBe(
+        ErrorMessage.LIMIT_REACHED,
+      );
+    });
+
+    it('maps a stake limit revert under the SDK error too', () => {
+      const inner = executionError('STAKE_LIMIT');
+      const error = new SDKError({ error: inner, message: inner.message });
+      expect(getErrorMessage(error)).toBe(ErrorMessage.LIMIT_REACHED);
+    });
+
+    it('maps an invalid referral revert', () => {
+      expect(getErrorMessage(executionError('INVALID_REFERRAL'))).toBe(
+        ErrorMessage.INVALID_REFERRAL,
+      );
+    });
   });
 
   it('should return ACTION_REJECTED error message when error message includes "denied message signature"', () => {
