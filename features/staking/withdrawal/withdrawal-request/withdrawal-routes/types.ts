@@ -57,10 +57,12 @@ export type ApprovalWallet = {
   canSignPermit: boolean;
 };
 
-/** the queue's modes, known with or without a wallet */
+/** the queue's state, known with or without a wallet */
 export type WithdrawalRoutePublicInfo = {
   isPaused: boolean;
   isBunker: boolean;
+  /** stETH waiting in the queue */
+  queueAmount: bigint;
 };
 
 /** the context facts the form shows, for the entered amount */

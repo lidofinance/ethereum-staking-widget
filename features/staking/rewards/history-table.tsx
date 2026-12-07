@@ -108,7 +108,7 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
   },
   {
     key: 'balance',
-    header: 'Balance',
+    header: 'stETH Balance',
     align: 'right',
     width: 132,
     render: (row) => <FormatToken amount={row.balance} maxDecimalDigits={8} />,

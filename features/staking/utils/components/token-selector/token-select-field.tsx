@@ -73,7 +73,7 @@ export const TokenSelectField = <T extends FieldValues>({
       }}
       options={tokens}
       isLoading={isLoading}
-      label={isWalletConnected ? 'My tokens' : 'Available tokens'}
+      label={isWalletConnected ? 'Your tokens' : 'Available tokens'}
     />
   );
 };

@@ -74,7 +74,7 @@ export const AddTokenBanner = ({
   return (
     <FullWidthBanner
       icon={<TokenChainIcon token={symbol} chainId={chainId} />}
-      title={`Add ${symbol}`}
+      title={`Add ${symbol} to your wallet`}
       description={`to track ${tracks}`}
       action={
         <Button
@@ -84,7 +84,7 @@ export const AddTokenBanner = ({
           loading={isPending}
           onClick={() => void addToWallet()}
         >
-          Add to wallet
+          Add
         </Button>
       }
     />

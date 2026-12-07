@@ -48,9 +48,9 @@ export const stakeModalStages = <TData,>(
       },
       [STAKE_STEP.approve]: {
         sign: {
-          title: 'Confirm approval',
+          title: `Approve ${symbolIn}`,
           subTitle: amountIn,
-          description: 'Approve it for staking. Confirm in your wallet.',
+          description: 'Approve token spending in your wallet',
         },
         pending: {
           title: 'Approval in progress',
@@ -74,15 +74,15 @@ export const stakeModalStages = <TData,>(
     success: {
       title: 'Stake complete',
       subTitle: amountOut,
-      description: 'Staking completed successfully.',
+      description: 'Staking completed successfully',
     },
     addToken: { ...tokenOut, tracks: 'your deposit' },
     multisig: {
       title: 'Stake proposed',
       subTitle: amountIn,
-      description: 'Confirm the transaction in your multisig wallet.',
+      description: 'Confirm the transaction in your multisig wallet',
     },
-    failure: { title: 'Staking transaction failed' },
+    failure: { title: 'Staking transaction failed', subTitle: amountIn },
     rejected: { title: 'Staking request rejected' },
     // only the steps a flow has can have landed
     interruptions: [

@@ -77,7 +77,7 @@ type TxFlowModalStagesArgs = {
    * a failure: its description is the error's message, or `description`
    * when the message says nothing the user can act on
    */
-  failure: Pick<TransactionModalContent, 'title' | 'description'>;
+  failure: Pick<TransactionModalContent, 'title' | 'subTitle' | 'description'>;
   /** the user declined the signature */
   rejected: Pick<TransactionModalContent, 'title'>;
   /**
@@ -223,6 +223,7 @@ export const txFlowModalStages = <TData,>({
             }
           : {
               title: failure.title,
+              subTitle: failure.subTitle,
               description: failureDescription(
                 reported,
                 failure.description ?? errorTexts.general.modal.txFailed(),

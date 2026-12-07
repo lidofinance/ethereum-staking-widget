@@ -13,6 +13,8 @@ export const StatsStack = styled.div`
   justify-items: center;
   column-gap: var(--lido-app-ui-space-4);
   white-space: nowrap;
+  /* a very narrow screen clips the row instead of scrolling the page */
+  overflow-x: hidden;
 
   ${motionFade()}
 `;

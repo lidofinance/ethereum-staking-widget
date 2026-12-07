@@ -104,14 +104,14 @@ const claimRequests = async (
         success: {
           title: 'Claim complete',
           subTitle: amountLine,
-          description: 'Claiming completed successfully.',
+          description: 'Claiming completed successfully',
         },
         multisig: {
           title: 'Claim proposed',
           subTitle: amountLine,
-          description: 'Confirm the transaction in your multisig wallet.',
+          description: 'Confirm the transaction in your multisig wallet',
         },
-        failure: { title: 'Claiming transaction failed' },
+        failure: { title: 'Claiming transaction failed', subTitle: amountLine },
         rejected: { title: 'Claiming request rejected' },
       });
       const flow = await tools.txFlow({

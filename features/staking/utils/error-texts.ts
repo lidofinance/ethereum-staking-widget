@@ -24,8 +24,7 @@ export const errorTexts = {
     },
     modal: {
       /** a failure with nothing more specific to say */
-      txFailed: () =>
-        'The transaction did not complete. Check your wallet before trying again.',
+      txFailed: () => 'Check your wallet before trying again',
       txRejected: () =>
         'You declined the request in your wallet. Try again when you’re ready.',
       quoteChanged: () => 'The rate changed. Please review and try again.',

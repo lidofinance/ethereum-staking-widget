@@ -1,9 +1,10 @@
 import { useWatch } from 'react-hook-form';
-import { DataListRow, Stack, Body } from '@lidofinance/lido-app-ui';
+import { DataListRow, Stack, Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { TOKENS } from 'consts/tokens';
 import { FormatToken } from 'shared/formatters';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import {
   AmountCard,
@@ -12,6 +13,9 @@ import {
   TokenSelectField,
   tokenSymbol,
 } from '../../utils';
+import { useFaqParam } from '../../routing';
+
+import { WITHDRAW_FAQ_ID } from '../faq';
 
 import { useWaitingTime } from './use-waiting-time';
 import {
@@ -20,6 +24,48 @@ import {
 } from './withdrawal-form-context';
 
 const ETH_SYMBOL = tokenSymbol(TOKENS.eth);
+
+/** the receive row's tooltip: the amount can differ, how long the queue is */
+const ReceiveInfo = () => {
+  const { publicInfo } = useWithdrawalRouteState();
+  const { text: queueWaitingTime } = useWaitingTime(null);
+  const { open } = useFaqParam();
+
+  return (
+    <Stack gap={8}>
+      <span>
+        The final amount of claimable ETH can differ
+        <br />
+        For more info, please read{' '}
+        <TextLink
+          size="inherit"
+          onClick={() => {
+            trackMatomoEvent(
+              MATOMO_CLICK_EVENTS_TYPES.withdrawalFAQtooltipEthAmount,
+            );
+            open(WITHDRAW_FAQ_ID.claimableAmountDifference);
+          }}
+        >
+          FAQ
+        </TextLink>
+      </span>
+      <span>
+        The withdrawal request time depends on the mode, overall amount of stETH
+        in queue and other factors.
+      </span>
+      <span>
+        Amount:{' '}
+        <FormatToken
+          amount={publicInfo?.queueAmount}
+          symbol="stETH"
+          showAmountTip={false}
+        />
+        <br />
+        Waiting time: {queueWaitingTime}
+      </span>
+    </Stack>
+  );
+};
 
 /** the amount to withdraw, and the ETH it is for, once the wait is over */
 export const WithdrawalInput = () => {
@@ -61,7 +107,7 @@ export const WithdrawalInput = () => {
             </Loader>
           </>
         }
-        info="The final amount of claimable ETH can differ"
+        info={<ReceiveInfo />}
         dataTestId={{ root: 'lidoOptionSection', value: 'lidoOptionAmount' }}
         value={
           <Stack direction="row" gap={6} align="center">
