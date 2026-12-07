@@ -88,8 +88,8 @@ export type RouteAnalytics<TInfo = object | undefined> = {
 /**
  * One flow of a form. Reads shared by UI, resolver and submit: the wallet
  * context (account data), the public rate (not keyed by amount: quoting is
- * plain math on it) and an optional public status (facts that block the flow,
- * e.g. a limit). Method syntax keeps routes of any context/rate/status type
+ * plain math on it) and an optional public status (facts the form shows with
+ * or without a wallet, e.g. the queue). Method syntax keeps routes of any context/rate/status type
  * assignable to FormRoute<S> in a registry.
  */
 export type FormRoute<
@@ -109,7 +109,7 @@ export type FormRoute<
   /** blocks the route whatever the wallet (e.g. off by remote config): the
    * submit says why, nothing is read */
   getUnavailableReason?(deps: RoutePublicDeps<S>): string | null;
-  /** the wallet context reads it through the same query: one source */
+  /** read for `getPublicInfo`; the wallet context can read the same query */
   publicStatusQuery?(deps: RoutePublicDeps<S>): PublicQuery<TStatus>;
   getPublicInfo?(status: TStatus): S['publicInfo'];
   getMaxAmount(context: TContext, pair: S['pair']): bigint;

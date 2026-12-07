@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Body,
   Button,
@@ -8,18 +8,18 @@ import {
   Pagination,
   Select,
   Spinner,
+  Stack,
   Table,
   TextLink,
   type TableColumn,
 } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
-import { MOBILE_QUERY } from 'styles/constants';
+import { useIsMobile } from 'shared/hooks';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
 import { extractErrorMessage } from 'utils/extractErrorMessage';
 
 import { STAKE_PATH } from '../routing';
-import { useMediaQuery } from '../utils';
 
 import {
   CURRENCIES,
@@ -29,14 +29,7 @@ import {
   type RewardsErrorReason,
   type RewardsRow,
 } from './rewards-context';
-import {
-  CurrencyField,
-  HistoryCell,
-  HistoryPending,
-  HistoryState,
-  ToolbarActions,
-  ToolbarFilters,
-} from './styles';
+import { HistoryFrame, HistoryState, ToolbarActions } from './styles';
 
 const CURRENCY_OPTIONS = CURRENCIES.map(({ id, code }) => ({
   value: id,
@@ -128,13 +121,13 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
 // a phone: two lines a row, no APR and balance
 const getMobileColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
   {
-    key: 'event',
+    key: 'date',
     header: 'Date',
     render: (row) => (
-      <HistoryCell>
+      <Stack as="span" gap={0} align="start">
         {renderDate(row)}
         <Body as="span">{row.label}</Body>
-      </HistoryCell>
+      </Stack>
     ),
   },
   {
@@ -142,10 +135,10 @@ const getMobileColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
     header: 'Change',
     align: 'right',
     render: (row) => (
-      <HistoryCell $end>
+      <Stack as="span" gap={0} align="end">
         {renderChange(row)}
         <Body as="span">{renderCurrencyChange(row, currency)}</Body>
-      </HistoryCell>
+      </Stack>
     ),
   },
 ];
@@ -234,7 +227,13 @@ const Toolbar = () => {
   return (
     // the table's toolbar row spreads these two apart
     <>
-      <ToolbarFilters>
+      <Stack
+        direction="row"
+        wrap
+        align="center"
+        rowGap={8}
+        columnGap={{ base: 24, smDown: 16 }}
+      >
         <Checkbox
           label={
             <Body as="span" color="secondary">
@@ -255,9 +254,9 @@ const Toolbar = () => {
           onChange={filters.toggleHistoricalPrice}
           dataTestId={{ input: 'historicalStEthCheckbox' }}
         />
-      </ToolbarFilters>
+      </Stack>
       <ToolbarActions>
-        <CurrencyField>
+        <Stack grow>
           <Select
             size="small"
             aria-label="Currency"
@@ -266,7 +265,7 @@ const Toolbar = () => {
             onChange={filters.setCurrency}
             dataTestId={{ trigger: 'currencyPicker' }}
           />
-        </CurrencyField>
+        </Stack>
         <Button
           size="small"
           variant="outline"
@@ -283,17 +282,31 @@ const Toolbar = () => {
   );
 };
 
+// The toolbar shows once an address has results, then stays for it: a filter
+// change empties the rows while it loads, and an empty filter must be undoable
+const useShowsToolbar = () => {
+  const { address, history, filters, isMaintenance, isUnavailable } =
+    useRewards();
+  const [toolbarAddress, setToolbarAddress] = useState<string>();
+  const hasResults = history.rows.length > 0 || filters.isIncludeTransfers;
+  if (hasResults && address.address && toolbarAddress !== address.address) {
+    setToolbarAddress(address.address);
+  }
+  const isServiceState =
+    isMaintenance || isUnavailable || !!history.errorReason;
+  return !isServiceState && (hasResults || toolbarAddress === address.address);
+};
+
 export const HistoryTable = () => {
   const { history, pagination, filters } = useRewards();
   const { rows } = history;
-  const isMobile = useMediaQuery(MOBILE_QUERY);
-  // nothing to filter or sort: the card is the state alone
-  const isEmpty = rows.length === 0;
+  const isMobile = useIsMobile();
+  const showsToolbar = useShowsToolbar();
 
   return (
-    <HistoryPending
+    <HistoryFrame
       data-pending={history.isPlaceholderData}
-      data-headless={isMobile || isEmpty}
+      data-headless={isMobile || rows.length === 0}
       aria-busy={history.isPlaceholderData}
     >
       <Table
@@ -308,7 +321,7 @@ export const HistoryTable = () => {
         sort={{ key: 'date', direction: filters.dateSort }}
         onSortChange={({ direction }) => filters.setDateSort(direction)}
         minWidth={isMobile ? undefined : 760}
-        toolbar={!isEmpty && <Toolbar />}
+        toolbar={showsToolbar && <Toolbar />}
         emptyState={
           <HistoryState>
             <HistoryEmpty />
@@ -330,6 +343,6 @@ export const HistoryTable = () => {
         }
         dataTestId={{ root: 'rewardsContent', toolbar: 'rewardsHeader' }}
       />
-    </HistoryPending>
+    </HistoryFrame>
   );
 };

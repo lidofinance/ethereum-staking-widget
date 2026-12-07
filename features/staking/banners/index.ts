@@ -13,5 +13,5 @@ export {
   AfterStakeBannerRouter,
   type AfterStakeBannerProps,
 } from './after-stake-banner-router';
-// desktop page corner; under the staking card on a phone
+// desktop page corner; under the staking card with the mobile navigation
 export { ExploreEarnBanner } from './explore-earn';

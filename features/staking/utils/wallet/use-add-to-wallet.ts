@@ -1,13 +1,13 @@
 import { toast } from '@lidofinance/lido-app-ui';
-import type { Address } from 'viem';
+import type { Address, WatchAssetParams } from 'viem';
 import { useWatchAsset } from 'wagmi';
 
 import { useIsLedgerLive, useIsSafeWallet } from 'modules/web3';
 
-/** what a wallet is asked to track (EIP-747) */
+/** what a wallet is asked to track (EIP-747); `name` is how the toast calls an NFT mid-sentence */
 export type WalletAsset =
   | { type: 'ERC20'; address: Address; symbol: string; decimals: number }
-  | { type: 'ERC721'; address: Address; tokenId: bigint };
+  | { type: 'ERC721'; address: Address; tokenId: bigint; name: string };
 
 // wallets report a declined or a known asset with their own codes
 const DECLINED_CODES = [4001, -32603];
@@ -32,7 +32,7 @@ const toWatchAssetParams = (asset: WalletAsset) =>
     : {
         type: 'ERC721',
         options: { address: asset.address, tokenId: asset.tokenId.toString() },
-      }) as Parameters<ReturnType<typeof useWatchAsset>['mutateAsync']>[0];
+      }) as WatchAssetParams;
 
 /**
  * Asks the wallet to track an asset and tells the outcome in a toast. Off in
@@ -45,8 +45,8 @@ export const useAddToWallet = () => {
   const isLedgerLive = useIsLedgerLive();
   const isSafe = useIsSafeWallet();
 
-  /** `name`: how the toast calls it mid-sentence, e.g. "stETH", "the withdrawal NFT" */
-  const addToWallet = async (asset: WalletAsset, name: string) => {
+  const addToWallet = async (asset: WalletAsset) => {
+    const name = asset.type === 'ERC20' ? asset.symbol : asset.name;
     try {
       const isAdded = await watchAsset(toWatchAssetParams(asset));
       toast(

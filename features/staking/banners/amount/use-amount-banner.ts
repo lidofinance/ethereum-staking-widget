@@ -6,17 +6,24 @@ import { useAmountBannerABVariant } from './use-amount-banner-ab-variant';
 import {
   AMOUNT_BANNER_THRESHOLD_1,
   AMOUNT_BANNER_THRESHOLD_2,
-  AMOUNT_BANNER_THRESHOLD_3,
   AMOUNT_BANNER_LINKS,
   AMOUNT_BANNER_BODY_TEXT,
   AMOUNT_BANNER_HEADINGS,
 } from './consts';
-import type { AmountBannerConfig } from './types';
+import type { AmountBannerConfig, AmountBannerCta } from './types';
 
 const QA_AMOUNT_MOCK_KEY = 'mockAmountBannerStethBalance';
 const QA_AMOUNT_THRESHOLD_1_MOCK_KEY = 'mockAmountBannerStethBalanceThreshold1';
 const QA_AMOUNT_THRESHOLD_2_MOCK_KEY = 'mockAmountBannerStethBalanceThreshold2';
-const QA_AMOUNT_THRESHOLD_3_MOCK_KEY = 'mockAmountBannerStethBalanceThreshold3';
+
+// from the first threshold an offer to get in touch, from the second a call
+const CTAS_FROM_THRESHOLD_1: AmountBannerCta[] = [
+  { text: 'Get in touch', href: AMOUNT_BANNER_LINKS.GET_IN_TOUCH },
+];
+const CTAS_FROM_THRESHOLD_2: AmountBannerCta[] = [
+  { text: 'Contact me', href: AMOUNT_BANNER_LINKS.CONTACT_ME },
+  { text: 'Book a call', href: AMOUNT_BANNER_LINKS.BOOK_A_CALL },
+];
 
 export const useAmountBanner = (
   amount: bigint | undefined,
@@ -27,73 +34,29 @@ export const useAmountBanner = (
     amount ?? 0n,
     QA_AMOUNT_MOCK_KEY,
   );
-  const amountThreshold1 = overrideWithQAMockEther(
+  const threshold1 = overrideWithQAMockEther(
     AMOUNT_BANNER_THRESHOLD_1,
     QA_AMOUNT_THRESHOLD_1_MOCK_KEY,
   );
-  const amountThreshold2 = overrideWithQAMockEther(
+  const threshold2 = overrideWithQAMockEther(
     AMOUNT_BANNER_THRESHOLD_2,
     QA_AMOUNT_THRESHOLD_2_MOCK_KEY,
   );
-  const amountThreshold3 = overrideWithQAMockEther(
-    AMOUNT_BANNER_THRESHOLD_3,
-    QA_AMOUNT_THRESHOLD_3_MOCK_KEY,
-  );
 
   return useMemo(() => {
-    if (effectiveAmount === undefined || effectiveAmount === 0n) return null;
-
-    const heading = AMOUNT_BANNER_HEADINGS[variant];
-    const body = AMOUNT_BANNER_BODY_TEXT;
-
-    // If the initial balance is greater than the threshold, don't show the banner
-    if (initialBalance && initialBalance >= amountThreshold1) return null;
-
-    if (effectiveAmount >= amountThreshold3) {
-      return {
-        level: 3,
-        variant,
-        heading,
-        body,
-        ctas: [
-          { text: 'Contact me', href: AMOUNT_BANNER_LINKS.CONTACT_ME },
-          { text: 'Book a call', href: AMOUNT_BANNER_LINKS.BOOK_A_CALL },
-        ],
-      };
+    if (effectiveAmount < threshold1) return null;
+    // already over it before a stake: nothing new to offer
+    if (initialBalance !== undefined && initialBalance >= threshold1) {
+      return null;
     }
-
-    if (effectiveAmount >= amountThreshold2) {
-      return {
-        level: 2,
-        variant,
-        heading,
-        body,
-        ctas: [
-          { text: 'Contact me', href: AMOUNT_BANNER_LINKS.CONTACT_ME },
-          { text: 'Book a call', href: AMOUNT_BANNER_LINKS.BOOK_A_CALL },
-        ],
-      };
-    }
-
-    if (effectiveAmount >= amountThreshold1) {
-      return {
-        level: 1,
-        variant,
-        heading,
-        body,
-        ctas: [
-          { text: 'Get in touch', href: AMOUNT_BANNER_LINKS.GET_IN_TOUCH },
-        ],
-      };
-    }
-
-    return null;
-  }, [
-    amountThreshold1,
-    amountThreshold2,
-    amountThreshold3,
-    effectiveAmount,
-    initialBalance,
-    variant,
-  ]);
+    return {
+      variant,
+      heading: AMOUNT_BANNER_HEADINGS[variant],
+      body: AMOUNT_BANNER_BODY_TEXT,
+      ctas:
+        effectiveAmount >= threshold2
+          ? CTAS_FROM_THRESHOLD_2
+          : CTAS_FROM_THRESHOLD_1,
+    };
+  }, [effectiveAmount, initialBalance, threshold1, threshold2, variant]);
 };

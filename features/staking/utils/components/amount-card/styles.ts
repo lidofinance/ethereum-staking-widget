@@ -1,9 +1,8 @@
 import { Card, DataList, RichInput } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
-// no border of its own: the input's is the only one; its corners clip what spans it
+// no border of its own: the input's is the only one
 export const AmountCardStyled = styled(Card)`
-  overflow: hidden;
   border: none;
   border-radius: var(--lido-app-ui-border-radius-md);
   background-color: var(--lido-app-ui-color-background-default);

@@ -6,7 +6,6 @@ import {
   isEthLike,
   readWrapEthContext,
   shareTotalsQuery,
-  stakeLimitStatusQuery,
   wrapEthMaxAmount,
   wrapEthSchema,
   wstethBySteth,
@@ -48,7 +47,6 @@ export const l1WrapEthRoute: WrapRoute<L1WrapEthContext, ShareTotals> = {
     stethAmount: amount,
   }),
   // the ETH is staked on the way
-  publicStatusQuery: stakeLimitStatusQuery,
 
   walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),

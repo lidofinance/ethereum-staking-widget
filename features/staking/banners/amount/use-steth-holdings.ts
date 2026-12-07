@@ -1,21 +1,34 @@
+import { useQuery } from '@tanstack/react-query';
+import { useConfig } from 'wagmi';
+
+import { useDappStatus, useStethBalance, useWstethBalance } from 'modules/web3';
+
 import {
-  useStETHByWstETH,
-  useStethBalance,
-  useWstethBalance,
-} from 'modules/web3';
+  holdingsRateChainId,
+  publicQueryOptions,
+  shareTotalsQuery,
+  toStethHoldings,
+} from '../../utils';
 
 /**
- * The wallet's stETH with its wstETH at the stETH it unwraps to, on the dapp
- * chain; a token the chain does not have counts as none. Undefined until read
+ * The wallet's stETH holdings on the dapp chain, wstETH counted as stETH
+ * (`readStethHoldings`, live); a token the chain does not have counts as
+ * none. Undefined until read
  */
 export const useStethHoldings = (): bigint | undefined => {
+  const wagmiConfig = useConfig();
+  const { chainId } = useDappStatus();
   const steth = useStethBalance();
   const wsteth = useWstethBalance();
-  const { data: wstethAsSteth } = useStETHByWstETH(wsteth.data);
+  const { data: totals } = useQuery(
+    publicQueryOptions(
+      shareTotalsQuery(wagmiConfig, holdingsRateChainId(chainId)),
+    ),
+  );
 
   const stethPart = steth.tokenAddress ? steth.data : 0n;
-  const wstethPart = wsteth.tokenAddress ? wstethAsSteth : 0n;
-  return stethPart === undefined || wstethPart === undefined
+  const wstethPart = wsteth.tokenAddress ? wsteth.data : 0n;
+  return stethPart === undefined || wstethPart === undefined || !totals
     ? undefined
-    : stethPart + wstethPart;
+    : toStethHoldings(stethPart, wstethPart, totals);
 };

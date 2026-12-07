@@ -62,7 +62,7 @@ export const AmountCard = <T extends FieldValues>({
   ) : undefined;
 
   return (
-    <AmountCardStyled padding={0} gap={0}>
+    <AmountCardStyled padding={0} gap={0} clip>
       <FullWidthInput
         label={label}
         secondaryValue={<FormatPrice amount={amountInUsd} />}

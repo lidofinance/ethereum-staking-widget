@@ -46,7 +46,6 @@ export const AddTokenBanner = ({
             void addToWallet(
               // every Lido token has 18 decimals
               { type: 'ERC20', address, symbol, decimals: 18 },
-              symbol,
             )
           }
         >

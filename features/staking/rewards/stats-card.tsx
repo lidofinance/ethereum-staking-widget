@@ -6,16 +6,16 @@ import {
   DataListRow,
   Description,
   Divider,
+  Stack,
   StatItem,
 } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
-import { MOBILE_QUERY } from 'styles/constants';
+import { useIsMobile } from 'shared/hooks';
 
-import { Loader, useMediaQuery } from '../utils';
+import { Loader } from '../utils';
 
 import { useRewards } from './rewards-context';
-import { MobileStatValue, StatsRow } from './styles';
 
 const label = (text: ReactNode) => (
   <BodyLarge as="span" color="secondary">
@@ -115,7 +115,7 @@ const MobileStats = ({ stats }: MobileStatsProps) => (
         info={stat.info}
         value={
           <Loader isLoading={stat.loading} width={80}>
-            <MobileStatValue>
+            <Stack as="span" gap={0} align="end">
               <BodyLarge
                 as="span"
                 weight="semibold"
@@ -126,7 +126,7 @@ const MobileStats = ({ stats }: MobileStatsProps) => (
               {stat.subValue && (
                 <span data-testid={stat.testIds.subValue}>{stat.subValue}</span>
               )}
-            </MobileStatValue>
+            </Stack>
           </Loader>
         }
         dataTestId={{ root: stat.testIds.root }}
@@ -137,14 +137,14 @@ const MobileStats = ({ stats }: MobileStatsProps) => (
 
 export const StatsCard = () => {
   const stats = useStats();
-  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const isMobile = useIsMobile();
 
   return (
     <Card align="stretch" dataTestId={{ root: 'topCard' }}>
       {isMobile ? (
         <MobileStats stats={stats} />
       ) : (
-        <StatsRow>
+        <Stack direction="row" gap={32}>
           {stats.map((stat, index) => (
             <Fragment key={stat.label}>
               {index > 0 && <Divider orientation="vertical" />}
@@ -160,7 +160,7 @@ export const StatsCard = () => {
               />
             </Fragment>
           ))}
-        </StatsRow>
+        </Stack>
       )}
     </Card>
   );

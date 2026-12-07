@@ -98,14 +98,12 @@ export const RequestNftBanner = ({
               trackMatomoEvent(
                 MATOMO_CLICK_EVENTS_TYPES.withdrawalAddNftSuccessTemplate,
               );
-              void addToWallet(
-                {
-                  type: 'ERC721',
-                  address: getWithdrawalQueueAddress(chainId),
-                  tokenId: nft.requestId,
-                },
-                'the withdrawal NFT',
-              );
+              void addToWallet({
+                type: 'ERC721',
+                address: getWithdrawalQueueAddress(chainId),
+                tokenId: nft.requestId,
+                name: 'the withdrawal NFT',
+              });
             }}
           >
             Add NFT

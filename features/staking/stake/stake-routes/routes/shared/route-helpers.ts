@@ -18,11 +18,20 @@ export const routeContextKeyDeps = ({
   isAA,
 }: StakeWalletDeps): QueryKey => [{ tokenIn, tokenOut, account, isAA }];
 
+// a slow RPC must not hold the wallet prompt for a banner
+const HOLDINGS_READ_TIMEOUT_MS = 3_000;
+
 /**
- * stETH holdings before an L1 stake, for the success banner: a failed read
- * gives none, it never stops the stake
+ * stETH holdings before a stake, for the success banner: a failed or slow
+ * read gives none, it never stops or delays the stake
  */
 export const readHoldingsBefore = (
   { wagmiConfig, account }: StakeRouteSubmitTools,
   chainId: number,
-) => readStethHoldings(wagmiConfig, chainId, account).catch(() => undefined);
+) =>
+  Promise.race([
+    readStethHoldings(wagmiConfig, chainId, account),
+    new Promise<undefined>((resolve) =>
+      setTimeout(() => resolve(undefined), HOLDINGS_READ_TIMEOUT_MS),
+    ),
+  ]).catch(() => undefined);

@@ -3,7 +3,7 @@ import { Card } from '@lidofinance/lido-app-ui';
 
 import { MOBILE_MEDIA } from 'styles/constants';
 
-export const AddressCardStyled = styled(Card).attrs({ padding: 0 })`
+export const AddressCardStyled = styled(Card)`
   && {
     padding: var(--lido-app-ui-space-24) var(--lido-app-ui-space-32);
 
@@ -13,20 +13,8 @@ export const AddressCardStyled = styled(Card).attrs({ padding: 0 })`
   }
 `;
 
-export const StatsRow = styled.div`
-  display: flex;
-  gap: var(--lido-app-ui-space-32);
-`;
-
-// a stat's value over its fiat, at the row's end
-export const MobileStatValue = styled.span`
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-`;
-
-// the page on screen while the next one loads
-export const HistoryPending = styled.div`
+// the page on screen while the next one loads; the head hidden when asked
+export const HistoryFrame = styled.div`
   tbody {
     transition: opacity 0.2s;
   }
@@ -48,24 +36,6 @@ export const HistoryState = styled.div`
   justify-content: center;
 `;
 
-// a two-line history row on a phone: date / type, change / fiat change
-export const HistoryCell = styled.span<{ $end?: boolean }>`
-  display: flex;
-  flex-direction: column;
-  align-items: ${({ $end }) => ($end ? 'flex-end' : 'flex-start')};
-`;
-
-export const ToolbarFilters = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lido-app-ui-space-8) var(--lido-app-ui-space-24);
-
-  ${MOBILE_MEDIA} {
-    column-gap: var(--lido-app-ui-space-16);
-  }
-`;
-
 // on a phone the actions get their own row, the currency takes what is left
 export const ToolbarActions = styled.div`
   display: flex;
@@ -74,11 +44,5 @@ export const ToolbarActions = styled.div`
 
   ${MOBILE_MEDIA} {
     width: 100%;
-  }
-`;
-
-export const CurrencyField = styled.div`
-  ${MOBILE_MEDIA} {
-    flex: 1;
   }
 `;

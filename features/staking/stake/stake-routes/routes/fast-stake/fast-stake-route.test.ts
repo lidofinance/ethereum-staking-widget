@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { TOKENS } from 'consts/tokens';
+
 import { fastStakeRoute } from './fast-stake-route';
 
 type Context = Parameters<NonNullable<typeof fastStakeRoute.getInfo>>[0];
@@ -39,8 +41,8 @@ describe('fastStakeRoute status', () => {
   >[0];
   const deps = (unavailableReason: string | null = null) =>
     ({
-      tokenIn: { token: 'eth', chainId: 10 },
-      tokenOut: { token: 'wsteth', chainId: 10 },
+      tokenIn: { token: TOKENS.eth, chainId: 10 },
+      tokenOut: { token: TOKENS.wsteth, chainId: 10 },
       getL2StakeState: () => ({
         unavailableReason,
         liquidityTargetEth: 5n * ETH,
@@ -65,8 +67,8 @@ describe('fastStakeRoute schema: the pool', () => {
     isSmartAccount: true,
   } as unknown as SchemaContext;
   const schemaPair = {
-    tokenIn: { token: 'eth', chainId: 10 },
-    tokenOut: { token: 'wsteth', chainId: 10 },
+    tokenIn: { token: TOKENS.eth, chainId: 10 },
+    tokenOut: { token: TOKENS.wsteth, chainId: 10 },
   };
   const issue = (amount: bigint) => {
     const result = fastStakeRoute

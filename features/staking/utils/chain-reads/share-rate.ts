@@ -1,15 +1,10 @@
 import invariant from 'tiny-invariant';
-import type { Address } from 'viem';
 import { stethSharesAbi } from '@lidofinance/lido-ethereum-sdk/shares';
 import type { Config } from 'wagmi';
 
 import { TOKENS } from 'consts/tokens';
 
-import {
-  getClient,
-  getTokenAddressOrThrow,
-  readTokenBalance,
-} from './chain-reads';
+import { getClient, getTokenAddressOrThrow } from './chain-reads';
 import type { PublicQuery } from './public-query';
 
 /** stETH's totals on an L1, on any chain (the SDK reads its own only) */
@@ -52,17 +47,3 @@ export const stethByWsteth = (
   { totalShares, totalEther }: ShareTotals,
   wsteth: bigint,
 ) => (wsteth * totalEther) / totalShares;
-
-/** an account's stETH with its wstETH at the stETH it unwraps to, on an L1 */
-export const readStethHoldings = async (
-  wagmiConfig: Config,
-  chainId: number,
-  account: Address,
-) => {
-  const [steth, wsteth, totals] = await Promise.all([
-    readTokenBalance(wagmiConfig, { token: TOKENS.steth, chainId }, account),
-    readTokenBalance(wagmiConfig, { token: TOKENS.wsteth, chainId }, account),
-    shareTotalsQuery(wagmiConfig, chainId).queryFn(),
-  ]);
-  return steth + stethByWsteth(totals, wsteth);
-};

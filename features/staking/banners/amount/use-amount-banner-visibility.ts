@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
-import { useRouter } from 'next/router';
 
 import { useDappStatus } from 'modules/web3';
 import { useLocalStorage } from 'shared/hooks/use-local-storage';
+import { useReferralQueryValue } from 'shared/hooks/use-query-values-form';
 
 import { AMOUNT_BANNER_DISMISSED_STORAGE_KEY } from './consts';
 import { useAmountBanner } from './use-amount-banner';
@@ -30,10 +30,9 @@ export const useAmountBannerVisibility = ({
   isDismissible,
 }: UseAmountBannerVisibilityArgs): AmountBannerVisibility => {
   const { address } = useDappStatus();
-  const { query } = useRouter();
   const bannerConfig = useAmountBanner(balance, initialBalance);
 
-  const isReferralUser = Boolean(query.ref);
+  const isReferralUser = !!useReferralQueryValue();
 
   const [isDismissed, setDismissed] = useLocalStorage(
     AMOUNT_BANNER_DISMISSED_STORAGE_KEY,

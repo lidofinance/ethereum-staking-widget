@@ -12,8 +12,8 @@ import {
   type StakeLimitInfo,
 } from './stake-limit';
 
-// the first failing check; an empty amount passes the per-amount ones
-const statusNotice = (
+// the first failing check's message; an empty amount passes the per-amount ones
+const firstIssue = (
   checks: Parameters<typeof amountSchema>,
   amount: bigint | null,
 ) => {
@@ -83,7 +83,7 @@ describe('getLimitLevel', () => {
   });
 });
 
-describe('stakeLimitChecks as a notice', () => {
+describe('stakeLimitChecks as schema issues', () => {
   const pair = { tokenIn: { token: 'eth', chainId: 1 } } as const;
   const limit = (currentStakeLimit: bigint): StakeLimitInfo => ({
     isStakingPaused: false,
@@ -92,21 +92,21 @@ describe('stakeLimitChecks as a notice', () => {
     maxStakeLimit: 100n * ONE,
     level: getLimitLevel(100n * ONE, currentStakeLimit),
   });
-  const notice = (current: bigint, amount: bigint | null) =>
-    statusNotice(stakeLimitChecks(limit(current), pair), amount);
+  const issue = (current: bigint, amount: bigint | null) =>
+    firstIssue(stakeLimitChecks(limit(current), pair), amount);
 
   it('says the limit is reached, whatever the amount', () => {
-    expect(notice(0n, null)).toBe(stake.stakeLimitReached());
+    expect(issue(0n, null)).toBe(stake.stakeLimitReached());
   });
 
   it('says an amount over the limit exceeds it', () => {
-    expect(notice(50n * ONE, 51n * ONE)).toBe(
+    expect(issue(50n * ONE, 51n * ONE)).toBe(
       stake.stakeLimitExceeded(50n * ONE, 'ETH'),
     );
   });
 
   it('says nothing within the limit or without an amount', () => {
-    expect(notice(50n * ONE, 50n * ONE)).toBeUndefined();
-    expect(notice(50n * ONE, null)).toBeUndefined();
+    expect(issue(50n * ONE, 50n * ONE)).toBeUndefined();
+    expect(issue(50n * ONE, null)).toBeUndefined();
   });
 });

@@ -15,24 +15,41 @@ import {
 
 const DG_LINK = 'https://dg.lido.fi';
 
-const TEXTS: Record<DualGovernanceWarning, string> = {
-  warning: `Veto support has reached ${DG_WARNING_TRIGGER_PERCENT}% of the first threshold. Governance remains active but may become blocked.`,
-  blocked:
-    'Lido DAO governance is in a dynamic timelock. Staking may carry elevated risk. Check details before acting.',
+const WARNING_HEADLINES: Record<DualGovernanceWarning['state'], string> = {
+  warning: 'Dual Governance activity',
+  blocked: 'Dual Governance: Dynamic Timelock active',
 };
 
 type DualGovernanceViewProps = { warning: DualGovernanceWarning };
 
+const WarningText = ({ warning }: DualGovernanceViewProps) =>
+  warning.state === 'warning' ? (
+    <>
+      Dual Governance is at{' '}
+      <b>{DG_WARNING_TRIGGER_PERCENT}% of the Veto Signalling threshold.</b> No
+      impact to staking. Check the Dual Governance page for status overview.
+    </>
+  ) : (
+    <>
+      Lido DAO governance is now in a dynamic timelock.{' '}
+      {warning.vetoSupportPercent > 0 &&
+        `${warning.vetoSupportPercent}% of stETH supply opposes the DAO — the staking may carry elevated risk. `}
+      Check details on Dual Governance page.
+    </>
+  );
+
 const DualGovernanceView = ({ warning }: DualGovernanceViewProps) => (
   <MessageBox
-    variant={warning === 'blocked' ? 'error' : 'warning'}
-    headline="Governance risk"
+    variant={warning.state === 'blocked' ? 'error' : 'warning'}
+    headline={WARNING_HEADLINES[warning.state]}
     dataTestId={{ root: 'dualGovernanceBanner' }}
   >
     <Stack gap={12} align="start">
-      <span>{TEXTS[warning]}</span>
+      <span>
+        <WarningText warning={warning} />
+      </span>
       <TextLink href={DG_LINK} icon={<IconArrowRight />}>
-        View governance status
+        Dual Governance
       </TextLink>
     </Stack>
   </MessageBox>
@@ -45,7 +62,7 @@ export const DualGovernanceBanner = defineBanner('DualGovernanceBanner', {
   useDecision: () => {
     const { warning, isPending } = useDualGovernanceWarning();
     if (isPending) return BANNER_PENDING;
-    return warning && { warning };
+    return warning ? { warning } : null;
   },
   View: DualGovernanceView,
 });

@@ -1,10 +1,9 @@
 import { formatEther } from 'viem';
 
-import { config, useConfig } from 'config';
+import { config } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS } from 'consts/tokens';
-import { SWAP_PATH } from 'consts/urls';
-import { useSwapChainIds } from 'features/swap';
+import { useSwapPromo } from 'features/swap/promo';
 import { FormatPercent } from 'shared/formatters';
 import { overrideWithQAMockNumber } from 'utils/qa';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
@@ -30,11 +29,11 @@ type SwapBannerProps = {
   tokenOut: TokenOnChain;
 };
 
-type SwapViewProps = { gainPercent: number };
+type SwapViewProps = { gainPercent: number; href: string };
 
-const SwapView = ({ gainPercent }: SwapViewProps) => (
+const SwapView = ({ gainPercent, href }: SwapViewProps) => (
   <StripLink
-    href={SWAP_PATH}
+    href={href}
     onClick={() => trackMatomoEvent(MATOMO_CLICK_EVENTS_TYPES.swapBanner)}
     data-testid="swapBanner"
   >
@@ -47,12 +46,9 @@ const SwapView = ({ gainPercent }: SwapViewProps) => (
 export const SwapBanner = defineBanner('SwapBanner', {
   manifestSwitch: 'swapBanner',
   useDecision: ({ tokenOut }: SwapBannerProps) => {
-    // the Swap product is off in IPFS and Ledger Live
-    const isSwapProduct = !useConfig().externalConfig.products.swap.disabled;
-    const isSwapOnChain = useSwapChainIds().includes(tokenOut.chainId);
+    const swap = useSwapPromo(tokenOut.chainId);
     const dualGovernance = useDualGovernanceWarning();
-    const isRelevant =
-      isSwapProduct && isSwapOnChain && tokenOut.token === TOKENS.steth;
+    const isRelevant = swap.isAvailable && tokenOut.token === TOKENS.steth;
     // Swap sells ETH through EthFlow, quoted as WETH
     const { data: rate } = useCowswapRate({
       chainId: tokenOut.chainId,
@@ -67,7 +63,9 @@ export const SwapBanner = defineBanner('SwapBanner', {
     const gainPercent = getSwapGainPercent(
       overrideWithQAMockNumber(Number(formatEther(rate)), QA_RATE_KEY),
     );
-    return gainPercent >= SWAP_BANNER_MIN_GAIN_PERCENT ? { gainPercent } : null;
+    return gainPercent >= SWAP_BANNER_MIN_GAIN_PERCENT
+      ? { gainPercent, href: swap.href }
+      : null;
   },
   View: SwapView,
   animate: true,

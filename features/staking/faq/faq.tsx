@@ -22,7 +22,7 @@ import { trackMatomoClick, trackMatomoEvent } from 'utils/track-matomo-event';
 import { useFaqParam } from '../routing';
 
 import { useFaqSlot } from './faq-slot';
-import { ScreenReaderSsrFaq } from './screen-reader-ssr-faq';
+import { HiddenFaqText } from './hidden-faq-text';
 
 type FaqState = {
   /** the open item's id */
@@ -122,7 +122,7 @@ export const Faq = ({ legacyAnchors, children }: FaqProps) => {
       >
         <Stack onClick={trackMatomoClick}>{children}</Stack>
       </Drawer>
-      <ScreenReaderSsrFaq>{children}</ScreenReaderSsrFaq>
+      <HiddenFaqText>{children}</HiddenFaqText>
     </FaqContext.Provider>
   );
 };

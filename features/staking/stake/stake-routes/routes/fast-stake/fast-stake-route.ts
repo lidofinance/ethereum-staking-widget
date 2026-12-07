@@ -121,7 +121,6 @@ export const fastStakeRoute: StakeRoute<
 
   getUnavailableReason: ({ tokenIn, getL2StakeState }) =>
     getL2StakeState(tokenIn.chainId).unavailableReason,
-  publicStatusQuery: fastStakeStatusQuery,
 
   walletContextQuery: (deps) => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;

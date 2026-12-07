@@ -8,9 +8,7 @@ import {
   useCopy,
 } from '@lidofinance/lido-app-ui';
 
-import { MOBILE_QUERY } from 'styles/constants';
-
-import { useMediaQuery } from '../utils';
+import { useIsMobile } from 'shared/hooks';
 
 import { useRewards } from './rewards-context';
 import { AddressCardStyled } from './styles';
@@ -53,7 +51,7 @@ const ADDRESS_SYMBOLS_ON_PHONE = 8;
 
 export const AddressCard = () => {
   const { address } = useRewards();
-  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const isMobile = useIsMobile();
   const [isFocused, setIsFocused] = useState(false);
   const shown =
     isMobile && !isFocused && isAddress(address.input)
@@ -61,7 +59,7 @@ export const AddressCard = () => {
       : address.input;
 
   return (
-    <AddressCardStyled data-testid="inputSection">
+    <AddressCardStyled padding={0} data-testid="inputSection">
       <Input
         value={shown}
         onFocus={() => setIsFocused(true)}

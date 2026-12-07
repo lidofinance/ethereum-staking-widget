@@ -1,12 +1,9 @@
 import { parseEther } from 'viem';
 
-// Threshold values (in ETH/stETH/wstETH, denominated in wei)
-// Tier 1: 150 – ≤500
-// Tier 2: >500 – ≤1,000
-// Tier 3: >1,000
+// stETH holdings (wstETH counted as stETH) from which the offer shows, and
+// from which it offers a call
 export const AMOUNT_BANNER_THRESHOLD_1 = parseEther('150');
 export const AMOUNT_BANNER_THRESHOLD_2 = parseEther('500');
-export const AMOUNT_BANNER_THRESHOLD_3 = parseEther('1000');
 
 export const AMOUNT_BANNER_LINKS = {
   GET_IN_TOUCH: 'https://share-eu1.hsforms.com/1B8pLtartQYWwLXLw8K8oOw2dywmt',

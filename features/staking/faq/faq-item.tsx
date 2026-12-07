@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
 import { faqItemElementId, useFaqState } from './faq';
-import { useIsScreenReaderSsrFaq } from './screen-reader-ssr-faq';
+import { useIsHiddenFaqText } from './hidden-faq-text';
 import { Item } from './styles';
 
 type FaqItemProps = {
@@ -18,8 +18,8 @@ type FaqItemProps = {
 /** one question of the `Faq` around it */
 export const FaqItem = ({ id, title, openEvent, children }: FaqItemProps) => {
   const { entry, toggle } = useFaqState();
-  const isScreenReaderSsr = useIsScreenReaderSsrFaq();
-  if (isScreenReaderSsr) {
+  const isHiddenText = useIsHiddenFaqText();
+  if (isHiddenText) {
     return (
       <li>
         <h3>{title}</h3>

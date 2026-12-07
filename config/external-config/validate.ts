@@ -420,7 +420,7 @@ const bannerSwitchSchema = (enabledByDefault: boolean) =>
     z.object({ enabled: z.boolean().catch(enabledByDefault) }),
   );
 
-// the stake pages' promos; `amountBanner` also gates the header and wallet modal copies
+// the stake pages' promo switches
 const StakeBannersSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({
