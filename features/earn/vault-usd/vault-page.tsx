@@ -75,6 +75,7 @@ export const VaultPageUSD = ({ action }: { action: VaultAction }) => {
         isLoading,
       }}
       tvl={{ value: tvlUsd, isLoading: isTvlLoading }}
+      action={action}
       sidePanel={<UsdVaultPositionManager action={action} />}
       strategyInfo={strategyInfo}
       riskDisclosure={

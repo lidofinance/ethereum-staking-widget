@@ -80,6 +80,7 @@ const EthVaultPageContent = ({ action }: { action: VaultAction }) => {
           isLoading,
         }}
         tvl={{ value: tvlUsd, isLoading: isTvlLoading }}
+        action={action}
         sidePanel={<EthVaultPositionManager action={action} />}
         strategyInfo={strategyInfo}
         riskDisclosure={

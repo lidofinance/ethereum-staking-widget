@@ -18,6 +18,7 @@ import {
 import { VaultRiskDisclosure } from './vault-risk-disclosure';
 import { VaultCtaBar } from './vault-cta-bar';
 import { VaultFaq } from './vault-faq';
+import type { VaultAction } from './vault-side-panel/types';
 import type { VaultApx, VaultChartMatomo, VaultName, VaultTvl } from './types';
 import {
   CardsStack,
@@ -44,6 +45,8 @@ type VaultPageProps = {
   protectedBadgeTooltip?: ReactNode;
   apx: VaultApx;
   tvl: VaultTvl;
+  // the form that sidePanel shows
+  action: VaultAction;
   sidePanel: ReactNode;
   strategyInfo: { rows: VaultInfoRow[]; links: VaultInfoLink[] };
   riskDisclosure: ReactNode;
@@ -61,6 +64,7 @@ export const VaultPage = ({
   protectedBadgeTooltip,
   apx,
   tvl,
+  action,
   sidePanel,
   strategyInfo,
   riskDisclosure,
@@ -128,7 +132,8 @@ export const VaultPage = ({
             title={title}
             apx={apx.value}
             isApxLoading={apx.isLoading}
-            onDepositClick={scrollToSidePanel}
+            action={action}
+            onActionClick={scrollToSidePanel}
           />
         }
         // the bar leads to the side panel, so it is not needed while the panel is visible
