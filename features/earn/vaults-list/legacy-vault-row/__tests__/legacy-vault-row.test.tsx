@@ -33,7 +33,7 @@ describe('LegacyVaultRow', () => {
   it('links the row and the arrow button to the vault page', () => {
     const html = render();
     expect(html).toContain('data-testid="strategy-vault-card"');
-    expect(html.match(/href="\/earn\/strategy\/deposit"/g)).toHaveLength(2);
+    expect(html.match(/href="\/earn\/strategy\/withdraw"/g)).toHaveLength(2);
     expect(html).toContain('aria-label="Open Lido stRATEGY"');
   });
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { SegmentedControl } from '@lidofinance/lido-app-ui';
+import { SegmentedControl, Typography } from '@lidofinance/lido-app-ui';
 
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import { useDappStatus } from 'modules/web3';
@@ -17,12 +17,24 @@ import {
 import type { VaultAction, VaultPositionSummary } from './types';
 import { VaultPositionBox } from './vault-position-box';
 
-type VaultSidePanelProps = {
-  // the glow behind the panel; legacy vaults have none
-  variant?: keyof typeof GLOWS;
+type ActionSwitchProps = {
   action: VaultAction;
   routes: Record<VaultAction, string>;
   matomo?: Partial<Record<VaultAction, MATOMO_EVENT_TYPE>>;
+  title?: never;
+};
+
+// legacy vaults allow only one action, so a title replaces the switch
+type TitleProps = {
+  title: ReactNode;
+  action?: never;
+  routes?: never;
+  matomo?: never;
+};
+
+type VaultSidePanelProps = (ActionSwitchProps | TitleProps) & {
+  // the glow behind the panel; legacy vaults have none
+  variant?: keyof typeof GLOWS;
   // legacy vaults show the position in a separate card
   position?: VaultPositionSummary;
   apx?: number | null;
@@ -31,6 +43,8 @@ type VaultSidePanelProps = {
   notice?: ReactNode;
   // separate cards above the panel, e.g. the token upgrade
   before?: ReactNode;
+  // pending and claimable requests, shown in the position card
+  requests?: ReactNode;
   children: ReactNode;
 };
 
@@ -39,11 +53,13 @@ export const VaultSidePanel = ({
   action,
   routes,
   matomo,
+  title,
   position,
   apx,
   isApxLoading,
   notice,
   before,
+  requests,
   children,
 }: VaultSidePanelProps) => {
   const { isWalletConnected } = useDappStatus();
@@ -52,7 +68,7 @@ export const VaultSidePanel = ({
 
   const handleActionChange = (value: string) => {
     const nextAction = value as VaultAction;
-    if (nextAction === action) return;
+    if (!routes || nextAction === action) return;
     const event = matomo?.[nextAction];
     if (event) trackMatomoEvent(event);
     void navigate(routes[nextAction], { scroll: false });
@@ -69,19 +85,30 @@ export const VaultSidePanel = ({
         )}
         <PanelContent>
           {notice}
-          <SegmentedControl
-            items={ACTION_ITEMS}
-            value={action}
-            onChange={handleActionChange}
-            aria-label="Vault action"
-            dataTestId={{ root: 'switcher' }}
-          />
+          {routes ? (
+            <SegmentedControl
+              items={ACTION_ITEMS}
+              value={action}
+              onChange={handleActionChange}
+              aria-label="Vault action"
+              dataTestId={{ root: 'switcher' }}
+            />
+          ) : (
+            <Typography
+              as="h2"
+              variant="h3"
+              data-testid="vault-side-panel-title"
+            >
+              {title}
+            </Typography>
+          )}
           <PanelBody>
             {isWalletConnected && position && (
               <VaultPositionBox
                 position={position}
                 apx={apx}
                 isApxLoading={isApxLoading}
+                requests={requests}
               />
             )}
             {children}

@@ -6,13 +6,13 @@ import {
 } from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
 import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
 import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { getTokenSymbol } from 'utils/get-token-symbol';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { FormatToken } from 'shared/formatters';
 import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
 
 const STAGE_OPERATION_ARGS = {
-  willReceiveToken: getTokenSymbol('wstETH'),
-  token: getTokenSymbol('wstETH'),
+  willReceiveToken: TOKEN_SYMBOLS.wsteth,
+  token: TOKEN_SYMBOLS.wsteth,
   operationText: 'requesting withdrawal for',
 };
 
@@ -51,8 +51,8 @@ const getTxModalStagesRequest = (
         description={
           <>
             Request to withdraw{' '}
-            <FormatToken amount={amount} symbol={getTokenSymbol('wstETH')} />{' '}
-            has been sent.
+            <FormatToken amount={amount} symbol={TOKEN_SYMBOLS.wsteth} /> has
+            been sent.
           </>
         }
       />,

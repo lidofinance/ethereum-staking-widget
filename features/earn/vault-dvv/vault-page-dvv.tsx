@@ -5,14 +5,8 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
-import {
-  EARN_VAULT_DEPOSIT_SLUG,
-  EARN_VAULT_WITHDRAW_SLUG,
-  DVV_DEPOSIT_PATH,
-  DVV_WITHDRAW_PATH,
-} from '../consts';
+import { DVV_WITHDRAW_PATH } from '../consts';
 
-import { DVVDepositForm } from './deposit';
 import { DVVWithdrawForm } from './withdraw';
 import { useDVVStats } from './hooks/use-dvv-stats';
 import { useDVVAvailable } from './hooks/use-dvv-available';
@@ -21,20 +15,7 @@ import { DVVFaq } from './faq/dvv-faq';
 import { DVVPosition } from './components/dvv-position';
 import { useDVVVaultDetails } from './components/dvv-vault-details';
 
-type VaultAction =
-  typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
-
-const ROUTES = {
-  [EARN_VAULT_DEPOSIT_SLUG]: DVV_DEPOSIT_PATH,
-  [EARN_VAULT_WITHDRAW_SLUG]: DVV_WITHDRAW_PATH,
-};
-
-const MATOMO = {
-  [EARN_VAULT_DEPOSIT_SLUG]: MATOMO_EARN_EVENTS_TYPES.dvvDepositTabClick,
-  [EARN_VAULT_WITHDRAW_SLUG]: MATOMO_EARN_EVENTS_TYPES.dvvWithdrawTabClick,
-};
-
-const Disclosure = ({ action }: { action: VaultAction }) => (
+const Disclosure = () => (
   <>
     <p>
       Lido DVV service relies on third-party infrastructure provided by Mellow.
@@ -58,7 +39,7 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
       <LinkInpageAnchor
-        pagePath={ROUTES[action]}
+        pagePath={DVV_WITHDRAW_PATH}
         hash="#faq-risks-of-depositing"
       >
         FAQ
@@ -68,7 +49,8 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
   </>
 );
 
-export const VaultPageDVV = ({ action }: { action: VaultAction }) => {
+// Deposits are closed. The page shows only the withdrawal.
+export const VaultPageDVV = () => {
   const { tvl, isLoading } = useDVVStats();
   const { isVaultDeprecated } = useDVVAvailable();
   const details = useDVVVaultDetails();
@@ -82,21 +64,12 @@ export const VaultPageDVV = ({ action }: { action: VaultAction }) => {
       isUpgradable
       isDeprecated={isVaultDeprecated}
       details={details}
-      disclosure={<Disclosure action={action} />}
+      disclosure={<Disclosure />}
       faqContent={<DVVFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvBackToAllVaults}
       sidePanel={
-        <VaultSidePanel
-          action={action}
-          routes={ROUTES}
-          matomo={MATOMO}
-          before={<DVVPosition />}
-        >
-          {action === EARN_VAULT_DEPOSIT_SLUG ? (
-            <DVVDepositForm />
-          ) : (
-            <DVVWithdrawForm />
-          )}
+        <VaultSidePanel title="Withdraw" before={<DVVPosition />}>
+          <DVVWithdrawForm />
         </VaultSidePanel>
       }
     />

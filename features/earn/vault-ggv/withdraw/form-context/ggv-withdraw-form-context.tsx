@@ -16,7 +16,6 @@ import {
 import { useDappStatus } from 'modules/web3';
 
 import { useGGVAvailable } from '../../hooks/use-ggv-available';
-import { useGGVWithdraw } from '../hooks/use-ggv-withdraw';
 import { useGGVBulkWithdraw } from '../hooks/use-ggv-bulk-withdraw';
 import { useGGVWithdrawFormData } from './use-withdraw-form-data';
 import { GGVWithdrawalFormValidationResolver } from './validation';
@@ -48,16 +47,11 @@ export const GGVWithdrawFormProvider: FC<PropsWithChildren> = ({
     isLoadingFormState,
     refetchData,
     withdrawalState,
-    withdrawalRequestsQuery,
-    withdrawalStateQuery,
     bulkWithdrawalStateQuery,
-    isBulkWithdraw,
   } = useGGVWithdrawFormData();
 
   const { retryEvent } = useFormControllerRetry();
-  const { withdrawGGV: requestWithdrawGGV } = useGGVWithdraw(retryEvent.fire);
-  const { withdrawGGV: bulkWithdrawGGV } = useGGVBulkWithdraw(retryEvent.fire);
-  const withdrawGGV = isBulkWithdraw ? bulkWithdrawGGV : requestWithdrawGGV;
+  const { withdrawGGV } = useGGVBulkWithdraw(retryEvent.fire);
 
   const formObject = useForm<GGVWithdrawalFormValues>({
     defaultValues: {
@@ -66,8 +60,7 @@ export const GGVWithdrawFormProvider: FC<PropsWithChildren> = ({
     disabled:
       (isWalletConnected && !isDappActive) ||
       (isGGVAvailable && !isWithdrawEnabled) ||
-      !withdrawalState.canWithdraw ||
-      withdrawalRequestsQuery.data?.hasActiveRequests,
+      !withdrawalState.canWithdraw,
     mode: 'onChange',
     context: validationContext,
     resolver: GGVWithdrawalFormValidationResolver,
@@ -90,19 +83,12 @@ export const GGVWithdrawFormProvider: FC<PropsWithChildren> = ({
     (): GGVWithdrawalFormDataContextValue => ({
       ...withdrawalState,
       isLoading: isLoadingFormState,
-      hasActiveRequests:
-        withdrawalRequestsQuery.data?.hasActiveRequests ?? false,
-      minDiscount: withdrawalStateQuery.data?.minDiscount,
-      isBulkWithdraw,
       bulkRate: bulkWithdrawalStateQuery.data?.rate,
       shareDecimals: bulkWithdrawalStateQuery.data?.shareDecimals,
     }),
     [
       isLoadingFormState,
-      withdrawalRequestsQuery.data?.hasActiveRequests,
       withdrawalState,
-      withdrawalStateQuery.data?.minDiscount,
-      isBulkWithdraw,
       bulkWithdrawalStateQuery.data?.rate,
       bulkWithdrawalStateQuery.data?.shareDecimals,
     ],

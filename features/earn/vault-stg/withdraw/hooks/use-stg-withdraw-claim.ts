@@ -9,16 +9,17 @@ import {
   useTxFlow,
 } from 'modules/web3';
 import { getSTGRedeemQueueWritableContractWSTETH } from '../../contracts';
-import { useSTGDepositFormData } from '../../deposit/hooks';
+import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
 import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-modal';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 
 export const useSTGWithdrawClaim = (onRetry?: () => void) => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
   const { txModalStages } = useTxModalStagesSTGWithdrawClaim();
-  const { refetchData } = useSTGDepositFormData();
+  const { refetchData } = useSTGRefetchData();
   const txFlow = useTxFlow();
 
   const [isClaiming, setIsClaiming] = useState(false);
@@ -72,7 +73,7 @@ export const useSTGWithdrawClaim = (onRetry?: () => void) => {
           onSuccess: async ({ txHash }) => {
             txModalStages.success(amount, txHash);
             trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalClaim);
-            await refetchData('wstETH');
+            await refetchData(TOKEN_SYMBOLS.wsteth);
           },
         });
         return true;

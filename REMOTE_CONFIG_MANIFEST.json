@@ -31,8 +31,7 @@
       "rewardsMaintenance": false,
       "holidayDecorEnabled": false,
       "forceAllowance": false,
-      "amountBannerEnabled": true,
-      "ggvBulkWithdrawEnabled": true
+      "amountBannerEnabled": true
     },
     "earnInfoBanner": {
       "title": "EarnETH and EarnUSD now have two layers of loss protection:",

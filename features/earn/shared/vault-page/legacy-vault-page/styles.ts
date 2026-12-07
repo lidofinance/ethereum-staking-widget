@@ -117,3 +117,14 @@ export const DisclosureText = styled.div`
     margin: 0;
   }
 `;
+
+// The request rows span the whole card width, like in the current vaults.
+// An empty slot takes no space.
+export const PositionRequests = styled.div`
+  margin: var(--lido-app-ui-space-8) calc(-1 * var(--lido-app-ui-space-12))
+    calc(-1 * var(--lido-app-ui-space-12));
+
+  &:empty {
+    display: none;
+  }
+`;

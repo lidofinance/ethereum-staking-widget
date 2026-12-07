@@ -310,6 +310,12 @@ export default withBundleAnalyzer({
       destination: '/withdrawals/request',
       permanent: false,
     },
+    // Legacy vaults are closed for deposits. Keep in sync with EARN_LEGACY_VAULTS.
+    {
+      source: '/earn/:vault(strategy|ggv|dvv)/deposit',
+      destination: '/earn/:vault/withdraw',
+      permanent: false,
+    },
   ],
 
   // ATTENTION: If you add a new variable you should declare it in `global.d.ts`

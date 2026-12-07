@@ -2,7 +2,6 @@ export * from './what-is-lido-dvv';
 export * from './what-is-apr-for-dvv';
 export * from './what-are-mellow-points';
 export * from './risks-of-depositing';
-export * from './deposit-fee';
 export * from './what-is-dvsteth';
 export * from './what-can-i-do-with-dvsteth';
 export * from './how-does-withdrawal-work';

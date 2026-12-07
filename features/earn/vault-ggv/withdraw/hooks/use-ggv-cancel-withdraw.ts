@@ -11,6 +11,7 @@ import { useGGVPosition } from '../../hooks/use-ggv-position';
 import { useTxModalStagesGGVWithdrawalCancel } from './use-ggv-withdraw-cancel-modal';
 
 import type { GGVWithdrawalRequest } from '../types';
+import { GGV_QUERY_SCOPE } from '../../consts';
 
 export const useGGVCancelWithdraw = () => {
   const [isLoading, setIsLoading] = useState(false);
@@ -94,7 +95,7 @@ export const useGGVCancelWithdraw = () => {
         };
 
         await Promise.all([
-          queryClient.refetchQueries({ queryKey: ['ggv'] }, opts),
+          queryClient.refetchQueries({ queryKey: [GGV_QUERY_SCOPE] }, opts),
           queryClient.refetchQueries(
             { queryKey: [ETH_VAULT_QUERY_SCOPE] },
             opts,

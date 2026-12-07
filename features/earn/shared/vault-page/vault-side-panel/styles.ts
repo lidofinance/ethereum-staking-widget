@@ -45,12 +45,18 @@ export const PanelBody = styled.div`
 
 export const PositionBox = styled.div`
   display: flex;
-  align-items: center;
-  gap: var(--lido-app-ui-space-16);
-  padding: var(--lido-app-ui-space-12) var(--lido-app-ui-space-16);
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--lido-app-ui-color-border-default);
   border-radius: var(--lido-app-ui-border-radius-md);
   background: var(--lido-app-ui-color-background-surface);
+`;
+
+export const PositionRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: var(--lido-app-ui-space-16);
+  padding: var(--lido-app-ui-space-12) var(--lido-app-ui-space-16);
 `;
 
 export const PositionMain = styled.div`

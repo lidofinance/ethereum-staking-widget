@@ -6,11 +6,7 @@ import {
   WhatFeesAreApplied,
   RisksOfDepositing,
   WhoIsCurator,
-  HowDoesDepositWork,
-  HowLongToDeposit,
-  HowManyDepositRequests,
   CanICancelMyDeposit,
-  CanICreateANewDepositRequest,
   WhatIsStrethToken,
   WhatCanIDoWithStreth,
   HowDoesWithdrawalWork,
@@ -32,11 +28,7 @@ export const STGFaq: FC = () => {
       <WhatFeesAreApplied />
       <RisksOfDepositing />
       <WhoIsCurator />
-      <HowDoesDepositWork />
-      <HowLongToDeposit />
-      <HowManyDepositRequests />
       <CanICancelMyDeposit />
-      <CanICreateANewDepositRequest />
       <WhatIsStrethToken />
       <WhatCanIDoWithStreth />
       <HowDoesWithdrawalWork />

@@ -16,12 +16,6 @@ import { ReactComponent as SidePanelGlowEth } from './side-panel-glow-eth.svg';
 import { ReactComponent as SidePanelGlowUsd } from './side-panel-glow-usd.svg';
 import { ReactComponent as LossProtectionIllustration } from './loss-protection.svg';
 
-// Icons of the legacy vault pages (GGV, DVV, stRATEGY).
-// The current icons have the same names, so these have the Legacy suffix.
-import { ReactComponent as TokenGGLegacyIcon } from './legacy/token-gg.svg';
-import { ReactComponent as TokenDvstethLegacyIcon } from './legacy/token-dvsteth.svg';
-import { ReactComponent as TokenStrethLegacyIcon } from './legacy/token-streth.svg';
-
 // Other Earn icons
 import { ReactComponent as Partner7SeasIcon } from './partner-7seas.svg';
 import { ReactComponent as PartnerRuntimeLabsIcon } from './partner-runtime-labs.svg';
@@ -40,7 +34,6 @@ import { ReactComponent as TokenStethDarkIcon } from './token-steth-dark.svg';
 
 import { ReactComponent as NavIconEarn } from './nav-icon-earn.svg';
 
-import { ReactComponent as EarnStgBannerIcon } from './earn-stg-banner.svg';
 import { ReactComponent as EarnUpToBannerIcon } from './earn-up-to-banner.svg';
 
 export { ReactComponent as BaseIcon } from './allocation/base.svg';
@@ -92,7 +85,6 @@ export {
   PartnerRuntimeLabsIcon,
   PartnerRuntimeLabsIconInverted,
   TokenStethDarkIcon,
-  TokenStrethLegacyIcon,
   TokenEthScalableIcon,
   TokenEthIcon32,
   TokenStethScalableIcon,
@@ -102,9 +94,6 @@ export {
   TokenWstethIcon,
   TokenWstethScalableIcon,
   TokenWstethIcon32,
-  TokenGGLegacyIcon,
-  TokenDvstethLegacyIcon,
   NavIconEarn,
-  EarnStgBannerIcon,
   EarnUpToBannerIcon,
 };

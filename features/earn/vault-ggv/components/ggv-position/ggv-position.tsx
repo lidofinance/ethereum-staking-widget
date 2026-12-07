@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { TokenGg } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
@@ -7,7 +8,11 @@ import { useGGVPosition } from '../../hooks/use-ggv-position';
 import { GGV_TOKEN_SYMBOL } from '../../consts';
 
 // EarnETH does not accept GG, so the position has no upgrade action
-export const GGVPosition = () => {
+type GGVPositionProps = {
+  requests?: ReactNode;
+};
+
+export const GGVPosition = ({ requests }: GGVPositionProps) => {
   const { isDappActive } = useDappStatus();
   const {
     sharesBalance,
@@ -20,9 +25,10 @@ export const GGVPosition = () => {
 
   return (
     <LegacyVaultPosition
+      requests={requests}
       groups={[
         {
-          caption: 'My position',
+          caption: 'Your position',
           tokens: [
             {
               symbol: GGV_TOKEN_SYMBOL,

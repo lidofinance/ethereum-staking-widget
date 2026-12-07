@@ -8,6 +8,7 @@ import {
   fetchSTGStats,
   STGStatsFetchedData,
 } from '../utils';
+import { STG_QUERY_SCOPE } from '../consts';
 
 type STGStatsData = {
   allocations: STGStatsFetchedData['allocations'];
@@ -16,7 +17,7 @@ type STGStatsData = {
 
 export const useSTGStats = () => {
   const { data, isLoading } = useQuery<STGStatsData>({
-    queryKey: ['stg', 'stats'],
+    queryKey: [STG_QUERY_SCOPE, 'stats'],
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       const fetchedData = await fetchSTGStats();

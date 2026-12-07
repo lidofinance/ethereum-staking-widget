@@ -5,6 +5,7 @@ import invariant from 'tiny-invariant';
 import { useDappStatus } from 'modules/web3';
 import { getSTGRedeemQueueContractWSTETH } from '../../contracts';
 import type { WithdrawRequestData } from '../types';
+import { STG_QUERY_SCOPE } from '../../consts';
 
 export const useSTGWithdrawRequests = () => {
   const { address, isDappActive } = useDappStatus();
@@ -13,7 +14,7 @@ export const useSTGWithdrawRequests = () => {
   const isEnabled = isDappActive && !!address;
 
   return useQuery({
-    queryKey: ['stg', 'withdraw-requests-of', { address }] as const,
+    queryKey: [STG_QUERY_SCOPE, 'withdraw-requests-of', { address }] as const,
     queryFn: async () => {
       invariant(address, 'No address provided');
       invariant(publicClient, 'Public client is not available');

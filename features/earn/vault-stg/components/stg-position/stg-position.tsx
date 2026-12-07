@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   TextLink,
   TokenMellowPoints,
@@ -22,7 +23,11 @@ const PointsTip = () => (
   </>
 );
 
-export const STGPosition = () => {
+type STGPositionProps = {
+  requests?: ReactNode;
+};
+
+export const STGPosition = ({ requests }: STGPositionProps) => {
   const { isDappActive } = useDappStatus();
   const {
     data,
@@ -38,9 +43,10 @@ export const STGPosition = () => {
 
   return (
     <LegacyVaultPosition
+      requests={requests}
       groups={[
         {
-          caption: 'My position',
+          caption: 'Your position',
           tokens: [
             {
               symbol: STG_TOKEN_SYMBOL,

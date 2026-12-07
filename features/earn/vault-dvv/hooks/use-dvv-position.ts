@@ -5,6 +5,7 @@ import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 
 import { getDVVVaultContract } from '../contracts';
+import { DVV_QUERY_SCOPE } from '../consts';
 
 export const useDVVPosition = () => {
   const { address, isDappActive } = useDappStatus();
@@ -13,7 +14,7 @@ export const useDVVPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const query = useQuery({
-    queryKey: ['dvv', 'position', { address }] as const,
+    queryKey: [DVV_QUERY_SCOPE, 'position', { address }] as const,
     enabled: isEnabled,
     queryFn: async ({ queryKey }) => {
       const address = queryKey[2].address as Address;

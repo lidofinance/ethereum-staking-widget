@@ -6,15 +6,9 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
-import {
-  EARN_VAULT_DEPOSIT_SLUG,
-  EARN_VAULT_WITHDRAW_SLUG,
-  GGV_DEPOSIT_PATH,
-  GGV_WITHDRAW_PATH,
-} from '../consts';
+import { GGV_WITHDRAW_PATH } from '../consts';
 
-import { GGVDepositForm } from './deposit';
-import { GGVWithdrawForm } from './withdraw';
+import { GGVWithdrawForm, GGVWithdrawRequests } from './withdraw';
 import { useGGVStats } from './hooks/use-ggv-stats';
 import { useGGVAvailable } from './hooks/use-ggv-available';
 import { GGV_VAULT_DESCRIPTION } from './consts';
@@ -22,20 +16,7 @@ import { GGVFaq } from './faq/ggv-faq';
 import { GGVPosition } from './components/ggv-position';
 import { useGGVVaultDetails } from './components/ggv-vault-details';
 
-type VaultAction =
-  typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
-
-const ROUTES = {
-  [EARN_VAULT_DEPOSIT_SLUG]: GGV_DEPOSIT_PATH,
-  [EARN_VAULT_WITHDRAW_SLUG]: GGV_WITHDRAW_PATH,
-};
-
-const MATOMO = {
-  [EARN_VAULT_DEPOSIT_SLUG]: MATOMO_EARN_EVENTS_TYPES.ggvDepositTabClick,
-  [EARN_VAULT_WITHDRAW_SLUG]: MATOMO_EARN_EVENTS_TYPES.ggvWithdrawTabClick,
-};
-
-const Disclosure = ({ action }: { action: VaultAction }) => (
+const Disclosure = () => (
   <>
     <p>
       Lido GGV service relies on third-party infrastructure provided by Veda. By
@@ -57,7 +38,7 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
       <LinkInpageAnchor
-        pagePath={ROUTES[action]}
+        pagePath={GGV_WITHDRAW_PATH}
         hash="#faq-what-are-risks-outlined-in-the-vault"
       >
         FAQ
@@ -67,7 +48,8 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
   </>
 );
 
-export const VaultPageGGV = ({ action }: { action: VaultAction }) => {
+// Deposits are closed. The page shows only the withdrawal.
+export const VaultPageGGV = () => {
   const { tvl, isLoading } = useGGVStats();
   const { isVaultDeprecated } = useGGVAvailable();
   const details = useGGVVaultDetails();
@@ -82,21 +64,15 @@ export const VaultPageGGV = ({ action }: { action: VaultAction }) => {
       isUpgradable={false}
       isDeprecated={isVaultDeprecated}
       details={details}
-      disclosure={<Disclosure action={action} />}
+      disclosure={<Disclosure />}
       faqContent={<GGVFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.ggvBackToAllVaults}
       sidePanel={
         <VaultSidePanel
-          action={action}
-          routes={ROUTES}
-          matomo={MATOMO}
-          before={<GGVPosition />}
+          title="Withdraw"
+          before={<GGVPosition requests={<GGVWithdrawRequests />} />}
         >
-          {action === EARN_VAULT_DEPOSIT_SLUG ? (
-            <GGVDepositForm />
-          ) : (
-            <GGVWithdrawForm />
-          )}
+          <GGVWithdrawForm />
         </VaultSidePanel>
       }
     />

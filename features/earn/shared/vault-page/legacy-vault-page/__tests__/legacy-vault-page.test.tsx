@@ -71,7 +71,7 @@ describe('LegacyVaultPosition', () => {
       <LegacyVaultPosition
         groups={[
           {
-            caption: 'My position',
+            caption: 'Your position',
             tokens: [
               {
                 symbol: 'DVstETH',
@@ -89,7 +89,7 @@ describe('LegacyVaultPosition', () => {
         ]}
       />,
     );
-    expect(text(html)).toContain('My position');
+    expect(text(html)).toContain('Your position');
     expect(text(html)).toContain('12 DVstETH');
     expect(text(html)).toContain('$100');
     expect(html).toContain('data-testid="go-to-upgrade"');
@@ -102,7 +102,7 @@ describe('LegacyVaultPosition', () => {
       <LegacyVaultPosition
         groups={[
           {
-            caption: 'My position',
+            caption: 'Your position',
             tokens: [
               { symbol: 'GG', icon: <svg />, amount: 1n, isLoading: true },
             ],
@@ -111,5 +111,23 @@ describe('LegacyVaultPosition', () => {
       />,
     );
     expect(html).not.toContain('data-testid="GG-amount"');
+  });
+
+  it('shows the requests at the bottom of the card', () => {
+    const html = renderToStaticMarkup(
+      <LegacyVaultPosition
+        groups={[
+          {
+            caption: 'Your position',
+            tokens: [{ symbol: 'GG', icon: <svg />, amount: 1n }],
+          },
+        ]}
+        requests={<div data-testid="vault-requests">1 wstETH withdrawing</div>}
+      />,
+    );
+    expect(html).toContain('data-testid="vault-requests"');
+    expect(html.indexOf('vault-requests')).toBeGreaterThan(
+      html.indexOf('GG-amount'),
+    );
   });
 });

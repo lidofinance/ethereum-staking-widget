@@ -1,9 +1,13 @@
 import invariant from 'tiny-invariant';
 import { useWatch } from 'react-hook-form';
-import { VaultWillReceive } from 'features/earn/shared/vault-will-receive';
+
+import {
+  VaultFormSummaryRow,
+  VaultFormTokenValue,
+} from 'features/earn/shared/vault-form-ui';
+
 import { USD_VAULT_TOKEN_SYMBOL } from '../consts';
 import { USDDepositFormValues } from './form-context/types';
-import { TokenEarnUsdIcon } from 'assets/earn';
 import { useUsdVaultPreviewDeposit } from './hooks/use-preview-deposit';
 import { asUsdDepositToken } from '../utils';
 
@@ -17,21 +21,17 @@ export const UsdVaultDepositWillReceive = () => {
   });
 
   return (
-    <VaultWillReceive
-      icon={<TokenEarnUsdIcon width={16} height={16} />}
-      amount={data.shares}
-      symbol={USD_VAULT_TOKEN_SYMBOL}
-      // TODO: show USD amount, check where to get conversion rate for earnUSD
-      // usdAmount={data.usd}
-      showSecondaryValue={false} // remove when usdAmount is added
-      isLoading={isLoading}
-      help={
-        <>
-          The earnUSD token represents your share in the EarnUSD vault. Its
-          USD-equivalent value reflects your deposit and the vault&apos;s
-          performance, and may fluctuate over time.
-        </>
-      }
-    />
+    <VaultFormSummaryRow
+      label="Receive"
+      tooltip={`The estimated ${USD_VAULT_TOKEN_SYMBOL} amount may change with the vault share price.`}
+      testId="will-receive"
+    >
+      <VaultFormTokenValue
+        symbol={USD_VAULT_TOKEN_SYMBOL}
+        amount={amount ? data.shares : undefined}
+        isLoading={!!amount && isLoading}
+        testId="amount-receive"
+      />
+    </VaultFormSummaryRow>
   );
 };

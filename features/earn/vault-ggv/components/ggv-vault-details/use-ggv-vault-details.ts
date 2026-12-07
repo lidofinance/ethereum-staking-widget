@@ -3,7 +3,6 @@ import invariant from 'tiny-invariant';
 
 import { useMainnetOnlyWagmi } from 'modules/web3';
 import { getEtherscanTokenLink } from 'utils/etherscan';
-import { useGGVBulkWithdrawEnabled } from '../../hooks/use-ggv-bulk-withdraw-enabled';
 import type { VaultInfoLink, VaultInfoRow } from '../../../shared/vault-page';
 import { getGGVVaultContract } from '../../contracts';
 
@@ -12,7 +11,6 @@ export const useGGVVaultDetails = (): {
   links: VaultInfoLink[];
 } => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
-  const isBulkWithdraw = useGGVBulkWithdrawEnabled();
   const chainId = publicClientMainnet?.chain?.id;
   invariant(chainId, 'Chain ID is not available');
 
@@ -32,7 +30,7 @@ export const useGGVVaultDetails = (): {
         },
         {
           label: 'Withdrawal wait time',
-          value: isBulkWithdraw ? 'Instant' : '~3 days',
+          value: 'Instant',
           info: 'The expected time it takes for withdrawn tokens to become available.',
         },
         {
@@ -58,6 +56,6 @@ export const useGGVVaultDetails = (): {
         },
       ],
     }),
-    [chainId, vaultAddress, isBulkWithdraw],
+    [chainId, vaultAddress],
   );
 };

@@ -13,13 +13,14 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { getSTGRedeemQueueWritableContractWSTETH } from '../../contracts';
 import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-modal';
 import { useSTGWithdrawRequests } from './use-stg-withdraw-requests';
-import { useSTGDepositFormData } from '../../deposit/hooks';
+import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 
 export const useSTGWithdrawClaimAll = (onRetry?: () => void) => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
   const { txModalStages } = useTxModalStagesSTGWithdrawClaim();
-  const { refetchData } = useSTGDepositFormData();
+  const { refetchData } = useSTGRefetchData();
   const { data } = useSTGWithdrawRequests();
   const txFlow = useTxFlow();
 
@@ -82,7 +83,7 @@ export const useSTGWithdrawClaimAll = (onRetry?: () => void) => {
         onSuccess: async ({ txHash }) => {
           trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalClaimAll);
           txModalStages.success(totalClaimableAmount, txHash);
-          await refetchData('wstETH');
+          await refetchData(TOKEN_SYMBOLS.wsteth);
         },
       });
       return true;

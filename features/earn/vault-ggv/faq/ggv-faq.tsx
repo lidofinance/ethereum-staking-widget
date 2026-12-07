@@ -11,20 +11,11 @@ import {
   HowLongShouldIStay,
   HowDoesWithdrawalWork,
   HowLongToWithdraw,
-  WhyOnlyWstethOnWithdrawal,
-  CanITransformWstethToEth,
   IsThereAFeeForWithdrawal,
-  PendingRequestRewards,
-  HowManyWithdrawalRequests,
-  CanICancelWithdrawalRequest,
-  HowDoIClaimRewards,
   WhoIsCurator,
 } from './list';
-import { useGGVBulkWithdrawEnabled } from '../hooks/use-ggv-bulk-withdraw-enabled';
 
 export const GGVFaq: FC = () => {
-  const isBulkWithdraw = useGGVBulkWithdrawEnabled();
-
   return (
     <VaultFaqList>
       <WhatIsLidoGGV />
@@ -36,16 +27,9 @@ export const GGVFaq: FC = () => {
       <WhatCanIDoWithGGToken />
       <WhyDidINotSeeAnyRewards />
       <HowLongShouldIStay />
-      <HowDoesWithdrawalWork isBulkWithdraw={isBulkWithdraw} />
-      <HowLongToWithdraw isBulkWithdraw={isBulkWithdraw} />
-      {/* Bulk withdraw pays out WETH at once and makes no new requests */}
-      {!isBulkWithdraw && <WhyOnlyWstethOnWithdrawal />}
-      {!isBulkWithdraw && <CanITransformWstethToEth />}
+      <HowDoesWithdrawalWork />
+      <HowLongToWithdraw />
       <IsThereAFeeForWithdrawal />
-      {!isBulkWithdraw && <PendingRequestRewards />}
-      {!isBulkWithdraw && <HowManyWithdrawalRequests />}
-      {!isBulkWithdraw && <CanICancelWithdrawalRequest />}
-      {!isBulkWithdraw && <HowDoIClaimRewards />}
     </VaultFaqList>
   );
 };

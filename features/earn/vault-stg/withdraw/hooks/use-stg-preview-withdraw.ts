@@ -6,6 +6,7 @@ import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
 import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { getWithdrawalParams } from '../utils';
+import { STG_QUERY_SCOPE } from '../../consts';
 
 export const useSTGPreviewWithdraw = ({
   shares: strethShares,
@@ -22,7 +23,7 @@ export const useSTGPreviewWithdraw = ({
 
   const query = useQuery({
     queryKey: [
-      'stg',
+      STG_QUERY_SCOPE,
       'preview-widthdraw',
       {
         amount: isEnabled ? debouncedStrethShares?.toString() : null,

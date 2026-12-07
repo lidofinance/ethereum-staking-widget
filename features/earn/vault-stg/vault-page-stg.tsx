@@ -5,15 +5,10 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
-import {
-  EARN_VAULT_DEPOSIT_SLUG,
-  EARN_VAULT_WITHDRAW_SLUG,
-  STG_DEPOSIT_PATH,
-  STG_WITHDRAW_PATH,
-} from '../consts';
+import { STG_WITHDRAW_PATH } from '../consts';
 
-import { STGDepositForm } from './deposit';
-import { STGWithdrawForm } from './withdraw';
+import { STGDepositRequests } from './deposit';
+import { STGWithdrawForm, STGWithdrawRequests } from './withdraw';
 import { useSTGStats } from './hooks/use-stg-stats';
 import { useSTGAvailable } from './hooks/use-stg-available';
 import { STG_VAULT_DESCRIPTION } from './consts';
@@ -22,20 +17,7 @@ import { STGFaq } from './faq/stg-faq';
 import { useSTGVaultDetails } from './components/stg-vault-details';
 import { Allocation } from './allocation';
 
-type VaultAction =
-  typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
-
-const ROUTES = {
-  [EARN_VAULT_DEPOSIT_SLUG]: STG_DEPOSIT_PATH,
-  [EARN_VAULT_WITHDRAW_SLUG]: STG_WITHDRAW_PATH,
-};
-
-const MATOMO = {
-  [EARN_VAULT_DEPOSIT_SLUG]: MATOMO_EARN_EVENTS_TYPES.strategyDepositTab,
-  [EARN_VAULT_WITHDRAW_SLUG]: MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalTab,
-};
-
-const Disclosure = ({ action }: { action: VaultAction }) => (
+const Disclosure = () => (
   <>
     <p>
       stRATEGY’s service relies on third-party infrastructure provided by
@@ -59,7 +41,7 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
       <LinkInpageAnchor
-        pagePath={ROUTES[action]}
+        pagePath={STG_WITHDRAW_PATH}
         hash="#faq-risks-of-depositing"
       >
         FAQ
@@ -69,7 +51,8 @@ const Disclosure = ({ action }: { action: VaultAction }) => (
   </>
 );
 
-export const VaultPageSTG = ({ action }: { action: VaultAction }) => {
+// Deposits are closed. The page shows only the withdrawal.
+export const VaultPageSTG = () => {
   const { totalTvlUsd, isLoading } = useSTGStats();
   const { isVaultDeprecated } = useSTGAvailable();
   const details = useSTGVaultDetails();
@@ -84,21 +67,25 @@ export const VaultPageSTG = ({ action }: { action: VaultAction }) => {
       isDeprecated={isVaultDeprecated}
       details={details}
       extraCards={<Allocation />}
-      disclosure={<Disclosure action={action} />}
+      disclosure={<Disclosure />}
       faqContent={<STGFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.strategyBackToAllVaults}
       sidePanel={
         <VaultSidePanel
-          action={action}
-          routes={ROUTES}
-          matomo={MATOMO}
-          before={<STGPosition />}
+          title="Withdraw"
+          before={
+            <STGPosition
+              requests={
+                // old deposit requests still need Cancel and Claim
+                <>
+                  <STGDepositRequests />
+                  <STGWithdrawRequests />
+                </>
+              }
+            />
+          }
         >
-          {action === EARN_VAULT_DEPOSIT_SLUG ? (
-            <STGDepositForm />
-          ) : (
-            <STGWithdrawForm />
-          )}
+          <STGWithdrawForm />
         </VaultSidePanel>
       }
     />

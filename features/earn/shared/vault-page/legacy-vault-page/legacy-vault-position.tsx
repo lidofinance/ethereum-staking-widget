@@ -13,6 +13,7 @@ import { FormatToken } from 'shared/formatters/format-token';
 import {
   PositionCaption,
   PositionItem,
+  PositionRequests,
   PositionText,
   TokenIconBox,
 } from './styles';
@@ -72,10 +73,15 @@ const TokenRow = ({ token }: { token: LegacyPositionToken }) => (
 
 type LegacyVaultPositionProps = {
   groups: LegacyPositionGroup[];
+  // pending and claimable requests of the current tab
+  requests?: ReactNode;
 };
 
 // The vault shares, the rewards and the points of the user
-export const LegacyVaultPosition = ({ groups }: LegacyVaultPositionProps) => (
+export const LegacyVaultPosition = ({
+  groups,
+  requests,
+}: LegacyVaultPositionProps) => (
   <Card padding={12} gap={4} align="stretch" data-testid="vault-position">
     {groups.map(({ caption, tooltip, tokens }) => (
       <Fragment key={caption}>
@@ -90,5 +96,6 @@ export const LegacyVaultPosition = ({ groups }: LegacyVaultPositionProps) => (
         ))}
       </Fragment>
     ))}
+    {requests && <PositionRequests>{requests}</PositionRequests>}
   </Card>
 );

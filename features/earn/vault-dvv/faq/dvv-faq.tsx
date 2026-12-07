@@ -5,7 +5,6 @@ import {
   WhatIsAprForDVV,
   WhatAreMellowPoints,
   RisksOfDepositing,
-  DepositFee,
   WhatIsDVstETH,
   WhatCanIDoWithDVstETH,
   HowDoesWithdrawalWork,
@@ -22,7 +21,6 @@ export const DVVFaq: FC = () => {
       <WhatIsLidoDVV />
       <WhatIsAprForDVV />
       <WhatAreMellowPoints />
-      <DepositFee />
       <RisksOfDepositing />
       <WhoIsCurator />
       <WhatIsDVstETH />

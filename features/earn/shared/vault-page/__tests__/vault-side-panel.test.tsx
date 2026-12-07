@@ -20,7 +20,12 @@ vi.mock('assets/earn', () => ({
   SidePanelGlowUsd: () => null,
 }));
 
-type Props = Partial<Parameters<typeof VaultSidePanel>[0]>;
+type Props = Partial<
+  Omit<
+    Parameters<typeof VaultSidePanel>[0],
+    'title' | 'action' | 'routes' | 'matomo'
+  >
+>;
 
 const render = (props: Props = {}) =>
   renderToStaticMarkup(
@@ -68,7 +73,7 @@ describe('VaultSidePanel', () => {
   it('shows "No position" and the APY for a wallet without shares', () => {
     state.isWalletConnected = true;
     const html = render();
-    expect(text(html)).toContain('My position');
+    expect(text(html)).toContain('Your position');
     expect(text(html)).toContain('No position');
     expect(text(html)).toContain('5.1% APY');
   });
@@ -88,5 +93,28 @@ describe('VaultSidePanel', () => {
     expect(text(html)).toContain('14 ETH');
     expect(html).toContain('data-testid="my-deposit-usd-value"');
     expect(text(html)).not.toContain('No position');
+  });
+
+  it('shows the requests inside the position card', () => {
+    state.isWalletConnected = true;
+    const html = render({ requests: <div data-testid="requests" /> });
+    const position = html.indexOf('data-testid="vault-position"');
+    const requests = html.indexOf('data-testid="requests"');
+    expect(position).toBeGreaterThan(-1);
+    expect(requests).toBeGreaterThan(position);
+    expect(requests).toBeLessThan(html.indexOf('data-testid="form"'));
+  });
+
+  it('shows a title instead of the action switch', () => {
+    const html = renderToStaticMarkup(
+      <VaultSidePanel title="Withdraw">
+        <form data-testid="form" />
+      </VaultSidePanel>,
+    );
+    expect(html).not.toContain('data-testid="switcher"');
+    expect(html).not.toContain('data-testid="Deposit-switch"');
+    expect(html).toContain('data-testid="vault-side-panel-title"');
+    expect(text(html)).toContain('Withdraw');
+    expect(html).toContain('data-testid="form"');
   });
 });

@@ -1,15 +1,15 @@
 import type { Address } from 'viem';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import type { DVVDepositTokens } from './deposit/types';
 
 export const DVV_TOKEN_SYMBOL = TOKEN_SYMBOLS.dvsteth;
+
+// The first item of all DVV query keys. Refetch uses it to update all of them.
+export const DVV_QUERY_SCOPE = 'dvv';
 
 export const OBOL_TOKEN_SYMBOL = 'OBOL';
 export const SSV_TOKEN_SYMBOL = 'SSV';
 
 export const MELLOW_POINT_SYMBOL = 'Mellow';
-
-export const DVV_DEPOSIT_TOKENS = ['ETH', 'WETH'] as DVVDepositTokens[];
 
 export const SSV_CLAIM_URL = (address: Address) =>
   `https://www.ssvrewards.com/?address=${address.toLowerCase()}&tab=lido`;

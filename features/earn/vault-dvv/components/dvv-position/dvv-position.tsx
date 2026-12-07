@@ -63,7 +63,7 @@ export const DVVPosition = () => {
     <LegacyVaultPosition
       groups={[
         {
-          caption: 'My position',
+          caption: 'Your position',
           tokens: [
             {
               symbol: DVV_TOKEN_SYMBOL,

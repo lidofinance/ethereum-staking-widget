@@ -140,7 +140,7 @@ export const VaultCard = ({
   if (position && isWalletConnected) {
     statEntries.push({
       key: 'position',
-      label: 'My position',
+      label: 'Your position',
       info: position.sharesBalance ? (
         <>
           You hold{' '}
@@ -153,16 +153,15 @@ export const VaultCard = ({
           . Shown in {position.baseSymbol} at current conversion rates.
         </>
       ) : undefined,
-      value: position.sharesBalance ? (
+      value: (
         <FormatToken
           trimEllipsis
           symbol={position.baseSymbol}
           decimals={getTokenDecimals(position.baseSymbol)}
-          amount={position.baseAmount}
+          // a zero position shows a dash, not "0 ETH"
+          amount={position.sharesBalance ? position.baseAmount : undefined}
           fallback="—"
         />
-      ) : (
-        '—'
       ),
       valueTestId: `${position.sharesSymbol}-position-amount`,
       isLoading: position.isLoading,

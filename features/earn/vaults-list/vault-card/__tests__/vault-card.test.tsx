@@ -15,8 +15,15 @@ vi.mock('shared/components/local-link', () => ({
   }: AnchorHTMLAttributes<HTMLAnchorElement>) => <a {...props}>{children}</a>,
 }));
 vi.mock('shared/formatters/format-token', () => ({
-  FormatToken: ({ amount, symbol }: { amount?: bigint; symbol: string }) =>
-    `${String(amount)} ${symbol}`,
+  FormatToken: ({
+    amount,
+    symbol,
+    fallback,
+  }: {
+    amount?: bigint;
+    symbol: string;
+    fallback?: string;
+  }) => (amount == null ? fallback : `${String(amount)} ${symbol}`),
 }));
 // the geo notice has its own hooks; here it only passes the CTA through
 vi.mock('../vault-card-geo-cta', () => ({
@@ -71,14 +78,14 @@ describe('VaultCard', () => {
     expect(text(html)).toContain('$159');
   });
 
-  it('hides "My position" when the wallet is not connected', () => {
-    expect(text(render())).not.toContain('My position');
+  it('hides "Your position" when the wallet is not connected', () => {
+    expect(text(render())).not.toContain('Your position');
   });
 
-  it('shows a dash in "My position" when the connected wallet has no shares', () => {
+  it('shows a dash in "Your position" when the connected wallet has no shares', () => {
     state.isWalletConnected = true;
     const html = render();
-    expect(text(html)).toContain('My position');
+    expect(text(html)).toContain('Your position');
     expect(text(html)).toContain('—');
   });
 

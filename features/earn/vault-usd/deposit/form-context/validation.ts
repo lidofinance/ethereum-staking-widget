@@ -10,7 +10,7 @@ import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-con
 
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
 import { ValidationError } from 'shared/hook-form/validation/validation-error';
 
 import { awaitWithTimeout } from 'utils/await-with-timeout';
@@ -28,9 +28,6 @@ const validateUsdAmount: (
   if (amount > maxUint256)
     throw new ValidationError(field, `${token} ${field} is not valid`);
 };
-
-const messageMaxBalance = (_max: bigint, token: string) =>
-  `Insufficient ${token} balance`;
 
 export const UsdVaultDepositFormValidationResolver: Resolver<
   USDDepositFormValues,
@@ -60,18 +57,15 @@ export const UsdVaultDepositFormValidationResolver: Resolver<
 
     const { balance } = awaitedContext[token];
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, token),
-    );
+    validateVaultBalance(amount, balance, token);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'USDDepositForm', 'token');
+    return handleResolverValidationError(error, 'USDDepositForm', 'amount', {
+      silent: true,
+    });
   }
 };

@@ -11,7 +11,9 @@ import {
 } from '../../consts';
 
 import { UsdVaultDepositForm } from '../deposit/deposit-form';
+import { UsdVaultDepositRequests } from '../deposit/deposit-requests';
 import { UsdVaultWithdrawForm } from '../withdraw/withdraw-form';
+import { UsdVaultWithdrawRequests } from '../withdraw/withdraw-requests';
 import { useUsdVaultApy } from '../hooks/use-vault-apy';
 import { useUsdVaultPosition } from '../hooks/use-position';
 import { USD_VAULT_TOKEN_SYMBOL } from '../consts';
@@ -54,6 +56,9 @@ export const UsdVaultPositionManager = ({
         isLoading,
       }}
       notice={isDeposit && <GeoNotice />}
+      requests={
+        isDeposit ? <UsdVaultDepositRequests /> : <UsdVaultWithdrawRequests />
+      }
     >
       {isDeposit ? <UsdVaultDepositForm /> : <UsdVaultWithdrawForm />}
     </VaultSidePanel>

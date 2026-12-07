@@ -10,8 +10,8 @@ import {
 } from '../../consts';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 
-import { EthVaultDepositForm } from '../deposit';
-import { EthVaultWithdrawForm } from '../withdraw';
+import { EthVaultDepositForm, EthVaultDepositRequests } from '../deposit';
+import { EthVaultWithdrawForm, EthVaultWithdrawRequests } from '../withdraw';
 import { UpgradeAssetsBlock } from '../upgrade-assets/upgrade-assets';
 import { useEthVaultApy } from '../hooks/use-vault-apy';
 import { useEthVaultPosition } from '../hooks/use-position';
@@ -56,6 +56,9 @@ export const EthVaultPositionManager = ({
       }}
       notice={isDeposit && <GeoNotice />}
       before={<UpgradeAssetsBlock />}
+      requests={
+        isDeposit ? <EthVaultDepositRequests /> : <EthVaultWithdrawRequests />
+      }
     >
       {isDeposit ? <EthVaultDepositForm /> : <EthVaultWithdrawForm />}
     </VaultSidePanel>

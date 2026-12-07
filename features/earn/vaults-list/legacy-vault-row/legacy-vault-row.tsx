@@ -11,7 +11,7 @@ import {
 import { LocalLink } from 'shared/components/local-link';
 import { EARN_PATH } from 'consts/urls';
 import {
-  EARN_VAULT_DEPOSIT_SLUG,
+  EARN_VAULT_WITHDRAW_SLUG,
   LEGACY_VAULT_UPGRADING_TOOLTIP,
 } from 'features/earn/consts';
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
@@ -50,7 +50,8 @@ export const LegacyVaultRow = ({
   linkCallback,
   isUpgradable = true,
 }: LegacyVaultRowProps) => {
-  const href = `${EARN_PATH}/${urlSlug}/${EARN_VAULT_DEPOSIT_SLUG}`;
+  // legacy vaults are closed for deposits
+  const href = `${EARN_PATH}/${urlSlug}/${EARN_VAULT_WITHDRAW_SLUG}`;
 
   return (
     <RowRoot data-testid={`${urlSlug}-vault-card`}>

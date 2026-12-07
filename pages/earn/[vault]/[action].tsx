@@ -1,5 +1,8 @@
 import { GetStaticPaths } from 'next';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { type ComponentType, useEffect } from 'react';
+import { EARN_PATH } from 'consts/urls';
 import { Layout } from 'shared/components';
 import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
@@ -7,6 +10,7 @@ import { VaultPageDVV, VaultPageGGV, VaultPageSTG } from 'features/earn';
 
 import {
   type EarnVaultKey,
+  type EarnLegacyVaultKey,
   EARN_VAULTS,
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
@@ -14,19 +18,43 @@ import {
 import { EthVaultPage } from 'features/earn/vault-eth';
 import { VaultPageUSD } from 'features/earn/vault-usd';
 import { useEarnVaultGuard } from 'features/earn/shared/hooks/use-earn-vault-guard';
+import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 type PageParams = {
   vault: EarnVaultKey;
   action: typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
 };
 
-const VAULT_PAGES = {
+// EARN_LEGACY_VAULTS splits the vaults. The map types fail if a key is missing or extra.
+// Next 12 Babel cannot parse `satisfies`, so use type annotations.
+const VAULT_PAGES: Record<
+  Exclude<EarnVaultKey, EarnLegacyVaultKey>,
+  ComponentType<{ action: PageParams['action'] }>
+> = {
   eth: EthVaultPage,
   usd: VaultPageUSD,
+};
+
+// Legacy vaults are closed for deposits and have only the withdraw page
+const LEGACY_VAULT_PAGES: Record<EarnLegacyVaultKey, ComponentType> = {
   ggv: VaultPageGGV,
   dvv: VaultPageDVV,
   strategy: VaultPageSTG,
-} as const;
+};
+
+// next.config.mjs redirects on the server. This one covers IPFS and client navigation.
+const LegacyDepositRedirect = ({ vault }: { vault: EarnVaultKey }) => {
+  const router = useRouter();
+  useEffect(() => {
+    if (!router.isReady) return;
+    const { vault: _vault, action: _action, ...query } = router.query;
+    void router.replace({
+      pathname: `${EARN_PATH}/${vault}/${EARN_VAULT_WITHDRAW_SLUG}`,
+      query,
+    });
+  }, [router, router.isReady, vault]);
+  return null;
+};
 
 export const getStaticPaths: GetStaticPaths = async () => {
   const paths: { params: { vault: string; action: string } }[] = [];
@@ -66,9 +94,20 @@ export const getStaticProps = getDefaultStaticProps<PageParams, PageParams>(
   },
 );
 
+const renderVaultPage = ({ vault, action }: PageParams) => {
+  if (!isLegacyVault(vault)) {
+    const VaultPage = VAULT_PAGES[vault];
+    return <VaultPage action={action} />;
+  }
+  if (action === EARN_VAULT_DEPOSIT_SLUG) {
+    return <LegacyDepositRedirect vault={vault} />;
+  }
+  const LegacyVaultPage = LEGACY_VAULT_PAGES[vault];
+  return <LegacyVaultPage />;
+};
+
 export default function VaultActionPage({ vault, action }: PageParams) {
   useEarnVaultGuard(vault);
-  const VaultPage = VAULT_PAGES[vault];
   const vaultTitle = vault.toUpperCase();
 
   return (
@@ -81,7 +120,7 @@ export default function VaultActionPage({ vault, action }: PageParams) {
         />
       </Head>
 
-      <VaultPage action={action} />
+      {renderVaultPage({ vault, action })}
     </Layout>
   );
 }

@@ -8,15 +8,15 @@ import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks
 
 import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
 
-import { getTokenSymbol } from 'utils/get-token-symbol';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { VaultDepositTxStageSuccess } from 'features/earn/shared/vault-deposit-tx-stage-success';
 import { GGV_TOKEN_SYMBOL } from '../../consts';
 
 const STAGE_OPERATION_ARGS = {
   // on cancel you receive back gg
-  willReceiveToken: getTokenSymbol('gg'),
+  willReceiveToken: GGV_TOKEN_SYMBOL,
   // request is displayed in wsteth
-  token: getTokenSymbol('wstETH'),
+  token: TOKEN_SYMBOLS.wsteth,
 
   operationText: 'cancelling withdrawal for',
 };

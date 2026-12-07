@@ -21,6 +21,8 @@ import {
   getGGVVaultContract,
 } from '../../contracts';
 import type { GGVWithdrawStoppedReason } from '../types';
+import { TOKENS } from 'consts/tokens';
+import { GGV_QUERY_SCOPE } from '../../consts';
 
 const BULK_WITHDRAW_SELECTOR = toFunctionSelector(
   getAbiItem({ abi: GGV_TELLER_ABI, name: 'bulkWithdraw' }),
@@ -46,7 +48,7 @@ export const fetchGGVBulkWithdrawalState = async (
   const accountant = getGGVAccountantContract(publicClient);
   const vault = getGGVVaultContract(publicClient);
   const authority = getGGVAuthorityContract(publicClient);
-  const wethAddress = getTokenAddress(publicClient.chain!.id, 'WETH');
+  const wethAddress = getTokenAddress(publicClient.chain!.id, TOKENS.weth);
   invariant(wethAddress, 'WETH address is required');
 
   const [
@@ -106,13 +108,12 @@ export const fetchGGVBulkWithdrawalState = async (
   };
 };
 
-export const useGGVBulkWithdrawalState = (enabled: boolean) => {
+export const useGGVBulkWithdrawalState = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   const { address } = useDappStatus();
 
   return useQuery({
-    queryKey: ['ggv', 'bulk-withdrawal-state', { address }],
-    enabled,
+    queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state', { address }],
     // Keep the form on screen when the wallet connects and the key changes
     placeholderData: keepPreviousData,
     queryFn: () => fetchGGVBulkWithdrawalState(publicClientMainnet, address),

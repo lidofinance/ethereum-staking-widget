@@ -6,14 +6,14 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { getSTGDepositQueueWritableContract } from '../../contracts';
 import { useTxModalStagesSTGDepositCancel } from './use-stg-deposit-cancel-tx-modal';
-import type { STGDepositTokens } from '../form-context/types';
-import { useSTGDepositFormData } from './use-stg-deposit-form-data';
+import type { STGDepositTokens } from '../../consts';
+import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
 
 export const useSTGDepositCancel = (onRetry?: () => void) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const { txModalStages } = useTxModalStagesSTGDepositCancel();
-  const { refetchData } = useSTGDepositFormData();
+  const { refetchData } = useSTGRefetchData();
   const txFlow = useTxFlow();
 
   const [isCanceling, setIsCanceling] = useState(false);

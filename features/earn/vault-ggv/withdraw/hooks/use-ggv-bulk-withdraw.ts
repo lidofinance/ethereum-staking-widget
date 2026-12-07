@@ -25,6 +25,7 @@ import {
 import { getGGVAssetsOut, getGGVMinimumAssetsOut } from '../../utils';
 import { useTxModalStagesGGVBulkWithdraw } from './use-ggv-bulk-withdraw-modal';
 import type { GGVWithdrawalFormValidatedValues } from '../types';
+import { TOKENS } from 'consts/tokens';
 
 const STEP = { withdraw: 'withdraw' } as const;
 
@@ -65,7 +66,7 @@ export const useGGVBulkWithdraw = (onRetry?: () => void) => {
         // Read inside the flow. The flow stops here if the form unmounts.
         prepare: async () => {
           invariant(address, 'the address is required');
-          const wethAddress = getTokenAddress(core.chainId, 'WETH');
+          const wethAddress = getTokenAddress(core.chainId, TOKENS.weth);
           invariant(wethAddress, 'WETH address is required');
 
           // Read a fresh rate. The preview in the form can be old.

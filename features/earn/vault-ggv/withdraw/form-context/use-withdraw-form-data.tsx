@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import { useDappStatus } from 'modules/web3';
 import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
 
 import { useGGVPosition } from '../../hooks/use-ggv-position';
-import { useGGVBulkWithdrawEnabled } from '../../hooks/use-ggv-bulk-withdraw-enabled';
-import { useGGVWithdrawalRequests } from '../hooks/use-ggv-withdrawal-requests';
-import { useGGVWithdrawalState } from '../hooks/use-ggv-withdrawal-state';
 import { useGGVBulkWithdrawalState } from '../hooks/use-ggv-bulk-withdrawal-state';
 
 import type {
@@ -18,27 +15,24 @@ import type {
 } from '../types';
 import { useGGVUserShareState } from '../hooks/use-ggv-shares-state';
 import { useIsUnlocked } from '../hooks/use-is-unlocked';
+import { GGV_QUERY_SCOPE } from '../../consts';
 
 export const useGGVWithdrawFormData = () => {
   const queryClient = useQueryClient();
   const { isDappActive } = useDappStatus();
   const balanceQuery = useGGVPosition();
-  const isBulkWithdraw = useGGVBulkWithdrawEnabled();
-  const withdrawalStateQuery = useGGVWithdrawalState(!isBulkWithdraw);
-  const bulkWithdrawalStateQuery = useGGVBulkWithdrawalState(isBulkWithdraw);
-  const withdrawalRequestsQuery = useGGVWithdrawalRequests();
+  const bulkWithdrawalStateQuery = useGGVBulkWithdrawalState();
   const shareStateQuery = useGGVUserShareState();
 
   const areSharesTimeLocked = useIsUnlocked(
     Number(shareStateQuery.data?.shareUnlockTime ?? 0),
   );
 
-  // Both modes give the same base fields: canWithdraw, reason, limits
   const {
     data: withdrawalData,
     isLoading: isWithdrawalLoading,
     isError: isWithdrawalError,
-  } = isBulkWithdraw ? bulkWithdrawalStateQuery : withdrawalStateQuery;
+  } = bulkWithdrawalStateQuery;
   const { data: shareData, isLoading: isShareLoading } = shareStateQuery;
 
   const withdrawalState = useMemo<GGVWithdrawalState>(() => {
@@ -115,7 +109,7 @@ export const useGGVWithdrawFormData = () => {
     };
   }, [balanceQuery.data, withdrawalData]);
 
-  const asyncContext = useAwaiter(validationAsyncContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(validationAsyncContextValue);
 
   const validationContext: GGVWithdrawalFormValidationContext = {
     asyncContext,
@@ -128,7 +122,7 @@ export const useGGVWithdrawFormData = () => {
     return Promise.all([
       balanceQuery.refetch(options),
       // refetch all GGV related queries
-      queryClient.refetchQueries({ queryKey: ['ggv'] }, options),
+      queryClient.refetchQueries({ queryKey: [GGV_QUERY_SCOPE] }, options),
       queryClient.refetchQueries(
         { queryKey: [ETH_VAULT_QUERY_SCOPE] },
         options,
@@ -137,14 +131,8 @@ export const useGGVWithdrawFormData = () => {
   }, [balanceQuery, queryClient]);
 
   return {
-    // until this is loaded we cannot activate form
-    // because we need to show either form or request state
-    isLoadingFormState:
-      withdrawalRequestsQuery.isLoading || withdrawalState.isLoading,
-    withdrawalStateQuery,
+    isLoadingFormState: withdrawalState.isLoading,
     bulkWithdrawalStateQuery,
-    isBulkWithdraw,
-    withdrawalRequestsQuery,
     withdrawalState,
     validationContext,
     refetchData,
