@@ -45,10 +45,13 @@ export type TxStepEvents = {
   finish: MATOMO_EVENT_TYPE;
 };
 
-/** the tx that landed the last step; no hash for an AA batch's call id */
-type LandedTx = { txHash?: Hash };
+/**
+ * The tx that landed the last step (no hash for an AA batch's call id), and
+ * what the flow's `prepare` read
+ */
+type LandedTx<TData> = { txHash?: Hash; data?: TData };
 
-type TxFlowModalStagesArgs = {
+type TxFlowModalStagesArgs<TData> = {
   dispatch: TransactionStageModalContextValue['dispatchTransactionModal'];
   /** the chain the flow sends on: where the tx links point */
   chainId: number;
@@ -68,7 +71,8 @@ type TxFlowModalStagesArgs = {
    * (e.g. to read what it minted). Its `bottomCTA` replaces the tx link
    */
   success:
-    TransactionModalContent | ((landed: LandedTx) => TransactionModalContent);
+    | TransactionModalContent
+    | ((landed: LandedTx<TData>) => TransactionModalContent);
   /** offered on success, above the tx link: the token the flow gave */
   addToken?: AddTokenBannerProps;
   /** the last step was proposed to a multisig: no receipt follows */
@@ -125,7 +129,7 @@ export const txFlowModalStages = <TData,>({
   interruptions = [],
   retry,
   analytics,
-}: TxFlowModalStagesArgs): StageCallbacks<TData> => {
+}: TxFlowModalStagesArgs<TData>): StageCallbacks<TData> => {
   const textsOf = ({ stepId }: TxFlowContext<unknown>) => {
     const texts = stepId ? steps[stepId] : undefined;
     invariant(texts, `no modal texts for the step "${stepId}"`);
@@ -145,11 +149,15 @@ export const txFlowModalStages = <TData,>({
   let isSigningPermit = false;
 
   // `description` replaces the success one, e.g. when a read after it failed
-  const showSuccess = (txHash?: Hash, description?: ReactNode) => {
+  const showSuccess = (
+    data: TData | undefined,
+    txHash?: Hash,
+    description?: ReactNode,
+  ) => {
     const tx = txHash ? { txId: txHash, chainId, isAA: false } : sent;
     const content =
       typeof success === 'function'
-        ? success({ txHash: txHash ?? sentTxHash })
+        ? success({ txHash: txHash ?? sentTxHash, data })
         : success;
     const link =
       content.bottomCTA ??
@@ -196,7 +204,7 @@ export const txFlowModalStages = <TData,>({
     // an earlier step of an EOA: the next step's sign stage follows
     onSuccess: ({ txHash, ctx }) => {
       track(stepEventsOf(ctx)?.finish);
-      if (isLastStep(ctx)) showSuccess(txHash);
+      if (isLastStep(ctx)) showSuccess(ctx.data, txHash);
     },
 
     onMultisigDone: ({ ctx }) => {
@@ -206,7 +214,7 @@ export const txFlowModalStages = <TData,>({
     onFailure: ({ error, ctx }) => {
       // the last step landed, a read after it failed: still a success
       if (error instanceof TxSettledError && isLastStep(ctx)) {
-        showSuccess(error.txHash, getErrorMessage(error));
+        showSuccess(ctx.data, error.txHash, getErrorMessage(error));
         return;
       }
       const lastStepId = ctx.calls.at(-1)?.stepId;

@@ -43,7 +43,6 @@ export const openKeys = [
 ];
 
 export const secretKeys = [
-  'ONE_INCH_API_KEY',
   'P2P_LAMBDA_API_KEY',
   'EL_RPC_URLS_1',
   'EL_RPC_URLS_10',

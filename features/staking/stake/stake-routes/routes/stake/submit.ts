@@ -8,6 +8,7 @@ import { getReferralAddress } from 'utils/get-referral-address';
 
 import {
   getTokenAddressOrThrow,
+  readTokenBalance,
   sendUnwrapWeth,
   unwrapWethStep,
   wethFlowPartialResultGuard,
@@ -18,9 +19,13 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import { STAKE_STEP, stakeModalStages } from '../shared';
+import {
+  STAKE_STEP,
+  stakeModalStages,
+  type StakeFlowBannerData,
+} from '../shared';
 
-type StakeData = {
+type StakeData = StakeFlowBannerData & {
   referralAddress: Address;
 };
 
@@ -33,15 +38,22 @@ export const submitStake = async (
   submission: StakeRouteSubmissionBase,
   tools: StakeRouteSubmitTools,
 ): Promise<StakeRouteSubmitResult> => {
-  const { amount, tokenIn, referral } = values;
+  const { amount, tokenIn, tokenOut, referral } = values;
   const { core, stake } = tools.lidoSDK;
 
   const result = await tools.txFlow<StakeData>({
     transaction: { label: 'Stake', token: tokenIn.token, amount },
 
-    prepare: async () => ({
-      referralAddress: await getReferralAddress(referral, core.publicClient),
-    }),
+    prepare: async () => {
+      const [referralAddress, stethBefore] = await Promise.all([
+        getReferralAddress(referral, core.publicClient),
+        // only for the success banner: a failed read must not stop the stake
+        readTokenBalance(tools.wagmiConfig, tokenOut, tools.account).catch(
+          () => undefined,
+        ),
+      ]);
+      return { referralAddress, stethBefore };
+    },
     // encoded without a gas estimate: for WETH the ETH only exists once
     // the unwrap landed
     callsFn: async ({ data }) => [

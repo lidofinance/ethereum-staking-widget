@@ -198,7 +198,7 @@ describe('ManifestSchema', () => {
       const result = parseManifest({
         baseConfig: {
           featureFlags: {
-            dgBannerEnabled: true,
+            holidayDecorEnabled: true,
           },
           products: {
             stake: { withdrawals: { forceAllowance: true } },
@@ -207,14 +207,14 @@ describe('ManifestSchema', () => {
         '1': {
           ...validEntry,
           config: {
-            featureFlags: { dgBannerEnabled: false },
+            featureFlags: { holidayDecorEnabled: false },
             products: { stake: { withdrawals: { disabled: true } } },
           },
         },
       });
 
       expect(result['1']?.config.featureFlags).toEqual({
-        dgBannerEnabled: false,
+        holidayDecorEnabled: false,
       });
       expect(result['1']?.config.products.stake.withdrawals).toMatchObject({
         disabled: true,
@@ -246,12 +246,12 @@ describe('ManifestSchema', () => {
     it('inherits baseConfig when a network config is omitted', () => {
       const result = parseManifest({
         baseConfig: {
-          featureFlags: { dgBannerEnabled: true },
+          featureFlags: { holidayDecorEnabled: true },
         },
         '1': validEntry,
       });
 
-      expect(result['1']?.config.featureFlags.dgBannerEnabled).toBe(true);
+      expect(result['1']?.config.featureFlags.holidayDecorEnabled).toBe(true);
     });
 
     it('does not allow special object keys to mutate prototypes', () => {
@@ -457,26 +457,68 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('config.earnVaultsBanner', () => {
-    it('defaults showOnStakeForm and showAfterStake to false', () => {
+  describe('config.products.stake.banners', () => {
+    it('keeps each promo at its default without a section', () => {
       const result = parseManifest({ '1': validEntry });
-      expect(result['1']?.config?.earnVaultsBanner?.showOnStakeForm).toBe(
-        false,
-      );
-      expect(result['1']?.config?.earnVaultsBanner?.showAfterStake).toBe(false);
+      expect(result['1']?.config.products.stake.banners).toEqual({
+        amountBanner: { enabled: false },
+        swapBanner: { enabled: true },
+        earnUpToBanner: { enabled: false },
+        earnExploreBanner: { enabled: true },
+      });
     });
 
-    it('accepts explicit boolean values', () => {
+    it('takes explicit switches', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
           config: {
-            earnVaultsBanner: { showOnStakeForm: true, showAfterStake: true },
+            products: {
+              stake: {
+                banners: {
+                  amountBanner: { enabled: true },
+                  swapBanner: { enabled: false },
+                },
+              },
+            },
           },
         },
       });
-      expect(result['1']?.config?.earnVaultsBanner?.showOnStakeForm).toBe(true);
-      expect(result['1']?.config?.earnVaultsBanner?.showAfterStake).toBe(true);
+      const banners = result['1']?.config.products.stake.banners;
+      expect(banners?.amountBanner.enabled).toBe(true);
+      expect(banners?.swapBanner.enabled).toBe(false);
+    });
+
+    it('keeps the default for a malformed switch', () => {
+      const result = parseManifest({
+        '1': {
+          ...validEntry,
+          config: {
+            products: {
+              stake: {
+                banners: { swapBanner: { enabled: 'no' }, amountBanner: 1 },
+              },
+            },
+          },
+        },
+      });
+      const banners = result['1']?.config.products.stake.banners;
+      expect(banners?.swapBanner.enabled).toBe(true);
+      expect(banners?.amountBanner.enabled).toBe(false);
+    });
+
+    it('has no switch for the Dual Governance warning', () => {
+      const result = parseManifest({
+        '1': {
+          ...validEntry,
+          config: {
+            products: { stake: { banners: { dualGovernance: false } } },
+          },
+        },
+      });
+      expect(result['1']?.config.products.stake.banners).not.toHaveProperty(
+        'dualGovernance',
+      );
     });
   });
 
@@ -531,13 +573,13 @@ describe('ManifestSchema', () => {
           config: {
             featureFlags: {
               ledgerLiveL2: true,
-              dgBannerEnabled: true,
+              holidayDecorEnabled: true,
             },
           },
         },
       });
       expect(result['1']?.config?.featureFlags?.ledgerLiveL2).toBe(true);
-      expect(result['1']?.config?.featureFlags?.dgBannerEnabled).toBe(true);
+      expect(result['1']?.config?.featureFlags?.holidayDecorEnabled).toBe(true);
     });
 
     it('accepts manifests that still carry removed flag keys and strips them', () => {
@@ -547,13 +589,13 @@ describe('ManifestSchema', () => {
           config: {
             featureFlags: {
               removedLegacyFlag: false,
-              dgBannerEnabled: true,
+              holidayDecorEnabled: true,
             },
           },
         },
       });
       expect(result['1']?.config?.featureFlags).toEqual({
-        dgBannerEnabled: true,
+        holidayDecorEnabled: true,
       });
     });
 

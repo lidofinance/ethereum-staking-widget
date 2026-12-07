@@ -17,7 +17,13 @@
           "forceAllowance": false
         },
         "claim": { "disabled": false },
-        "rewards": { "disabled": false }
+        "rewards": { "disabled": false },
+        "banners": {
+          "amountBanner": { "enabled": true },
+          "swapBanner": { "enabled": true },
+          "earnUpToBanner": { "enabled": true },
+          "earnExploreBanner": { "enabled": true }
+        }
       },
       "earn": { "disabled": false },
       "swap": { "disabled": false },
@@ -29,10 +35,6 @@
       "enabled": true
     },
     "multiChainBanner": [10, 42161, 8453, 59144, 56, 130],
-    "earnVaultsBanner": {
-      "showOnStakeForm": true,
-      "showAfterStake": true
-    },
     "earnVaults": [
       { "name": "eth" },
       { "name": "usd" },
@@ -46,9 +48,7 @@
       { "name": "dvv", "deprecated": true }
     ],
     "featureFlags": {
-      "dgBannerEnabled": true,
       "holidayDecorEnabled": false,
-      "amountBannerEnabled": true,
       "ggvBulkWithdrawEnabled": true,
       "earnSmartSuggestEnabled": true
     },
@@ -113,14 +113,8 @@
         "enabled": false
       },
       "multiChainBanner": [],
-      "earnVaultsBanner": {
-        "showOnStakeForm": false,
-        "showAfterStake": false
-      },
       "featureFlags": {
         "ledgerLiveL2": true,
-        "dgBannerEnabled": false,
-        "amountBannerEnabled": false,
         "earnSmartSuggestEnabled": false
       }
     }
@@ -140,9 +134,7 @@
       },
       "multiChainBanner": [],
       "featureFlags": {
-        "ledgerLiveL2": true,
-        "dgBannerEnabled": false,
-        "dgWarningState": false
+        "ledgerLiveL2": true
       }
     }
   }

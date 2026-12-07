@@ -6,7 +6,10 @@ import { CHAINS } from '@lidofinance/lido-ethereum-sdk/common';
 import { config } from 'config';
 import { useUserConfig } from 'config/user-config';
 import { IPFSInfoBox } from 'features/ipfs/ipfs-info-box';
-import { AmountBanner } from 'shared/banners/amount-banners';
+import {
+  AmountBanner,
+  useIsAmountBannerInPage,
+} from 'shared/banners/amount-banners';
 import { useDappStatus } from 'modules/web3';
 
 import NoSSRWrapper from 'shared/components/no-ssr-wrapper';
@@ -28,6 +31,7 @@ export const HeaderActions: FC = () => {
   const router = useRouter();
   const { defaultChain: defaultChainId } = useUserConfig();
   const { isDappActive, address, walletChainId, isTestnet } = useDappStatus();
+  const isAmountBannerInPage = useIsAmountBannerInPage();
 
   const chainName = CHAINS[walletChainId || defaultChainId];
   const showChainLabel = isTestnet && isDappActive;
@@ -61,9 +65,12 @@ export const HeaderActions: FC = () => {
             <IPFSInfoBox />
           </BannerOnlyDesktopWrapper>
         )}
-        <BannerOnlyDesktopWrapper>
-          <AmountBanner isDismissible placement="connect_wallet" />
-        </BannerOnlyDesktopWrapper>
+        {/* TODO: the v2 header has no banner */}
+        {!isAmountBannerInPage && (
+          <BannerOnlyDesktopWrapper>
+            <AmountBanner isDismissible placement="connect_wallet" />
+          </BannerOnlyDesktopWrapper>
+        )}
       </NoSSRWrapper>
     </HeaderActionsStyle>
   );

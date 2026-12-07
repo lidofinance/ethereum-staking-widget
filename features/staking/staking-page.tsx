@@ -3,7 +3,6 @@ import { SegmentedControl } from '@lidofinance/lido-app-ui';
 import { useIsTransacting } from 'modules/web3';
 
 import { AprFootnote } from './apr-footnote';
-import { EarnPromo } from './earn-promo';
 import { Position } from './position';
 import { Rewards, RewardsLinkCard } from './rewards';
 import {
@@ -12,7 +11,7 @@ import {
   useStakeNavigate,
   useStakePath,
 } from './routing';
-import { Stake } from './stake';
+import { AmountBanner, ExploreEarnBanner, Stake } from './stake';
 import { Stats } from './stats';
 import { AnimatedCard, LiquidControls, isOneOf } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';
@@ -71,6 +70,7 @@ const Staking = () => {
           </CardBody>
         </ClaimProvider>
       </AnimatedCard>
+      <ExploreEarnBanner />
       <LinkCards>
         <WrapLinkCard />
         <RewardsLinkCard />
@@ -99,9 +99,9 @@ export const StakingPage = () => {
   const path = useStakePath();
   return (
     <>
+      <AmountBanner />
       <StakePageContent />
       {STAKE_PAGES[path].hasAprFootnote && <AprFootnote />}
-      <EarnPromo />
     </>
   );
 };

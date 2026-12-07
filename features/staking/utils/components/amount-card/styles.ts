@@ -18,3 +18,11 @@ export const FullWidthInput = styled(RichInput)`
 export const AmountCardFooter = styled(DataList)`
   padding-block: var(--lido-app-ui-space-24);
 `;
+
+// the card's bottom edge: its corners clip what spans it
+export const AmountCardBanner = styled.div`
+  align-self: stretch;
+  overflow: hidden;
+  border-radius: 0 0 var(--lido-app-ui-border-radius-md)
+    var(--lido-app-ui-border-radius-md);
+`;

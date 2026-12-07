@@ -15,6 +15,7 @@ import {
   useStakeFormContext,
   useStakingTokenOutList,
 } from '../stake-form-context';
+import { SwapBanner } from '../banners';
 import { TokenOutSelect } from '../token-out-select';
 
 export const StakeInput = () => {
@@ -22,6 +23,7 @@ export const StakeInput = () => {
   // the route decides the max (balance, stake limit, pool capacity)
   const { maxAmount, isContextLoading, amountInUsd } = useStakeRouteState();
   const tokenIn = useWatch({ control, name: 'tokenIn' });
+  const tokenOut = useWatch({ control, name: 'tokenOut' });
   // only tokens some route takes: the page spans wrap-only L2s too
   const tokensOut = useStakingTokenOutList();
   const isRoutable = useCallback(
@@ -39,6 +41,7 @@ export const StakeInput = () => {
       isMaxLoading={isContextLoading}
       amountInUsd={amountInUsd}
       inputTestId="stakeInput"
+      banner={<SwapBanner tokenOut={tokenOut} />}
       tokenSelector={
         <TokenSelectField
           control={control}

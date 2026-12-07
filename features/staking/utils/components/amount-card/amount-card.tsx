@@ -8,7 +8,12 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { useAmountField } from '../../hook-form';
 import { Loader } from '../loader';
 
-import { AmountCardFooter, AmountCardStyled, FullWidthInput } from './styles';
+import {
+  AmountCardBanner,
+  AmountCardFooter,
+  AmountCardStyled,
+  FullWidthInput,
+} from './styles';
 
 type AmountCardProps<T extends FieldValues> = {
   control: Control<T>;
@@ -28,6 +33,8 @@ type AmountCardProps<T extends FieldValues> = {
   inputTestId?: string;
   /** rows under the input, e.g. what the user receives */
   children?: ReactNode;
+  /** across the card's bottom edge, e.g. a promo strip */
+  banner?: ReactNode;
 };
 
 /** a form's amount: input, token picker, Max, USD, rows below; 18 decimals only. An error turns it red, its text is on the submit */
@@ -43,6 +50,7 @@ export const AmountCard = <T extends FieldValues>({
   tokenSelector,
   inputTestId,
   children,
+  banner,
 }: AmountCardProps<T>) => {
   const { inputProps, error, setAmount } = useAmountField({ control, name });
 
@@ -73,6 +81,7 @@ export const AmountCard = <T extends FieldValues>({
         error={!!error}
       />
       {children && <AmountCardFooter>{children}</AmountCardFooter>}
+      {banner && <AmountCardBanner>{banner}</AmountCardBanner>}
     </AmountCardStyled>
   );
 };

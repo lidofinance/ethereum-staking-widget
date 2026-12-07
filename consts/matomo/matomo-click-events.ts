@@ -24,15 +24,10 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'eth_widget_less_wallets',
   ],
   // / page
-  openOceanDiscount: [
+  swapBanner: [
     MATOMO_CATEGORY.staking,
-    'Push "Get discount" on OpenOcean banner on widget',
-    'eth_widget_openocean_discount',
-  ],
-  oneInchDiscount: [
-    MATOMO_CATEGORY.staking,
-    'Push "Get discount" on 1inch banner on widget',
-    'eth_widget_oneinch_discount',
+    'Push "Get more stETH on Swap" banner on widget',
+    'eth_widget_swap_banner',
   ],
   viewEtherscanOnStakePage: [
     MATOMO_CATEGORY.staking,
@@ -43,16 +38,6 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     MATOMO_CATEGORY.staking,
     'Push "Lido on L2 opportunities" ', // L2 naiming for analytics history consistency
     'eth_widget_lido_on_l2_opportunities', // L2 naiming for analytics history consistency
-  ],
-  vaultsBannerLearnMore: [
-    MATOMO_CATEGORY.staking,
-    'Click on "Learn more" on Vaults banner',
-    'eth_widget_learn_more_vaults_banner',
-  ],
-  obolBannerProceed: [
-    MATOMO_CATEGORY.staking,
-    'Push "Proceed" Obol SSV',
-    'eth_widget_proceed_obol_ssv',
   ],
   startEarning: [
     MATOMO_CATEGORY.stakingAfterStakeCta,

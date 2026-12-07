@@ -11,6 +11,7 @@ export type {
   ManifestConfigEarnVault,
   StakeProductConfig,
   StakeFeaturePart,
+  StakeBannersConfig,
 } from './types';
 export {
   getManifestKey,

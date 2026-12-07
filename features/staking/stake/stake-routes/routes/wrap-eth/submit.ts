@@ -17,9 +17,14 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import { STAKE_STEP, stakeModalStages } from '../shared';
+import {
+  STAKE_STEP,
+  stakeModalStages,
+  type StakeFlowBannerData,
+} from '../shared';
 
-type WrapEthData = {
+// no stETH minted: no balance to read before
+type WrapEthData = StakeFlowBannerData & {
   referralAddress: Address;
 };
 

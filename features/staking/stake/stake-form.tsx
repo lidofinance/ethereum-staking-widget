@@ -1,3 +1,4 @@
+import { DualGovernanceBanner } from './banners';
 import { StakeFormContext } from './stake-form-context';
 import { StakeTxInfo } from './stake-tx-info';
 import { StakeInput } from './stake-input';
@@ -11,6 +12,7 @@ export const StakeForm = () => {
       <StakeFormContext>
         <StyledFormController data-testid="stakeForm">
           <StakeInput />
+          <DualGovernanceBanner />
           <StakeTxInfo />
           <Submit />
         </StyledFormController>

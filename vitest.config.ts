@@ -27,8 +27,19 @@ const projectAliases = [
   replacement: resolve(projectRoot, dirName),
 }));
 
+// webpack's svgr + url-loader: an SVG import is a URL with a `ReactComponent`
+const svgStub = {
+  name: 'svg-stub',
+  enforce: 'pre',
+  load: (id) =>
+    id.endsWith('.svg')
+      ? `export default ${JSON.stringify(id)}; export const ReactComponent = () => null;`
+      : undefined,
+};
+
 export default defineConfig({
   plugins: [
+    svgStub,
     react(),
     // lido-ethereum-sdk's `@Cache` is a standard (TC39, stage 3) decorator. Vite's
     // oxc transform only supports the legacy flavour, so route source files

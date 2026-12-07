@@ -6,6 +6,7 @@ export * from './scrollbar';
 export * from './validation';
 export * from './token';
 export * from './chain-reads';
+export * from './cowswap-rate';
 export * from './form-routes';
 export * from './hook-form';
 export * from './wallet';
