@@ -96,7 +96,6 @@ export const requestRoute: WithdrawalRoute<
 
   publicStatusQuery: ({ wagmiConfig, tokenIn }) =>
     queueStatusQuery(wagmiConfig, tokenIn.chainId),
-  getStatusChecks: queueStateChecks,
   getPublicInfo: ({ isPaused, isBunker, unfinalizedSteth }) => ({
     isPaused,
     isBunker,

@@ -1,6 +1,6 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
 
-import { AfterStakeBannerRouter } from '../../../banners';
+import { AfterStakeBannerRouter } from '../../../../banners';
 
 import {
   AWAITING_BLOCK_CONFIRMATION,
@@ -16,20 +16,20 @@ import type {
 
 import { STAKE_STEP } from './steps';
 
-/** what a stake flow's `prepare` reads for the success stage's banner */
-export type StakeFlowBannerData = {
-  /** the stETH balance before the stake; only a flow that mints stETH */
-  stethBefore?: bigint;
+type StakeModalStagesOptions<TData> = {
+  /** stETH and wstETH (as stETH) before the stake, from the flow's data */
+  holdingsBefore?: (data: TData) => bigint | undefined;
 };
 
 /**
  * What the modal shows through a stake: an EOA sees each step (the WETH
  * unwrap or approve, then the stake), an AA batch only the stake
  */
-export const stakeModalStages = <TData extends StakeFlowBannerData>(
+export const stakeModalStages = <TData,>(
   { amount, tokenIn, tokenOut }: StakeRouteValues,
   { quote, retry }: StakeRouteSubmissionBase,
   { dispatchTransactionModal }: StakeRouteSubmitTools,
+  { holdingsBefore }: StakeModalStagesOptions<TData> = {},
 ) => {
   const symbolIn = tokenSymbol(tokenIn.token);
   const symbolOut = tokenSymbol(tokenOut.token);
@@ -85,9 +85,10 @@ export const stakeModalStages = <TData extends StakeFlowBannerData>(
       description: 'Staking completed successfully',
       extra: (
         <AfterStakeBannerRouter
-          tokenOut={tokenOut}
-          amountOut={quote.amountOut}
-          stethBefore={data?.stethBefore}
+          stakedAmount={amount}
+          holdingsBefore={
+            data === undefined ? undefined : holdingsBefore?.(data)
+          }
         />
       ),
     }),

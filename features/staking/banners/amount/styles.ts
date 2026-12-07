@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import GlowSrc from 'assets/banners/amount-banner-glow.svg';
+import { Glow } from '../core';
 
 // dark in both themes: lido-app-ui's dark tokens apply inside (data-lido-theme)
 export const Root = styled.div`
@@ -24,15 +24,12 @@ export const Root = styled.div`
 `;
 
 // centered 25px in from the right edge, 91px down, as drawn
-export const Glow = styled.img.attrs({ src: GlowSrc, alt: '' })`
-  position: absolute;
+export const AmountGlow = styled(Glow)`
   top: -283px;
   right: -341px;
   width: 732.5px;
   height: 747.5px;
-  max-width: none;
   transform: rotate(-16.58deg);
-  pointer-events: none;
 `;
 
 export const Head = styled.div`

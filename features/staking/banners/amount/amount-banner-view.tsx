@@ -1,12 +1,13 @@
 import { BodyLarge, Body, Button, CloseButton } from '@lidofinance/lido-app-ui';
 
+import GlowSrc from 'assets/banners/amount-banner-glow.svg';
+
 import {
   trackAmountBannerCtaClick,
-  type AmountBannerConfig,
   type AmountBannerPlacement,
-} from 'shared/banners/amount-banners';
-
-import { Actions, Glow, Head, Root, Text } from './styles';
+} from './matomo';
+import { Actions, AmountGlow, Head, Root, Text } from './styles';
+import type { AmountBannerConfig } from './types';
 
 export type AmountBannerViewProps = {
   config: AmountBannerConfig;
@@ -21,7 +22,7 @@ export const AmountBannerView = ({
   onDismiss,
 }: AmountBannerViewProps) => (
   <Root data-lido-theme="dark" data-testid="amountBanner">
-    <Glow aria-hidden />
+    <AmountGlow src={GlowSrc} alt="" aria-hidden />
     <Head>
       <Text>
         <BodyLarge weight="semibold">{config.heading}</BodyLarge>

@@ -11,7 +11,8 @@ import {
   useStakeNavigate,
   useStakePath,
 } from './routing';
-import { AmountBanner, ExploreEarnBanner, Stake } from './stake';
+import { AmountBanner, ExploreEarnBanner } from './banners';
+import { Stake } from './stake';
 import { Stats } from './stats';
 import { AnimatedCard, LiquidControls, isOneOf } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';

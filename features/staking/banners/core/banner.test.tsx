@@ -1,6 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+const banners = vi.hoisted(() => ({ swapBanner: { enabled: true } }));
+
+vi.mock('config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('config')>()),
+  useConfig: () => ({ externalConfig: { products: { stake: { banners } } } }),
+}));
+
 import {
   BANNER_PENDING,
   defineBanner,
@@ -12,19 +19,14 @@ type Props = { decision: BannerDecision<{ text: string }> };
 
 const View = ({ text }: { text: string }) => <b>{text}</b>;
 
-const banner = (name: string, onDecide = () => {}) =>
-  defineBanner(name, {
-    useDecision: ({ decision }: Props) => {
-      onDecide();
-      return decision;
-    },
-    View,
-  });
-
 const render = (node: React.ReactElement) => renderToStaticMarkup(node);
 
 describe('defineBanner', () => {
-  const Banner = banner('Test');
+  const Banner = defineBanner('Test', {
+    manifestSwitch: null,
+    useDecision: ({ decision }: Props) => decision,
+    View,
+  });
 
   it('shows its view with the decided props', () => {
     expect(render(<Banner decision={{ text: 'hi' }} />)).toBe('<b>hi</b>');
@@ -39,6 +41,31 @@ describe('defineBanner', () => {
       '',
     );
   });
+
+  describe('switched off in the manifest', () => {
+    const decides = vi.fn();
+    const Switched = defineBanner('Switched', {
+      manifestSwitch: 'swapBanner',
+      useDecision: ({ decision }: Props) => {
+        decides();
+        return decision;
+      },
+      View,
+    });
+
+    it('gives the slot to the fallback without deciding', () => {
+      banners.swapBanner.enabled = false;
+      expect(
+        render(<Switched decision={{ text: 'hi' }} fallback="next" />),
+      ).toBe('next');
+      expect(decides).not.toHaveBeenCalled();
+      banners.swapBanner.enabled = true;
+    });
+
+    it('decides once switched on', () => {
+      expect(render(<Switched decision={{ text: 'hi' }} />)).toBe('<b>hi</b>');
+    });
+  });
 });
 
 describe('defineBannerRouter', () => {
@@ -46,10 +73,12 @@ describe('defineBannerRouter', () => {
 
   const secondDecides = vi.fn();
   const First = defineBanner('First', {
+    manifestSwitch: null,
     useDecision: ({ first }: RouterProps) => first,
     View,
   });
   const Second = defineBanner('Second', {
+    manifestSwitch: null,
     useDecision: ({ second }: RouterProps) => {
       secondDecides();
       return second;

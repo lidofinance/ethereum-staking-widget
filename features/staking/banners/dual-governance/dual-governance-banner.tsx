@@ -15,21 +15,22 @@ import {
 
 const DG_LINK = 'https://dg.lido.fi';
 
-const WARNING_TEXT = `Veto support has reached ${DG_WARNING_TRIGGER_PERCENT}% of the first threshold. Governance remains active but may become blocked.`;
+const TEXTS: Record<DualGovernanceWarning, string> = {
+  warning: `Veto support has reached ${DG_WARNING_TRIGGER_PERCENT}% of the first threshold. Governance remains active but may become blocked.`,
+  blocked:
+    'Lido DAO governance is in a dynamic timelock. Staking may carry elevated risk. Check details before acting.',
+};
 
-// the link goes under the text, as drawn
-const DualGovernanceView = (warning: DualGovernanceWarning) => (
+type DualGovernanceViewProps = { warning: DualGovernanceWarning };
+
+const DualGovernanceView = ({ warning }: DualGovernanceViewProps) => (
   <MessageBox
-    variant={warning.state === 'blocked' ? 'error' : 'warning'}
+    variant={warning === 'blocked' ? 'error' : 'warning'}
     headline="Governance risk"
     dataTestId={{ root: 'dualGovernanceBanner' }}
   >
     <Stack gap={12} align="start">
-      <span>
-        {warning.state === 'blocked'
-          ? `Governance is in a dynamic timelock: ${warning.vetoSupportPercent}% of stETH supply opposes the DAO. Staking may carry elevated risk. Check details before acting.`
-          : WARNING_TEXT}
-      </span>
+      <span>{TEXTS[warning]}</span>
       <TextLink href={DG_LINK} icon={<IconArrowRight />}>
         View governance status
       </TextLink>
@@ -37,12 +38,14 @@ const DualGovernanceView = (warning: DualGovernanceWarning) => (
   </MessageBox>
 );
 
-/** the Dual Governance warning while veto support is high; always on */
+/** the Dual Governance warning while veto support is high or governance is blocked */
 export const DualGovernanceBanner = defineBanner('DualGovernanceBanner', {
+  // a manifest must not be able to hide it
+  manifestSwitch: null,
   useDecision: () => {
     const { warning, isPending } = useDualGovernanceWarning();
     if (isPending) return BANNER_PENDING;
-    return warning;
+    return warning && { warning };
   },
   View: DualGovernanceView,
 });

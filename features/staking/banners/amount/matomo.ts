@@ -3,8 +3,8 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import type { AmountBannerABVariant } from './types';
 
-export type AmountBannerPlacement =
-  'after_stake' | 'disconnect_wallet' | 'connect_wallet';
+/** where it shows; the names stay as before for analytics */
+export type AmountBannerPlacement = 'after_stake' | 'connect_wallet';
 
 const CATEGORY = MATOMO_CATEGORY.stakingInsti;
 
@@ -15,11 +15,10 @@ const VARIANT_LABELS: Record<AmountBannerABVariant, string> = {
 
 const PLACEMENT_LABELS: Record<AmountBannerPlacement, string> = {
   after_stake: 'after stake',
-  disconnect_wallet: 'disconnect wallet',
   connect_wallet: 'connect wallet',
 };
 
-// [ctaText][variant] → slug для event name
+// [ctaText][variant] → the event name's slug
 const CTA_VARIANT_SLUGS: Record<
   string,
   Record<AmountBannerABVariant, string>

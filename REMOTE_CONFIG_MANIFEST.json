@@ -22,7 +22,7 @@
           "amountBanner": { "enabled": true },
           "swapBanner": { "enabled": true },
           "earnUpToBanner": { "enabled": true },
-          "earnExploreBanner": { "enabled": true }
+          "exploreEarnBanner": { "enabled": true }
         }
       },
       "earn": { "disabled": false },

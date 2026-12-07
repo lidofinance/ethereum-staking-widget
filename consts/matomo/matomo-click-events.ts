@@ -226,10 +226,10 @@ export const MATOMO_CLICK_EVENTS = defineMatomoEvents({
     'Click on "Etherscan" on success template after withdrawal request',
     'eth_withdrawals_request_etherscan_success_template',
   ],
-  withdrawalGuideSuccessTemplate: [
+  withdrawalAddNftSuccessTemplate: [
     MATOMO_CATEGORY.withdrawals,
-    'Click on "This guide will help you to do this" on success template after withdrawal request',
-    'eth_withdrawals_request_guide_success_template',
+    'Click on "Add NFT" on success template after withdrawal request',
+    'eth_withdrawals_request_add_nft_success_template',
   ],
 
   // /withdrawal?tab=claim page

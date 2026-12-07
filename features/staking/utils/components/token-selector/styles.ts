@@ -18,11 +18,17 @@ export const Trigger = styled.button`
     var(--lido-app-ui-space-4) var(--lido-app-ui-space-8);
   border: 1px solid var(--lido-app-ui-color-border-default);
   border-radius: var(--lido-app-ui-border-radius-pill);
-  background-color: var(--lido-app-ui-color-background-default-pressed);
+  background-color: transparent;
   cursor: pointer;
+  transition: var(--lido-app-ui-transition-colors);
 
   &:hover {
-    border-color: var(--lido-app-ui-color-border-hover);
+    background-color: var(--lido-app-ui-color-background-default-hover);
+  }
+
+  &:active,
+  &[aria-expanded='true'] {
+    background-color: var(--lido-app-ui-color-background-default-pressed);
   }
 
   &:focus-visible {

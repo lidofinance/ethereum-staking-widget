@@ -5,14 +5,21 @@ import { LIMIT_LEVEL } from 'types';
 import { errorTexts } from '../error-texts';
 import { amountSchema } from '../validation';
 
-import { statusNotice } from '../form-routes';
-
 import {
   getLimitLevel,
   stakeLimitChecks,
   withinStakeLimit,
   type StakeLimitInfo,
 } from './stake-limit';
+
+// the first failing check; an empty amount passes the per-amount ones
+const statusNotice = (
+  checks: Parameters<typeof amountSchema>,
+  amount: bigint | null,
+) => {
+  const result = amountSchema(...checks).safeParse(amount ?? 0n);
+  return result.success ? undefined : result.error.issues[0]?.message;
+};
 
 // asserts which check fires, through errorTexts: the wording can change
 const stake = errorTexts.stake.form;

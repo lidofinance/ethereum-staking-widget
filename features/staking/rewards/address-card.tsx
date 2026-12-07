@@ -1,4 +1,16 @@
-import { Input, Spinner, Tag, useCopy } from '@lidofinance/lido-app-ui';
+import { useState } from 'react';
+import { isAddress } from 'viem';
+import {
+  Input,
+  Spinner,
+  Tag,
+  trimHex,
+  useCopy,
+} from '@lidofinance/lido-app-ui';
+
+import { MOBILE_QUERY } from 'styles/constants';
+
+import { useMediaQuery } from '../utils';
 
 import { useRewards } from './rewards-context';
 import { AddressCardStyled } from './styles';
@@ -36,13 +48,24 @@ const AddressAction = () => {
   );
 };
 
+// a phone cuts a long address in the middle while it is not being edited
+const ADDRESS_SYMBOLS_ON_PHONE = 8;
+
 export const AddressCard = () => {
   const { address } = useRewards();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const [isFocused, setIsFocused] = useState(false);
+  const shown =
+    isMobile && !isFocused && isAddress(address.input)
+      ? trimHex(address.input, ADDRESS_SYMBOLS_ON_PHONE)
+      : address.input;
 
   return (
     <AddressCardStyled data-testid="inputSection">
       <Input
-        value={address.input}
+        value={shown}
+        onFocus={() => setIsFocused(true)}
+        onBlur={() => setIsFocused(false)}
         onChange={(event) => address.enterAddress(event.target.value)}
         placeholder="Ethereum address or ENS"
         aria-label="Ethereum address or ENS"

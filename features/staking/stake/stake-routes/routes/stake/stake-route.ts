@@ -56,7 +56,6 @@ export const stakeRoute: StakeRoute<StakeContext> = {
   publicRateQuery: () => NO_RATE,
   quote: (_rate, amount) => ({ amountOut: amount }),
   publicStatusQuery: stakeLimitStatusQuery,
-  getStatusChecks: stakeLimitChecks,
 
   walletContextQuery: (deps) => ({
     contextQueryKeyDeps: routeContextKeyDeps(deps),

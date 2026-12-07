@@ -17,15 +17,11 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import {
-  STAKE_STEP,
-  stakeModalStages,
-  type StakeFlowBannerData,
-} from '../shared';
+import { STAKE_STEP, readHoldingsBefore, stakeModalStages } from '../shared';
 
-// no stETH minted: no balance to read before
-type WrapEthData = StakeFlowBannerData & {
+type WrapEthData = {
   referralAddress: Address;
+  holdingsBefore?: bigint;
 };
 
 /**
@@ -38,7 +34,7 @@ export const submitWrapEth = async (
   submission: StakeRouteSubmissionBase,
   tools: StakeRouteSubmitTools,
 ): Promise<StakeRouteSubmitResult> => {
-  const { amount, tokenIn, referral } = values;
+  const { amount, tokenIn, tokenOut, referral } = values;
   const { core, wrap } = tools.lidoSDK;
 
   const result = await tools.txFlow<WrapEthData>({
@@ -46,9 +42,11 @@ export const submitWrapEth = async (
 
     prepare: async () => {
       await verifyQuote(submission);
-      return {
-        referralAddress: await getReferralAddress(referral, core.publicClient),
-      };
+      const [referralAddress, holdingsBefore] = await Promise.all([
+        getReferralAddress(referral, core.publicClient),
+        readHoldingsBefore(tools, tokenOut.chainId),
+      ]);
+      return { referralAddress, holdingsBefore };
     },
     callsFn: async ({ data }) => [
       tokenIn.token === TOKENS.weth && unwrapWethStep(tokenIn.chainId, amount),
@@ -68,7 +66,9 @@ export const submitWrapEth = async (
             referralAddress: data.referralAddress,
             callback,
           }),
-    ...stakeModalStages<WrapEthData>(values, submission, tools),
+    ...stakeModalStages<WrapEthData>(values, submission, tools, {
+      holdingsBefore: (data) => data.holdingsBefore,
+    }),
   });
 
   return wethFlowPartialResultGuard(result, tokenIn.chainId);

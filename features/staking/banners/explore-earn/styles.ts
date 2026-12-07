@@ -1,14 +1,16 @@
 import styled from 'styled-components';
+import { CloseButton } from '@lidofinance/lido-app-ui';
 
-import GlowSrc from 'assets/banners/explore-earn-glow.svg';
-import { MOBILE_MEDIA } from 'styles/constants';
+import { devicesHeaderMedia } from 'styles/global';
 
-// beside the page in its corner; in the page flow on a phone
+import { Glow } from '../core';
+
+// beside the page in its corner; in the page flow with the mobile navigation
 export const Card = styled.aside`
   position: fixed;
   left: var(--lido-app-ui-space-20);
   bottom: var(--lido-app-ui-space-20);
-  z-index: 10;
+  z-index: var(--lido-app-ui-z-index-fab);
   width: 240px;
   box-sizing: border-box;
   display: flex;
@@ -20,7 +22,7 @@ export const Card = styled.aside`
   border-radius: var(--lido-app-ui-border-radius-md);
   background-color: var(--lido-app-ui-color-background-surface);
 
-  ${MOBILE_MEDIA} {
+  @media ${devicesHeaderMedia.mobile} {
     position: relative;
     left: auto;
     bottom: auto;
@@ -30,14 +32,11 @@ export const Card = styled.aside`
 `;
 
 // drawn from the top right corner, as in the design
-export const Glow = styled.img.attrs({ src: GlowSrc, alt: '' })`
-  position: absolute;
+export const ExploreGlow = styled(Glow)`
   top: -85px;
   right: -121px;
   width: 531px;
   height: 267.4px;
-  max-width: none;
-  pointer-events: none;
 `;
 
 export const IconTile = styled.div`
@@ -77,7 +76,7 @@ export const Title = styled.p`
   letter-spacing: var(--lido-app-ui-letter-spacing-label);
 `;
 
-export const Close = styled.div`
+export const Close = styled(CloseButton)`
   position: absolute;
   top: 7px;
   right: 7px;

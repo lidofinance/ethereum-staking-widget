@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { getTokenAddress } from 'config/networks/token-address';
 import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { TOKENS } from 'consts/tokens';
 import { FetcherError } from 'utils/fetcherError';
 
 const state = vi.hoisted(() => ({
@@ -27,7 +28,11 @@ const ETH_ADDRESS = '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE';
 // Runs the hook and returns the options passed to useQuery
 const renderOptions = (chainId: number) => {
   const Probe = () => {
-    useCowswapRate({ chainId, sellToken: 'steth', buyToken: 'eth' });
+    useCowswapRate({
+      chainId,
+      sellToken: TOKENS.steth,
+      buyToken: TOKENS.eth,
+    });
     return null;
   };
   renderToStaticMarkup(<Probe />);

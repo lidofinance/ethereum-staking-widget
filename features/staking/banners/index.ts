@@ -1,7 +1,6 @@
-// Stake banners, by where they go. Each decides by itself whether it shows;
+// Stake banners, by where they go. Each decides by itself whether it shows
+// and declares its manifest switch (`products.stake.banners`), if any;
 // a router gives its one slot to the first of its banners that shows.
-// The promos have a manifest switch (`products.stake.banners`), the
-// governance warning has none.
 
 // top of every stake page, above the stats
 export { AmountBanner } from './amount';

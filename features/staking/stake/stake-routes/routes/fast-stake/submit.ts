@@ -16,14 +16,9 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import {
-  STAKE_STEP,
-  stakeModalStages,
-  type StakeFlowBannerData,
-} from '../shared';
+import { STAKE_STEP, stakeModalStages } from '../shared';
 
-// no stETH minted: no balance to read before
-type FastStakeData = StakeFlowBannerData & {
+type FastStakeData = {
   referralAddress: Address;
   // read here, not from the route context: a retry after a landed approval
   // must not approve again

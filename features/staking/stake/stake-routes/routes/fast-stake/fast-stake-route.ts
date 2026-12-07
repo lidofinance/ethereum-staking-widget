@@ -77,7 +77,7 @@ const liquidityMessage =
       : errorTexts.stake.form.poolCapacityExceeded(symbol, chain);
   };
 
-/** the route's status checks: the amount within the pool */
+/** the amount within the pool */
 const liquidityChecks = (
   pool: PoolState,
   { tokenIn }: { tokenIn: TokenOnChain },
@@ -122,14 +122,6 @@ export const fastStakeRoute: StakeRoute<
   getUnavailableReason: ({ tokenIn, getL2StakeState }) =>
     getL2StakeState(tokenIn.chainId).unavailableReason,
   publicStatusQuery: fastStakeStatusQuery,
-  getStatusChecks: (liquidity, { tokenIn, getL2StakeState }) =>
-    liquidityChecks(
-      {
-        ...liquidity,
-        liquidityTargetEth: getL2StakeState(tokenIn.chainId).liquidityTargetEth,
-      },
-      { tokenIn },
-    ),
 
   walletContextQuery: (deps) => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;

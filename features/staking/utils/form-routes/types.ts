@@ -6,7 +6,6 @@ import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 
 import type { PublicQuery } from '../chain-reads';
 import type { ModalDispatchers } from '../components';
-import type { AmountCheck } from '../validation';
 
 /** chain-explicit clients: reads never depend on the wallet's chain */
 export type RouteClients = {
@@ -112,9 +111,6 @@ export type FormRoute<
   getUnavailableReason?(deps: RoutePublicDeps<S>): string | null;
   /** the wallet context reads it through the same query: one source */
   publicStatusQuery?(deps: RoutePublicDeps<S>): PublicQuery<TStatus>;
-  /** the status as amount checks: the schema spreads them; without a wallet
-   * the first failing one is the notice */
-  getStatusChecks?(status: TStatus, deps: RoutePublicDeps<S>): AmountCheck[];
   getPublicInfo?(status: TStatus): S['publicInfo'];
   getMaxAmount(context: TContext, pair: S['pair']): bigint;
   /** plain facts for the UI, so the context stays the route's own */

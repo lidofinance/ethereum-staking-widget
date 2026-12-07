@@ -464,7 +464,7 @@ describe('ManifestSchema', () => {
         amountBanner: { enabled: false },
         swapBanner: { enabled: true },
         earnUpToBanner: { enabled: false },
-        earnExploreBanner: { enabled: true },
+        exploreEarnBanner: { enabled: true },
       });
     });
 

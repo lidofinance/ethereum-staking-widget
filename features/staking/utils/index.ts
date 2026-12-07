@@ -1,6 +1,7 @@
 export * from './motion';
 export * from './use-delayed-show';
 export * from './use-prefers-reduced-motion';
+export * from './use-media-query';
 export * from './components';
 export * from './scrollbar';
 export * from './validation';

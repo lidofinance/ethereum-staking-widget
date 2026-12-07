@@ -8,17 +8,18 @@ import {
   Pagination,
   Select,
   Spinner,
-  Stack,
   Table,
   TextLink,
   type TableColumn,
 } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
+import { MOBILE_QUERY } from 'styles/constants';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
 import { extractErrorMessage } from 'utils/extractErrorMessage';
 
 import { STAKE_PATH } from '../routing';
+import { useMediaQuery } from '../utils';
 
 import {
   CURRENCIES,
@@ -28,7 +29,14 @@ import {
   type RewardsErrorReason,
   type RewardsRow,
 } from './rewards-context';
-import { HistoryPending, HistoryState } from './styles';
+import {
+  CurrencyField,
+  HistoryCell,
+  HistoryPending,
+  HistoryState,
+  ToolbarActions,
+  ToolbarFilters,
+} from './styles';
 
 const CURRENCY_OPTIONS = CURRENCIES.map(({ id, code }) => ({
   value: id,
@@ -45,16 +53,39 @@ const signOf = (value: number | bigint) =>
   value > 0 ? '+' : value < 0 ? '-' : '';
 const abs = (value: bigint) => (value < 0n ? -value : value);
 
+const renderDate = (row: RewardsRow) => (
+  <Body as="span" color="secondary">
+    {formatBlockchainTimestamp(row.blockTime)}
+  </Body>
+);
+
+const renderChange = (row: RewardsRow) => (
+  <Body
+    as="span"
+    weight="semibold"
+    color={row.change < 0n ? 'error' : 'success'}
+  >
+    {signOf(row.change)}
+    <FormatToken amount={abs(row.change)} symbol="stETH" maxDecimalDigits={8} />
+  </Body>
+);
+
+const renderCurrencyChange = (row: RewardsRow, currency: Currency) => (
+  <>
+    {row.currencyChange !== null && signOf(row.currencyChange)}
+    <FormatPrice
+      amount={row.currencyChange === null ? null : Math.abs(row.currencyChange)}
+      currency={currency.code}
+    />
+  </>
+);
+
 const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
   {
     key: 'date',
     header: 'Date',
     sortable: true,
-    render: (row) => (
-      <Body as="span" color="secondary">
-        {formatBlockchainTimestamp(row.blockTime)}
-      </Body>
-    ),
+    render: renderDate,
   },
   {
     key: 'type',
@@ -67,44 +98,23 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
     header: 'Change',
     align: 'right',
     width: 180,
-    render: (row) => (
-      <Body
-        as="span"
-        weight="semibold"
-        color={row.change < 0n ? 'error' : 'success'}
-      >
-        {signOf(row.change)}
-        <FormatToken
-          amount={abs(row.change)}
-          symbol="stETH"
-          maxDecimalDigits={8}
-        />
-      </Body>
-    ),
+    render: renderChange,
   },
   {
     key: 'currencyChange',
     header: `${currency.symbol} Change`,
     align: 'right',
     width: 110,
-    render: (row) => (
-      <>
-        {row.currencyChange !== null && signOf(row.currencyChange)}
-        <FormatPrice
-          amount={
-            row.currencyChange === null ? null : Math.abs(row.currencyChange)
-          }
-          currency={currency.code}
-        />
-      </>
-    ),
+    render: (row) => renderCurrencyChange(row, currency),
   },
   {
     key: 'apr',
     header: 'APR',
     align: 'right',
     width: 100,
-    render: (row) => <FormatPercent value={row.apr} decimals="percent" />,
+    render: (row) => (
+      <FormatPercent value={row.apr} decimals="percent" fractionDigits={2} />
+    ),
   },
   {
     key: 'balance',
@@ -112,6 +122,31 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
     align: 'right',
     width: 132,
     render: (row) => <FormatToken amount={row.balance} maxDecimalDigits={8} />,
+  },
+];
+
+// a phone: two lines a row, no APR and balance
+const getMobileColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
+  {
+    key: 'event',
+    header: 'Date',
+    render: (row) => (
+      <HistoryCell>
+        {renderDate(row)}
+        <Body as="span">{row.label}</Body>
+      </HistoryCell>
+    ),
+  },
+  {
+    key: 'change',
+    header: 'Change',
+    align: 'right',
+    render: (row) => (
+      <HistoryCell $end>
+        {renderChange(row)}
+        <Body as="span">{renderCurrencyChange(row, currency)}</Body>
+      </HistoryCell>
+    ),
   },
 ];
 
@@ -199,7 +234,7 @@ const Toolbar = () => {
   return (
     // the table's toolbar row spreads these two apart
     <>
-      <Stack direction="row" wrap align="center" gap={24}>
+      <ToolbarFilters>
         <Checkbox
           label={
             <Body as="span" color="secondary">
@@ -220,16 +255,18 @@ const Toolbar = () => {
           onChange={filters.toggleHistoricalPrice}
           dataTestId={{ input: 'historicalStEthCheckbox' }}
         />
-      </Stack>
-      <Stack direction="row" align="center" gap={12}>
-        <Select
-          size="small"
-          aria-label="Currency"
-          options={CURRENCY_OPTIONS}
-          value={filters.currency.id}
-          onChange={filters.setCurrency}
-          dataTestId={{ trigger: 'currencyPicker' }}
-        />
+      </ToolbarFilters>
+      <ToolbarActions>
+        <CurrencyField>
+          <Select
+            size="small"
+            aria-label="Currency"
+            options={CURRENCY_OPTIONS}
+            value={filters.currency.id}
+            onChange={filters.setCurrency}
+            dataTestId={{ trigger: 'currencyPicker' }}
+          />
+        </CurrencyField>
         <Button
           size="small"
           variant="outline"
@@ -241,7 +278,7 @@ const Toolbar = () => {
         >
           Export all to CSV
         </Button>
-      </Stack>
+      </ToolbarActions>
     </>
   );
 };
@@ -249,21 +286,29 @@ const Toolbar = () => {
 export const HistoryTable = () => {
   const { history, pagination, filters } = useRewards();
   const { rows } = history;
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  // nothing to filter or sort: the card is the state alone
+  const isEmpty = rows.length === 0;
 
   return (
     <HistoryPending
       data-pending={history.isPlaceholderData}
+      data-headless={isMobile || isEmpty}
       aria-busy={history.isPlaceholderData}
     >
       <Table
-        columns={getColumns(filters.currency)}
+        columns={
+          isMobile
+            ? getMobileColumns(filters.currency)
+            : getColumns(filters.currency)
+        }
         rows={rows}
         rowKey={rowKey}
         // the backend sorts by date only
         sort={{ key: 'date', direction: filters.dateSort }}
         onSortChange={({ direction }) => filters.setDateSort(direction)}
-        minWidth={760}
-        toolbar={<Toolbar />}
+        minWidth={isMobile ? undefined : 760}
+        toolbar={!isEmpty && <Toolbar />}
         emptyState={
           <HistoryState>
             <HistoryEmpty />

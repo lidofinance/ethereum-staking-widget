@@ -15,7 +15,7 @@ import {
   useStakeFormContext,
   useStakingTokenOutList,
 } from '../stake-form-context';
-import { SwapBanner } from '../banners';
+import { SwapBanner } from '../../banners';
 import { TokenOutSelect } from '../token-out-select';
 
 export const StakeInput = () => {

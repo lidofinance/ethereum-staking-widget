@@ -1,6 +1,8 @@
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 
-import { Collapse } from '../../../utils';
+import { Collapse } from '../../utils';
+
+import { useBannerEnabled, type StakeBannerKey } from './use-banner-enabled';
 
 /** the banner cannot tell yet: it holds its slot empty, nothing below shows */
 export const BANNER_PENDING = 'pending';
@@ -12,6 +14,8 @@ export const BANNER_PENDING = 'pending';
 export type BannerDecision<TView> = TView | null | typeof BANNER_PENDING;
 
 type BannerDefinition<TProps, TView> = {
+  /** its `products.stake.banners` switch; `null`: none */
+  manifestSwitch: StakeBannerKey | null;
   /** a hook: reads everything the banner depends on and decides */
   useDecision: (props: TProps) => BannerDecision<TView>;
   View: ComponentType<TView>;
@@ -32,24 +36,44 @@ export type Banner<TProps extends object = object> = {
 
 export const defineBanner = <TProps extends object, TView extends object>(
   name: string,
-  { useDecision, View, animate = false }: BannerDefinition<TProps, TView>,
+  {
+    manifestSwitch,
+    useDecision,
+    View,
+    animate = false,
+  }: BannerDefinition<TProps, TView>,
 ): Banner<TProps> => {
-  const DefinedBanner = ({
-    fallback = null,
-    ...props
-  }: TProps & FallbackProps) => {
-    const decision = useDecision(props as TProps);
+  const Decided = ({
+    props,
+    fallback,
+  }: {
+    props: TProps;
+    fallback: ReactNode;
+  }) => {
+    const decision = useDecision(props);
     const isShown = decision !== null && decision !== BANNER_PENDING;
     const view = isShown ? <View {...decision} /> : null;
-    const rest = decision === null ? fallback : null;
-    if (!animate) return <>{view ?? rest}</>;
+    const next = decision === null ? fallback : null;
+    if (!animate) return <>{view ?? next}</>;
     return (
       <>
         <Collapse open={isShown}>{view}</Collapse>
-        {rest}
+        {next}
       </>
     );
   };
+  Decided.displayName = `${name}Decision`;
+
+  // switched off, the decision does not mount: nothing it reads loads
+  const DefinedBanner = ({
+    fallback = null,
+    ...props
+  }: TProps & FallbackProps) =>
+    useBannerEnabled(manifestSwitch) ? (
+      <Decided props={props as TProps} fallback={fallback} />
+    ) : (
+      <>{fallback}</>
+    );
   DefinedBanner.displayName = name;
   return DefinedBanner;
 };

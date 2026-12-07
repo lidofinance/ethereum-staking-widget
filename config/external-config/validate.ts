@@ -420,14 +420,14 @@ const bannerSwitchSchema = (enabledByDefault: boolean) =>
     z.object({ enabled: z.boolean().catch(enabledByDefault) }),
   );
 
-// promos only: the Dual Governance warning has no switch, a manifest cannot hide it
+// the stake pages' promos; `amountBanner` also gates the header and wallet modal copies
 const StakeBannersSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({
     amountBanner: bannerSwitchSchema(false),
     swapBanner: bannerSwitchSchema(true),
     earnUpToBanner: bannerSwitchSchema(false),
-    earnExploreBanner: bannerSwitchSchema(true),
+    exploreEarnBanner: bannerSwitchSchema(true),
   }),
 );
 

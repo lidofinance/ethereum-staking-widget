@@ -8,7 +8,6 @@ import { getReferralAddress } from 'utils/get-referral-address';
 
 import {
   getTokenAddressOrThrow,
-  readTokenBalance,
   sendUnwrapWeth,
   unwrapWethStep,
   wethFlowPartialResultGuard,
@@ -19,14 +18,11 @@ import type {
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import {
-  STAKE_STEP,
-  stakeModalStages,
-  type StakeFlowBannerData,
-} from '../shared';
+import { STAKE_STEP, readHoldingsBefore, stakeModalStages } from '../shared';
 
-type StakeData = StakeFlowBannerData & {
+type StakeData = {
   referralAddress: Address;
+  holdingsBefore?: bigint;
 };
 
 /**
@@ -45,14 +41,11 @@ export const submitStake = async (
     transaction: { label: 'Stake', token: tokenIn.token, amount },
 
     prepare: async () => {
-      const [referralAddress, stethBefore] = await Promise.all([
+      const [referralAddress, holdingsBefore] = await Promise.all([
         getReferralAddress(referral, core.publicClient),
-        // only for the success banner: a failed read must not stop the stake
-        readTokenBalance(tools.wagmiConfig, tokenOut, tools.account).catch(
-          () => undefined,
-        ),
+        readHoldingsBefore(tools, tokenOut.chainId),
       ]);
-      return { referralAddress, stethBefore };
+      return { referralAddress, holdingsBefore };
     },
     // encoded without a gas estimate: for WETH the ETH only exists once
     // the unwrap landed
@@ -80,7 +73,9 @@ export const submitStake = async (
               config.STAKE_GASLIMIT_FALLBACK,
             ),
           }),
-    ...stakeModalStages<StakeData>(values, submission, tools),
+    ...stakeModalStages<StakeData>(values, submission, tools, {
+      holdingsBefore: (data) => data.holdingsBefore,
+    }),
   });
 
   return wethFlowPartialResultGuard(result, tokenIn.chainId);
