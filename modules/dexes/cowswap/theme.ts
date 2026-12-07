@@ -1,31 +1,36 @@
 import { CowSwapWidgetPalette } from '@cowprotocol/widget-react';
 import { arbitrum, base, linea, mainnet } from 'viem/chains';
-import { themeDark, themeLight } from '@lidofinance/lido-ui';
+
+// literal colors: the widget renders in an iframe, the app's CSS variables do not reach it
+const PRIMARY = '#00a3ff';
+const WARNING = '#EC8600';
+const DANGER = '#e14d4d';
+const SUCCESS = '#53BA95';
 
 export const cowSwapThemeDark: CowSwapWidgetPalette = {
   baseTheme: 'dark',
-  primary: themeDark.colors.primary,
-  background: themeDark.colors.background,
+  primary: PRIMARY,
+  background: '#1c1c21',
   paper: '#2D2D35',
-  text: themeDark.colors.text,
-  warning: themeDark.colors.warning,
-  alert: themeDark.colors.warningBackground,
-  danger: themeDark.colors.error,
-  info: themeDark.colors.warning,
-  success: themeDark.colors.success,
+  text: '#fff',
+  warning: WARNING,
+  alert: '#FFFAE0',
+  danger: DANGER,
+  info: WARNING,
+  success: SUCCESS,
 };
 
 export const cowSwapThemeLight: CowSwapWidgetPalette = {
   baseTheme: 'light',
-  primary: themeLight.colors.primary,
+  primary: PRIMARY,
   background: '#F2F2F2',
-  paper: themeLight.colors.foreground,
-  text: themeLight.colors.text,
-  warning: themeLight.colors.warning,
-  alert: themeLight.colors.warning,
-  danger: themeLight.colors.error,
-  info: themeLight.colors.warning,
-  success: themeLight.colors.success,
+  paper: '#fff',
+  text: '#273852',
+  warning: WARNING,
+  alert: WARNING,
+  danger: DANGER,
+  info: WARNING,
+  success: SUCCESS,
 };
 
 export type ChainWidgetStyle = {

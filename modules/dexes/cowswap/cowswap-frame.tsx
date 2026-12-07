@@ -9,6 +9,7 @@ import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
+import { Spinner } from '@lidofinance/lido-app-ui';
 import { useTheme } from 'styled-components';
 
 import { useDappStatus } from 'modules/web3';
@@ -33,7 +34,7 @@ import {
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
 import type { CowswapProfile, CowswapTokenList } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
-import { LoaderStyled, DexWrapper } from './styles';
+import { DexWrapper, LoaderCover } from './styles';
 import {
   CHAIN_WIDGET_STYLE,
   cowSwapThemeDark,
@@ -51,8 +52,6 @@ export type CowswapFrameProps = {
   profile: CowswapProfile;
   // subset of profile.chainIds still enabled, e.g. by the manifest
   chainIds?: readonly number[];
-  // cancel the host Block bottom padding once loaded
-  consumeBottomSpace?: boolean;
   // px, when the widget card is narrower than its iframe
   loaderMaxWidth?: number;
   // CSS box-shadow of the widget card, when the host block does not draw its own
@@ -64,7 +63,6 @@ export type CowswapFrameProps = {
 export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   profile,
   chainIds = profile.chainIds,
-  consumeBottomSpace = true,
   loaderMaxWidth,
   cardShadow,
   widgetStyle,
@@ -142,7 +140,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   });
 
   // throws on loading timeout/onError; a new provider or a pending one recreates the widget
-  const { isLoading, isLoaded, onLoaded, onError, triggerRefresh, refreshId } =
+  const { isLoading, onLoaded, onError, triggerRefresh, refreshId } =
     useLoadingStates(provider ?? isProviderPending);
 
   const refetchBalances = useRefetchBalances();
@@ -339,7 +337,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   return (
     <>
-      <DexWrapper $consumeBottomSpace={consumeBottomSpace && isLoaded}>
+      <DexWrapper>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (
           <CowSwapWidget
@@ -355,7 +353,9 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             onReady={onLoaded}
           />
         )}
-        <LoaderStyled $isVisible={isLoading} $maxWidth={loaderMaxWidth} />
+        <LoaderCover $isVisible={isLoading} $maxWidth={loaderMaxWidth}>
+          {isLoading && <Spinner size="lg" label="Loading the swap" />}
+        </LoaderCover>
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
     </>

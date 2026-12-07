@@ -60,7 +60,6 @@ export const useLoadingStates = (widgetKey: unknown) => {
 
   return {
     isLoading,
-    isLoaded: !isLoading && !error,
     onLoaded,
     onError,
     triggerRefresh,

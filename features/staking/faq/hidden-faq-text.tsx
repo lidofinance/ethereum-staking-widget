@@ -20,19 +20,26 @@ type HiddenFaqTextProps = { children: ReactNode };
 
 /**
  * The FAQ as plain text, always in the page and the server HTML, for screen
- * readers and crawlers; hidden from sight, the drawer is what people see.
- * Its links leave the tab order: a keyboard user would land on nothing visible
+ * readers and crawlers; hidden from sight, the drawer is what people see
  */
 export const HiddenFaqText = ({ children }: HiddenFaqTextProps) => {
   const headingId = useId();
   const ref = useRef<HTMLSpanElement>(null);
 
-  // every render: an item can come and go with the chain
+  // links leave the tab order: a keyboard user would land on nothing visible;
+  // items can come and go with the chain, new ones are caught as they mount
   useEffect(() => {
-    ref.current
-      ?.querySelectorAll(FOCUSABLE)
-      .forEach((element) => element.setAttribute('tabindex', '-1'));
-  });
+    const root = ref.current;
+    if (!root) return;
+    const untab = () =>
+      root
+        .querySelectorAll(FOCUSABLE)
+        .forEach((element) => element.setAttribute('tabindex', '-1'));
+    untab();
+    const observer = new MutationObserver(untab);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <HiddenFaqTextContext.Provider value>

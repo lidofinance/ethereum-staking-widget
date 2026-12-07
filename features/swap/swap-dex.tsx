@@ -31,7 +31,6 @@ export const SwapDex = () => {
       <CowswapDex
         profile={SWAP_COWSWAP_PROFILE}
         chainIds={chainIds}
-        consumeBottomSpace={false}
         loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
         cardShadow={SWAP_CARD_SHADOW}
       />

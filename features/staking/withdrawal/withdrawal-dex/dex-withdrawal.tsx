@@ -14,7 +14,6 @@ export const DexWithdrawal = () => {
     <CowswapDex
       profile={WITHDRAWALS_COWSWAP_PROFILE}
       // the page card pads it
-      consumeBottomSpace={false}
       widgetStyle={WITHDRAWALS_WIDGET_STYLE}
     />
   );
