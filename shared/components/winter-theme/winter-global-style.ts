@@ -1,5 +1,9 @@
 import { createGlobalStyle } from 'styled-components';
 
+import { WINTER_VEIL_Z_INDEX } from 'styles/constants';
+
+import { WINTER_VEIL_ATTR } from './constants';
+
 // Theme tokens branch in CSS (see styles/global.ts): data-lido-theme is set
 // before the first paint, theme.name is not. The canvases read the same
 // tokens through getComputedStyle.
@@ -67,6 +71,13 @@ const DARK = `
   --winter-day-display: none;
 `;
 
+// how far a veil fades out past its block, px
+const VEIL_FADE = 96;
+
+const veilFade = (direction: string) =>
+  `linear-gradient(${direction}, transparent, #000 ${VEIL_FADE}px, #000 calc(100% - ${VEIL_FADE}px), transparent)`;
+const VEIL_MASK = `${veilFade('90deg')}, ${veilFade('180deg')}`;
+
 export const WinterGlobalStyle = createGlobalStyle`
   html,
   [data-lido-theme='light'] {
@@ -83,6 +94,37 @@ export const WinterGlobalStyle = createGlobalStyle`
 
   /* the app's fixed 1560x784 glow would show its edges over the sky */
   [data-background-gradient] {
+    display: none;
+  }
+
+  /* the veils reach past the page edges: no sideways scroll. On the app
+     root, not body: body's overflow goes to the viewport, which still
+     scrolls */
+  #__next {
+    overflow-x: clip;
+  }
+
+  /* a veil in the page colour, solid under the block and fading out past
+     its edges. Gradients, not a blurred shadow: a big blur is drawn in
+     tiles and shows seams and a step at the block's edge */
+  [${WINTER_VEIL_ATTR}] {
+    position: relative;
+  }
+  [${WINTER_VEIL_ATTR}]::before {
+    content: '';
+    position: absolute;
+    z-index: ${WINTER_VEIL_Z_INDEX};
+    inset: -${VEIL_FADE}px;
+    background: var(--lido-color-background);
+    opacity: 0.8;
+    pointer-events: none;
+    mask-image: ${VEIL_MASK};
+    mask-composite: intersect;
+    -webkit-mask-image: ${VEIL_MASK};
+    -webkit-mask-composite: source-in;
+  }
+  /* inside a veiled block a second veil would only darken it */
+  [${WINTER_VEIL_ATTR}] [${WINTER_VEIL_ATTR}]::before {
     display: none;
   }
 

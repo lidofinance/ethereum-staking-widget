@@ -34,6 +34,14 @@ export const ListWrapper = styled.div`
   }
 `;
 
+// Legacy vaults and the disclaimers: text right on the page background.
+// data-winter-veil: the holiday theme lays a veil under it
+export const ListFooter = styled.div.attrs({ 'data-winter-veil': true })`
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+`;
+
 export const CardsStack = styled.div`
   display: flex;
   flex-direction: column;
