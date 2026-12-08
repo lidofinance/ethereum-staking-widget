@@ -7,7 +7,6 @@ export const enum API_ROUTES {
   VALIDATION = 'api/validation',
   CONFIG_MANIFEST = 'api/config-manifest',
   GEO = 'api/geo',
-  SWAP_ONE_INCH = 'api/swap/one-inch',
 }
 
 /**

@@ -4,6 +4,7 @@ import { FetcherError } from 'utils/fetcherError';
 
 import {
   COWSWAP_QUOTE_TIMEOUT_MS,
+  getCowswapSellQuote,
   getCowswapSellRate,
 } from '../get-cowswap-sell-rate';
 
@@ -83,6 +84,13 @@ describe('getCowswapSellRate', () => {
     expect(await getCowswapSellRate(params())).toBe(
       (BigInt(QUOTED_BUY) * 10n ** 18n) / BigInt(QUOTED_SELL),
     );
+  });
+
+  it('returns the quoted amounts after network costs', async () => {
+    expect(await getCowswapSellQuote(params())).toEqual({
+      sellAmount: BigInt(QUOTED_SELL),
+      buyAmount: BigInt(QUOTED_BUY),
+    });
   });
 
   it('floors the division', async () => {

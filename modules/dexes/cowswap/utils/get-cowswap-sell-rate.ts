@@ -16,7 +16,7 @@ const COWSWAP_QUOTE_RESPONSE_SCHEMA = z.object({
   }),
 });
 
-type GetCowswapSellRateParams = {
+type GetCowswapSellQuoteParams = {
   chainId: number;
   sellToken: Address;
   buyToken: Address;
@@ -24,14 +24,19 @@ type GetCowswapSellRateParams = {
   signal?: AbortSignal;
 };
 
-// buy amount per 1 sell token before network costs and partner fee, 18 decimals; matches the widget price line
-export const getCowswapSellRate = async ({
+// both amounts are after network costs and before the partner fee
+export type CowswapSellQuote = {
+  sellAmount: bigint;
+  buyAmount: bigint;
+};
+
+export const getCowswapSellQuote = async ({
   chainId,
   sellToken,
   buyToken,
   sellAmount,
   signal,
-}: GetCowswapSellRateParams): Promise<bigint> => {
+}: GetCowswapSellQuoteParams): Promise<CowswapSellQuote> => {
   const environment = COWSWAP_API_NETWORKS[chainId];
   if (!environment) {
     throw new Error(`CoW API does not support chain ${chainId}`);
@@ -64,6 +69,14 @@ export const getCowswapSellRate = async ({
     throw new Error('CoW quote has a zero amount');
   }
 
+  return { sellAmount: quotedSellAmount, buyAmount: quotedBuyAmount };
+};
+
+// buy amount per 1 sell token before network costs and partner fee, 18 decimals; matches the widget price line
+export const getCowswapSellRate = async (
+  params: GetCowswapSellQuoteParams,
+): Promise<bigint> => {
+  const { sellAmount, buyAmount } = await getCowswapSellQuote(params);
   // both quoted amounts are after network costs, so their ratio is the price before fees
-  return (quotedBuyAmount * RATE_PRECISION) / quotedSellAmount;
+  return (buyAmount * RATE_PRECISION) / sellAmount;
 };
