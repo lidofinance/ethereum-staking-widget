@@ -1,4 +1,3 @@
-import { formatEther } from 'viem';
 import type { Resolver } from 'react-hook-form';
 import invariant from 'tiny-invariant';
 
@@ -7,18 +6,12 @@ import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-
 import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 import { awaitWithTimeout } from 'utils/await-with-timeout';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { getTokenSymbol, TokenSymbol } from 'utils/get-token-symbol';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
   DVVWithdrawalFormValidationContext,
   DVVWithdrawalFormValues,
 } from '../types';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
-
-const messageMaxBalance = (max: bigint, token: TokenSymbol) =>
-  `Entered ${getTokenSymbol(
-    token,
-  )} amount exceeds your available balance of ${formatEther(max)}`;
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
 
 export const DVVWithdrawalFormValidationResolver: Resolver<
   DVVWithdrawalFormValues,
@@ -44,27 +37,17 @@ export const DVVWithdrawalFormValidationResolver: Resolver<
     );
 
     // 100 wei as withdrawal minimum to avoid share conversion issues
-    const minWithdrawal = 100n;
+    validateBigintMin('amount', amount, 100n, 'Amount too small');
 
-    validateBigintMin(
-      'amount',
-      amount,
-      minWithdrawal,
-      `Enter amount larger than ${formatEther(minWithdrawal)}`,
-    );
-
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, TOKEN_SYMBOLS.dvsteth),
-    );
+    validateVaultBalance(amount, balance, TOKEN_SYMBOLS.dvsteth);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'DVVWithdrawalForm', 'amount');
+    return handleResolverValidationError(error, 'DVVWithdrawalForm', 'amount', {
+      silent: true,
+    });
   }
 };

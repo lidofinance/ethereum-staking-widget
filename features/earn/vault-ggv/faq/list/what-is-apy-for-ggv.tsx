@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatIsApyForGGV: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What is APY for GGV, and how is it calculated?"
-      id="what-is-apy-for-ggv"
+      id="faq-what-is-apy-for-ggv"
     >
       <p>
         APY is the annual percentage yield including compounding. In the context
@@ -26,6 +26,6 @@ export const WhatIsApyForGGV: FC = () => {
           including changes to blockchain protocols and validator performance.
         </i>
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

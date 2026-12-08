@@ -168,7 +168,6 @@ const FeatureFlagsSchema = z
     holidayDecorEnabled: z.boolean(),
     earnSmartSuggestEnabled: z.boolean(),
     earnInfoBannerEnabled: z.boolean(),
-    ggvBulkWithdrawEnabled: z.boolean(),
   })
   .partial();
 

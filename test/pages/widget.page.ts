@@ -5,17 +5,17 @@ export class WidgetPage {
   readonly page: Page;
   readonly title: Locator;
   readonly stakeFormButton: Locator;
-  readonly lidoStatistic: Locator;
+  readonly totalStaked: Locator;
+  readonly stakers: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.title = this.page.locator('h1', { hasText: 'Stake Ether' });
+    this.title = this.page.locator('h1', { hasText: 'Liquid staking' });
     this.stakeFormButton = this.page.locator('main button', {
-      hasText: /^(Connect wallet|Unsupported chain)$/,
+      hasText: /^(Connect wallet|Switch to .+)$/,
     });
-    this.lidoStatistic = this.page.locator('section', {
-      hasText: 'Statistics of the Lido protocol',
-    });
+    this.totalStaked = this.page.getByTestId('totalStaked');
+    this.stakers = this.page.getByTestId('stakers');
   }
 
   async goto() {

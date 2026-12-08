@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { getTokenAddress } from 'config/networks/token-address';
 import { useDappStatus } from 'modules/web3/hooks';
-import type { STGDepositTokens } from '../form-context/types';
 import { useSTGCollect } from '../../hooks/use-stg-collect';
-import { STG_DEPOSIT_TOKENS } from '../../consts';
+import { STG_DEPOSIT_TOKENS, type STGDepositTokens } from '../../consts';
 
 export type DepositRequest = {
   createdTimestamp: bigint;

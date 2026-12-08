@@ -10,13 +10,9 @@ import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
 import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
 
 import { awaitWithTimeout } from 'utils/await-with-timeout';
-import { type TokenSymbol } from 'consts/tokens';
-
-const messageMaxBalance = (_max: bigint, token: TokenSymbol) =>
-  `Insufficient ${token} balance`;
 
 export const EthVaultDepositFormValidationResolver: Resolver<
   ETHDepositFormValues,
@@ -46,18 +42,15 @@ export const EthVaultDepositFormValidationResolver: Resolver<
 
     const { balance } = awaitedContext[token];
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, token),
-    );
+    validateVaultBalance(amount, balance, token);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'ETHDepositForm', 'token');
+    return handleResolverValidationError(error, 'ETHDepositForm', 'amount', {
+      silent: true,
+    });
   }
 };

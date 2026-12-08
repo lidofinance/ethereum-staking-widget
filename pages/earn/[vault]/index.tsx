@@ -6,9 +6,11 @@ import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
 import {
   EARN_VAULT_DEPOSIT_SLUG,
+  EARN_VAULT_WITHDRAW_SLUG,
   EARN_VAULTS,
   EarnVaultKey,
 } from 'features/earn/consts';
+import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 type PageParams = {
   vault: EarnVaultKey;
@@ -41,8 +43,12 @@ export default function VaultRedirect({ vault }: PageParams) {
   useEffect(() => {
     if (!router.isReady) return;
     const { vault: _vault, ...query } = router.query;
+    // legacy vaults are closed for deposits
+    const action = isLegacyVault(vault)
+      ? EARN_VAULT_WITHDRAW_SLUG
+      : EARN_VAULT_DEPOSIT_SLUG;
     void router.replace({
-      pathname: `${EARN_PATH}/${vault}/${EARN_VAULT_DEPOSIT_SLUG}`,
+      pathname: `${EARN_PATH}/${vault}/${action}`,
       query,
     });
   }, [router, router.isReady, vault]);

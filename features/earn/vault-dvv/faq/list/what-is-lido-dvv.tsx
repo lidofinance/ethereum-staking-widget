@@ -1,5 +1,6 @@
 import { FC } from 'react';
-import { Accordion, Link } from '@lidofinance/lido-ui';
+import { Link } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatIsLidoDVV: FC = () => {
   const LEARN_MORE_PATH = 'https://docs.mellow.finance/dvsteth-vault/overview';
@@ -7,10 +8,7 @@ export const WhatIsLidoDVV: FC = () => {
     'https://x.com/LidoFinance/status/2044837898235646021';
 
   return (
-    <Accordion
-      defaultExpanded
-      summary="What is Lido DVV, and how does it work?"
-    >
+    <FaqItem defaultExpanded summary="What is Lido DVV, and how does it work?">
       <p>
         The Decentralized Validator Vault accepts ETH deposits to the Lido
         protocol, accelerating the adoption of Distributed Validator Technology
@@ -22,6 +20,6 @@ export const WhatIsLidoDVV: FC = () => {
         the number of corresponding DVT-based validators active in the Lido
         protocol. <Link href={LEARN_MORE_PATH}>Learn more.</Link>
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

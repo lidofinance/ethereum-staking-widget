@@ -6,13 +6,13 @@ import {
   useTransactionModalStage,
 } from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
 import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { getTokenSymbol } from 'utils/get-token-symbol';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
 import { TxAmount } from 'shared/transaction-modal/tx-stages-parts/tx-amount';
 
 const STAGE_OPERATION_ARGS = {
-  willReceiveToken: getTokenSymbol('wstETH'),
-  token: getTokenSymbol('wstETH'),
+  willReceiveToken: TOKEN_SYMBOLS.wsteth,
+  token: TOKEN_SYMBOLS.wsteth,
   operationText: 'Claiming',
 };
 
@@ -49,7 +49,8 @@ const getTxModalStagesRequest = (
         txHash={txHash}
         title={
           <>
-            <TxAmount amount={amount} symbol={'wstETH'} /> has been claimed.
+            <TxAmount amount={amount} symbol={TOKEN_SYMBOLS.wsteth} /> has been
+            claimed.
           </>
         }
         description={null}

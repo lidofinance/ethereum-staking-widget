@@ -3,7 +3,7 @@ import invariant from 'tiny-invariant';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
 import { getSTGCollectorContract, getSTGVaultContract } from '../contracts';
-import { STG_COLLECTOR_CONFIG } from '../consts';
+import { STG_COLLECTOR_CONFIG, STG_QUERY_SCOPE } from '../consts';
 
 export type STGCollectResponse = {
   vault: string;
@@ -57,7 +57,11 @@ export const useSTGCollect = () => {
   const address = _address ?? '0x0000000000000000000000000000000000000000';
 
   const query = useQuery({
-    queryKey: ['stg', 'collect', { address: address ?? null }] as const,
+    queryKey: [
+      STG_QUERY_SCOPE,
+      'collect',
+      { address: address ?? null },
+    ] as const,
     queryFn: async () => {
       invariant(publicClientMainnet, 'Public client is not available');
 

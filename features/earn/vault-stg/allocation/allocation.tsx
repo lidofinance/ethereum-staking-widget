@@ -1,13 +1,17 @@
-import { VaultAllocation } from 'features/earn/shared/vault-allocation/vault-allocation';
-import { useSTGAllocation } from './hooks/use-stg-allocation';
+import { AllocationCard } from 'features/earn/shared/metavault-allocation';
+import { METAVAULT_ALLOCATION_TOOLTIP } from 'features/earn/shared/vault-page';
 
-const FOOTER_TEXT =
-  'Data is provided by Mellow’s API and reflects the most recent snapshot at the time of update. As a result, the TVL shown here may differ from the vault’s TVL due to the data timestamp';
+import { useSTGAllocation } from './hooks/use-stg-allocation';
 
 export const Allocation = () => {
   const { data, isLoading } = useSTGAllocation();
 
   return (
-    <VaultAllocation data={data} isLoading={isLoading} footer={FOOTER_TEXT} />
+    <AllocationCard
+      data={data}
+      isLoading={isLoading}
+      isError={false}
+      updatedTooltip={METAVAULT_ALLOCATION_TOOLTIP}
+    />
   );
 };

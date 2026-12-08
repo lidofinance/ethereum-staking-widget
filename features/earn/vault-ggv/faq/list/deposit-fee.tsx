@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const DepositFee: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What fees are applied when I deposit into GGV?"
-      id="deposit-fee"
+      id="faq-deposit-fee"
     >
       <span>
         When you deposit your tokens, you receive GG tokens that represent your
@@ -25,6 +25,6 @@ export const DepositFee: FC = () => {
         So, while your GG token balance stays the same, the value per token
         adjusts to account for fees and performance.
       </span>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

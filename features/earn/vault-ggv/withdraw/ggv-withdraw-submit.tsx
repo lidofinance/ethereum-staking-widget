@@ -1,16 +1,20 @@
-import { VaultSubmitButton } from 'features/earn/shared/vault-submit-button';
+import { VaultFormSubmit } from 'features/earn/shared/vault-form-ui';
 
 import { useGGVAvailable } from '../hooks/use-ggv-available';
+import { useGGVWithdrawBlockedMessage } from './ggv-withdraw-blocked-message';
 
 export const GGVWithdrawSubmitButton = () => {
-  const { isGGVAvailable, isWithdrawEnabled } = useGGVAvailable();
+  const { isGGVAvailable } = useGGVAvailable();
+  const blockedMessage = useGGVWithdrawBlockedMessage();
 
   return (
-    <VaultSubmitButton
-      disabled={!isWithdrawEnabled}
-      isAvailable={isGGVAvailable}
+    <VaultFormSubmit
+      action="withdraw"
+      isVaultAvailable={isGGVAvailable}
+      blockedMessage={blockedMessage}
+      showSecurityNote={false}
     >
       Withdraw
-    </VaultSubmitButton>
+    </VaultFormSubmit>
   );
 };

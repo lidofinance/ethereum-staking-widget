@@ -1,15 +1,26 @@
-import React from 'react';
-import { VaultSubmitButton } from 'features/earn/shared/vault-submit-button';
+import {
+  VaultFormSubmit,
+  getWithdrawBlockedMessage,
+} from 'features/earn/shared/vault-form-ui';
+
 import { useUsdVaultAvailable } from '../hooks/use-vault-available';
 
-export const UsdVaultWithdrawSubmitButton: React.FC = () => {
-  const { isUsdVaultAvailable, isWithdrawEnabled } = useUsdVaultAvailable();
+export const UsdVaultWithdrawSubmitButton = () => {
+  const { isUsdVaultAvailable, isWithdrawEnabled, withdrawPauseReasonText } =
+    useUsdVaultAvailable();
+
   return (
-    <VaultSubmitButton
+    <VaultFormSubmit
+      action="withdraw"
+      isVaultAvailable={isUsdVaultAvailable}
       disabled={!isWithdrawEnabled}
-      isAvailable={isUsdVaultAvailable}
+      blockedMessage={getWithdrawBlockedMessage({
+        isVaultAvailable: isUsdVaultAvailable,
+        isWithdrawEnabled,
+        withdrawPauseReasonText,
+      })}
     >
       Request withdrawal
-    </VaultSubmitButton>
+    </VaultFormSubmit>
   );
 };

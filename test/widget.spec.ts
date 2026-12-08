@@ -6,5 +6,7 @@ test('widget page should contain info', async ({ page }) => {
   const widgetPage = new WidgetPage(page);
   await widgetPage.goto();
   await expect(widgetPage.stakeFormButton).toBeVisible();
-  expect(await widgetPage.lidoStatistic.textContent()).not.toContain('N/A');
+  // the stats show N/A for a missing value: a digit means real data
+  await expect(widgetPage.totalStaked).toHaveText(/\d/);
+  await expect(widgetPage.stakers).toHaveText(/\d/);
 });

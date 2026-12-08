@@ -76,7 +76,7 @@ const getTxModalStagesWithdraw = (
       <VaultDepositTxStageSuccess
         txHash={txHash}
         newBalance={newBalance}
-        balanceSymbol={'wstETH'}
+        balanceSymbol={TOKEN_SYMBOLS.wsteth}
         description={`Withdrawal operation was successful`}
       />,
       {

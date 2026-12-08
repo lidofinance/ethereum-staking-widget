@@ -4,19 +4,15 @@ import { useVaultAvailable } from 'features/earn/shared/hooks/use-vault-availabl
 export const useGGVAvailable = () => {
   const {
     isVaultAvailable: isGGVAvailable,
-    isDepositEnabled,
     isVaultDeprecated,
     isWithdrawEnabled,
-    depositPauseReasonText,
     withdrawPauseReasonText,
   } = useVaultAvailable({ vaultName: VAULT_NAME, contractName: 'ggvVault' });
 
   return {
     isGGVAvailable,
-    isDepositEnabled,
     isVaultDeprecated,
     isWithdrawEnabled,
-    depositPauseReasonText,
     withdrawPauseReasonText,
   };
 };

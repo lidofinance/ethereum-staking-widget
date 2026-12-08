@@ -9,9 +9,10 @@ import { config } from 'config';
 import { useKeptQuery } from 'shared/hooks/use-kept-query';
 import { LinkIpfs } from 'shared/components/link-ipfs';
 
-// TODO: make LocalLink support passing hash
-// Currently, hash is not supported because LinkIpfs does not support it,
-// since routing in IPFS is using hashes like this: /#/path
+export { useLocalNavigate } from './use-local-navigate';
+
+// TODO: support hash in IPFS mode
+// LinkIpfs does not support hash, because IPFS routing uses hashes like this: /#/path
 // Ideally, LocalLink must be compatible with href as object
 
 type LocalLinkProps = PropsWithChildren<
@@ -35,12 +36,15 @@ export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
         );
       }
 
+      // Keep the hash out of pathname. Else the query goes after the hash.
+      const [pathname, hash] = href.split('#');
+
       return (
         <Link
           {...restProps}
           ref={ref}
           legacyBehavior={false}
-          href={{ pathname: href, query: extraQuery }}
+          href={{ pathname, query: extraQuery, hash }}
         />
       );
     }

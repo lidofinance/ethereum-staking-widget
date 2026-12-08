@@ -1,5 +1,9 @@
-import { ReactNode, FC, PropsWithChildren } from 'react';
+import { ReactNode, FC, PropsWithChildren, useState } from 'react';
 import { TestEnvBanner } from './test-env-banner';
+import {
+  FloatingActionsSlot,
+  FloatingActionsSlotContext,
+} from './floating-actions-slot';
 
 import type { ContainerProps } from '@lidofinance/lido-ui';
 
@@ -19,17 +23,16 @@ type Props = {
   title?: ReactNode;
   subtitle?: ReactNode;
   containerSize?: ContainerProps['size'];
-  stylesV2?: boolean;
-  /** floating action between main and footer, e.g. the FAQ button */
-  fab?: ReactNode;
 };
 
 export const Layout: FC<PropsWithChildren<Props>> = (props) => {
-  const { title, subtitle, containerSize, stylesV2, fab } = props;
+  const { title, subtitle, containerSize } = props;
   const { children } = props;
+  const [floatingActionsSlot, setFloatingActionsSlot] =
+    useState<HTMLDivElement | null>(null);
 
   return (
-    <>
+    <FloatingActionsSlotContext.Provider value={floatingActionsSlot}>
       <TestEnvBanner />
       <Header />
       <Main size={containerSize}>
@@ -38,12 +41,12 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
             <IPFSInfoBox />
           </IPFSInfoBoxOnlyMobileAndPortableWrapper>
         )}
-        {title && <LayoutTitleStyle $v2={stylesV2}>{title}</LayoutTitleStyle>}
+        {title && <LayoutTitleStyle>{title}</LayoutTitleStyle>}
         {subtitle && <LayoutSubTitleStyle>{subtitle}</LayoutSubTitleStyle>}
         {children}
       </Main>
-      {fab}
+      <FloatingActionsSlot ref={setFloatingActionsSlot} />
       <Footer />
-    </>
+    </FloatingActionsSlotContext.Provider>
   );
 };

@@ -1,15 +1,18 @@
-import { Question, Tooltip } from '@lidofinance/lido-ui';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
-  RequestsContainer,
-  ActionableTitle,
-} from 'modules/mellow-meta-vaults/components/request';
-import { ButtonInline } from 'shared/components/button-inline/button-inline';
+  VaultPositionRequests,
+  VaultRequestRow,
+  VaultRequestsActionRow,
+} from 'features/earn/shared/vault-form-ui';
+
 import { useEthVaultWithdrawRequests } from './hooks/use-withdraw-requests';
-import { EthVaultWithdrawRequestClaimable } from './withdraw-request/withdraw-request-claimable';
-import { EthVaultWithdrawRequestPending } from './withdraw-request/withdraw-request-pending';
 import { useEthVaultAvailable } from '../hooks/use-vault-available';
 import { useEthVaultWithdrawClaim } from './hooks/use-withdraw-claim';
 import { useEthVaultWithdrawClaimAll } from './hooks/use-withdraw-claim-all';
+import { ETH_VAULT_TOKEN_SYMBOL } from '../consts';
+
+const TOOLTIP_TEXT =
+  'The final claimable wstETH may differ slightly, since your request continues earning until processing is complete.';
 
 export const EthVaultWithdrawRequests = () => {
   const { isEthVaultAvailable } = useEthVaultAvailable();
@@ -24,71 +27,44 @@ export const EthVaultWithdrawRequests = () => {
   const claimableRequests = requestsData?.claimableRequests || [];
   const pendingRequests = requestsData?.pendingRequests || [];
 
-  const TOOLTIP_TEXT =
-    'The final claimable wstETH may differ slightly, since your request continues earning until processing is complete.';
-
   if (requests.length === 0 || !isEthVaultAvailable) return null;
 
   return (
-    <RequestsContainer>
-      {claimableRequests.length > 0 && (
-        <ActionableTitle>
-          Ready to claim{' '}
-          <Tooltip placement="bottomLeft" title={TOOLTIP_TEXT}>
-            <Question
-              style={{
-                height: 20,
-                width: 20,
-                color: 'var(--lido-color-textSecondary)',
-              }}
-            />
-          </Tooltip>
-          {claimableRequests.length > 1 && (
-            <ButtonInline
-              $variant="small"
-              disabled={isClaiming}
-              onClick={withdrawClaimAll}
-            >
-              Claim all
-            </ButtonInline>
-          )}
-        </ActionableTitle>
-      )}
-      {claimableRequests?.map((request) => (
-        <EthVaultWithdrawRequestClaimable
+    <VaultPositionRequests>
+      {pendingRequests.map((request) => (
+        <VaultRequestRow
           key={request.timestamp}
-          request={request}
-          claim={() =>
-            withdrawClaim({
-              amount: request.assets,
-              timestamp: Number(request.timestamp),
-            })
-          }
-          isClaiming={isClaiming}
+          amount={request.shares}
+          symbol={ETH_VAULT_TOKEN_SYMBOL}
+          status="withdrawing"
+          tooltip={TOOLTIP_TEXT}
         />
       ))}
-      {pendingRequests.length > 0 && (
-        <ActionableTitle>
-          Pending withdrawal request{pendingRequests.length > 1 ? 's' : ''}
-          <Tooltip placement="bottomLeft" title={TOOLTIP_TEXT}>
-            <Question
-              style={{
-                height: 20,
-                width: 20,
-                color: 'var(--lido-color-textSecondary)',
-              }}
-            />
-          </Tooltip>
-        </ActionableTitle>
+      {claimableRequests.map((request) => (
+        <VaultRequestRow
+          key={request.timestamp}
+          amount={request.assets}
+          symbol={TOKEN_SYMBOLS.wsteth}
+          status="ready"
+          action={{
+            label: 'Claim',
+            onClick: () =>
+              void withdrawClaim({
+                amount: request.assets,
+                timestamp: Number(request.timestamp),
+              }),
+            disabled: isClaiming,
+          }}
+        />
+      ))}
+      {claimableRequests.length > 1 && (
+        <VaultRequestsActionRow
+          text={`${claimableRequests.length} requests ready to claim`}
+          label="Claim all"
+          onClick={() => void withdrawClaimAll()}
+          disabled={isClaiming}
+        />
       )}
-      {pendingRequests?.map((request) => {
-        return (
-          <EthVaultWithdrawRequestPending
-            key={request.timestamp}
-            request={request}
-          />
-        );
-      })}
-    </RequestsContainer>
+    </VaultPositionRequests>
   );
 };

@@ -395,11 +395,6 @@ export const MATOMO_EARN_EVENTS = defineMatomoEvents({
     'Click on "Upgrade" for DVstETH token on Lido Earn ETH',
     'eth_earn_lido_earn_eth_dvsteth_token_upgrade',
   ],
-  earnEthPerformance: [
-    MATOMO_CATEGORY.earn,
-    'Click on "Performance" page on Lido Earn ETH',
-    'eth_earn_lido_earn_eth_performance',
-  ],
   earnEthPerformanceTvlTab: [
     MATOMO_CATEGORY.earn,
     'Click on TVL tab on Performance page on Lido Earn ETH',
@@ -429,16 +424,6 @@ export const MATOMO_EARN_EVENTS = defineMatomoEvents({
     MATOMO_CATEGORY.earn,
     'Click on 3m APY on Performance page on Lido Earn ETH',
     'eth_earn_lido_earn_eth_performance_apy_3m',
-  ],
-  earnEthStrategy: [
-    MATOMO_CATEGORY.earn,
-    'Click on "Strategy" page on Lido Earn ETH',
-    'eth_earn_lido_earn_eth_strategy',
-  ],
-  earnEthFaq: [
-    MATOMO_CATEGORY.earn,
-    'Click on "FAQ" page on Lido Earn ETH',
-    'eth_earn_lido_earn_eth_faq',
   ],
 
   // Earn USD Deposit
@@ -536,11 +521,6 @@ export const MATOMO_EARN_EVENTS = defineMatomoEvents({
   ],
 
   // Earn USD Common
-  earnUsdPerformance: [
-    MATOMO_CATEGORY.earn,
-    'Click on "Performance" page on Lido Earn USD',
-    'eth_earn_lido_earn_usd_performance',
-  ],
   earnUsdPerformanceTvlTab: [
     MATOMO_CATEGORY.earn,
     'Click on TVL tab on Performance page on Lido Earn USD',
@@ -570,16 +550,6 @@ export const MATOMO_EARN_EVENTS = defineMatomoEvents({
     MATOMO_CATEGORY.earn,
     'Click on 3m APY on Performance page on Lido Earn USD',
     'eth_earn_lido_earn_usd_performance_apy_3m',
-  ],
-  earnUsdStrategy: [
-    MATOMO_CATEGORY.earn,
-    'Click on "Strategy" page on Lido Earn USD',
-    'eth_earn_lido_earn_usd_strategy',
-  ],
-  earnUsdFaq: [
-    MATOMO_CATEGORY.earn,
-    'Click on "FAQ" page on Lido Earn USD',
-    'eth_earn_lido_earn_usd_faq',
   ],
 });
 

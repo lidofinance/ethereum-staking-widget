@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useMainnetOnlyWagmi } from 'modules/web3';
 import { getDVVVaultContract } from '../contracts';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+import { DVV_QUERY_SCOPE } from '../consts';
 
 export const useDvvUsd = (dvvShares?: bigint) => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   const query = useQuery({
     queryKey: [
-      'dvv',
+      DVV_QUERY_SCOPE,
       'dvv-wsteth',
       { dvvShares: dvvShares?.toString() },
     ] as const,

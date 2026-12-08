@@ -19,19 +19,16 @@ export const EARN_VAULTS = [
   EARN_VAULT_USD_SLUG,
 ] as const;
 
-export const EARN_VAULTS_V1_DESIGN = [
+export const EARN_LEGACY_VAULTS = [
   EARN_VAULT_GGV_SLUG,
   EARN_VAULT_DVV_SLUG,
   EARN_VAULT_STG_SLUG,
 ] as const;
 
-export const GGV_DEPOSIT_PATH = `${EARN_PATH}/${EARN_VAULT_GGV_SLUG}/${EARN_VAULT_DEPOSIT_SLUG}`;
 export const GGV_WITHDRAW_PATH = `${EARN_PATH}/${EARN_VAULT_GGV_SLUG}/${EARN_VAULT_WITHDRAW_SLUG}`;
 
-export const DVV_DEPOSIT_PATH = `${EARN_PATH}/${EARN_VAULT_DVV_SLUG}/${EARN_VAULT_DEPOSIT_SLUG}`;
 export const DVV_WITHDRAW_PATH = `${EARN_PATH}/${EARN_VAULT_DVV_SLUG}/${EARN_VAULT_WITHDRAW_SLUG}`;
 
-export const STG_DEPOSIT_PATH = `${EARN_PATH}/${EARN_VAULT_STG_SLUG}/${EARN_VAULT_DEPOSIT_SLUG}`;
 export const STG_WITHDRAW_PATH = `${EARN_PATH}/${EARN_VAULT_STG_SLUG}/${EARN_VAULT_WITHDRAW_SLUG}`;
 
 export const ETH_DEPOSIT_PATH = `${EARN_PATH}/${EARN_VAULT_ETH_SLUG}/${EARN_VAULT_DEPOSIT_SLUG}`;
@@ -46,4 +43,8 @@ export type EarnVaultKey = EnsureSameType<
   ManifestConfigEarnVault
 >;
 
-export type EarnVaultV1DesignKey = (typeof EARN_VAULTS_V1_DESIGN)[number];
+export type EarnLegacyVaultKey = (typeof EARN_LEGACY_VAULTS)[number];
+
+// shown on the "Upgrading" tag in the vault list and on the legacy vault pages
+export const LEGACY_VAULT_UPGRADING_TOOLTIP =
+  'Vault users can upgrade their tokens to the new unified EarnETH vault without withdrawal or downtime in rewards.';

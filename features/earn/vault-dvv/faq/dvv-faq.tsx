@@ -1,11 +1,10 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+import { VaultFaqList } from 'features/earn/shared/faq';
 import {
   WhatIsLidoDVV,
   WhatIsAprForDVV,
   WhatAreMellowPoints,
   RisksOfDepositing,
-  DepositFee,
   WhatIsDVstETH,
   WhatCanIDoWithDVstETH,
   HowDoesWithdrawalWork,
@@ -18,11 +17,10 @@ import {
 
 export const DVVFaq: FC = () => {
   return (
-    <Section title="FAQ" data-testid="vault-faq">
+    <VaultFaqList>
       <WhatIsLidoDVV />
       <WhatIsAprForDVV />
       <WhatAreMellowPoints />
-      <DepositFee />
       <RisksOfDepositing />
       <WhoIsCurator />
       <WhatIsDVstETH />
@@ -32,6 +30,6 @@ export const DVVFaq: FC = () => {
       <CanITransformWstethToEth />
       <IsThereAFeeForWithdrawal />
       <HowDoIClaimRewards />
-    </Section>
+    </VaultFaqList>
   );
 };

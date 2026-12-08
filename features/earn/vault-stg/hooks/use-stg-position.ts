@@ -9,7 +9,7 @@ import { getSTGShareManagerSTRETH } from '../contracts';
 import { getWithdrawalParams } from '../withdraw/utils';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { getMellowUserPointsWei } from 'features/earn/shared/api/mellow-points';
-import { STG_STATS_ORIGIN } from '../consts';
+import { STG_STATS_ORIGIN, STG_QUERY_SCOPE } from '../consts';
 
 export const useSTGPosition = () => {
   const { address, isDappActive } = useDappStatus();
@@ -20,7 +20,7 @@ export const useSTGPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const strethBalanceQuery = useQuery({
-    queryKey: ['stg', 'position', { address }] as const,
+    queryKey: [STG_QUERY_SCOPE, 'position', { address }] as const,
     enabled: isEnabled,
     queryFn: async () => {
       invariant(address, 'No address provided');
@@ -40,7 +40,7 @@ export const useSTGPosition = () => {
   const strethShares = strethBalanceQuery.data?.strethSharesBalance ?? 0n;
 
   const mellowPointsBalanceQuery = useQuery({
-    queryKey: ['stg', 'mellow-points', { address }] as const,
+    queryKey: [STG_QUERY_SCOPE, 'mellow-points', { address }] as const,
     enabled: isEnabled,
     queryFn: async () => {
       const userPointsUrl = `${STG_STATS_ORIGIN}/v1/chain/1/users/${address}`;
@@ -54,7 +54,7 @@ export const useSTGPosition = () => {
 
   const strethToWstethQuery = useQuery({
     queryKey: [
-      'stg',
+      STG_QUERY_SCOPE,
       'position',
       'usd',
       { shares: String(strethShares) },

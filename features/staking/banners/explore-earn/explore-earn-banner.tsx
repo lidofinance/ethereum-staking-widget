@@ -1,7 +1,7 @@
 import { Description, TextLink } from '@lidofinance/lido-app-ui';
 
 import GlowSrc from 'assets/banners/explore-earn-glow.svg';
-import { VaultEthIcon } from 'assets/earn-v2';
+import { VaultEthIcon } from 'assets/earn';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useEthVaultPromo } from 'features/earn/promo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';

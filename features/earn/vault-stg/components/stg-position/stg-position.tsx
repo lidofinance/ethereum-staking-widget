@@ -1,47 +1,76 @@
-import { TokenStrethIcon, TokenMellowIcon } from 'assets/earn';
-import { VaultPosition } from 'features/earn/shared/vault-position';
+import type { ReactNode } from 'react';
+import {
+  TextLink,
+  TokenMellowPoints,
+  TokenStrEth,
+} from '@lidofinance/lido-app-ui';
+
+import { useDappStatus } from 'modules/web3';
+
+import {
+  LegacyVaultPosition,
+  LegacyVaultUpgradeTag,
+} from '../../../shared/vault-page';
 import { STG_TOKEN_SYMBOL, MELLOW_POINT_SYMBOL } from '../../consts';
 import { useSTGPosition } from '../../hooks/use-stg-position';
-import Link from 'next/link';
 
 const PointsTip = () => (
-  <p>
+  <>
     For more information about how Mellow points work, please visit{' '}
-    <Link href="https://docs.mellow.finance/points/overview">
+    <TextLink href="https://docs.mellow.finance/points/overview" size="inherit">
       the Mellow website
-    </Link>
-  </p>
+    </TextLink>
+  </>
 );
 
-export const STGPosition = () => {
+type STGPositionProps = {
+  requests?: ReactNode;
+};
+
+export const STGPosition = ({ requests }: STGPositionProps) => {
+  const { isDappActive } = useDappStatus();
   const {
     data,
     mellowPoints,
     isLoading,
-    usdBalance: usdAmount,
+    usdBalance,
     usdQuery: { isLoading: isLoadingUsd } = { isLoading: false },
   } = useSTGPosition();
 
+  if (!isDappActive) return null;
+
+  const sharesBalance = data?.strethSharesBalance;
+
   return (
-    <VaultPosition
-      position={{
-        symbol: STG_TOKEN_SYMBOL,
-        token: data?.strethTokenAddress,
-        balance: data?.strethSharesBalance,
-        icon: <TokenStrethIcon />,
-        isLoading: isLoading || isLoadingUsd,
-        usdAmount,
-      }}
-      points={[
+    <LegacyVaultPosition
+      requests={requests}
+      groups={[
         {
-          symbol: MELLOW_POINT_SYMBOL,
-          balance: mellowPoints,
-          usdAmount: null,
-          isLoading: isLoading,
-          icon: <TokenMellowIcon />,
+          caption: 'Your position',
+          tokens: [
+            {
+              symbol: STG_TOKEN_SYMBOL,
+              icon: <TokenStrEth />,
+              amount: sharesBalance,
+              usdAmount: usdBalance,
+              isLoading: isLoading || isLoadingUsd,
+              action: !!sharesBalance && <LegacyVaultUpgradeTag />,
+            },
+          ],
+        },
+        {
+          caption: 'Points',
+          tooltip: <PointsTip />,
+          tokens: [
+            {
+              symbol: MELLOW_POINT_SYMBOL,
+              icon: <TokenMellowPoints />,
+              amount: mellowPoints,
+              isLoading,
+            },
+          ],
         },
       ]}
-      pointsTip={<PointsTip />}
     />
   );
 };
