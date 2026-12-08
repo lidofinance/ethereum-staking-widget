@@ -1,3 +1,5 @@
+import { maxBN, minBN } from 'utils/bn';
+
 type GetMaxAmountArgs = {
   balance: bigint;
   limit?: bigint;
@@ -15,8 +17,6 @@ export const getMaxAmount = ({
   gasCost = 0n,
   padding = 0n,
 }: GetMaxAmountArgs): bigint => {
-  let max = isPadded ? balance - padding - gasCost : balance;
-  if (max < 0n) max = 0n;
-  if (limit !== undefined && max > limit) max = limit;
-  return max;
+  const max = isPadded ? balance - padding - gasCost : balance;
+  return minBN(maxBN(max, 0n), limit);
 };

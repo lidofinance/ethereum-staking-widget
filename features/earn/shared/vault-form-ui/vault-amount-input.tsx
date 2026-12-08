@@ -10,6 +10,8 @@ import styled from 'styled-components';
 import { formatUnits, maxUint256, parseUnits } from 'viem';
 import { RichInput } from '@lidofinance/lido-app-ui';
 
+import { minBN } from 'utils/bn';
+
 import { useVaultFormError } from './use-vault-form-error';
 
 // RichInput keeps the balance gray on error, the design makes it red
@@ -22,7 +24,7 @@ export const parseAmount = (text: string, decimals: number): bigint | null => {
   const normalized = text.startsWith('.') ? `0${text}` : text;
   try {
     const value = parseUnits(normalized, decimals);
-    return value > maxUint256 ? maxUint256 : value;
+    return minBN(value, maxUint256);
   } catch {
     return null;
   }

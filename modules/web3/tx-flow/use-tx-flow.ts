@@ -14,9 +14,7 @@ import { runTxFlow } from './run-tx-flow';
 import { useTransactionManager } from '../transaction-manager';
 import { waitForBlock } from './tx-block';
 import { resultOfError, resultOfFlow } from './transaction-result';
-import { TxCallbackProps, TxFlowArgs, type TxFlow } from './types';
-
-export type TxStagesCallback = (args: TxCallbackProps) => Promise<void>;
+import { TxFlowArgs, type TxFlow } from './types';
 
 type UseTxFlowArgs = {
   // Before a flow reads anything, wait until the RPC serves the block of the

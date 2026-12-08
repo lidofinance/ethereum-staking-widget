@@ -1,8 +1,5 @@
 import { LIDO_TOKENS } from '@lidofinance/lido-ethereum-sdk/common';
 
-export type LIDO_TOKENS_KEYS = keyof typeof LIDO_TOKENS;
-export type LIDO_TOKENS_VALUES = (typeof LIDO_TOKENS)[keyof typeof LIDO_TOKENS];
-
 // A list of all tokens used in the app,
 // where the key is the token in lowercase and the value is also the token in lowercase
 export const TOKENS = {

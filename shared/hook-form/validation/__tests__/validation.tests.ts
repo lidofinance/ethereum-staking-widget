@@ -2,34 +2,12 @@
 import { maxUint256 } from 'viem';
 import { LIDO_TOKENS } from '@lidofinance/lido-ethereum-sdk/common';
 
-import { validateBigintMax } from '../validate-bigint-max';
 import { validateBigintMin } from '../validate-bigint-min';
 import { validateEtherAmount } from '../validate-ether-amount';
 import { DefaultValidationErrorTypes } from '../validation-error';
 
 const message = 'test_message';
 const field = 'test_field';
-
-describe('validateBigintMax', () => {
-  it('should work', () => {
-    validateBigintMax(field, 10n, 12n, message);
-    validateBigintMax(field, 12n, 12n, message);
-  });
-
-  it('should throw right error', () => {
-    const fn = () => validateBigintMax(field, 12n, 10n, message);
-    expect(fn).toThrow();
-    try {
-      fn();
-    } catch (e) {
-      expect(e).toMatchObject({
-        field,
-        message,
-        type: DefaultValidationErrorTypes.VALIDATE,
-      });
-    }
-  });
-});
 
 describe('validateBigintMin', () => {
   it('should work', () => {
