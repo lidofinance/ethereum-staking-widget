@@ -1,20 +1,20 @@
-import type { FieldValues } from 'react-hook-form';
 import invariant from 'tiny-invariant';
 import { toast } from '@lidofinance/lido-app-ui';
 
 import {
   walletNotConnectedResult,
   type ResolverErrorResult,
-} from 'shared/hook-form/validation/validation-error';
-
-import { errorTexts } from '../error-texts';
+  parseOrThrow,
+} from 'shared/validation';
 import {
   DATA_UNAVAILABLE_ERROR,
   buildFormValidationResolver,
   type BuildFormValidationResolverArgs,
-} from '../hook-form';
-import { parseOrThrow } from '../validation';
+} from 'shared/hook-form';
 
+import { errorTexts } from '../error-texts';
+
+import type { FieldValues } from 'react-hook-form';
 import type { FormRouting, FormRoutingConfig } from './routing';
 import type { FormRouteSpec } from './types';
 

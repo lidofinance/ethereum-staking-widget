@@ -4,28 +4,28 @@ import {
   useQueryParamsAmountForm,
   useQueryParamsReferralForm,
 } from 'shared/hooks/use-query-values-form';
+import { useTokenFollowsChain } from 'shared/hook-form';
 
 import {
   createRoutedFormContext,
   useFormRouting,
   useRoutedForm,
-  useTokenFollowsChain,
 } from '../../utils';
 import { stakeRouting, type StakeRouteSpec } from '../stake-routes';
-
 import {
   getStakeDefaultValues,
   useKeepTokenInRoutable,
   useKeepTokenOutRoutable,
   useQueryParamsTokenPairForm,
 } from './form-features';
+import { useStakingTokenOutList } from './use-staking-token-out-list';
+import { stakeFormResolver } from './validation';
+
 import type {
   StakeFormInputValues,
   StakeFormValidatedInputValues,
   StakeFormValidationContext,
 } from './types';
-import { useStakingTokenOutList } from './use-staking-token-out-list';
-import { stakeFormResolver } from './validation';
 
 const { RoutedFormProvider, useRouteState, useRoutedFormContext } =
   createRoutedFormContext<

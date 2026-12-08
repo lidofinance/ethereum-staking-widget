@@ -1,23 +1,23 @@
-import type { Address } from 'viem';
-
 import { TOKENS } from 'consts/tokens';
+import { verifyQuote } from 'modules/web3';
 import { getReferralAddress } from 'utils/get-referral-address';
 
 import {
   sendUnwrapWeth,
   unwrapWethStep,
   sendWrapEth,
-  verifyQuote,
   wethFlowPartialResultGuard,
   wrapEthStep,
 } from '../../../../../utils';
+import { WRAP_STEP, wrapModalStages } from '../../shared';
+
+import type { Address } from 'viem';
 import type {
   WrapRouteSubmissionBase,
   WrapRouteSubmitResult,
   WrapRouteSubmitTools,
   WrapRouteValues,
 } from '../../../types';
-import { WRAP_STEP, wrapModalStages } from '../../shared';
 
 type L1WrapEthData = {
   referralAddress: Address;

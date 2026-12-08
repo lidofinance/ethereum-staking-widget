@@ -1,13 +1,12 @@
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 
 import { DATA_UNAVAILABLE } from 'consts/text';
+import { FaqAnswerList, FaqItem, FaqLink } from 'shared/faq';
 import { FormatToken } from 'shared/formatters';
 
 import { STAKE_PATH } from '../../routing';
 // the file, not the barrel: the request tab renders this FAQ
 import { useRequestLimits } from '../withdrawal-request/use-request-limits';
-import { FaqEntryLink, FaqItem, FaqList } from '../../faq';
-
 import { WITHDRAW_FAQ_ID } from './ids';
 
 // the claim lives on the withdraw page too: no page of its own
@@ -18,26 +17,24 @@ export const HowWithdrawalsWorkFaq = () => (
     id="how-withdrawals-work"
     title="How does the Lido withdrawal process work?"
   >
-    <Stack gap={12}>
-      <Body>The withdrawal process is simple and has two steps:</Body>
-      <FaqList as="ol">
-        <Body as="li">
-          <Body as="span" weight="semibold">
-            Request withdrawal
-          </Body>
-          : Lock your stETH/wstETH by issuing a withdrawal request. ETH is
-          sourced to fulfill the request, and then locked stETH is burned, which
-          marks the withdrawal request as claimable. Under normal circumstances,
-          this can take anywhere between 1&#8209;5&nbsp;days.
+    <Body>The withdrawal process is simple and has two steps:</Body>
+    <FaqAnswerList as="ol">
+      <Body as="li">
+        <Body as="span" weight="semibold">
+          Request withdrawal
         </Body>
-        <Body as="li">
-          <Body as="span" weight="semibold">
-            Claim
-          </Body>
-          : Claim your ETH after the withdrawal request has been processed.
+        : Lock your stETH/wstETH by issuing a withdrawal request. ETH is sourced
+        to fulfill the request, and then locked stETH is burned, which marks the
+        withdrawal request as claimable. Under normal circumstances, this can
+        take anywhere between 1&#8209;5&nbsp;days.
+      </Body>
+      <Body as="li">
+        <Body as="span" weight="semibold">
+          Claim
         </Body>
-      </FaqList>
-    </Stack>
+        : Claim your ETH after the withdrawal request has been processed.
+      </Body>
+    </FaqAnswerList>
   </FaqItem>
 );
 
@@ -61,35 +58,31 @@ export const HowToWithdrawFaq = () => (
 
 export const StethToEthFaq = () => (
   <FaqItem id="steth-to-eth" title="Can I convert my stETH to ETH?">
-    <Stack gap={12}>
-      <Body>Yes, in two ways:</Body>
-      <FaqList as="ol">
-        <Body as="li">
-          Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting
-          period.
-        </Body>
-        <Body as="li">
-          Swap stETH for ETH instantly with Swap on DEX, at the market rate.
-        </Body>
-      </FaqList>
-    </Stack>
+    <Body>Yes, in two ways:</Body>
+    <FaqAnswerList as="ol">
+      <Body as="li">
+        Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting
+        period.
+      </Body>
+      <Body as="li">
+        Swap stETH for ETH instantly with Swap on DEX, at the market rate.
+      </Body>
+    </FaqAnswerList>
   </FaqItem>
 );
 
 export const WstethToEthFaq = () => (
   <FaqItem id="wsteth-to-eth" title="Can I convert my wstETH to ETH?">
-    <Stack gap={12}>
-      <Body>Yes, in two ways:</Body>
-      <FaqList as="ol">
-        <Body as="li">
-          Withdraw via Lido Withdrawals. Your wstETH is first unwrapped to
-          stETH, so the withdrawal request is denominated in stETH.
-        </Body>
-        <Body as="li">
-          Swap wstETH for ETH instantly with Swap on DEX, at the market rate.
-        </Body>
-      </FaqList>
-    </Stack>
+    <Body>Yes, in two ways:</Body>
+    <FaqAnswerList as="ol">
+      <Body as="li">
+        Withdraw via Lido Withdrawals. Your wstETH is first unwrapped to stETH,
+        so the withdrawal request is denominated in stETH.
+      </Body>
+      <Body as="li">
+        Swap wstETH for ETH instantly with Swap on DEX, at the market rate.
+      </Body>
+    </FaqAnswerList>
   </FaqItem>
 );
 
@@ -120,9 +113,9 @@ export const WithdrawalTimeFaq = () => (
       interface, you can see the current estimation of the withdrawal waiting
       time for new requests. The withdrawal request time depends on the
       requested amount, the overall amount of stETH in the queue, and{' '}
-      <FaqEntryLink entry={WITHDRAW_FAQ_ID.withdrawalTimeFactors}>
+      <FaqLink entry={WITHDRAW_FAQ_ID.withdrawalTimeFactors}>
         other&nbsp;factors
-      </FaqEntryLink>
+      </FaqLink>
       .
     </Body>
   </FaqItem>
@@ -133,7 +126,7 @@ export const WithdrawalTimeFactorsFaq = () => (
     id={WITHDRAW_FAQ_ID.withdrawalTimeFactors}
     title="What are the factors affecting the withdrawal time?"
   >
-    <FaqList>
+    <FaqAnswerList>
       <Body as="li">Demand for staking and unstaking.</Body>
       <Body as="li">The amount of stETH in the queue.</Body>
       <Body as="li">Protocols rules of finalization of requests.</Body>
@@ -141,16 +134,10 @@ export const WithdrawalTimeFactorsFaq = () => (
       <Body as="li">Performance of the validator poolside.</Body>
       <Body as="li">
         The protocol mode (
-        <FaqEntryLink entry={WITHDRAW_FAQ_ID.turboMode}>
-          Turbo&nbsp;mode
-        </FaqEntryLink>{' '}
-        or{' '}
-        <FaqEntryLink entry={WITHDRAW_FAQ_ID.bunkerMode}>
-          Bunker&nbsp;mode
-        </FaqEntryLink>
-        )
+        <FaqLink entry={WITHDRAW_FAQ_ID.turboMode}>Turbo&nbsp;mode</FaqLink> or{' '}
+        <FaqLink entry={WITHDRAW_FAQ_ID.bunkerMode}>Bunker&nbsp;mode</FaqLink>)
       </Body>
-    </FaqList>
+    </FaqAnswerList>
   </FaqItem>
 );
 
@@ -161,9 +148,9 @@ export const WaitingTimeChangedFaq = () => (
   >
     <Body>
       The waiting time could be changed due to{' '}
-      <FaqEntryLink entry={WITHDRAW_FAQ_ID.withdrawalTimeFactors}>
+      <FaqLink entry={WITHDRAW_FAQ_ID.withdrawalTimeFactors}>
         several&nbsp;factors
-      </FaqEntryLink>{' '}
+      </FaqLink>{' '}
       affecting waiting time. That&apos;s why it may either increase or
       decrease.
     </Body>

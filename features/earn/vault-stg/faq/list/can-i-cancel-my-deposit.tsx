@@ -1,13 +1,15 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const CanICancelMyDeposit: FC = () => {
   return (
-    <FaqItem summary="Can I cancel my deposit request?">
-      <p>
+    <FaqItem title="Can I cancel my deposit request?">
+      <Body>
         Yes. If your deposit request has not yet been fulfilled, you can cancel
         it in the Lido UI.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

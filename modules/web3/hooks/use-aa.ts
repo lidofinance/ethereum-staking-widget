@@ -1,18 +1,11 @@
 import { useCapabilities } from 'wagmi';
+
+import {
+  isAtomicBatchCapable,
+  isCapabilitySupported,
+  mergeCapabilities,
+} from '../utils/capabilities';
 import { useDappStatus } from './use-dapp-status';
-
-const isCapabilitySupported = (capability?: {
-  supported?: boolean;
-  status?: 'supported' | 'ready' | 'unsupported';
-}) => {
-  if (!capability) return false;
-
-  if (typeof capability.status === 'string') {
-    return capability.status === 'supported';
-  }
-
-  return !!capability.supported;
-};
 
 export const useAA = () => {
   const { chainId, isAccountActive } = useDappStatus();
@@ -22,18 +15,8 @@ export const useAA = () => {
     },
   });
 
-  // merge capabilities per https://eips.ethereum.org/EIPS/eip-5792
-  const capabilities = capabilitiesQuery.data
-    ? {
-        ...(capabilitiesQuery.data[0] ?? {}),
-        ...(capabilitiesQuery.data[chainId] ?? {}),
-      }
-    : undefined;
-
-  const isAtomicBatchSupported =
-    isCapabilitySupported(capabilities?.atomic) ||
-    // legacy
-    isCapabilitySupported(capabilities?.atomicBatch);
+  const capabilities = mergeCapabilities(capabilitiesQuery.data, chainId);
+  const isAtomicBatch = isAtomicBatchCapable(capabilities);
 
   const areAuxiliaryFundsSupported = isCapabilitySupported(
     capabilities?.auxiliaryFunds,
@@ -41,13 +24,13 @@ export const useAA = () => {
 
   // per EIP-5792 ANY successful call to getCapabilities is a sign of EIP support
   // but MM is not following the spec properly
-  const isAA = capabilitiesQuery.isFetched && isAtomicBatchSupported;
+  const isAA = capabilitiesQuery.isFetched && isAtomicBatch;
 
   return {
     ...capabilitiesQuery,
     isAA,
     capabilities,
-    isAtomicBatchSupported,
+    isAtomicBatchSupported: isAtomicBatch,
     areAuxiliaryFundsSupported,
   };
 };

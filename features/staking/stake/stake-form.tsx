@@ -1,10 +1,11 @@
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
+
 import { DualGovernanceBanner } from '../banners';
+import { StyledFormController } from '../utils';
 import { StakeFormContext } from './stake-form-context';
 import { StakeTxInfo } from './stake-tx-info';
 import { StakeInput } from './stake-input';
 import { Submit } from './submit';
-
-import { StyledFormController, TransactionStageModalProvider } from '../utils';
 
 export const StakeForm = () => {
   return (

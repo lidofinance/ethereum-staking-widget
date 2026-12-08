@@ -4,7 +4,6 @@ import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   hasWstethReferralStaker,
-  isEthLike,
   readWrapEthContext,
   shareTotalsQuery,
   wrapEthMaxAmount,
@@ -12,11 +11,12 @@ import {
   wstethBySteth,
   type ShareTotals,
   type WrapEthContext,
+  isEthLike,
 } from '../../../../utils';
-import type { StakeRoute } from '../../types';
 import { isSameChain, routeContextKeyDeps } from '../shared';
-
 import { submitWrapEth } from './submit';
+
+import type { StakeRoute } from '../../types';
 
 /**
  * L1: ETH (or WETH, unwrapped first) straight into wstETH: wstETH stakes

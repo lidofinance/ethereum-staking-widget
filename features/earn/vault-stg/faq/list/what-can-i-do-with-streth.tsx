@@ -1,13 +1,15 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const WhatCanIDoWithStreth: FC = () => {
   return (
-    <FaqItem summary="What can I do with strETH token?">
-      <p>
+    <FaqItem title="What can I do with strETH token?">
+      <Body>
         You can transfer it between wallets and also use it in DeFi, e.g. Pendle
         LP positions.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

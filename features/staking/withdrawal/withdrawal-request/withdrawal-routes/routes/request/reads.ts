@@ -1,26 +1,26 @@
-import type { QueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
-import type { Address } from 'viem';
 import { WithdrawalQueueAbi } from '@lidofinance/lido-ethereum-sdk/withdraw';
-import type { Config } from 'wagmi';
 
 import { getContractAddress } from 'config/networks/contract-address';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { TOKENS } from 'consts/tokens';
+import { available } from 'shared/validation';
+import { readPublicQuery, type PublicQuery } from 'modules/web3';
 
 import {
-  available,
   cachedRead,
   errorTexts,
   getClient,
   readAllowance,
-  readPublicQuery,
   shareTotalsQuery,
-  type PublicQuery,
   type ShareTotals,
   wstethBySteth,
-  type TokenOnChain,
 } from '../../../../../utils';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
+import type { QueryClient } from '@tanstack/react-query';
+import type { Address } from 'viem';
+import type { Config } from 'wagmi';
 
 export const getWithdrawalQueueAddress = (chainId: number) => {
   const address = getContractAddress(chainId, CONTRACT_NAMES.withdrawalQueue);

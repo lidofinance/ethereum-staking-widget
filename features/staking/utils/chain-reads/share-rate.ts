@@ -1,11 +1,12 @@
 import invariant from 'tiny-invariant';
 import { stethSharesAbi } from '@lidofinance/lido-ethereum-sdk/shares';
-import type { Config } from 'wagmi';
 
 import { TOKENS } from 'consts/tokens';
 
 import { getClient, getTokenAddressOrThrow } from './chain-reads';
-import type { PublicQuery } from './public-query';
+
+import type { Config } from 'wagmi';
+import type { PublicQuery } from 'modules/web3';
 
 /** stETH's totals on an L1, on any chain (the SDK reads its own only) */
 export type ShareTotals = {

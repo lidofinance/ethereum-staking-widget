@@ -3,10 +3,9 @@ import { Body, TextLink } from '@lidofinance/lido-app-ui';
 import { superbridgeWstethLink } from 'consts/external-links';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
+import { FaqItem } from 'shared/faq';
 
 import { STAKE_PATH } from '../../routing';
-import { FaqItem } from '../../faq';
-
 import { WRAP_FAQ_ID } from './ids';
 
 type WrapFaqL2 = {

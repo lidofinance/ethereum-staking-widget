@@ -1,5 +1,7 @@
-import { renderHook } from 'shared/v2/test-utils/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
+
 import { TxStageFail } from './tx-stage-fail';
+
 import type { TxRetryHandler } from '../types';
 
 const loading = vi.hoisted(() => ({ values: [] as boolean[] }));

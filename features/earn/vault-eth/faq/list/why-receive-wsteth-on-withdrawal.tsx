@@ -1,16 +1,20 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq/faq-item';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const WhyReceiveWstethOnWithdrawal: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhyReceiveWstethOnWithdrawal: FC = () => {
   return (
     <FaqItem
-      summary="Why, even though deposits are made in ETH, do I only receive wstETH on withdrawal?"
-      id={id}
+      title="Why, even though deposits are made in ETH, do I only receive wstETH on withdrawal?"
+      id={FAQ_IDS.wstethWithdrawal}
     >
-      <p>
+      <Body>
         Withdrawals are processed in wstETH because this format allows the vault
         to reduce the time to claim and complete a withdrawal.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

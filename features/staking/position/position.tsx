@@ -3,11 +3,11 @@ import { BodyLarge } from '@lidofinance/lido-app-ui';
 import { useDappStatus } from 'modules/web3';
 import { FormatPercent } from 'shared/formatters';
 import { useLidoApr } from 'shared/hooks';
-
-import { Loader, toMotionState, useDelayedShow } from '../utils';
+import { Loader } from 'shared/components/loader';
+import { toMotionState } from 'shared/motion';
+import { useDelayedShow } from 'shared/hooks';
 
 import { WithdrawalClaim } from '../withdrawal';
-
 import { StakedPosition } from './staked-position';
 import { BorderedCard, UnconnectedText } from './styles';
 

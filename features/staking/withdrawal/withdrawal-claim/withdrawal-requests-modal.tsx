@@ -10,11 +10,10 @@ import { LIDO_CONTRACT_NAMES } from '@lidofinance/lido-ethereum-sdk/common';
 
 import { useContractAddress } from 'modules/web3';
 import { getNFTUrl } from 'utils';
-
-import { ConnectButton, formatTokenAmount } from '../../utils';
+import { ConnectButton } from 'shared/wallet';
+import { formatTokenAmount } from 'shared/formatters';
 
 import { useRequestsChainId } from '../requests';
-
 import { useClaim, type RequestsStatus } from './claim-context';
 import { PendingRow, ReadyRow } from './request-row';
 import {

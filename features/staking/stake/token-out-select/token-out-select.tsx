@@ -1,26 +1,25 @@
 import { useMemo } from 'react';
-import { useController, useWatch } from 'react-hook-form';
 import invariant from 'tiny-invariant';
 import { SelectItem } from '@lidofinance/lido-app-ui';
+import { useController, useWatch } from 'react-hook-form';
 
 import { getPrettyChainName } from 'modules/web3';
-
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
 import {
-  TokenChainIcon,
   TokenDropdown,
-  formatTokenAmount,
-  isSameTokenOnChain,
   moveListboxFocus,
-  tokenSymbol,
-  useRouteQuotes,
-} from '../../utils';
+} from 'shared/components/token-selector';
+import { formatTokenAmount } from 'shared/formatters';
+import { isSameTokenOnChain } from 'utils/token-on-chain';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
+import { useRouteQuotes } from '../../utils';
 import {
   getTokenOutList,
   useStakeRouteState,
   useStakeFormContext,
   useStakingTokenOutList,
 } from '../stake-form-context';
-
 import {
   ONE_TOKEN_IN,
   formatRate,
@@ -50,13 +49,13 @@ export const TokenOutSelect = () => {
   const quotes = useRouteQuotes(routing, entries, amount);
   // the rate line: the same quote, for one whole token
   const rates = useRouteQuotes(routing, entries, ONE_TOKEN_IN);
-  const tokenInLabel = tokenSymbol(tokenIn.token);
+  const tokenInLabel = getTokenSymbol(tokenIn.token);
   const describe = (index: number) => {
     const option = options[index];
     const quote = quotes[index];
     const rate = rates[index];
     invariant(option && quote && rate, 'a quote per option');
-    const tokenLabel = tokenSymbol(option.token);
+    const tokenLabel = getTokenSymbol(option.token);
     return {
       option,
       tokenLabel,
@@ -72,7 +71,7 @@ export const TokenOutSelect = () => {
   );
   const valueLabel =
     selectedIndex === -1
-      ? tokenSymbol(value.token)
+      ? getTokenSymbol(value.token)
       : describe(selectedIndex).label;
   const focusStop = options[selectedIndex];
 

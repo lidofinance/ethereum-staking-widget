@@ -1,13 +1,14 @@
-import type { PopulatedTransaction } from '@lidofinance/lido-ethereum-sdk/core';
+import { verifyQuote } from 'modules/web3';
 
-import { verifyQuote } from '../../../../../utils';
+import { WRAP_STEP, wrapModalStages } from '../../shared';
+
+import type { PopulatedTransaction } from '@lidofinance/lido-ethereum-sdk/core';
 import type {
   WrapRouteSubmissionBase,
   WrapRouteSubmitResult,
   WrapRouteSubmitTools,
   WrapRouteValues,
 } from '../../../types';
-import { WRAP_STEP, wrapModalStages } from '../../shared';
 
 type L1WrapStethData = {
   // read here, not from the route context: a retry after a landed

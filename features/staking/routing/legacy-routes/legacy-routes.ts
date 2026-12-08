@@ -1,5 +1,5 @@
 import { STAKE_PATH, type StakePath } from '../stake-path';
-import { MODAL_PARAM } from '../use-modal-routing-state';
+import { MODAL_PARAM } from '../modal-param';
 
 type LegacyRoute = {
   path: StakePath;

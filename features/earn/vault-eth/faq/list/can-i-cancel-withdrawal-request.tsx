@@ -1,12 +1,19 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const CanICancelMyWithdrawalRequest: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const CanICancelMyWithdrawalRequest: FC = () => {
   return (
-    <FaqItem summary="Can I cancel my withdrawal request?" id={id}>
-      <p>
+    <FaqItem
+      title="Can I cancel my withdrawal request?"
+      id={FAQ_IDS.cancelWithdrawal}
+    >
+      <Body>
         No, once the withdrawal request was created, it can&apos;t be cancelled.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

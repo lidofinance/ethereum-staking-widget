@@ -1,8 +1,6 @@
-import type { QueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 import { encodeFunctionData, erc20Abi, zeroAddress, type Address } from 'viem';
 import { LIDO_L2_CONTRACT_ADDRESSES } from '@lidofinance/lido-ethereum-sdk/common';
-import type { Config } from 'wagmi';
 
 import { config } from 'config';
 import { LIDO_ADDRESS } from 'config/groups/stake';
@@ -15,16 +13,18 @@ import {
   isValidFastStakeRate,
 } from 'modules/l2-staking';
 import { ESTIMATE_AMOUNT, type FeeEstimateTx } from 'modules/web3';
+import { readPublicQuery, type PublicQuery } from 'modules/web3';
 
 import {
   getClient,
   getTokenAddressOrThrow,
   readAllowance,
-  readPublicQuery,
-  type PublicQuery,
   type RouteClients,
-  type TokenOnChain,
 } from '../../../../utils';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
+import type { QueryClient } from '@tanstack/react-query';
+import type { Config } from 'wagmi';
 
 const getStakeReceiver = (chainId: number) => {
   const receiver =

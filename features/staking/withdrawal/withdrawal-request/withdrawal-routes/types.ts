@@ -6,9 +6,9 @@ import type {
   RouteSubmissionBase,
   RouteSubmitResult,
   TokenInWalletDeps,
-  TokenOnChain,
   TxSubmitTools,
 } from '../../../utils';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 /** what the user picked: stETH or wstETH, on L1; ETH comes out */
 export type WithdrawalRoutePair = {

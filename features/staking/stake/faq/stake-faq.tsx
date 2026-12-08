@@ -1,8 +1,8 @@
 import { isSupportedL2StakingChain } from 'consts/chains';
 import { useDappStatus } from 'modules/web3';
+import { FaqDrawer, FaqList } from 'shared/faq';
 
-import { Faq, LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
-
+import { LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
 import { DirectStakingFaq } from './direct-staking-entry';
 import {
   HowDoesLidoWorkFaq,
@@ -24,21 +24,23 @@ export const StakeFaq = () => {
   const { chainId } = useDappStatus();
 
   return (
-    <Faq legacyAnchors={LIDO_RISKS_LEGACY_ANCHORS}>
-      <WhatIsLidoFaq />
-      <HowDoesLidoWorkFaq />
-      {isSupportedL2StakingChain(chainId) && (
-        <DirectStakingFaq chainId={chainId} />
-      )}
-      <SecurityMeasuresFaq />
-      <LidoRisksFaq />
-      <LidoAprFaq />
-      <LidoFeeFaq />
-      <WhatIsStethFaq />
-      <HowToGetStethFaq />
-      <HowToUseStethFaq />
-      <StethCoverFaq />
-      <HowToUnstakeFaq />
-    </Faq>
+    <FaqDrawer legacyAnchors={LIDO_RISKS_LEGACY_ANCHORS}>
+      <FaqList>
+        <WhatIsLidoFaq />
+        <HowDoesLidoWorkFaq />
+        {isSupportedL2StakingChain(chainId) && (
+          <DirectStakingFaq chainId={chainId} />
+        )}
+        <SecurityMeasuresFaq />
+        <LidoRisksFaq />
+        <LidoAprFaq />
+        <LidoFeeFaq />
+        <WhatIsStethFaq />
+        <HowToGetStethFaq />
+        <HowToUseStethFaq />
+        <StethCoverFaq />
+        <HowToUnstakeFaq />
+      </FaqList>
+    </FaqDrawer>
   );
 };

@@ -1,20 +1,21 @@
-import { useQuery } from '@tanstack/react-query';
 import { parseEventLogs, type Hash } from 'viem';
 import { WithdrawalQueueAbi } from '@lidofinance/lido-ethereum-sdk/withdraw';
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
+import { useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { useConfig } from 'wagmi';
 import { z } from 'zod';
 
-import NFTExample from 'assets/nft-example.png';
 import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
 import { standardFetcher } from 'utils/standardFetcher';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { useAddToWallet } from 'shared/wallet';
 
-import { getClient, useAddToWallet } from '../../../../../utils';
-
+import { getClient } from '../../../../../utils';
 import { getWithdrawalQueueAddress } from './reads';
+
+import NFTExample from 'assets/nft-example.png';
 
 // only `image` is rendered
 const NFT_METADATA_SCHEMA = z.looseObject({ image: z.string() });

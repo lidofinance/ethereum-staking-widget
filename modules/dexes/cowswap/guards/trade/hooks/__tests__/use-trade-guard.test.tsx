@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   ethAddress,
   InvalidRequestRpcError,
   UnauthorizedProviderError,
   type Address,
 } from 'viem';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { renderHook } from 'shared/v2/test-utils/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 

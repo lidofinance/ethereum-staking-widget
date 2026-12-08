@@ -1,17 +1,15 @@
-import { useWatch } from 'react-hook-form';
 import { formatEther } from 'viem';
 import { IconArrowDown, RichInput, Stack } from '@lidofinance/lido-app-ui';
+import { useWatch } from 'react-hook-form';
 
 import { FormatPrice, FormatToken } from 'shared/formatters';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
-
+import { AmountCard } from 'shared/components/amount-card';
 import {
-  AmountCard,
   TokenDropdown,
   TokenSelectField,
-  tokenSymbol,
-  type TokenOnChain,
-} from '../utils';
+} from 'shared/components/token-selector';
+import { getTokenSymbol } from 'utils/get-token-symbol';
 
 import {
   useFlipWrapDirection,
@@ -20,6 +18,8 @@ import {
 } from './wrap-form-context';
 import { getWrapTokenOut, isUnwrap, isWrapRoutable } from './wrap-routes';
 import { FlipButton, FlipRow } from './styles';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 const isTokenRoutable = (tokenIn: TokenOnChain) => isWrapRoutable({ tokenIn });
 
@@ -31,7 +31,7 @@ export const WrapAmounts = () => {
   const flip = useFlipWrapDirection();
 
   const tokenOut = getWrapTokenOut(tokenIn);
-  const symbolOut = tokenSymbol(tokenOut.token);
+  const symbolOut = getTokenSymbol(tokenOut.token);
 
   return (
     <Stack gap={4}>
@@ -39,7 +39,7 @@ export const WrapAmounts = () => {
         control={control}
         name="amount"
         label={isUnwrap(tokenIn) ? 'Unwrap amount' : 'Wrap amount'}
-        symbol={tokenSymbol(tokenIn.token)}
+        symbol={getTokenSymbol(tokenIn.token)}
         maxAmount={maxAmount}
         isMaxLoading={isContextLoading}
         amountInUsd={amountInUsd}

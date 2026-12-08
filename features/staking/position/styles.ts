@@ -1,7 +1,7 @@
 import { Card, Typography } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
-import { motionFade } from '../utils';
+import { motionFade } from 'shared/motion';
 
 export const BorderedCard = styled(Card).attrs({
   padding: 0,

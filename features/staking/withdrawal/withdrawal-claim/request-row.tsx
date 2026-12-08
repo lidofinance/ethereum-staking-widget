@@ -9,8 +9,8 @@ import {
 
 import { FormatToken } from 'shared/formatters';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
-
-import { TokenChainIcon, formatTokenAmount } from '../../utils';
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
+import { formatTokenAmount } from 'shared/formatters';
 
 import {
   formatTimestamp,

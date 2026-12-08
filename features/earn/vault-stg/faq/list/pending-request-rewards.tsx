@@ -1,15 +1,17 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const PendingRequestRewards: FC = () => {
   return (
-    <FaqItem summary="When I request the withdrawal and it’s pending, do I still get the rewards?">
-      <p>
+    <FaqItem title="When I request the withdrawal and it’s pending, do I still get the rewards?">
+      <Body>
         Yes. Once you create a withdrawal request, and before your payout is
         allocated, your funds continue earning in the vault. As a result, the
         final claimable amount of wstETH may differ slightly from the initially
         requested seeing amount and it could be higher or lower.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

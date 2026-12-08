@@ -3,14 +3,7 @@ import invariant from 'tiny-invariant';
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { applyRoundUpTxParameter, withRoundUpGasLimit } from 'modules/web3';
-
-import { confirmInModal } from '../../../../../utils';
-import type {
-  WithdrawalRouteSubmission,
-  WithdrawalRouteSubmitResult,
-  WithdrawalRouteSubmitTools,
-  WithdrawalRouteValues,
-} from '../../types';
+import { confirmInModal } from 'shared/transaction-stage-modal';
 
 import { getApprovalKind } from './approval';
 import {
@@ -19,6 +12,13 @@ import {
 } from './request-modal-stages';
 import { splitIntoRequests } from './requests';
 import { REQUEST_STEP } from './steps';
+
+import type {
+  WithdrawalRouteSubmission,
+  WithdrawalRouteSubmitResult,
+  WithdrawalRouteSubmitTools,
+  WithdrawalRouteValues,
+} from '../../types';
 import type { RequestContext } from './types';
 
 type RequestData = {

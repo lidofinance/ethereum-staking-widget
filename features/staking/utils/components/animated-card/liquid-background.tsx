@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useThemeToggle } from '@lidofinance/lido-ui';
 
-import { ReactComponent as BlobDarkSVG } from './assets/blob-dark.svg';
-import { ReactComponent as BlobLightSVG } from './assets/blob-light.svg';
+import { usePrefersReducedMotion } from 'shared/motion';
+
 import { useLiquidParams } from './liquid-params';
 import {
   LOWEST_LEVEL,
@@ -27,7 +27,9 @@ import {
   ShaderFailed,
   ShaderFailedLabel,
 } from './styles';
-import { usePrefersReducedMotion } from '../../use-prefers-reduced-motion';
+
+import { ReactComponent as BlobDarkSVG } from './assets/blob-dark.svg';
+import { ReactComponent as BlobLightSVG } from './assets/blob-light.svg';
 
 const hexToRgb = (hex: string): RGB => {
   const value = parseInt(hex.slice(1), 16);

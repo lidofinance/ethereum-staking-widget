@@ -4,9 +4,9 @@ import type {
   RouteSubmissionBase,
   RouteSubmitResult,
   TokenInWalletDeps,
-  TokenOnChain,
   TxSubmitToolsWithL2,
 } from '../../utils';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 /** what the user picked: the route is chosen by it alone */
 export type StakeRoutePair = {

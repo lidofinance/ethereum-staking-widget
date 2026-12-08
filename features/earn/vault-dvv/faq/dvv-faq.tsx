@@ -1,5 +1,8 @@
 import { FC } from 'react';
-import { VaultFaqList } from 'features/earn/shared/faq';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatIsLidoDVV,
   WhatIsAprForDVV,
@@ -17,7 +20,10 @@ import {
 
 export const DVVFaq: FC = () => {
   return (
-    <VaultFaqList>
+    <FaqList
+      defaultOpenId="what-is-lido-dvv"
+      dataTestId={EARN_FAQ_TEST_IDS.list}
+    >
       <WhatIsLidoDVV />
       <WhatIsAprForDVV />
       <WhatAreMellowPoints />
@@ -30,6 +36,8 @@ export const DVVFaq: FC = () => {
       <CanITransformWstethToEth />
       <IsThereAFeeForWithdrawal />
       <HowDoIClaimRewards />
-    </VaultFaqList>
+    </FaqList>
   );
 };
+
+export { RISKS_FAQ_ID } from './list';

@@ -1,7 +1,8 @@
-import { isSameTokenOnChain, type TokenOnChain } from '../../utils';
+import { isSameTokenOnChain, type TokenOnChain } from 'utils/token-on-chain';
 
 import { isStakeTokenIn } from './token-in';
 import { getTokenOutList } from './token-out';
+
 import type { StakeFormInputValues, StakeTokenOutValue } from './types';
 
 export type QueryTokenPairParams = {

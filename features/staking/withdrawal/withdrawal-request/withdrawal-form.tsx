@@ -1,12 +1,9 @@
 import { useWatch } from 'react-hook-form';
 
-import {
-  StyledFormController,
-  TransactionStageModalProvider,
-} from '../../utils';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
+import { StyledFormController } from '../../utils';
 import { DexWithdrawal, useWithdrawalDex } from '../withdrawal-dex';
-
 import { ModePicker } from './mode-picker';
 import { Submit } from './submit';
 import { WithdrawalInput } from './withdrawal-input';

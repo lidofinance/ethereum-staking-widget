@@ -1,15 +1,19 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const HowDoIClaimMyRewards: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const HowDoIClaimMyRewards: FC = () => {
   return (
-    <FaqItem summary="How do I claim my rewards?" id={id}>
-      <p>
+    <FaqItem title="How do I claim my rewards?" id={FAQ_IDS.claimRewards}>
+      <Body>
         Accrued rewards, as well as possible additional rewards, are
         automatically accounted for in the value of the earnUSD token. Rewards
         are automatically included in your earnUSD token balance and are
         realized upon withdrawal into the amount of USDC or USDT.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

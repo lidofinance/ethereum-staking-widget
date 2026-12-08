@@ -1,6 +1,8 @@
 import { FC } from 'react';
-import { FAQ_LOSS_PROTECTION_ID, FaqGroup } from 'features/earn/shared/faq';
-import { useInpageNavigation } from 'providers/inpage-navigation';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatIsEarnUsd,
   WhatIsApyForEarnUsd,
@@ -20,55 +22,28 @@ import {
   HowDoIClaimMyRewards,
   HowAreDepositsProtected,
 } from './list';
-
-export const FAQ_IDS = {
-  apy: 'faq-apy',
-  fees: 'faq-fees',
-  risks: 'faq-risks',
-  curator: 'faq-curator',
-  depositWork: 'faq-deposit-work',
-  token: 'faq-token',
-  tokenUse: 'faq-token-use',
-  withdrawalWork: 'faq-withdrawal-work',
-  withdrawTime: 'faq-withdraw-time',
-  usdcWithdrawal: 'faq-usdc-withdrawal',
-  fee: 'faq-deposit-withdraw-fee',
-  pendingWithdrawal: 'faq-pending-withdrawal-rewards',
-  withdrawalRequests: 'faq-withdrawal-requests',
-  cancelWithdrawal: 'faq-cancel-withdrawal',
-  claimRewards: 'faq-claim-rewards',
-  lossProtection: FAQ_LOSS_PROTECTION_ID,
-} as const;
-
-const FAQ_IDS_SET = new Set(Object.values(FAQ_IDS));
-
-type FaqId = (typeof FAQ_IDS)[keyof typeof FAQ_IDS];
+import { FAQ_IDS } from './ids';
 
 export const EarnUsdFaq: FC = () => {
-  const { hashNav } = useInpageNavigation();
-  const activeItemHash = FAQ_IDS_SET.has(hashNav as FaqId) ? hashNav : '';
-
   return (
-    <FaqGroup activeItemHash={activeItemHash}>
-      <div data-testid="vault-faq">
-        <WhatIsEarnUsd defaultExpanded />
-        <WhatIsApyForEarnUsd id={FAQ_IDS.apy} />
-        <WhatFeesAreApplied id={FAQ_IDS.fees} />
-        <RisksOfDepositing id={FAQ_IDS.risks} />
-        <WhoIsCurator id={FAQ_IDS.curator} />
-        <HowDoesDepositWork id={FAQ_IDS.depositWork} />
-        <WhatIsEarnUsdToken id={FAQ_IDS.token} />
-        <WhatCanIDoWithEarnUsd id={FAQ_IDS.tokenUse} />
-        <HowDoesWithdrawalWork id={FAQ_IDS.withdrawalWork} />
-        <HowLongToWithdraw id={FAQ_IDS.withdrawTime} />
-        <WhyReceiveUsdcOnWithdrawal id={FAQ_IDS.usdcWithdrawal} />
-        <IsThereAFee id={FAQ_IDS.fee} />
-        <PendingWithdrawalRewards id={FAQ_IDS.pendingWithdrawal} />
-        <HowManyWithdrawalRequests id={FAQ_IDS.withdrawalRequests} />
-        <CanICancelMyWithdrawalRequest id={FAQ_IDS.cancelWithdrawal} />
-        <HowDoIClaimMyRewards id={FAQ_IDS.claimRewards} />
-        <HowAreDepositsProtected id={FAQ_IDS.lossProtection} />
-      </div>
-    </FaqGroup>
+    <FaqList defaultOpenId={FAQ_IDS.whatIs} dataTestId={EARN_FAQ_TEST_IDS.list}>
+      <WhatIsEarnUsd />
+      <WhatIsApyForEarnUsd />
+      <WhatFeesAreApplied />
+      <RisksOfDepositing />
+      <WhoIsCurator />
+      <HowDoesDepositWork />
+      <WhatIsEarnUsdToken />
+      <WhatCanIDoWithEarnUsd />
+      <HowDoesWithdrawalWork />
+      <HowLongToWithdraw />
+      <WhyReceiveUsdcOnWithdrawal />
+      <IsThereAFee />
+      <PendingWithdrawalRewards />
+      <HowManyWithdrawalRequests />
+      <CanICancelMyWithdrawalRequest />
+      <HowDoIClaimMyRewards />
+      <HowAreDepositsProtected />
+    </FaqList>
   );
 };

@@ -1,13 +1,15 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const HowDoesWithdrawalWork: FC = () => {
   return (
-    <FaqItem summary="How does the withdrawal work?">
-      <p>
+    <FaqItem title="How does the withdrawal work?">
+      <Body>
         You can withdraw your GG tokens into WETH instantly in a single
         transaction.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

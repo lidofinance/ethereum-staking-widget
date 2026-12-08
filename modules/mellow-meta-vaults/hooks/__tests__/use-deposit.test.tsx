@@ -1,6 +1,5 @@
 import { decodeFunctionData, getAddress, type Address, type Hash } from 'viem';
 
-import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import {
   QuoteMismatchError,
   TxSettledError,
@@ -14,12 +13,14 @@ import {
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'shared/v2/test-utils/stake-test-utils';
+} from 'shared/test-utils/tx-test-utils';
 import {
   DEPOSIT_QUEUE_ABI,
   SYNC_DEPOSIT_QUEUE_ABI,
 } from 'modules/mellow-meta-vaults/abi';
 import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
+
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import type {
   AsyncDepositQueueGetter,
   SyncDepositQueueGetter,

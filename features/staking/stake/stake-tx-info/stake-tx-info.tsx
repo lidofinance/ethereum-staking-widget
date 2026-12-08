@@ -3,8 +3,8 @@ import { DataList, DataListRow } from '@lidofinance/lido-app-ui';
 import { DATA_UNAVAILABLE } from 'consts/text';
 import { FormatPercent, FormatToken } from 'shared/formatters';
 import { useProtocolFee } from 'shared/hooks/use-protocol-fee';
-
-import { Collapse, Loader } from '../../utils';
+import { Collapse } from 'shared/motion';
+import { Loader } from 'shared/components/loader';
 
 import { useStakeRouteState } from '../stake-form-context';
 

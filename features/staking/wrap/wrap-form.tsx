@@ -1,6 +1,7 @@
 import { useWatch } from 'react-hook-form';
 
-import { TransactionStageModalProvider } from '../utils';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
+
 import { Submit } from './submit';
 import { WrapAmounts } from './wrap-amounts';
 import { WrapFormContext, useWrapFormContext } from './wrap-form-context';

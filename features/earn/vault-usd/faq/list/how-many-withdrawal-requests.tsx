@@ -1,10 +1,17 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const HowManyWithdrawalRequests: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const HowManyWithdrawalRequests: FC = () => {
   return (
-    <FaqItem summary="How many withdrawal requests can I have?" id={id}>
-      <p>You can have multiple withdrawal requests.</p>
+    <FaqItem
+      title="How many withdrawal requests can I have?"
+      id={FAQ_IDS.withdrawalRequests}
+    >
+      <Body>You can have multiple withdrawal requests.</Body>
     </FaqItem>
   );
 };

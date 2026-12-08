@@ -1,15 +1,13 @@
 import { z } from 'zod';
 
-import {
-  buildRoutedFormResolver,
-  requiredAmount,
-  tokenOnChain,
-} from '../../utils';
-import { stakeRouting, type StakeRouteSpec } from '../stake-routes';
+import { requiredAmount, tokenOnChain } from 'shared/validation';
 
+import { buildRoutedFormResolver } from '../../utils';
+import { stakeRouting, type StakeRouteSpec } from '../stake-routes';
 import { STAKE_TOKENS_IN, STAKE_TOKENS_OUT } from './consts';
 import { routableTokenIn } from './token-in';
 import { routableTokenOut } from './token-out';
+
 import type {
   StakeFormInputValues,
   StakeFormValidatedInputValues,

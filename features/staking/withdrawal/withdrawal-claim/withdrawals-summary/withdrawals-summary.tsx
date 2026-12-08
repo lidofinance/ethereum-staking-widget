@@ -1,14 +1,13 @@
-import type { ReactNode } from 'react';
 import { Divider, Typography } from '@lidofinance/lido-app-ui';
 
 import { FormatToken } from 'shared/formatters';
-
-import { Collapse } from '../../../utils';
+import { Collapse } from 'shared/motion';
 
 import { formatTimestamp, type WithdrawalRequests } from '../../requests';
 import { useClaim } from '../claim-context';
-
 import { ArrowButton, ArrowRight, ClaimLink, WithdrawalsRow } from './styles';
+
+import type { ReactNode } from 'react';
 
 type Summary = {
   text: ReactNode;

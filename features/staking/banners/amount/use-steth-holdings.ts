@@ -2,10 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 
 import { useDappStatus, useStethBalance, useWstethBalance } from 'modules/web3';
+import { publicQueryOptions } from 'modules/web3';
 
 import {
   holdingsRateChainId,
-  publicQueryOptions,
   shareTotalsQuery,
   toStethHoldings,
 } from '../../utils';

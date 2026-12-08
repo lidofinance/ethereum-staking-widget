@@ -1,8 +1,8 @@
 import { BodyLarge, H2, Stack } from '@lidofinance/lido-app-ui';
 
-import { STAKE_PATH } from '../routing';
-import { BackLink } from '../utils';
+import { BackLink } from 'shared/components/back-link';
 
+import { STAKE_PATH } from '../routing';
 import { AddressCard } from './address-card';
 import { HistoryTable } from './history-table';
 import { RewardsProvider, useRewards } from './rewards-context';

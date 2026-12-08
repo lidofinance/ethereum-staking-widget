@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { TOKENS } from 'consts/tokens';
 import {
@@ -12,16 +12,14 @@ import {
   MATOMO_CLICK_EVENTS_TYPES,
   MATOMO_TX_EVENTS_TYPES,
 } from 'consts/matomo';
-
 import {
   AWAITING_BLOCK_CONFIRMATION,
-  TxAmount,
   runGuardedSubmit,
+  TxAmount,
   txFlowModalStages,
-  useTxSubmitTools,
-  type TxSubmitTools,
-} from '../../utils';
+} from 'shared/transaction-stage-modal';
 
+import { useTxSubmitTools, type TxSubmitTools } from '../../utils';
 import {
   WITHDRAWAL_REQUESTS_QUERY_KEY,
   useRequestsChainId,

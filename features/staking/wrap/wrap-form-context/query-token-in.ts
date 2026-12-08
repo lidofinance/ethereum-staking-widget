@@ -1,4 +1,4 @@
-import type { TokenOnChain } from '../../utils';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 export type QueryTokenInParams = {
   chain?: string;

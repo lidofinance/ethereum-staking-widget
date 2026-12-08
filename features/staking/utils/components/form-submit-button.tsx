@@ -1,14 +1,15 @@
-import type { MouseEvent, ReactNode } from 'react';
-import styled from 'styled-components';
 import { MessageBox, Stack, VisuallyHidden } from '@lidofinance/lido-app-ui';
 import { useFormState, type FieldValues, type Path } from 'react-hook-form';
+import styled from 'styled-components';
+
+import { useSubmitError } from 'shared/hook-form';
+import { ConnectButton } from 'shared/wallet';
+import { useTransactionStageModal } from 'shared/transaction-stage-modal';
 
 import { errorTexts } from '../error-texts';
 import { useRoutedFormStatus } from '../form-routes/use-routed-form';
-import { useSubmitError } from '../hook-form';
 
-import { ConnectButton } from './connect-button';
-import { useTransactionStageModal } from './transaction-stage-modal';
+import type { MouseEvent, ReactNode } from 'react';
 
 // a longer error goes in a message box above the button, its label stays
 const BUTTON_ERROR_MAX_LENGTH = 36;
