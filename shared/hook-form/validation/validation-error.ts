@@ -49,10 +49,16 @@ export class ValidationError extends Error {
   }
 }
 
+type HandleResolverValidationErrorOptions = {
+  // if the form shows the error itself, then no toast is needed
+  silent?: boolean;
+};
+
 export const handleResolverValidationError = (
   error: unknown,
   formName: string,
   fallbackErrorField: string,
+  { silent = false }: HandleResolverValidationErrorOptions = {},
 ): ResolverErrorResult => {
   if (error instanceof ValidationError) {
     return {
@@ -68,12 +74,14 @@ export const handleResolverValidationError = (
   }
   console.warn(`[${formName}] Unhandled validation error in resolver`, error);
 
-  ToastError('Unknown validation error. Please try again later.', {
-    toastId: 'VALIDATION_ERROR',
-    hideProgressBar: true,
-    closeOnClick: true,
-    position: 'bottom-left',
-  });
+  if (!silent) {
+    ToastError('Unknown validation error. Please try again later.', {
+      toastId: 'VALIDATION_ERROR',
+      hideProgressBar: true,
+      closeOnClick: true,
+      position: 'bottom-left',
+    });
+  }
 
   return {
     values: {},

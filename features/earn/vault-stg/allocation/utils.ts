@@ -1,4 +1,16 @@
 import { AllocationItem as AllocationPosition } from 'features/earn/shared/vault-allocation/types';
+import { randomColor } from 'features/earn/shared/vault-allocation/utils';
+import {
+  AVAILABLE_COLOR,
+  AVAILABLE_TIP,
+  OTHER_TIP,
+  OTHERS_COLOR,
+  PENDING_TIP,
+} from 'features/earn/shared/metavault-allocation/consts';
+import type {
+  AllocationGroup,
+  AllocationTableData,
+} from 'features/earn/shared/metavault-allocation';
 
 import {
   ALLOCATION_PROTOCOL_IDS_KNOWN,
@@ -117,23 +129,75 @@ export const categorizePositions = (
   return { known, available, pending, other };
 };
 
-export const buildPositionsArray = (
+// Converts the positions to the format of the shared allocation card.
+// Known protocols form one group; the rest are summary rows.
+export const toAllocationTableData = (
   categorized: ReturnType<typeof categorizePositions>,
-): AllocationPosition[] => {
-  const { known, available, pending, other } = categorized;
-  const positions: AllocationPosition[] = [];
+): Pick<AllocationTableData, 'chartData' | 'groups' | 'flatItems'> => {
+  const { available, pending, other } = categorized;
+  const known = [...categorized.known].sort(
+    (a, b) => b.allocation - a.allocation,
+  );
 
-  known.sort((a, b) => b.allocation - a.allocation);
+  const summaries = [
+    known.length > 0 && {
+      position: available,
+      color: AVAILABLE_COLOR,
+      info: AVAILABLE_TIP,
+    },
+    pending.allocation > 0 && {
+      position: pending,
+      color: randomColor(known.length),
+      info: PENDING_TIP,
+    },
+    other.allocation > 0 && {
+      position: other,
+      color: OTHERS_COLOR,
+      info: OTHER_TIP,
+    },
+  ].filter((summary) => !!summary);
 
-  if (known.length > 0) {
-    positions.push(...known, available);
-  }
-  if (pending.allocation > 0) {
-    positions.push(pending);
-  }
-  if (other.allocation > 0) {
-    positions.push(other);
-  }
+  const groups: AllocationGroup[] =
+    known.length > 0
+      ? [
+          {
+            name: 'Strategies',
+            allocation: known.reduce((sum, item) => sum + item.allocation, 0),
+            tvlUSD: known.reduce((sum, item) => sum + item.tvlUSD, 0),
+            items: known.map((item) => ({
+              id: `${item.protocol}-${item.chain}`,
+              label: item.protocol,
+              chain: item.chain,
+              allocation: item.allocation,
+              tvlUSD: item.tvlUSD,
+              tvlETH: item.tvlETH,
+              icon: item.icon,
+            })),
+          },
+        ]
+      : [];
 
-  return positions;
+  return {
+    chartData: [
+      ...known.map((item, index) => ({
+        name: item.protocol,
+        color: randomColor(index),
+        allocation: item.allocation,
+      })),
+      ...summaries.map(({ position, color }) => ({
+        name: position.protocol,
+        color,
+        allocation: position.allocation,
+        isSummary: true,
+      })),
+    ],
+    groups,
+    flatItems: summaries.map(({ position, info }) => ({
+      name: position.protocol,
+      isSummary: true,
+      info,
+      allocation: position.allocation,
+      tvlUSD: position.tvlUSD,
+    })),
+  };
 };

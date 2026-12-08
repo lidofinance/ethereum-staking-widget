@@ -140,3 +140,32 @@ describe('DappChain requestChangeChain', () => {
     expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
   });
 });
+
+describe('DappChain supportedChainIds', () => {
+  const renderChainIds = () => {
+    let chainIds: number[] = [];
+    const Probe = () => {
+      chainIds = useDappChain().supportedChainIds;
+      return null;
+    };
+    renderToStaticMarkup(
+      <SupportL1AndL2WrapChains>
+        <Probe />
+      </SupportL1AndL2WrapChains>,
+    );
+    return chainIds;
+  };
+
+  beforeEach(() => {
+    state.canSwitchChain = true;
+  });
+
+  it('lists every supported chain for a wallet that can switch', () => {
+    expect(renderChainIds()).toEqual([MAINNET, OPTIMISM]);
+  });
+
+  it('lists only the wallet chain for a wallet that cannot switch', () => {
+    state.canSwitchChain = false;
+    expect(renderChainIds()).toEqual([MAINNET]);
+  });
+});

@@ -5,18 +5,14 @@ export const useSTGAvailable = () => {
   const {
     isVaultAvailable: isSTGAvailable,
     isVaultDeprecated,
-    isDepositEnabled,
     isWithdrawEnabled,
-    depositPauseReasonText,
     withdrawPauseReasonText,
   } = useVaultAvailable({ vaultName: VAULT_NAME, contractName: 'stgVault' });
 
   return {
     isSTGAvailable,
     isVaultDeprecated,
-    isDepositEnabled,
     isWithdrawEnabled,
-    depositPauseReasonText,
     withdrawPauseReasonText,
   };
 };

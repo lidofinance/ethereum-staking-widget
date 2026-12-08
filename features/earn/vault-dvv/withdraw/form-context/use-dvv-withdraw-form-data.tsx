@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
 import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
 import { useDVVPosition } from '../../hooks/use-dvv-position';
@@ -9,6 +9,7 @@ import {
   DVVWithdrawalFormAsyncValidationContext,
   DVVWithdrawalFormValidationContext,
 } from '../types';
+import { DVV_QUERY_SCOPE } from '../../consts';
 
 export const useDVVWithdrawFormData = () => {
   const queryClient = useQueryClient();
@@ -29,7 +30,7 @@ export const useDVVWithdrawFormData = () => {
     };
   }, [balanceQuery.data, withdrawLimitQuery.data]);
 
-  const asyncContext = useAwaiter(validationAsyncContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(validationAsyncContextValue);
 
   const validationContext: DVVWithdrawalFormValidationContext = {
     asyncContext,
@@ -41,7 +42,7 @@ export const useDVVWithdrawFormData = () => {
 
     return Promise.all([
       balanceQuery.refetch(options), // refetch all DVV related queries
-      queryClient.refetchQueries({ queryKey: ['dvv'] }, options),
+      queryClient.refetchQueries({ queryKey: [DVV_QUERY_SCOPE] }, options),
       queryClient.refetchQueries(
         { queryKey: [ETH_VAULT_QUERY_SCOPE] },
         options,

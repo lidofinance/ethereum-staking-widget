@@ -5,10 +5,7 @@ export const InlineLoaderStyled = styled(InlineLoader)`
   max-width: 120px;
 `;
 
-// data-snow-surface: the holiday theme lays a snow drift on it
-export const WalletCardStyle = styled((props) => (
-  <Block data-snow-surface="card" {...props} />
-))`
+export const WalletCardStyle = styled((props) => <Block {...props} />)`
   margin-bottom: ${({ theme }) => -theme.borderRadiusesMap.xl}px;
 
   border-bottom-left-radius: 0;

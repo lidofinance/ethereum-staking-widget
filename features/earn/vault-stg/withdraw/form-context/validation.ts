@@ -1,22 +1,19 @@
 import type { Resolver } from 'react-hook-form';
-import { formatEther } from 'viem';
 import invariant from 'tiny-invariant';
 import type {
   STGWithdrawFormValidationContext,
   STGWithdrawFormValues,
 } from './types';
 
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
+import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
 
 import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
 import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
 import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
 
 import { awaitWithTimeout } from 'utils/await-with-timeout';
-
-const messageMaxBalance = (max: bigint, token: string) =>
-  `Entered ${token} amount exceeds your available balance of ${formatEther(max)}`;
+import { STG_TOKEN_SYMBOL } from '../../consts';
 
 export const STGWithdrawFormValidationResolver: Resolver<
   STGWithdrawFormValues,
@@ -47,18 +44,15 @@ export const STGWithdrawFormValidationResolver: Resolver<
 
     const { balance } = awaitedContext[token];
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, 'strETH'),
-    );
+    validateVaultBalance(amount, balance, STG_TOKEN_SYMBOL);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'STGWithdrawForm', 'amount');
+    return handleResolverValidationError(error, 'STGWithdrawForm', 'amount', {
+      silent: true,
+    });
   }
 };

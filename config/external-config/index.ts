@@ -7,19 +7,21 @@ export type {
   ManifestConfig,
   ManifestConfigVaultEntry,
   ManifestConfigVaultApyType,
-  ManifestConfigPage,
   ManifestConfigDexIntegration,
   ManifestConfigEarnVault,
+  StakeProductConfig,
+  StakeFeaturePart,
+  StakeBannersConfig,
 } from './types';
 export {
   getManifestKey,
   getConfiguredManifestKey,
   getLocalFallbackManifest,
   shouldRedirectToRoot,
+  getStakingRedirect,
 } from './utils';
-export { isDisabledPath } from './disabled-path';
+export { isRouteDisabled } from './disabled-path';
 export {
   ManifestSchema,
-  ManifestConfigPages,
   ManifestConfigWithdrawalDexIntegrations,
 } from './validate';

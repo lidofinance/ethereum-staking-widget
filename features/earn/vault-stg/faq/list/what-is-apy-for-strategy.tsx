@@ -1,12 +1,12 @@
 import { Link } from '@lidofinance/lido-ui';
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatIsAPYForStrategy: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What is APY for stRATEGY, and how is it calculated?"
-      id="what-is-apy-for-stg"
+      id="faq-what-is-apy-for-stg"
     >
       <p>
         The stRATEGY APY comes from continuous rewards generation across its
@@ -27,6 +27,6 @@ export const WhatIsAPYForStrategy: FC = () => {
           including changes to blockchain protocols and validator performance.
         </i>
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

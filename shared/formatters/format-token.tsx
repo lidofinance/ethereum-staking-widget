@@ -7,7 +7,8 @@ import { FormatBalanceArgs, useFormattedBalance } from 'utils';
 import { getShortenedNumber } from './utils';
 
 export type FormatTokenProps = FormatBalanceArgs & {
-  symbol: string;
+  /** omitted: the bare amount, e.g. under a label that names the token */
+  symbol?: string;
   amount?: bigint | null;
   approx?: boolean;
   showAmountTip?: boolean;
@@ -56,7 +57,7 @@ export const FormatToken: FormatTokenComponent = ({
     <span {...rest}>
       {prefix}
       {shortened ? getShortenedNumber(Number(trimmed), fallback) : trimmed}
-      &nbsp;{symbol}
+      {symbol && <>&nbsp;{symbol}</>}
     </span>
   );
 
@@ -66,7 +67,8 @@ export const FormatToken: FormatTokenComponent = ({
         placement={tooltipPlacement}
         title={
           <span>
-            {actual}&nbsp;{symbol}
+            {actual}
+            {symbol && <>&nbsp;{symbol}</>}
           </span>
         }
       >

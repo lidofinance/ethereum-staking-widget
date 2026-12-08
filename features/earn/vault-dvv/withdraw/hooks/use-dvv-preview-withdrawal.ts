@@ -8,6 +8,7 @@ import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
 
 import { useDVVAvailable } from '../../hooks/use-dvv-available';
 import { getDVVVaultContract } from '../../contracts';
+import { DVV_QUERY_SCOPE } from '../../consts';
 
 export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
   const publicClient = usePublicClient();
@@ -21,7 +22,7 @@ export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
 
   const query = useQuery({
     queryKey: [
-      'dvv',
+      DVV_QUERY_SCOPE,
       'preview-withdrawal',
       {
         amount: isEnabled ? debouncedAmount?.toString() : null,

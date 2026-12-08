@@ -160,7 +160,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/helper-create-class-features-plugin@npm:^7.21.0, @babel/helper-create-class-features-plugin@npm:^7.22.15, @babel/helper-create-class-features-plugin@npm:^7.23.6, @babel/helper-create-class-features-plugin@npm:^7.29.7":
+"@babel/helper-create-class-features-plugin@npm:^7.21.0, @babel/helper-create-class-features-plugin@npm:^7.22.15, @babel/helper-create-class-features-plugin@npm:^7.23.6, @babel/helper-create-class-features-plugin@npm:^7.29.13, @babel/helper-create-class-features-plugin@npm:^7.29.7":
   version: 7.29.13
   resolution: "@babel/helper-create-class-features-plugin@npm:7.29.13"
   dependencies:
@@ -262,7 +262,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/helper-module-transforms@npm:^7.29.13":
+"@babel/helper-module-transforms@npm:^7.29.13, @babel/helper-module-transforms@npm:^7.29.14":
   version: 7.29.14
   resolution: "@babel/helper-module-transforms@npm:7.29.14"
   dependencies:
@@ -540,7 +540,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/plugin-syntax-decorators@npm:^7.29.7":
+"@babel/plugin-syntax-decorators@npm:7.29.7, @babel/plugin-syntax-decorators@npm:^7.29.7":
   version: 7.29.7
   resolution: "@babel/plugin-syntax-decorators@npm:7.29.7"
   dependencies:
@@ -625,6 +625,17 @@ __metadata:
   peerDependencies:
     "@babel/core": ^7.0.0-0
   checksum: 10c0/563bb7599b868773f1c7c1d441ecc9bc53aeb7832775da36752c926fc402a1fa5421505b39e724f71eb217c13e4b93117e081cac39723b0e11dac4c897f33c3e
+  languageName: node
+  linkType: hard
+
+"@babel/plugin-syntax-jsx@npm:^7.29.7":
+  version: 7.29.7
+  resolution: "@babel/plugin-syntax-jsx@npm:7.29.7"
+  dependencies:
+    "@babel/helper-plugin-utils": "npm:^7.29.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+  checksum: 10c0/1736000de183538ba8eef34520105508860e48b0c763254ba9158af5e814ed8bbceeedbb4281fbda33de787ae5b3870e92f60c6ae7131e7d322e451d57387896
   languageName: node
   linkType: hard
 
@@ -724,6 +735,17 @@ __metadata:
   peerDependencies:
     "@babel/core": ^7.0.0-0
   checksum: 10c0/4d6e9cdb9d0bfb9bd9b220fc951d937fce2ca69135ec121153572cebe81d86abc9a489208d6b69ee5f10cadcaeffa10d0425340a5029e40e14a6025021b90948
+  languageName: node
+  linkType: hard
+
+"@babel/plugin-syntax-typescript@npm:^7.29.7":
+  version: 7.29.7
+  resolution: "@babel/plugin-syntax-typescript@npm:7.29.7"
+  dependencies:
+    "@babel/helper-plugin-utils": "npm:^7.29.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+  checksum: 10c0/c49883b0327e8683b770dc823205af5c697da216e590dcf5bf53f3f031e7e381de450b164f8f99853f0837a3de5cb793298e2be6697a0f6e452bb9dd34b5165e
   languageName: node
   linkType: hard
 
@@ -1017,6 +1039,18 @@ __metadata:
   peerDependencies:
     "@babel/core": ^7.0.0-0
   checksum: 10c0/5c8840c5c9ecba39367ae17c973ed13dbc43234147b77ae780eec65010e2a9993c5d717721b23e8179f7cf49decdd325c509b241d69cfbf92aa647a1d8d5a37d
+  languageName: node
+  linkType: hard
+
+"@babel/plugin-transform-modules-commonjs@npm:^7.29.7":
+  version: 7.29.14
+  resolution: "@babel/plugin-transform-modules-commonjs@npm:7.29.14"
+  dependencies:
+    "@babel/helper-module-transforms": "npm:^7.29.14"
+    "@babel/helper-plugin-utils": "npm:^7.29.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+  checksum: 10c0/daa4863b5798fd1efab9531f64b706d189d42d590b23f0c1e398f18231116b13a601501d305a80d950c1183154014cd7afd139c76de8e5cd85f926fa47065ac2
   languageName: node
   linkType: hard
 
@@ -1346,6 +1380,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@babel/plugin-transform-typescript@npm:^7.29.7":
+  version: 7.29.15
+  resolution: "@babel/plugin-transform-typescript@npm:7.29.15"
+  dependencies:
+    "@babel/helper-annotate-as-pure": "npm:^7.29.7"
+    "@babel/helper-create-class-features-plugin": "npm:^7.29.13"
+    "@babel/helper-plugin-utils": "npm:^7.29.7"
+    "@babel/helper-skip-transparent-expression-wrappers": "npm:^7.29.13"
+    "@babel/plugin-syntax-typescript": "npm:^7.29.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+  checksum: 10c0/5b3040ac50992f3306299a25eb9fd49e728725f5c38df8aad971911e88b68aad1d2b933610176c6be35bd2d3dcbebceb060c3f52e120a39756c29827357e8ffd
+  languageName: node
+  linkType: hard
+
 "@babel/plugin-transform-unicode-escapes@npm:^7.23.3":
   version: 7.23.3
   resolution: "@babel/plugin-transform-unicode-escapes@npm:7.23.3"
@@ -1509,6 +1558,21 @@ __metadata:
   peerDependencies:
     "@babel/core": ^7.0.0-0
   checksum: 10c0/cecb2493e09fd4ffa5effcef1d06e968386b1bfe077a99834f7e8ef249208274fca62fe5a6b3986ef1c1c3900b2eb409adb528ae1b73dba31397b16f9262e83c
+  languageName: node
+  linkType: hard
+
+"@babel/preset-typescript@npm:7.29.7":
+  version: 7.29.7
+  resolution: "@babel/preset-typescript@npm:7.29.7"
+  dependencies:
+    "@babel/helper-plugin-utils": "npm:^7.29.7"
+    "@babel/helper-validator-option": "npm:^7.29.7"
+    "@babel/plugin-syntax-jsx": "npm:^7.29.7"
+    "@babel/plugin-transform-modules-commonjs": "npm:^7.29.7"
+    "@babel/plugin-transform-typescript": "npm:^7.29.7"
+  peerDependencies:
+    "@babel/core": ^7.0.0-0
+  checksum: 10c0/40746a23a7ab46c0beb1c02d69883d9ffbe3043685cb3ae5363644391376b9261189fdad317191349e322c2c9bc550b031daa42470a1f8987362e4c56e492194
   languageName: node
   linkType: hard
 
@@ -2248,20 +2312,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/compat@npm:2.1.1":
-  version: 2.1.1
-  resolution: "@eslint/compat@npm:2.1.1"
-  dependencies:
-    "@eslint/core": "npm:^1.2.1"
-  peerDependencies:
-    eslint: ^8.40 || 9 || 10
-  peerDependenciesMeta:
-    eslint:
-      optional: true
-  checksum: 10c0/c1856c72e09a767b74c930c1dc17155c479f8b9dd73067d634408ab26318335736265d5d0feee0466c31d796846939cbf68707a045f46f3a02b7c3ad3a093fc4
-  languageName: node
-  linkType: hard
-
 "@eslint/config-array@npm:^0.21.2":
   version: 0.21.2
   resolution: "@eslint/config-array@npm:0.21.2"
@@ -2270,6 +2320,15 @@ __metadata:
     debug: "npm:^4.3.1"
     minimatch: "npm:^3.1.5"
   checksum: 10c0/89dfe815d18456177c0a1f238daf4593107fd20298b3598e0103054360d3b8d09d967defd8318f031185d68df1f95cfa68becf1390a9c5c6887665f1475142e3
+  languageName: node
+  linkType: hard
+
+"@eslint/config-helpers@npm:0.7.0":
+  version: 0.7.0
+  resolution: "@eslint/config-helpers@npm:0.7.0"
+  dependencies:
+    "@eslint/core": "npm:^1.2.1"
+  checksum: 10c0/fd40d57d6f1db49f7b647048b88a433dc7f6522ef3edf855a43cb526ef4fc40622ceed0dc8de2e03d254f30f8e035370570de1d4bd8e7c2b1200131451e0d331
   languageName: node
   linkType: hard
 
@@ -2646,6 +2705,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@inline-svg-unique-id/react@npm:1.2.3":
+  version: 1.2.3
+  resolution: "@inline-svg-unique-id/react@npm:1.2.3"
+  peerDependencies:
+    react: ^17.0.0 || ^18.0.0
+  checksum: 10c0/ab09a1a3f3728643f37ae54654c31a97d1dbc39970fc283898d9728c7ab57b372fed313037c2b27f26370ea7c053dea0e59d84dbff480811f5da70d5d853c4ca
+  languageName: node
+  linkType: hard
+
 "@ipld/dag-pb@npm:^4.1.5":
   version: 4.1.7
   resolution: "@ipld/dag-pb@npm:4.1.7"
@@ -2950,16 +3018,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lidofinance/lido-app-ui@npm:1.1.2":
-  version: 1.1.2
-  resolution: "@lidofinance/lido-app-ui@npm:1.1.2"
+"@lidofinance/lido-app-ui@npm:2.2.0":
+  version: 2.2.0
+  resolution: "@lidofinance/lido-app-ui@npm:2.2.0"
   dependencies:
-    "@lidofinance/lido-shared-ui": "npm:^1.1.2"
+    "@lidofinance/lido-shared-ui": "npm:^1.1.6"
     classnames: "npm:2.5.1"
+    react-jazzicon: "npm:1.0.4"
   peerDependencies:
+    "@inline-svg-unique-id/react": ^1.2.3
     react: ^18
     react-dom: ^18
-  checksum: 10c0/cc8e0082de4003213a018338654525a4c87c5a7f429eeb7a48d54c722d68a0da1ce2988c03b28d1f16a23d1b1fe3638a99de523621f65e00adab1dc0fa52cee3
+  checksum: 10c0/c516471f71139b5aa854c08636fb940ddfdd300e0eef911ddfa7a85d7e480cbb7aa3dbbedd30c7b68e72e6e8fc5c36b7608cf8449284719e59c38bc2407bffb7
   languageName: node
   linkType: hard
 
@@ -2979,16 +3049,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lidofinance/lido-shared-ui@npm:^1.1.2":
-  version: 1.1.3
-  resolution: "@lidofinance/lido-shared-ui@npm:1.1.3"
+"@lidofinance/lido-shared-ui@npm:^1.1.6":
+  version: 1.1.6
+  resolution: "@lidofinance/lido-shared-ui@npm:1.1.6"
   dependencies:
     classnames: "npm:2.5.1"
-    ua-parser-js: "npm:2.0.3"
+    ua-parser-js: "npm:2.0.10"
   peerDependencies:
     react: ^18
     react-dom: ^18
-  checksum: 10c0/a14c761cadfeba4fca46e31af2f8dd729cc6d948f0c551ebc69d623bfa2dc63160d97e168c47dbac8643924e6c325cca971798b8476aac8963eb2244a7578823
+  checksum: 10c0/b7efb5a98f93581c35120da84be62a7688c6472f8fb44ff3842a06fe0fe7f1e2830aa79e352d7f142881198fa6b820121edf8a0408160c4463c4c183731aed7a
   languageName: node
   linkType: hard
 
@@ -10094,16 +10164,19 @@ __metadata:
     "@babel/core": "npm:7.29.13"
     "@babel/plugin-proposal-class-static-block": "npm:7.21.0"
     "@babel/plugin-proposal-decorators": "npm:7.29.7"
+    "@babel/plugin-syntax-decorators": "npm:7.29.7"
+    "@babel/preset-typescript": "npm:7.29.7"
     "@coinbase/wallet-sdk": "npm:4.4.0"
     "@commitlint/cli": "npm:21.2.4"
     "@commitlint/config-conventional": "npm:21.2.4"
     "@cowprotocol/widget-react": "npm:3.3.5"
-    "@eslint/compat": "npm:2.1.1"
+    "@eslint/config-helpers": "npm:0.7.0"
     "@eslint/js": "npm:9.39.5"
+    "@inline-svg-unique-id/react": "npm:1.2.3"
     "@lidofinance/analytics-matomo": "npm:0.65.0"
     "@lidofinance/api-metrics": "npm:0.64.0"
     "@lidofinance/api-rpc": "npm:0.64.0"
-    "@lidofinance/lido-app-ui": "npm:1.1.2"
+    "@lidofinance/lido-app-ui": "npm:2.2.0"
     "@lidofinance/lido-ethereum-sdk": "npm:4.11.0"
     "@lidofinance/lido-ui": "npm:3.45.1"
     "@lidofinance/next-api-wrapper": "npm:0.64.0"
@@ -11767,7 +11840,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-jazzicon@npm:^1.0.4":
+"react-jazzicon@npm:1.0.4, react-jazzicon@npm:^1.0.4":
   version: 1.0.4
   resolution: "react-jazzicon@npm:1.0.4"
   dependencies:

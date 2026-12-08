@@ -7,13 +7,14 @@ import {
 import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
 import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
 
-import { getTokenSymbol } from 'utils/get-token-symbol';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { VaultCustomTxStageSuccess } from 'features/earn/shared/vault-custom-tx-stage-success';
 import { FormatToken } from 'shared/formatters';
+import { GGV_TOKEN_SYMBOL } from '../../consts';
 
 const STAGE_OPERATION_ARGS = {
-  willReceiveToken: getTokenSymbol('WETH'),
-  token: getTokenSymbol('gg'),
+  willReceiveToken: TOKEN_SYMBOLS.weth,
+  token: GGV_TOKEN_SYMBOL,
   operationText: 'Withdrawing',
 };
 
@@ -59,11 +60,11 @@ const getTxModalStagesBulkWithdraw = (
         description={
           <>
             You exchanged{' '}
-            <FormatToken amount={amount} symbol={getTokenSymbol('gg')} /> for{' '}
+            <FormatToken amount={amount} symbol={GGV_TOKEN_SYMBOL} /> for{' '}
             {received != null ? (
-              <FormatToken amount={received} symbol={getTokenSymbol('WETH')} />
+              <FormatToken amount={received} symbol={TOKEN_SYMBOLS.weth} />
             ) : (
-              getTokenSymbol('WETH')
+              TOKEN_SYMBOLS.weth
             )}
             .
           </>

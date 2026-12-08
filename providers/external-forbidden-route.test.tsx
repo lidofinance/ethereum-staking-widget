@@ -25,8 +25,10 @@ vi.mock('config', () => ({
   useConfig: () => ({ externalConfig: { pages: state.pages } }),
 }));
 vi.mock('config/external-config', () => ({
-  isDisabledPath: (path: string, pages: Record<string, unknown>) =>
-    Object.keys(pages).some((prefix) => path.startsWith(prefix)),
+  isRouteDisabled: (
+    path: string,
+    { pages }: { pages?: Record<string, unknown> },
+  ) => Object.keys(pages ?? {}).some((prefix) => path.startsWith(prefix)),
 }));
 vi.mock('config/external-config/products', () => ({
   getHomePath: () => '/',

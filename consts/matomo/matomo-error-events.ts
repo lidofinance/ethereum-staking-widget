@@ -1,166 +1,144 @@
-import { MatomoEventType } from '@lidofinance/analytics-matomo';
+import { MATOMO_CATEGORY } from './matomo-categories';
+import { defineMatomoEvents, toMatomoEventKeys } from './matomo-event-keys';
 
-export const enum MATOMO_ERROR_EVENTS_TYPES {
-  NOT_ENOUGH_ETHER = 'NOT_ENOUGH_ETHER',
-  DENIED_SIG = 'DENIED_SIG',
-  DENIED_SIG_LEDGER_LIVE = 'DENIED_SIG_LEDGER_LIVE',
-  TRANSACTION_REVERTED = 'TRANSACTION_REVERTED',
-  ENABLE_BLIND_SIGNING = 'ENABLE_BLIND_SIGNING',
-  LIMIT_REACHED = 'LIMIT_REACHED',
-  DEVICE_LOCKED = 'DEVICE_LOCKED',
-  INVALID_REFERRAL = 'INVALID_REFERRAL',
-  INVALID_SIGNATURE = 'INVALID_SIGNATURE',
-  BUNDLE_NOT_FOUND = 'BUNDLE_NOT_FOUND',
-  UNAUTHORIZED_PROVIDER = 'UNAUTHORIZED_PROVIDER',
-  SITE_BLOCKED = 'SITE_BLOCKED',
-  PROVIDER_DISCONNECTED = 'PROVIDER_DISCONNECTED',
-  CHAIN_DISCONNECTED = 'CHAIN_DISCONNECTED',
-  TX_SETTLED_DATA_UNAVAILABLE = 'TX_SETTLED_DATA_UNAVAILABLE',
-  QUOTE_CHANGED = 'QUOTE_CHANGED',
-  UPGRADE_UNAVAILABLE = 'UPGRADE_UNAVAILABLE',
-  STAKE_WETH_INTERRUPTED = 'STAKE_WETH_INTERRUPTED',
-  STAKE_WETH_L2_INTERRUPTED = 'STAKE_WETH_L2_INTERRUPTED',
-  WRAP_INTERRUPTED = 'WRAP_INTERRUPTED',
-  UNWRAP_INTERRUPTED = 'UNWRAP_INTERRUPTED',
-  DEPOSIT_INTERRUPTED = 'DEPOSIT_INTERRUPTED',
-  DEPOSIT_RESET_INTERRUPTED = 'DEPOSIT_RESET_INTERRUPTED',
-  DEPOSIT_WRAPPED_INTERRUPTED = 'DEPOSIT_WRAPPED_INTERRUPTED',
-  WITHDRAWAL_REQUEST_INTERRUPTED = 'WITHDRAWAL_REQUEST_INTERRUPTED',
-  SOMETHING_WRONG = 'SOMETHING_WRONG',
-}
-
-export const MATOMO_ERROR_EVENTS: Record<
-  MATOMO_ERROR_EVENTS_TYPES,
-  MatomoEventType
-> = {
-  [MATOMO_ERROR_EVENTS_TYPES.NOT_ENOUGH_ETHER]: [
-    'Ethereum_Staking_Widget_Errors',
+export const MATOMO_ERROR_EVENTS = defineMatomoEvents({
+  NOT_ENOUGH_ETHER: [
+    MATOMO_CATEGORY.stakingErrors,
     'Not enough ether for gas.',
     'eth_widget_errors_not_enough_ether',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DENIED_SIG]: [
-    'Ethereum_Staking_Widget_Errors',
+  DENIED_SIG: [
+    MATOMO_CATEGORY.stakingErrors,
     'User denied the transaction signature.',
     'eth_widget_errors_user_denied_sig',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DENIED_SIG_LEDGER_LIVE]: [
-    'Ethereum_Staking_Widget_Errors',
+  DENIED_SIG_LEDGER_LIVE: [
+    MATOMO_CATEGORY.stakingErrors,
     'Signature request was declined in Ledger Live (cancel or blind signing disabled).',
     'eth_widget_errors_denied_sig_ledger_live',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.TRANSACTION_REVERTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  TRANSACTION_REVERTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Transaction was included into block but reverted during execution',
     'eth_widget_errors_transaction_reverted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.ENABLE_BLIND_SIGNING]: [
-    'Ethereum_Staking_Widget_Errors',
+  ENABLE_BLIND_SIGNING: [
+    MATOMO_CATEGORY.stakingErrors,
     'Please enable blind signing on your Ledger hardware wallet.',
     'eth_widget_errors_enable_blind_signing',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.LIMIT_REACHED]: [
-    'Ethereum_Staking_Widget_Errors',
-    'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again. Otherwise, you can swap your Ethereum on 1inch platform instantly.',
+  LIMIT_REACHED: [
+    MATOMO_CATEGORY.stakingErrors,
+    'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again. Otherwise, you can swap ETH for stETH on Swap instantly.',
     'eth_widget_errors_limit_reached',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DEVICE_LOCKED]: [
-    'Ethereum_Staking_Widget_Errors',
+  DEVICE_LOCKED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Please unlock your Ledger hardware wallet',
     'eth_widget_errors_device_locked',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.INVALID_REFERRAL]: [
-    'Ethereum_Staking_Widget_Errors',
+  INVALID_REFERRAL: [
+    MATOMO_CATEGORY.stakingErrors,
     'Invalid referral address or ENS',
     'eth_widget_errors_invalid_referral',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.INVALID_SIGNATURE]: [
-    'Ethereum_Staking_Widget_Errors',
+  INVALID_SIGNATURE: [
+    MATOMO_CATEGORY.stakingErrors,
     'Invalid Permit signature. Perhaps it has expired or already been used. Try submitting a withdrawal request again.',
     'eth_widget_errors_invalid_signature',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.BUNDLE_NOT_FOUND]: [
-    'Ethereum_Staking_Widget_Errors',
+  BUNDLE_NOT_FOUND: [
+    MATOMO_CATEGORY.stakingErrors,
     'Could not locate transaction. Check your wallet for details.',
     'eth_widget_errors_bundle_not_found',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.UNAUTHORIZED_PROVIDER]: [
-    'Ethereum_Staking_Widget_Errors',
+  UNAUTHORIZED_PROVIDER: [
+    MATOMO_CATEGORY.stakingErrors,
     'Your wallet has not authorized this request.',
     'eth_widget_errors_unauthorized_provider',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.SITE_BLOCKED]: [
-    'Ethereum_Staking_Widget_Errors',
+  SITE_BLOCKED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Your wallet has temporarily blocked requests from this site.',
     'eth_widget_errors_site_blocked',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.PROVIDER_DISCONNECTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  PROVIDER_DISCONNECTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Your wallet is disconnected.',
     'eth_widget_errors_provider_disconnected',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.CHAIN_DISCONNECTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  CHAIN_DISCONNECTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Your wallet is not connected to the selected network.',
     'eth_widget_errors_chain_disconnected',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.TX_SETTLED_DATA_UNAVAILABLE]: [
-    'Ethereum_Staking_Widget_Errors',
+  TX_SETTLED_DATA_UNAVAILABLE: [
+    MATOMO_CATEGORY.stakingErrors,
     'Transaction settled but follow-up data could not be loaded',
     'eth_widget_errors_tx_settled_data_unavailable',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.QUOTE_CHANGED]: [
-    'Ethereum_Staking_Widget_Errors',
+  QUOTE_CHANGED: [
+    MATOMO_CATEGORY.stakingErrors,
     'The exchange rate has changed. Check the updated amount and try again.',
     'eth_widget_errors_quote_changed',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.UPGRADE_UNAVAILABLE]: [
-    'Ethereum_Staking_Widget_Errors',
+  UPGRADE_UNAVAILABLE: [
+    MATOMO_CATEGORY.stakingErrors,
     'Upgrade stopped: the sync deposit queue charges a penalty',
     'eth_widget_errors_upgrade_unavailable',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  STAKE_WETH_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'WETH unwrapped but the stake was not sent',
     'eth_widget_errors_stake_weth_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_L2_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  STAKE_WETH_L2_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'WETH approved but the L2 stake was not sent',
     'eth_widget_errors_stake_weth_l2_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.WRAP_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  WRAP_WETH_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
+    'WETH unwrapped but the wrap was not sent',
+    'eth_widget_errors_wrap_weth_interrupted',
+  ],
+  WRAP_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'stETH approved but the wrap was not sent',
     'eth_widget_errors_wrap_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.UNWRAP_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  UNWRAP_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'wstETH approved but the unwrap was not sent',
     'eth_widget_errors_unwrap_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DEPOSIT_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  DEPOSIT_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Tokens approved but the vault deposit was not sent',
     'eth_widget_errors_deposit_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DEPOSIT_RESET_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  DEPOSIT_RESET_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Token approval reset but the vault deposit was not sent',
     'eth_widget_errors_deposit_reset_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.DEPOSIT_WRAPPED_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  DEPOSIT_WRAPPED_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'stETH wrapped but the vault deposit was not sent',
     'eth_widget_errors_deposit_wrapped_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.WITHDRAWAL_REQUEST_INTERRUPTED]: [
-    'Ethereum_Staking_Widget_Errors',
+  WITHDRAWAL_REQUEST_INTERRUPTED: [
+    MATOMO_CATEGORY.stakingErrors,
     'Tokens approved but the withdrawal request was not sent',
     'eth_widget_errors_withdrawal_request_interrupted',
   ],
-  [MATOMO_ERROR_EVENTS_TYPES.SOMETHING_WRONG]: [
-    'Ethereum_Staking_Widget_Errors',
+  SOMETHING_WRONG: [
+    MATOMO_CATEGORY.stakingErrors,
     'Something went wrong.',
     'eth_widget_errors_smth_wrong',
   ],
-};
+});
+
+/** typed keys of `MATOMO_ERROR_EVENTS` */
+export const MATOMO_ERROR_EVENTS_TYPES = toMatomoEventKeys(MATOMO_ERROR_EVENTS);
+export type MATOMO_ERROR_EVENTS_TYPES = keyof typeof MATOMO_ERROR_EVENTS;

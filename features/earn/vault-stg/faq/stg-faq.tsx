@@ -1,16 +1,12 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+import { VaultFaqList } from 'features/earn/shared/faq';
 import {
   WhatAreMellowPoints,
   WhatIsLidoStrategy,
   WhatFeesAreApplied,
   RisksOfDepositing,
   WhoIsCurator,
-  HowDoesDepositWork,
-  HowLongToDeposit,
-  HowManyDepositRequests,
   CanICancelMyDeposit,
-  CanICreateANewDepositRequest,
   WhatIsStrethToken,
   WhatCanIDoWithStreth,
   HowDoesWithdrawalWork,
@@ -26,17 +22,13 @@ import {
 
 export const STGFaq: FC = () => {
   return (
-    <Section title="FAQ" data-snow-items="block" data-testid="vault-faq">
+    <VaultFaqList>
       <WhatIsLidoStrategy />
       <WhatAreMellowPoints />
       <WhatFeesAreApplied />
       <RisksOfDepositing />
       <WhoIsCurator />
-      <HowDoesDepositWork />
-      <HowLongToDeposit />
-      <HowManyDepositRequests />
       <CanICancelMyDeposit />
-      <CanICreateANewDepositRequest />
       <WhatIsStrethToken />
       <WhatCanIDoWithStreth />
       <HowDoesWithdrawalWork />
@@ -48,6 +40,6 @@ export const STGFaq: FC = () => {
       <HowManyWithdrawalRequests />
       <CanICancelMyWithdrawalRequest />
       <HowDoIClaimMyRewards />
-    </Section>
+    </VaultFaqList>
   );
 };

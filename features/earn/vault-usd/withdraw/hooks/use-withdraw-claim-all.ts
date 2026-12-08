@@ -1,18 +1,15 @@
 import { useCallback, useMemo, useState } from 'react';
 import invariant from 'tiny-invariant';
-import {
-  TransactionCallbackStage,
-  type TransactionCallback,
-} from '@lidofinance/lido-ethereum-sdk/core';
+import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 import { WalletClient } from 'viem';
 
 import {
   applyRoundUpTxParameter,
-  useAA,
   useDappStatus,
   useLidoSDK,
   useMainnetOnlyWagmi,
   useTxFlow,
+  type TxFlowContext,
 } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
@@ -21,6 +18,7 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import type { AsyncRedeemQueueWritableContract } from 'modules/mellow-meta-vaults/types/contracts';
 import { getRedeemQueueWritableContract } from '../../contracts';
 import {
+  getClaimStepId,
   getUsdVaultWithdrawClaimCalls,
   type TokenClaim,
   type UsdVaultWithdrawClaimAmount,
@@ -41,10 +39,6 @@ type ClaimOperation = UsdVaultWithdrawClaimAmount & {
 export const useUsdVaultWithdrawClaimAll = () => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
-  // A wallet that supports EIP-5792 claims every token with one signature,
-  // anything else sends one transaction per token. txFlow picks the same way,
-  // see `isAA && callsFn` in use-tx-flow.ts.
-  const { isAA: isBatch } = useAA();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
@@ -108,29 +102,33 @@ export const useUsdVaultWithdrawClaimAll = () => {
       status: 'not-started',
     }));
 
-    // Which token the loop is on. A batch has no loop and leaves it at zero.
-    let currentIndex = 0;
+    // Which token a step claims. A batch reports as its last step, but covers
+    // every token, see activeClaims.
+    const claimIndex = (stepId?: string) =>
+      claimOperations.findIndex(
+        ({ token }) => getClaimStepId(token) === stepId,
+      );
 
-    // What the wallet is working on right now: every token in a batch, one of
-    // them otherwise.
-    const activeClaims = () => (isBatch ? claims : [claims[currentIndex]]);
+    // What the wallet is working on right now: every token in a batch, the
+    // token of the reporting step otherwise. Nothing when the flow failed
+    // before its first step.
+    const activeClaims = ({ isAA, stepId }: TxFlowContext<unknown>) => {
+      if (isAA) return claims;
+      const index = claimIndex(stepId);
+      return index < 0 ? [] : [claims[index]];
+    };
 
     let callId: string | undefined;
-    let errorText: string | undefined;
-
-    // The step that ends the run, and so the one that reports it: a batch is
-    // always it, a loop only on its last transaction.
-    const isFinalStep = () => isBatch || currentIndex === claims.length - 1;
 
     // Only sequential claims have a "transaction N of M" to report.
-    const stepLabel = () =>
-      !isBatch && claims.length > 1
-        ? `Transaction ${currentIndex + 1} of ${claims.length}`
+    const stepLabel = ({ isAA, stepId }: TxFlowContext<unknown>) =>
+      !isAA && claims.length > 1
+        ? `Transaction ${claimIndex(stepId) + 1} of ${claims.length}`
         : undefined;
 
     // The final word on the run: everything learned along the way, shown at
     // once.
-    const reportResult = () => {
+    const reportResult = (errorText?: string) => {
       const isAllClaimed = claims.every(({ status }) => status === 'claimed');
       txModalStages.result(claims, {
         callId,
@@ -141,95 +139,85 @@ export const useUsdVaultWithdrawClaimAll = () => {
       }
     };
 
-    // Sends one queue's claim. Throws on a rejected signature or a revert —
-    // that is how the caller learns this token did not settle.
-    const claimOneToken = async (
-      operation: ClaimOperation,
-      txStagesCallback: TransactionCallback,
-    ) => {
-      const { redeemQueue, timestamps } = operation;
-      const claimArgs = [address, timestamps] as const;
-
-      await core.performTransaction({
-        getGasLimit: async (opts) =>
-          applyRoundUpTxParameter(
-            await redeemQueue.estimateGas.claim(claimArgs, opts),
-          ),
-        sendTransaction: (opts) => redeemQueue.write.claim(claimArgs, opts),
-        callback: async (tx) => {
-          // Use the mined hash: "speed up" or "cancel" in the wallet replaces
-          // the transaction, so the one from RECEIPT can be stale. Record it
-          // before the callback — a revert makes that throw, and the failed
-          // transaction still needs its link.
-          if (tx.stage === TransactionCallbackStage.CONFIRMATION && tx.payload)
-            claims[currentIndex].txHash = tx.payload.transactionHash;
-          await txStagesCallback(tx);
-        },
-      });
-    };
-
     try {
       await txFlow({
-        // Only when the wallet supports EIP-5792: one signature, every token.
+        // One step per token: one signature for every token when the wallet
+        // supports EIP-5792, one transaction per token otherwise.
         callsFn: async () =>
           getUsdVaultWithdrawClaimCalls(address, claimOperations),
-        sendTransaction: async (txStagesCallback) => {
-          for (const [index, operation] of claimOperations.entries()) {
-            currentIndex = index;
-            await claimOneToken(operation, txStagesCallback);
-          }
+        // Sends one queue's claim. Throws on a rejected signature or a revert —
+        // that is how the flow learns this token did not settle.
+        sendStep: async (step, txStagesCallback) => {
+          const index = claimIndex(step.stepId);
+          const { redeemQueue, timestamps } = claimOperations[index];
+          const claimArgs = [address, timestamps] as const;
+
+          await core.performTransaction({
+            getGasLimit: async (opts) =>
+              applyRoundUpTxParameter(
+                await redeemQueue.estimateGas.claim(claimArgs, opts),
+              ),
+            sendTransaction: (opts) => redeemQueue.write.claim(claimArgs, opts),
+            callback: async (tx) => {
+              // Use the mined hash: "speed up" or "cancel" in the wallet
+              // replaces the transaction, so the one from RECEIPT can be
+              // stale. Record it before the callback — a revert makes that
+              // throw, and the failed transaction still needs its link.
+              if (
+                tx.stage === TransactionCallbackStage.CONFIRMATION &&
+                tx.payload
+              )
+                claims[index].txHash = tx.payload.transactionHash;
+              await txStagesCallback(tx);
+            },
+          });
         },
-        onSign: () => {
-          txModalStages.sign(activeClaims(), stepLabel());
+        onSign: ({ ctx }) => {
+          txModalStages.sign(activeClaims(ctx), stepLabel(ctx));
         },
-        onReceipt: ({ txHashOrCallId, isAA }) => {
+        onReceipt: ({ txHashOrCallId, isAA, ctx }) => {
           if (isAA) callId = txHashOrCallId;
-          else claims[currentIndex].txHash = txHashOrCallId;
+          else claims[claimIndex(ctx.stepId)].txHash = txHashOrCallId;
           txModalStages.pending(
-            activeClaims(),
+            activeClaims(ctx),
             txHashOrCallId,
             isAA,
-            stepLabel(),
+            stepLabel(ctx),
           );
         },
-        onMultisigDone: () => {
-          for (const claim of activeClaims()) claim.status = 'submitted';
+        onMultisigDone: ({ ctx }) => {
+          for (const claim of activeClaims(ctx)) claim.status = 'submitted';
           txModalStages.successMultisig();
         },
-        onSuccess: async ({ txHash }) => {
-          for (const claim of activeClaims()) {
+        onSuccess: async ({ txHash, ctx }) => {
+          for (const claim of activeClaims(ctx)) {
             claim.status = 'claimed';
             // Sequential claims already have their mined hash from above;
             // a batch learns its only hash here.
             claim.txHash = claim.txHash ?? txHash;
           }
-          if (isFinalStep()) reportResult();
+          // The step that ends the run reports it: a batch always, a loop only
+          // on its last transaction.
+          if (ctx.stepId === ctx.calls.at(-1)?.stepId) reportResult();
           // A settled claim makes the page behind the modal stale, so refresh
           // it here, where the settling happens.
           await refetchData();
         },
+        onFailure: ({ error, ctx }) => {
+          console.error(error);
+          const errorText = getErrorMessage(error);
+          // A rejected signature is the user's choice, not a fault. Anything
+          // else that got here failed — the flow reports a revert here too.
+          const status =
+            errorText === ErrorMessage.DENIED_SIG ? 'rejected' : 'failed';
+          for (const claim of activeClaims(ctx)) claim.status = status;
+          reportResult(errorText);
+        },
       });
-    } catch (error) {
-      console.error(error);
-      errorText = getErrorMessage(error);
-      // A rejected signature is the user's choice, not a fault. Anything else
-      // that got here failed — the flow throws on a revert.
-      const status =
-        errorText === ErrorMessage.DENIED_SIG ? 'rejected' : 'failed';
-      for (const claim of activeClaims()) claim.status = status;
-      reportResult();
     } finally {
       setIsClaiming(false);
     }
-  }, [
-    address,
-    claimOperations,
-    core,
-    isBatch,
-    refetchData,
-    txFlow,
-    txModalStages,
-  ]);
+  }, [address, claimOperations, core, refetchData, txFlow, txModalStages]);
 
   return { withdrawClaimAll, isClaiming };
 };

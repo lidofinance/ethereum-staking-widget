@@ -14,8 +14,14 @@ import {
 
 const LEND_LABEL = 'Lend';
 
+/** Lend's place in the nav, while `products.lend` is on */
+export type LendLink = {
+  /** the NEW badge */
+  showNew: boolean;
+};
+
 // external link, never active
-export const LendNavLink: FC = () => (
+export const LendNavLink: FC<LendLink> = ({ showNew }) => (
   <>
     <NavDivider aria-hidden />
     <NavExternalLink
@@ -25,7 +31,7 @@ export const LendNavLink: FC = () => (
       data-testid="lendNavLink"
     >
       <NavLink $active={false}>
-        <NewBadge>NEW</NewBadge>
+        {showNew && <NewBadge>NEW</NewBadge>}
         <span>{LEND_LABEL}</span>
         <NavExternalLinkIcon />
       </NavLink>
@@ -33,8 +39,8 @@ export const LendNavLink: FC = () => (
   </>
 );
 
-// the NEW badge takes the icon slot of the other tabs
-export const MobileLendTab: FC = () => (
+// the NEW badge, or the external link icon, takes the icon slot of the other tabs
+export const MobileLendTab: FC<LendLink> = ({ showNew }) => (
   <MobileTabExternalLink
     href={LEND_URL}
     target="_blank"
@@ -42,11 +48,11 @@ export const MobileLendTab: FC = () => (
     data-testid="lendNavLink"
   >
     <MobileTabIcon>
-      <NewBadge>NEW</NewBadge>
+      {showNew ? <NewBadge>NEW</NewBadge> : <NavExternalLinkIcon />}
     </MobileTabIcon>
     <span>
       {LEND_LABEL}
-      <NavExternalLinkIcon />
+      {showNew && <NavExternalLinkIcon />}
     </span>
   </MobileTabExternalLink>
 );

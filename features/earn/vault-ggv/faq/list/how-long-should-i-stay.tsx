@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const HowLongShouldIStay: FC = () => {
   return (
-    <Accordion
+    <FaqItem
       summary="How long should I stay in GGV to get rewards?"
-      id="how-long-should-i-stay"
+      id="faq-how-long-should-i-stay"
     >
       <p>
         GGV is designed as a mid- to long-term product. Similar to holding
@@ -17,6 +17,6 @@ export const HowLongShouldIStay: FC = () => {
         circumstances, and after conducting research and seeking professional
         guidance.
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

@@ -41,13 +41,17 @@ import type {
 } from '@lidofinance/lido-ethereum-sdk/core';
 const L2_ORACLE_POOL_PRECISION = BigInt(1e18);
 
+/** a zero price or a fee of 100%+ cannot be quoted on: a bad feed answer */
+export const isValidFastStakeRate = (feeRate: bigint, price: bigint) =>
+  price > 0n && feeRate < L2_ORACLE_POOL_PRECISION;
+
 export const calcFastStakeWstethByEth = (
   ethAmount: bigint,
   feeRate: bigint,
   price: bigint,
 ): bigint => {
   const P = L2_ORACLE_POOL_PRECISION;
-  invariant(price > 0n && feeRate < P, 'Invalid fast stake rate');
+  invariant(isValidFastStakeRate(feeRate, price), 'Invalid fast stake rate');
   const feeAmount = (ethAmount * feeRate) / P;
   return ((ethAmount - feeAmount) * P) / price;
 };
@@ -60,7 +64,7 @@ export const calcFastStakeEthByWsteth = (
   price: bigint,
 ): bigint => {
   const P = L2_ORACLE_POOL_PRECISION;
-  invariant(price > 0n && feeRate < P, 'Invalid fast stake rate');
+  invariant(isValidFastStakeRate(feeRate, price), 'Invalid fast stake rate');
 
   // floor(net * P / price) <= wsteth  <=>  net * P < (wsteth + 1) * price
   const maxNetEth = ((wstethAmount + 1n) * price - 1n) / P;
@@ -321,10 +325,7 @@ export class L2StakeModule extends LidoSDKModule {
       oraclePool.read.getFee(),
       oracleFeed.read.getLatestAnswer(),
     ]);
-    invariant(
-      price > 0n && feeRate < L2_ORACLE_POOL_PRECISION,
-      'Invalid fast stake rate',
-    );
+    invariant(isValidFastStakeRate(feeRate, price), 'Invalid fast stake rate');
     return { feeRate, price };
   }
 

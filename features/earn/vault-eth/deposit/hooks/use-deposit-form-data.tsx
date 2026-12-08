@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import {
   useEthereumBalance,
   useWstethBalance,
@@ -28,8 +28,7 @@ export const useEthVaultDepositFormData = () => {
   const stethBalanceQuery = useStethBalance();
 
   const asyncValidationContextValue:
-    | ETHDepositFormAsyncValidationContext
-    | undefined = useMemo(() => {
+    ETHDepositFormAsyncValidationContext | undefined = useMemo(() => {
     if (
       ethBalanceQuery.data == undefined ||
       wstethBalanceQuery.data == undefined ||
@@ -60,7 +59,7 @@ export const useEthVaultDepositFormData = () => {
     stethBalanceQuery.data,
   ]);
 
-  const asyncContext = useAwaiter(asyncValidationContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(asyncValidationContextValue);
 
   const validationContext: ETHDepositFormValidationContext = {
     isWalletActive: isAccountActive,

@@ -1,17 +1,19 @@
 import { LOCALE } from 'config/groups/locale';
 import { unixTimestampToMs } from './unix-timestamp-to-ms';
 
-const DEFAULT_DATE_FORMAT_OPTIONS: Intl.DateTimeFormatOptions = {
-  day: '2-digit',
+const DATE_PARTS = new Intl.DateTimeFormat(LOCALE, {
+  day: 'numeric',
   month: 'short',
   year: 'numeric',
-};
+});
 
-export const formatBlockchainTimestamp = (
-  timestamp: bigint | number,
-  {
-    options = DEFAULT_DATE_FORMAT_OPTIONS,
-    locale = LOCALE,
-  }: { options?: Intl.DateTimeFormatOptions; locale?: string } = {},
-): string =>
-  new Date(unixTimestampToMs(timestamp)).toLocaleDateString(locale, options);
+/**
+ * "8 Sep 2026", in the user's time zone. Built from parts: locales order
+ * them differently ("Sep 8, 2026") or spell the month otherwise ("Sept")
+ */
+export const formatBlockchainTimestamp = (timestamp: bigint | number) => {
+  const parts = DATE_PARTS.formatToParts(unixTimestampToMs(timestamp));
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${part('day')} ${part('month')} ${part('year')}`;
+};

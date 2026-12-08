@@ -35,7 +35,7 @@ import { config, useConfig } from 'config';
 import { CHAINS } from 'consts/chains';
 import { useUserConfig } from 'config/user-config';
 import { useGetRpcUrlByChainId } from 'config/rpc';
-import { MATOMO_INPUT_EVENTS_TYPES, walletMetricProps } from 'consts/matomo';
+import { MATOMO_INPUT_EVENTS_TYPES } from 'consts/matomo';
 import {
   DISCONNECTED_CHAIN_ID,
   getTrackedChain,
@@ -43,8 +43,14 @@ import {
 } from 'utils/tracked-chain';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
+import { TransactionManagerProvider } from '../transaction-manager';
 import { SupportOnlyL1Chains } from './dapp-chain';
+import {
+  WalletResolvingContext,
+  useWalletResolvingTracker,
+} from './wallet-resolving';
 import { createHttpTransports, useWeb3Transport } from './web3-transport';
+import { walletMetricProps } from './wallet-metric-props';
 import { wagmiChainMap } from '../consts';
 
 type ChainsList = [Chain, ...Chain[]];
@@ -230,6 +236,8 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
     void onActiveConnection(activeConnection);
   }, [activeConnection, onActiveConnection]);
 
+  const isWalletResolving = useWalletResolvingTracker(status);
+
   // analytics read the wallet chain outside React; every change, including
   // a disconnect (reported as 0), is an event of its own
   useEffect(() => {
@@ -256,7 +264,11 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
             config={walletsModalConfig}
             darkThemeEnabled={themeName === 'dark'}
           />
-          <SupportOnlyL1Chains>{children}</SupportOnlyL1Chains>
+          <WalletResolvingContext.Provider value={isWalletResolving}>
+            <TransactionManagerProvider>
+              <SupportOnlyL1Chains>{children}</SupportOnlyL1Chains>
+            </TransactionManagerProvider>
+          </WalletResolvingContext.Provider>
         </ReefKnotProvider>
       </WagmiProvider>
     </Web3ProviderContext.Provider>

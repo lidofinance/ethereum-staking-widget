@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatFeesAreApplied: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What fees are applied when I deposit into stRATEGY?"
-      id="deposit-fee"
+      id="faq-deposit-fee"
     >
       <p>
         When you deposit your tokens, you receive strETH tokens that represent
@@ -28,6 +28,6 @@ export const WhatFeesAreApplied: FC = () => {
         So, while your strETH token balance stays the same, the value per token
         adjusts to account for fees and performance.
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

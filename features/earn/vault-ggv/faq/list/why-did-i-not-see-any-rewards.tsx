@@ -1,11 +1,11 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhyDidINotSeeAnyRewards: FC = () => {
   return (
-    <Accordion
+    <FaqItem
       summary="Why did I not see any rewards after depositing into GGV for just a 3-5 days period?"
-      id="why-did-i-not-see-any-rewards"
+      id="faq-why-did-i-not-see-any-rewards"
     >
       <p>
         GGV, like most DeFi vault products, allocates funds into underlying
@@ -16,6 +16,6 @@ export const WhyDidINotSeeAnyRewards: FC = () => {
         unfavorable, as strategy fees and market volatility may offset any small
         gains.
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

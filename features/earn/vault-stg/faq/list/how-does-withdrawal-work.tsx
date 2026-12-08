@@ -1,9 +1,9 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const HowDoesWithdrawalWork: FC = () => {
   return (
-    <Accordion summary="How does the withdrawal work?">
+    <FaqItem summary="How does the withdrawal work?">
       <p>The withdrawal process has two steps:</p>
       <ul>
         <li>
@@ -16,6 +16,6 @@ export const HowDoesWithdrawalWork: FC = () => {
           processed.
         </li>
       </ul>
-    </Accordion>
+    </FaqItem>
   );
 };

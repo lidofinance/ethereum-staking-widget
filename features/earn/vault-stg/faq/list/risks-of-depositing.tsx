@@ -1,10 +1,10 @@
 import { FC } from 'react';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const RisksOfDepositing: FC = () => {
   return (
-    <AccordionNavigatable
-      id="risks-of-depositing"
+    <FaqItem
+      id="faq-risks-of-depositing"
       summary="What are the risks outlined in the vault, and what’s the approach for their mitigation?"
     >
       <p>
@@ -68,6 +68,6 @@ export const RisksOfDepositing: FC = () => {
           risks and implications before participating.
         </i>
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

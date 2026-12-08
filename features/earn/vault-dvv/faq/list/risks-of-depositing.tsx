@@ -1,13 +1,13 @@
 import { FC } from 'react';
 import { Link } from '@lidofinance/lido-ui';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { FaqItem } from 'features/earn/shared/faq';
 import { config } from 'config';
 
 export const RisksOfDepositing: FC = () => {
   return (
-    <AccordionNavigatable
+    <FaqItem
       summary="What are the risks of depositing DVV?"
-      id="risks-of-depositing"
+      id="faq-risks-of-depositing"
     >
       <p>
         As with any DeFi products, there are risks. Please note this list is not
@@ -36,6 +36,6 @@ export const RisksOfDepositing: FC = () => {
           risks and implications before participating.
         </i>
       </p>
-    </AccordionNavigatable>
+    </FaqItem>
   );
 };

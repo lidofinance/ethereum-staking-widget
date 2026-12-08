@@ -40,7 +40,7 @@ export const useAddressValidation = () => {
  *
  * APPROACH: Manual function calls (not automatic useQuery)
  * - validateAddress(address) is called manually when user performs action
- * - Uses queryClient.fetchQuery() for caching
+ * - Uses queryClient.query() for caching
  * - Sequential execution: API first, then file validation as fallback
  *
  * ┌─────────────────────────────────────────────────────────────────────┐
@@ -128,7 +128,7 @@ export const useAddressValidation = () => {
  *
  * validateAddressFile() DETAILS:
  * - Returns early with { isValid: true } if no validationFile
- * - Uses queryClient.fetchQuery() with queryFn that:
+ * - Uses queryClient.query() with queryFn that:
  *   - Checks file.isBroken → return { isValid: false }
  *   - Otherwise → return validateAddressLocally()
  *
@@ -164,7 +164,7 @@ export const AddressValidationProvider = ({
         return { isValid: true };
       }
 
-      const result = await queryClient.fetchQuery({
+      const result = await queryClient.query({
         queryKey: [
           'address-validation-file',
           addressToValidate,

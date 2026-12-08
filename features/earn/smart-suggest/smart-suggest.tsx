@@ -1,15 +1,16 @@
-import { FC } from 'react';
+import { FC, ReactElement } from 'react';
 import type { Address } from 'viem';
 
-import { TokenStethIcon, TokenWstethIcon } from 'assets/earn';
 import {
   IconSparkles,
   TokenEthIcon,
-  TokenWethIcon,
+  TokenStethIcon,
   TokenUsdcIcon,
   TokenUsdeIcon,
   TokenUsdtIcon,
-} from 'assets/earn-v2';
+  TokenWethIcon20,
+  TokenWstethIcon,
+} from 'assets/earn';
 import { useConfig } from 'config/use-config';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { useDappStatus } from 'modules/web3';
@@ -47,9 +48,9 @@ import {
   YieldCell,
 } from './styles';
 
-const TOKEN_ICONS: Record<SmartSuggestToken, JSX.Element> = {
+const TOKEN_ICONS: Record<SmartSuggestToken, ReactElement> = {
   eth: <TokenEthIcon />,
-  weth: <TokenWethIcon />,
+  weth: <TokenWethIcon20 />,
   steth: <TokenStethIcon />,
   wsteth: <TokenWstethIcon />,
   usdc: <TokenUsdcIcon />,

@@ -1,9 +1,9 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { FaqItem } from 'features/earn/shared/faq';
 
 export const WhatIsLidoStrategy: FC = () => {
   return (
-    <Accordion
+    <FaqItem
       defaultExpanded
       summary="What is Lido stRATEGY, and how does it work?"
     >
@@ -14,6 +14,6 @@ export const WhatIsLidoStrategy: FC = () => {
         continuously evolving set of controls, enabling flexible asset
         management with a high degree of transparency and integrity.
       </p>
-    </Accordion>
+    </FaqItem>
   );
 };

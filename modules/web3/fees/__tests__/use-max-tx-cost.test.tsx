@@ -1,7 +1,7 @@
 import type { Address, Hex } from 'viem';
 
 import { CHAINS } from 'config/chains';
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/v2/test-utils/stake-test-utils';
 
 import type { TxFees } from '../types';
 

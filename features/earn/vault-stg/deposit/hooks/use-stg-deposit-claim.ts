@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, WalletClient } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
@@ -8,6 +9,7 @@ import { getSTGVaultWritableContract } from '../../contracts';
 import { useTxModalStagesSTGDepositClaim } from './use-stg-deposit-claim-tx-modal';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { STG_QUERY_SCOPE } from '../../consts';
 import type { TxRetryHandler } from 'shared/transaction-modal';
 
 export const useSTGDepositClaim = (onRetry?: TxRetryHandler) => {
@@ -68,7 +70,10 @@ export const useSTGDepositClaim = (onRetry?: TxRetryHandler) => {
             trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyDepositClaim);
             const options = { cancelRefetch: true, throwOnError: false };
             await Promise.all([
-              queryClient.refetchQueries({ queryKey: ['stg'] }, options),
+              queryClient.refetchQueries(
+                { queryKey: [STG_QUERY_SCOPE] },
+                options,
+              ),
               queryClient.refetchQueries(
                 { queryKey: [ETH_VAULT_QUERY_SCOPE] },
                 options,

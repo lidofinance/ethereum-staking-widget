@@ -1,24 +1,26 @@
 import { useWatch } from 'react-hook-form';
 
-import { TokenWstethIcon } from 'assets/earn';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import {
+  VaultFormSummaryRow,
+  VaultFormTokenValue,
+} from 'features/earn/shared/vault-form-ui';
 
-import { getTokenSymbol } from 'utils/get-token-symbol';
-import { VaultWillReceive } from 'features/earn/shared/vault-will-receive';
 import { useDVVPreviewWithdrawal } from './hooks/use-dvv-preview-withdrawal';
-import { DVVWithdrawalFormValues } from './types';
+import type { DVVWithdrawalFormValues } from './types';
 
 export const DVVWithdrawWillReceive = () => {
   const { amount } = useWatch<DVVWithdrawalFormValues>();
   const { data, isLoading } = useDVVPreviewWithdrawal(amount);
 
   return (
-    <VaultWillReceive
-      icon={<TokenWstethIcon viewBox="0 0 20 20" width={16} height={16} />}
-      symbol={getTokenSymbol('wstETH')}
-      amount={data.wsteth}
-      usdAmount={data.usd}
-      ethAmount={data.eth}
-      isLoading={isLoading}
-    />
+    <VaultFormSummaryRow label="Receive" testId="will-receive">
+      <VaultFormTokenValue
+        symbol={TOKEN_SYMBOLS.wsteth}
+        amount={amount ? data.wsteth : undefined}
+        isLoading={!!amount && isLoading}
+        testId="amount-receive"
+      />
+    </VaultFormSummaryRow>
   );
 };

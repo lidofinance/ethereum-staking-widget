@@ -1,6 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
-import { VaultTxInfoRow } from 'features/earn/shared/vault-tx-info';
+import { VaultFormSummaryRow } from 'features/earn/shared/vault-form-ui';
 
 import { USD_WITHDRAW_TOKEN_TEXT } from './consts';
 import { asUsdWithdrawToken } from '../utils';
@@ -14,12 +14,12 @@ export const UsdVaultWithdrawWaitingTime = () => {
     USD_WITHDRAW_TOKEN_TEXT[asUsdWithdrawToken(token)];
 
   return (
-    <VaultTxInfoRow
-      title="Waiting time"
-      data-testid="waiting-time"
-      help={waitingTimeTooltip}
+    <VaultFormSummaryRow
+      label="Waiting time"
+      tooltip={waitingTimeTooltip}
+      testId="waiting-time"
     >
       {waitingTime}
-    </VaultTxInfoRow>
+    </VaultFormSummaryRow>
   );
 };

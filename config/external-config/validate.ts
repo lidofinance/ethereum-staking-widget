@@ -1,6 +1,8 @@
 import { CHAINS } from 'config/chains';
 import { z } from 'zod';
 
+import type { Product } from './product-names';
+
 // keeps valid entries; a dropped entry can leave a page or chain enabled, so make it visible
 const keepValidEntries = <V>(
   section: string,
@@ -85,21 +87,6 @@ const EarnVaultListSchema = z.preprocess(
 );
 
 //
-// Earn Vault Banner
-//
-
-const EarnVaultsBannerSchema = z
-  .object({
-    showOnStakeForm: z.boolean().optional().default(false),
-    showAfterStake: z.boolean().optional().default(false),
-  })
-  .optional()
-  .default({
-    showOnStakeForm: false,
-    showAfterStake: false,
-  });
-
-//
 // Earn Info Banner
 //
 
@@ -178,15 +165,9 @@ const GeoSchema = z
 const FeatureFlagsSchema = z
   .object({
     ledgerLiveL2: z.boolean(),
-    dgBannerEnabled: z.boolean(),
-    dgWarningState: z.boolean(),
-    rewardsMaintenance: z.boolean(),
     holidayDecorEnabled: z.boolean(),
-    forceAllowance: z.boolean(),
-    amountBannerEnabled: z.boolean(),
     earnSmartSuggestEnabled: z.boolean(),
     earnInfoBannerEnabled: z.boolean(),
-    ggvBulkWithdrawEnabled: z.boolean(),
   })
   .partial();
 
@@ -222,62 +203,15 @@ const DexWithdrawalIntegrationEntrySchema = z
     },
     z.object({
       integration: ManifestConfigWithdrawalDexIntegrationsSchema,
-      enabled: z.boolean().optional().default(false),
+      // on unless the manifest turns it off
+      enabled: z.boolean().optional().default(true),
     }),
   )
   .optional()
   .default({
     integration: 'cowswap',
-    enabled: false,
+    enabled: true,
   });
-
-//
-// Pages
-//
-
-export const ManifestConfigPages = {
-  Stake: '/',
-  Wrap: '/wrap',
-  Withdrawals: '/withdrawals',
-  Rewards: '/rewards',
-  Settings: '/settings',
-  Earn: '/earn',
-  Swap: '/swap',
-} as const;
-
-export const PageNameSchema = z.enum(Object.values(ManifestConfigPages));
-
-const PageSchema = z.object({
-  shouldDisable: z.boolean().optional().default(false),
-  showNew: z.boolean().optional().default(false),
-  sections: z.array(z.string()).optional().default([]),
-});
-
-const PagesEntrySchema = z
-  .preprocess(
-    (obj) => {
-      if (typeof obj === 'object' && obj !== null) {
-        return Object.fromEntries(
-          keepValidEntries(
-            'page',
-            Object.entries(obj),
-            (key, value): value is z.input<typeof PageSchema> =>
-              PageNameSchema.safeParse(key).success &&
-              PageSchema.safeParse(value).success,
-          ),
-        );
-      }
-      return obj;
-    },
-    z.partialRecord(PageNameSchema, PageSchema),
-  )
-  .refine((pages) => {
-    const stakePage = pages['/'];
-    if (stakePage) {
-      return !stakePage.shouldDisable;
-    }
-    return true;
-  }, 'Stake page cannot be disabled');
 
 //
 // Api
@@ -400,39 +334,37 @@ const L2StakeTransformSchema = L2StakeSchema.transform((data) => {
 // Swap
 //
 
-// Per-chain switch for the swap tab; it can only turn a chain off, the chain list is in code
-const SwapSchema = z
-  .preprocess(
-    (value) => {
-      const section = isUnknownRecord(value) ? value : {};
-      const perChain = isUnknownRecord(section.perChain)
-        ? section.perChain
-        : {};
-      return {
-        perChain: Object.fromEntries(
-          keepValidEntries(
-            'swap',
-            Object.entries(perChain),
-            (key, entry): entry is { enabled: boolean } =>
-              /^[1-9]\d*$/.test(key) &&
-              isUnknownRecord(entry) &&
-              typeof entry.enabled === 'boolean',
-          ).map(([key, entry]) => [key, { enabled: entry.enabled }]),
-        ),
-      };
-    },
-    z.object({
-      perChain: z.record(
-        z
-          .string()
-          .transform((v) => Number(v))
-          .pipe(z.number().min(1)),
-        z.object({ enabled: z.boolean() }),
+// Swap: the product's switch and a per-chain one; a chain can only be turned
+// off, the chain list is in code
+const SwapProductSchema = z.preprocess(
+  (value) => {
+    const section = isUnknownRecord(value) ? value : {};
+    const perChain = isUnknownRecord(section.perChain) ? section.perChain : {};
+    return {
+      disabled: section.disabled === true,
+      perChain: Object.fromEntries(
+        keepValidEntries(
+          'swap',
+          Object.entries(perChain),
+          (key, entry): entry is { enabled: boolean } =>
+            /^[1-9]\d*$/.test(key) &&
+            isUnknownRecord(entry) &&
+            typeof entry.enabled === 'boolean',
+        ).map(([key, entry]) => [key, { enabled: entry.enabled }]),
       ),
-    }),
-  )
-  .optional()
-  .default({ perChain: {} });
+    };
+  },
+  z.object({
+    disabled: z.boolean(),
+    perChain: z.record(
+      z
+        .string()
+        .transform((v) => Number(v))
+        .pipe(z.number().min(1)),
+      z.object({ enabled: z.boolean() }),
+    ),
+  }),
+);
 
 //
 // Wallets
@@ -448,43 +380,118 @@ const WalletsConfigSchema = z
   });
 
 //
-// Lend link
+// Features
 //
 
-const LendLinkConfigSchema = z.object({
-  enabled: z.boolean().optional().default(false),
+// A product's feature (`stake`, named as in `?product=`) is in the app's routing or not at all; its
+// parts stay as pages and only lose their action when `disabled`. A malformed
+// switch stays on, so a typo cannot take a feature down
+const sanitizeFeatureSwitch = (entry: UnknownRecord) => ({
+  disabled: entry.disabled === true,
+  ...(typeof entry.disabledReason === 'string' &&
+    entry.disabledReason.length > 0 &&
+    entry.disabledReason.length <= MAX_REASON_TEXT_LENGTH && {
+      disabledReason: entry.disabledReason,
+    }),
 });
 
-const LEND_LINK_DISABLED = { enabled: false };
+/** a feature part's switch, with its own settings in `shape` */
+const featurePartSchema = <T extends z.ZodRawShape>(shape: T) =>
+  z.preprocess(
+    (value) => {
+      const entry = isUnknownRecord(value) ? value : {};
+      // the part's own settings as they are; the switch only as sanitized
+      const { disabled: _, disabledReason: __, ...settings } = entry;
+      return { ...settings, ...sanitizeFeatureSwitch(entry) };
+    },
+    z.object({
+      disabled: z.boolean(),
+      /** shown instead of the default "unavailable" text */
+      disabledReason: z.string().optional(),
+      ...shape,
+    }),
+  );
 
-// external link to Lido Lend in the header; a missing or invalid entry disables it
-const LendLinkSchema = z
-  .preprocess(
-    (obj) =>
-      LendLinkConfigSchema.safeParse(obj).success ? obj : LEND_LINK_DISABLED,
-    LendLinkConfigSchema,
-  )
-  .optional()
-  .default(LEND_LINK_DISABLED);
+// a promo banner's switch; a malformed one keeps its default
+const bannerSwitchSchema = (enabledByDefault: boolean) =>
+  z.preprocess(
+    (value) => (isUnknownRecord(value) ? value : {}),
+    z.object({ enabled: z.boolean().catch(enabledByDefault) }),
+  );
+
+// the stake pages' promo switches
+const StakeBannersSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    amountBanner: bannerSwitchSchema(false),
+    swapBanner: bannerSwitchSchema(true),
+    earnUpToBanner: bannerSwitchSchema(false),
+    exploreEarnBanner: bannerSwitchSchema(true),
+  }),
+);
+
+const StakeProductSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    disabled: z.boolean().catch(false),
+    staking: featurePartSchema({ l2: L2StakeTransformSchema }),
+    wrap: featurePartSchema({}),
+    withdrawals: featurePartSchema({
+      dex: DexWithdrawalIntegrationEntrySchema,
+      // skip permits: approve first
+      forceAllowance: z.boolean().catch(false),
+    }),
+    claim: featurePartSchema({}),
+    rewards: featurePartSchema({}),
+    banners: StakeBannersSchema,
+  }),
+);
+
+// a root feature with nothing but its switch
+const SwitchOnlyProductSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({ disabled: z.boolean().catch(false) }),
+);
+
+// Lend is a link out of the dApp, a promo: off unless the manifest turns it
+// on, with the nav's NEW badge
+const LendProductSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    disabled: z.boolean().catch(true),
+    showNew: z.boolean().catch(false),
+  }),
+);
+
+// one entry per `?product=` name: a product added there fails to compile
+// until it has its entry here, and the other way round
+const PRODUCT_SCHEMAS = {
+  stake: StakeProductSchema,
+  // only the switch: Earn's settings stay where they are
+  earn: SwitchOnlyProductSchema,
+  swap: SwapProductSchema,
+  portfolio: SwitchOnlyProductSchema,
+  lend: LendProductSchema,
+} satisfies Record<Product, z.ZodType>;
+
+const ProductsSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object(PRODUCT_SCHEMAS),
+);
 
 //
 // Manifest Config
 //
 
 const ManifestConfigSchema = z.object({
-  withdrawalDex: DexWithdrawalIntegrationEntrySchema,
-  l2Stake: L2StakeTransformSchema,
-  swap: SwapSchema,
+  products: ProductsSchema,
   multiChainBanner: MultiChainBannerSchema.optional().default([]),
   featureFlags: FeatureFlagsSchema.optional().default({}),
   earnVaults: EarnVaultListSchema.optional().default([]),
-  earnVaultsBanner: EarnVaultsBannerSchema,
   earnInfoBanner: EarnInfoBannerSchema,
   earnAllocation: EarnAllocationSchema,
   geo: GeoSchema,
-  pages: PagesEntrySchema.optional().default({}),
   wallets: WalletsConfigSchema,
-  lendLink: LendLinkSchema,
   api: ApiSchema.optional().default({}),
 });
 

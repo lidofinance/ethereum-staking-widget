@@ -1,50 +1,162 @@
-import LocalManifest from 'REMOTE_CONFIG_MANIFEST.json';
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderToStaticMarkup } from 'react-dom/server';
 
-import { parseProductsUrlState } from '../products';
 import { useExternalConfigContext } from '../use-external-config-context';
+import { getLocalFallbackManifest } from '../utils';
+import { parseProductsUrlState } from '../products';
+import type { ExternalConfig } from '../types';
 
-const { appFlag } = vi.hoisted(() => ({
-  appFlag: { value: undefined as string | undefined },
+const state = vi.hoisted(() => ({
+  ipfsMode: false,
+  appFlag: undefined as string | undefined,
+  earnDisabled: false,
+  isStakeOffRemotely: false,
+  isPortfolioOffRemotely: false,
+  productParams: [] as [string, string][],
+}));
+
+vi.mock('config', () => ({
+  config: {
+    get ipfsMode() {
+      return state.ipfsMode;
+    },
+    defaultChain: 1,
+    useConfigManifestFile: true,
+  },
+}));
+
+vi.mock('providers/app-flag', () => ({ useAppFlag: () => state.appFlag }));
+
+vi.mock('features/earn/shared/hooks/use-earn-state', () => ({
+  useEarnRuntimeState: () => ({
+    isEarnDisabledByRuntimeContext: state.earnDisabled,
+  }),
+}));
+
+vi.mock('../use-products-url-state', () => ({
+  useProductsUrlState: () => parseProductsUrlState(state.productParams),
 }));
 
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: undefined }),
-}));
-vi.mock('providers/app-flag', () => ({ useAppFlag: () => appFlag.value }));
-vi.mock('features/earn/shared/hooks/use-earn-state', () => ({
-  useEarnRuntimeState: () => ({ isEarnDisabledByRuntimeContext: false }),
-}));
-vi.mock('../use-products-url-state', () => ({
-  useProductsUrlState: () => parseProductsUrlState([]),
+  useQuery: () => {
+    const entry = getLocalFallbackManifest()['1'];
+    return {
+      data: {
+        ...entry,
+        config: {
+          ...entry?.config,
+          products: entry && {
+            ...entry.config.products,
+            stake: {
+              ...entry.config.products.stake,
+              disabled: state.isStakeOffRemotely,
+            },
+            portfolio: { disabled: state.isPortfolioOffRemotely },
+          },
+        },
+      },
+    };
+  },
 }));
 
-// the local manifest with the link switched on, whatever the file says
-const prefetchedManifest = {
-  ...LocalManifest,
-  baseConfig: { ...LocalManifest.baseConfig, lendLink: { enabled: true } },
+const render = (): ExternalConfig => {
+  let result: ExternalConfig | undefined;
+  const Probe = () => {
+    result = useExternalConfigContext(undefined);
+    return null;
+  };
+  renderToStaticMarkup(<Probe />);
+  return result as ExternalConfig;
 };
 
-const isLendLinkEnabled = () =>
-  renderHook(() => useExternalConfigContext(prefetchedManifest)).lendLink
-    .enabled;
-
-describe('useExternalConfigContext lendLink', () => {
-  afterEach(() => {
-    appFlag.value = undefined;
+describe('useExternalConfigContext runtime overrides', () => {
+  beforeEach(() => {
+    state.ipfsMode = false;
+    state.appFlag = undefined;
+    state.earnDisabled = false;
+    state.isStakeOffRemotely = false;
+    state.isPortfolioOffRemotely = false;
+    state.productParams = [];
   });
 
-  it('keeps the link enabled by the manifest', () => {
-    expect(isLendLinkEnabled()).toBe(true);
+  it('disables /portfolio in IPFS mode', () => {
+    state.ipfsMode = true;
+    expect(render().products.portfolio.disabled).toBe(true);
   });
 
-  it('hides the link in Ledger Live', () => {
-    appFlag.value = 'ledger-live';
-    expect(isLendLinkEnabled()).toBe(false);
+  it('disables /portfolio in Ledger Live', () => {
+    state.appFlag = 'ledger-live';
+    expect(render().products.portfolio.disabled).toBe(true);
   });
 
-  it('keeps the link for other app flags', () => {
-    appFlag.value = 'other-app';
-    expect(isLendLinkEnabled()).toBe(true);
+  it('keeps /portfolio enabled when the manifest enables it', () => {
+    expect(render().products.portfolio.disabled).toBe(false);
+  });
+
+  it('keeps /portfolio disabled when the manifest disables it', () => {
+    state.isPortfolioOffRemotely = true;
+    expect(render().products.portfolio.disabled).toBe(true);
+  });
+
+  it('disables Swap but not Earn in Ledger Live', () => {
+    state.appFlag = 'ledger-live';
+    const { products } = render();
+    expect(products.swap.disabled).toBe(true);
+    expect(products.earn.disabled).toBe(false);
+  });
+
+  it('disables Earn by runtime context without touching Swap', () => {
+    state.earnDisabled = true;
+    const { products } = render();
+    expect(products.earn.disabled).toBe(true);
+    expect(products.swap.disabled).toBe(false);
+  });
+
+  it('disables both Earn and Swap in IPFS mode', () => {
+    state.ipfsMode = true;
+    const { products } = render();
+    expect(products.earn.disabled).toBe(true);
+    expect(products.swap.disabled).toBe(true);
+  });
+
+  it('shows the Lend link the manifest enables', () => {
+    expect(render().products.lend.disabled).toBe(false);
+  });
+
+  it('hides the Lend link in Ledger Live', () => {
+    state.appFlag = 'ledger-live';
+    expect(render().products.lend.disabled).toBe(true);
+  });
+});
+
+describe('useExternalConfigContext stake product', () => {
+  beforeEach(() => {
+    state.ipfsMode = false;
+    state.appFlag = undefined;
+    state.earnDisabled = false;
+    state.isStakeOffRemotely = false;
+    state.isPortfolioOffRemotely = false;
+    state.productParams = [];
+  });
+
+  it('is on by default', () => {
+    expect(render().products.stake.disabled).toBe(false);
+  });
+
+  it('is off remotely; Portfolio, a product of its own, stays', () => {
+    state.isStakeOffRemotely = true;
+    const { products } = render();
+    expect(products.stake.disabled).toBe(true);
+    expect(products.portfolio.disabled).toBe(false);
+  });
+
+  it('is off by `?stake=disabled`', () => {
+    state.productParams = [['stake', 'disabled']];
+    expect(render().products.stake.disabled).toBe(true);
+  });
+
+  it('stays on when Earn and Swap are off too', () => {
+    state.isStakeOffRemotely = true;
+    state.ipfsMode = true;
+    expect(render().products.stake.disabled).toBe(false);
   });
 });

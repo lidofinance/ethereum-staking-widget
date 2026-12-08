@@ -6,11 +6,9 @@ import { CHAINS } from '@lidofinance/lido-ethereum-sdk/common';
 import { config } from 'config';
 import { useUserConfig } from 'config/user-config';
 import { IPFSInfoBox } from 'features/ipfs/ipfs-info-box';
-import { AmountBanner } from 'shared/banners/amount-banners';
 import { useDappStatus } from 'modules/web3';
 
 import NoSSRWrapper from 'shared/components/no-ssr-wrapper';
-import { WinterHeaderControls } from 'shared/components/winter-theme';
 import { getChainColor } from 'utils/get-chain-color';
 
 import { ChainSwitcher } from '../chain-switcher';
@@ -56,16 +54,12 @@ export const HeaderActions: FC = () => {
           <ConnectButtonStyled size="sm" />
         )}
         {config.ipfsMode && <HeaderSettingsButton />}
-        <WinterHeaderControls />
         {!queryTheme && <ThemeTogglerStyled data-testid="themeToggler" />}
         {config.ipfsMode && (
           <BannerOnlyDesktopWrapper>
             <IPFSInfoBox />
           </BannerOnlyDesktopWrapper>
         )}
-        <BannerOnlyDesktopWrapper>
-          <AmountBanner isDismissible placement="connect_wallet" />
-        </BannerOnlyDesktopWrapper>
       </NoSSRWrapper>
     </HeaderActionsStyle>
   );

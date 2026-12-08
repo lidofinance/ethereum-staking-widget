@@ -9,6 +9,7 @@ import {
   getGGVLensContract,
   getGGVVaultContract,
 } from '../contracts';
+import { GGV_QUERY_SCOPE } from '../consts';
 
 export const useGGVPosition = () => {
   const { address, isDappActive } = useDappStatus();
@@ -17,7 +18,7 @@ export const useGGVPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const query = useQuery({
-    queryKey: ['ggv', 'position', { address }] as const,
+    queryKey: [GGV_QUERY_SCOPE, 'position', { address }] as const,
     enabled: isEnabled,
     queryFn: async ({ queryKey }) => {
       const address = queryKey[2].address as Address;

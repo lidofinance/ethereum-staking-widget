@@ -8,7 +8,8 @@ import { getTokenAddress } from 'config/networks/token-address';
 
 import { WQ_API_RESPONSE_SCHEMA, type WQApiResponse } from '../types';
 import { standardFetcher } from 'utils/standardFetcher';
-import { GGV_STATS_ORIGIN } from '../../consts';
+import { GGV_QUERY_SCOPE, GGV_STATS_ORIGIN } from '../../consts';
+import { TOKENS } from 'consts/tokens';
 
 export type GGVWithdrawalRequestsResponse = ReturnType<
   typeof transformAPIResponse
@@ -101,7 +102,7 @@ export const useGGVWithdrawalRequests = () => {
 
   return useQuery({
     queryKey: [
-      'ggv',
+      GGV_QUERY_SCOPE,
       'withdrawal-requests',
       { address: address as Address },
     ] as const,
@@ -109,11 +110,10 @@ export const useGGVWithdrawalRequests = () => {
     queryFn: async ({ queryKey }) => {
       const address = queryKey[2].address;
 
-      //TODO: add event based fallback
       const vault = getGGVVaultContract(publicClientMainnet);
       const wstethAddress = getTokenAddress(
         publicClientMainnet.chain!.id,
-        'wstETH',
+        TOKENS.wsteth,
       );
       const queue = getGGVQueueContract(publicClientMainnet);
 
@@ -140,9 +140,7 @@ export const useGGVWithdrawalRequests = () => {
         existingRequestIdsSet.has(getRequestId(request)),
       );
 
-      // TODO: filter openRequests against contract to prevent stale data
-      // filter out non wsteth
-      return { requests, hasActiveRequests: requests.openRequests.length > 0 };
+      return { requests };
     },
   });
 };
