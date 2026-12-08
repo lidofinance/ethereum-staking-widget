@@ -1,3 +1,4 @@
+import { walletNotConnectedResult } from 'shared/hook-form/validation/validation-error';
 import { TOKENS_TO_WITHDRAWLS } from 'features/withdrawals/types/tokens-withdrawable';
 
 import {
@@ -165,11 +166,15 @@ describe('RequestFormValidationResolver', () => {
     maxRequestCount: 256,
   };
 
-  const resolve = (values: RequestFormInputType) =>
+  const resolve = (
+    values: RequestFormInputType,
+    isWithdrawalDexEnabled = true,
+  ) =>
     RequestFormValidationResolver(
       values,
       {
         isWalletActive: true,
+        isWithdrawalDexEnabled,
         asyncContext: Promise.resolve(asyncContext),
         setIntermediateValidationResults: () => undefined,
       },
@@ -209,5 +214,32 @@ describe('RequestFormValidationResolver', () => {
     const values = result.values as RequestFormInputType;
     expect(values.amount).toBe(2_500n);
     expect(values.requests).toEqual([1_000n, 1_000n, 500n]);
+  });
+
+  const dexValues: RequestFormInputType = {
+    amount: 2_500n,
+    token: TOKENS_TO_WITHDRAWLS.stETH,
+    mode: 'dex',
+    requests: null,
+  };
+
+  it('exits early in dex mode when dex is enabled', async () => {
+    const result = await resolve(dexValues, true);
+
+    expect(result).toEqual(walletNotConnectedResult('requests'));
+  });
+
+  // regression: disabled dex with mode 'dex' shows the Lido form
+  it('validates and splits like lido in dex mode when dex is disabled', async () => {
+    const dexResult = await resolve(dexValues, false);
+    const lidoResult = await resolve({ ...dexValues, mode: 'lido' }, false);
+
+    expect(dexResult.errors).toEqual({});
+    expect((dexResult.values as RequestFormInputType).requests).toEqual([
+      1_000n,
+      1_000n,
+      500n,
+    ]);
+    expect(dexResult.values).toEqual({ ...lidoResult.values, mode: 'dex' });
   });
 });

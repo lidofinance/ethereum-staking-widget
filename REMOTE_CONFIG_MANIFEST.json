@@ -45,6 +45,9 @@
     "geo": {
       "limited": ["US"]
     },
+    "lendLink": {
+      "enabled": true
+    },
     "pages": {
       "/earn": {
         "showNew": false,

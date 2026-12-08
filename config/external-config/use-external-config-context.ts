@@ -97,6 +97,14 @@ export const useExternalConfigContext = (
         earn: isEarnDisabledByRuntimeContext || !!config.ipfsMode,
         swap: isLedgerLive || !!config.ipfsMode,
       }),
+      // final Lend link visibility: manifest, URL params and Ledger Live
+      lendLink: {
+        ...cleanConfig.lendLink,
+        enabled:
+          cleanConfig.lendLink.enabled &&
+          productsUrlState.isLendLinkEnabled &&
+          !isLedgerLive,
+      },
     };
 
     const overrideConfig = overrideManifestConfig(cleanConfig, overridePages);
