@@ -1,6 +1,5 @@
 import { encodeFunctionData } from 'viem';
 import { rebasableL2StethAbi } from '@lidofinance/lido-ethereum-sdk/l2';
-import type { Config } from 'wagmi';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
@@ -10,11 +9,13 @@ import {
   getClient,
   getTokenAddressOrThrow,
   readTokenBalance,
-  type PublicQuery,
   type ShareTotals,
 } from '../../../../utils';
-import type { WrapWalletDeps } from '../../types';
 import { getWrapTokenOut } from '../../tokens';
+
+import type { Config } from 'wagmi';
+import type { PublicQuery } from 'modules/web3';
+import type { WrapWalletDeps } from '../../types';
 
 /**
  * Bridged stETH's rate on an L2 as share totals (`tokens = shares * rate /

@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { motionFade } from '../utils';
+import { motionFade } from 'shared/motion';
 
 export const StatsStack = styled.div`
   min-height: 24px;

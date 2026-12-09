@@ -1,14 +1,15 @@
 import { decodeFunctionData, getAddress, type Hash } from 'viem';
 
-import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import {
   aaSendCalls,
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'shared/v2/test-utils/stake-test-utils';
+} from 'shared/test-utils/tx-test-utils';
 
 import { GGV_TELLER_ABI } from '../../../contracts/abi/teller-abi';
+
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT, TELLER, WETH } = vi.hoisted(() => ({

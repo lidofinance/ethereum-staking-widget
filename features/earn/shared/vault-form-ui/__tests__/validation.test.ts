@@ -1,6 +1,6 @@
 import { parseEther } from 'viem';
 
-import { ValidationError } from 'shared/hook-form/validation/validation-error';
+import { ValidationError } from 'shared/validation';
 
 import {
   validateVaultBalance,

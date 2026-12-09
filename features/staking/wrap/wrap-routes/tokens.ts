@@ -1,6 +1,6 @@
 import { TOKENS } from 'consts/tokens';
 
-import type { TokenOnChain } from '../../utils';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 /** what the wrap form takes: wstETH unwraps, the rest wraps into it */
 export const WRAP_TOKENS_IN = [

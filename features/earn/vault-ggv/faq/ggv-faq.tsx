@@ -1,5 +1,8 @@
 import { FC } from 'react';
-import { VaultFaqList } from 'features/earn/shared/faq';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatIsLidoGGV,
   WhatAreTheRisksOutlinedInTheVault,
@@ -17,7 +20,10 @@ import {
 
 export const GGVFaq: FC = () => {
   return (
-    <VaultFaqList>
+    <FaqList
+      defaultOpenId="what-is-lido-ggv"
+      dataTestId={EARN_FAQ_TEST_IDS.list}
+    >
       <WhatIsLidoGGV />
       <DepositFee />
       <WhatAreTheRisksOutlinedInTheVault />
@@ -30,6 +36,8 @@ export const GGVFaq: FC = () => {
       <HowDoesWithdrawalWork />
       <HowLongToWithdraw />
       <IsThereAFeeForWithdrawal />
-    </VaultFaqList>
+    </FaqList>
   );
 };
+
+export { RISKS_FAQ_ID } from './list';

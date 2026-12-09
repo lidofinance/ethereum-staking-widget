@@ -1,14 +1,19 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const WhatIsLidoGGV: FC = () => {
   return (
-    <FaqItem defaultExpanded summary="What is Lido GGV, and how does it work?">
-      <p>
+    <FaqItem
+      id="what-is-lido-ggv"
+      title="What is Lido GGV, and how does it work?"
+    >
+      <Body>
         The Golden Goose Vault (GGV) is designed to maximize rewards on ETH and
         (w)stETH deposits while continuously optimizing for the best
         opportunities across chains.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

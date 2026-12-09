@@ -1,19 +1,18 @@
 import { parseEther } from 'viem';
 import { StethAbi } from '@lidofinance/lido-ethereum-sdk/stake';
-import type { Config } from 'wagmi';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { LIMIT_LEVEL } from 'types';
+import { getTokenSymbol } from 'utils/get-token-symbol';
 
-import {
-  getClient,
-  getTokenAddressOrThrow,
-  type PublicQuery,
-} from '../chain-reads';
+import { getClient, getTokenAddressOrThrow } from '../chain-reads';
 import { errorTexts } from '../error-texts';
-import { tokenSymbol, type TokenOnChain } from '../token';
-import type { AmountCheck } from '../validation';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
+import type { PublicQuery } from 'modules/web3';
+import type { Config } from 'wagmi';
+import type { AmountCheck } from 'shared/validation';
 
 export type StakeLimitInfo = {
   isStakingPaused: boolean;
@@ -108,8 +107,10 @@ export const stakeLimitStatusQuery = ({
   queryFn: () => readStakeLimitInfo(wagmiConfig, tokenIn.chainId),
 });
 
+type StakeLimitPair = { tokenIn: TokenOnChain };
+
 /** a staking route's status checks */
 export const stakeLimitChecks = (
   stakeLimit: StakeLimitInfo,
-  { tokenIn }: { tokenIn: TokenOnChain },
-) => [withinStakeLimit(stakeLimit, tokenSymbol(tokenIn.token))];
+  { tokenIn }: StakeLimitPair,
+) => [withinStakeLimit(stakeLimit, getTokenSymbol(tokenIn.token))];

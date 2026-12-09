@@ -1,22 +1,22 @@
 import { useCallback } from 'react';
 import { DataListRow } from '@lidofinance/lido-app-ui';
 import { useWatch } from 'react-hook-form';
-import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
-import {
-  AmountCard,
-  TokenSelectField,
-  tokenSymbol,
-  type TokenOnChain,
-} from '../../utils';
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { AmountCard } from 'shared/components/amount-card';
+import { TokenSelectField } from 'shared/components/token-selector';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
+import { SwapBanner } from '../../banners';
 import {
   isTokenInRoutable,
   useStakeRouteState,
   useStakeFormContext,
   useStakingTokenOutList,
 } from '../stake-form-context';
-import { SwapBanner } from '../../banners';
 import { TokenOutSelect } from '../token-out-select';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 export const StakeInput = () => {
   const { control } = useStakeFormContext();
@@ -36,7 +36,7 @@ export const StakeInput = () => {
       control={control}
       name="amount"
       label="Stake amount"
-      symbol={tokenSymbol(tokenIn.token)}
+      symbol={getTokenSymbol(tokenIn.token)}
       maxAmount={maxAmount}
       isMaxLoading={isContextLoading}
       amountInUsd={amountInUsd}

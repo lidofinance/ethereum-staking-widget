@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 
 import { useInpageNavigation } from 'providers/inpage-navigation';
+import { FaqDrawer } from 'shared/faq';
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
 
 import { EarnInfoBanner } from '../earn-info-banner';
 import { LossProtectionBanner } from '../loss-protection-banner';
 import { EarnDisclaimers } from '../disclaimers';
 import { VaultChartErrorBoundary, VaultPerformance } from '../vault-chart';
 import { MetavaultAllocation } from '../metavault-allocation';
-import type { VaultVisualVariant } from '../vault-visual';
-
 import { VaultHero } from './vault-hero';
 import {
   VaultInfoCard,
@@ -17,9 +17,6 @@ import {
 } from './vault-info-card';
 import { VaultRiskDisclosure } from './vault-risk-disclosure';
 import { VaultCtaBar } from './vault-cta-bar';
-import { VaultFaq } from './vault-faq';
-import type { VaultAction } from './vault-side-panel/types';
-import type { VaultApx, VaultChartMatomo, VaultName, VaultTvl } from './types';
 import {
   CardsStack,
   MainColumn,
@@ -27,6 +24,10 @@ import {
   PageRoot,
   SideColumn,
 } from './styles';
+
+import type { VaultVisualVariant } from '../vault-visual';
+import type { VaultAction } from './vault-side-panel/types';
+import type { VaultApx, VaultChartMatomo, VaultName, VaultTvl } from './types';
 
 // in-page anchors of the cards that replaced the old tabs
 const SECTION_IDS = {
@@ -126,7 +127,8 @@ export const VaultPage = ({
 
       <EarnDisclaimers />
 
-      <VaultFaq
+      <FaqDrawer
+        dataTestId={EARN_FAQ_TEST_IDS}
         bar={
           <VaultCtaBar
             title={title}
@@ -136,11 +138,11 @@ export const VaultPage = ({
             onActionClick={scrollToSidePanel}
           />
         }
-        // the bar leads to the side panel, so it is not needed while the panel is visible
+        // the bar leads to the side panel: not needed while the panel is visible
         hideBarWhileVisible={sideRef}
       >
         {faqContent}
-      </VaultFaq>
+      </FaqDrawer>
     </PageRoot>
   );
 };

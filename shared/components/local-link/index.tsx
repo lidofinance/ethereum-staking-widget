@@ -18,7 +18,7 @@ export { useLocalNavigate } from './use-local-navigate';
 type LocalLinkProps = PropsWithChildren<
   LinkProps &
     Omit<AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> & {
-      // Use this prop for page params. A "?" in href breaks the link.
+      // page params, merged over those of the href
       query?: Record<string, string>;
     }
 >;
@@ -27,17 +27,25 @@ type LocalLinkProps = PropsWithChildren<
 export const LocalLink = forwardRef<HTMLAnchorElement, LocalLinkProps>(
   function LocalLink(props, ref) {
     const { href, query, ...restProps } = props;
-    const extraQuery = useKeptQuery(query);
+    // a string href arrives whole from link adapters (lido-app-ui TextLink)
+    const [path, hash] = typeof href === 'string' ? href.split('#') : [];
+    const [pathname, search] = path?.split('?') ?? [];
+    const extraQuery = useKeptQuery({
+      ...Object.fromEntries(new URLSearchParams(search)),
+      ...query,
+    });
 
     if (typeof href === 'string') {
       if (config.ipfsMode) {
         return (
-          <LinkIpfs {...restProps} ref={ref} href={href} query={extraQuery} />
+          <LinkIpfs
+            {...restProps}
+            ref={ref}
+            href={hash === undefined ? pathname : `${pathname}#${hash}`}
+            query={extraQuery}
+          />
         );
       }
-
-      // Keep the hash out of pathname. Else the query goes after the hash.
-      const [pathname, hash] = href.split('#');
 
       return (
         <Link

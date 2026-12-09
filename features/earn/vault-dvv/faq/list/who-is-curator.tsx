@@ -1,17 +1,24 @@
 import { FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const WhoIsCurator: FC = () => {
   const STEAKHOUSE_URL = 'https://www.steakhouse.financial/';
   return (
-    <FaqItem summary="Who is the curator for DVV, and what’s their role?">
-      <p>
+    <FaqItem
+      id="who-is-curator"
+      title="Who is the curator for DVV, and what’s their role?"
+    >
+      <Body>
         The curator for DVV is{' '}
-        <Link href={STEAKHOUSE_URL}> Steakhouse Financial</Link>, their role is
-        overseeing strategy execution and managing the vault&apos;s operational
-        flow.
-      </p>
+        <TextLink size="inherit" href={STEAKHOUSE_URL}>
+          {' '}
+          Steakhouse Financial
+        </TextLink>
+        , their role is overseeing strategy execution and managing the
+        vault&apos;s operational flow.
+      </Body>
     </FaqItem>
   );
 };

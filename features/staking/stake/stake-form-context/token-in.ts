@@ -1,10 +1,11 @@
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
-
-import { isOneOf, type TokenOnChain } from '../../utils';
+import { isOneOf } from 'utils/is-one-of';
 
 import { STAKE_TOKENS_IN } from './consts';
 import { getTokenOutList } from './token-out';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
 import type { StakeFormInputValues, StakeTokenOutValue } from './types';
 
 export const isStakeTokenIn = isOneOf(STAKE_TOKENS_IN);

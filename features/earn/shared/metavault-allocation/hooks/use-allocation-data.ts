@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { formatUnits } from 'viem';
 
 import { getOwnProperty } from 'utils/get-own-property';
-import { getAllocationProtocolIcon } from 'features/earn/shared/vault-allocation/protocol-icon/icon-library';
+import { getAllocationProtocolIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
 import { randomColor } from 'features/earn/shared/vault-allocation/utils';
 import type { MetavaultsAllocationFetchedData } from '../apy-data/metavaults-allocation';
 import type {

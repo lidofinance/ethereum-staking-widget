@@ -3,8 +3,9 @@ import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 import { useConfig, type CHAINS } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { getPrettyChainName } from 'modules/web3';
+import { FaqItem } from 'shared/faq';
 
-import { FaqItem, TERMS_URL } from '../../faq';
+import { TERMS_URL } from '../../faq';
 
 type DirectStakingProps = {
   chainId: number;

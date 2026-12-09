@@ -1,22 +1,22 @@
 import { TextLink } from '@lidofinance/lido-app-ui';
 
-import { VaultStgIcon } from 'assets/earn';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS } from 'consts/tokens';
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
+import { FaqLink } from 'shared/faq';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { STG_WITHDRAW_PATH } from '../consts';
-
 import { STGDepositRequests } from './deposit';
 import { STGWithdrawForm, STGWithdrawRequests } from './withdraw';
 import { useSTGStats } from './hooks/use-stg-stats';
 import { useSTGAvailable } from './hooks/use-stg-available';
 import { STG_VAULT_DESCRIPTION } from './consts';
 import { STGPosition } from './components/stg-position';
-import { STGFaq } from './faq/stg-faq';
+import { STGFaq, RISKS_FAQ_ID } from './faq/stg-faq';
 import { useSTGVaultDetails } from './components/stg-vault-details';
 import { Allocation } from './allocation';
+
+import { VaultStgIcon } from 'assets/earn';
 
 const Disclosure = () => (
   <>
@@ -41,12 +41,9 @@ const Disclosure = () => (
     <p>
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
-      <LinkInpageAnchor
-        pagePath={STG_WITHDRAW_PATH}
-        hash="#faq-risks-of-depositing"
-      >
+      <FaqLink pagePath={STG_WITHDRAW_PATH} entry={RISKS_FAQ_ID}>
         FAQ
-      </LinkInpageAnchor>
+      </FaqLink>
       .
     </p>
   </>

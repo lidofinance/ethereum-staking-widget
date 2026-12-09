@@ -1,11 +1,13 @@
-import { verifyQuote } from '../../../../../utils';
+import { verifyQuote } from 'modules/web3';
+
+import { WRAP_STEP, wrapModalStages } from '../../shared';
+
 import type {
   WrapRouteSubmissionBase,
   WrapRouteSubmitResult,
   WrapRouteSubmitTools,
   WrapRouteValues,
 } from '../../../types';
-import { WRAP_STEP, wrapModalStages } from '../../shared';
 
 type L2UnwrapData = {
   // read here, not from the route context: a retry after a landed

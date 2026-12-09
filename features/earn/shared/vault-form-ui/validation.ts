@@ -1,6 +1,6 @@
 import { formatUnits } from 'viem';
 
-import { ValidationError } from 'shared/hook-form/validation/validation-error';
+import { ValidationError } from 'shared/validation';
 import { formatBalance } from 'utils/formatBalance';
 
 export type VaultAmountErrorReason = 'balance' | 'capacity' | 'min';

@@ -1,7 +1,7 @@
 import { ActionList, ActionRow } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
-import { thinScrollbar } from '../../../utils';
+import { thinScrollbar } from 'styles/scrollbar';
 
 // shrinks to the popover height, so only the assets list scrolls
 export const PopoverContent = styled.div`

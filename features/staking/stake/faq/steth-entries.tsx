@@ -3,9 +3,9 @@ import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useDappStatus } from 'modules/web3';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
+import { FaqAnswerList, FaqItem } from 'shared/faq';
 
 import { STAKE_PATH } from '../../routing';
-import { FaqItem, FaqList } from '../../faq';
 
 const STETH_DEX_URL = lidoEcosystemPath({
   tokens: ['stETH'],
@@ -64,22 +64,20 @@ const HowToUnstake = () => {
 
 export const WhatIsStethFaq = () => (
   <FaqItem id="what-is-steth" title="What are stETH and wstETH?">
-    <Stack gap={12}>
-      <Body>
-        stETH is a transferable rebasing utility token representing a share of
-        the total ETH staked through the protocol, which consists of user
-        deposits and staking rewards. Because stETH rebases daily, it
-        communicates the position of the share daily.
-      </Body>
-      <Body>
-        Wrapped stETH (wstETH) is a non-rebasing version of stETH. Unlike stETH,
-        the balance of wstETH remains fixed; instead, the value per unit
-        increases to reflect earned rewards. This wrapping process effectively
-        locks the staking growth into the token’s price rather than its
-        quantity, making wstETH ideal for protocols or scenarios where a
-        constant token balance is required.
-      </Body>
-    </Stack>
+    <Body>
+      stETH is a transferable rebasing utility token representing a share of the
+      total ETH staked through the protocol, which consists of user deposits and
+      staking rewards. Because stETH rebases daily, it communicates the position
+      of the share daily.
+    </Body>
+    <Body>
+      Wrapped stETH (wstETH) is a non-rebasing version of stETH. Unlike stETH,
+      the balance of wstETH remains fixed; instead, the value per unit increases
+      to reflect earned rewards. This wrapping process effectively locks the
+      staking growth into the token’s price rather than its quantity, making
+      wstETH ideal for protocols or scenarios where a constant token balance is
+      required.
+    </Body>
   </FaqItem>
 );
 
@@ -157,22 +155,20 @@ const COVER_PROVIDERS = [
 
 export const StethCoverFaq = () => (
   <FaqItem id="steth-cover" title="Where can I cover my stETH?">
-    <Stack gap={12}>
-      <Body>
-        There are multiple coverage and insurer providers with different
-        products for stETH:
-      </Body>
-      <FaqList>
-        {COVER_PROVIDERS.map(({ name, href, event }) => (
-          <Body as="li" key={name}>
-            <TextLink size="inherit" href={href} data-matomo={event}>
-              {name}
-            </TextLink>
-          </Body>
-        ))}
-      </FaqList>
-      <Body>Check with providers for coverage and insurer conditions.</Body>
-    </Stack>
+    <Body>
+      There are multiple coverage and insurer providers with different products
+      for stETH:
+    </Body>
+    <FaqAnswerList>
+      {COVER_PROVIDERS.map(({ name, href, event }) => (
+        <Body as="li" key={name}>
+          <TextLink size="inherit" href={href} data-matomo={event}>
+            {name}
+          </TextLink>
+        </Body>
+      ))}
+    </FaqAnswerList>
+    <Body>Check with providers for coverage and insurer conditions.</Body>
   </FaqItem>
 );
 

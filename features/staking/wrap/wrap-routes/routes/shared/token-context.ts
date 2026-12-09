@@ -2,21 +2,23 @@ import { z } from 'zod';
 
 import {
   amountSchema,
+  spendChecks,
+  spendMaxAmount,
+  validAmount,
+} from 'shared/validation';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
+import {
   readIsSmartAccount,
   readMaxTxCost,
   readSpendBalances,
-  spendChecks,
-  spendMaxAmount,
-  tokenSymbol,
-  validAmount,
   type SpendBalances,
 } from '../../../../utils';
-import type { FeeEstimateTx } from 'modules/web3';
-
-import type { WrapWalletDeps, WrapRoutePair } from '../../types';
-
 import { readBalanceOut } from './reads';
 import { routeContextKeyDeps } from './route-helpers';
+
+import type { FeeEstimateTx } from 'modules/web3';
+import type { WrapWalletDeps, WrapRoutePair } from '../../types';
 
 /** converting stETH or wstETH (not ETH): balances, gas, the balance out */
 export type TokenConvertContext = SpendBalances & {
@@ -70,7 +72,7 @@ export const tokenConvertSchema = (
 ) =>
   z.object({
     amount: amountSchema(
-      validAmount(tokenSymbol(tokenIn.token)),
+      validAmount(getTokenSymbol(tokenIn.token)),
       spendChecks({ ...context, tokenIn }),
     ),
   });

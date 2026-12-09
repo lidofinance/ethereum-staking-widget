@@ -26,6 +26,10 @@ vi.mock('../faq-items', () => ({
   ],
 }));
 
+vi.mock('next/router', () => ({
+  useRouter: () => ({ query: {}, pathname: '/earn', asPath: '/earn' }),
+}));
+
 // the library Drawer renders nothing on the server, so it always renders here
 vi.mock('@lidofinance/lido-app-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@lidofinance/lido-app-ui')>()),

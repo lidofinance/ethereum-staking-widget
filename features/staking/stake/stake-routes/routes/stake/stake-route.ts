@@ -5,29 +5,31 @@ import { WETH_UNWRAP_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
 import { BALANCE_PADDING } from 'modules/web3';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
-
 import {
   amountSchema,
-  isEthLike,
+  spendChecks,
+  spendMaxAmount,
+  validAmount,
+} from 'shared/validation';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+import { readFreshPublicQuery } from 'modules/web3';
+
+import {
   readIsSmartAccount,
   readMaxTxCost,
   readSpendBalances,
-  readFreshPublicQuery,
-  spendChecks,
   stakeLimitChecks,
   stakeLimitStatusQuery,
-  spendMaxAmount,
   NO_RATE,
-  tokenSymbol,
-  validAmount,
   type SpendBalances,
   type StakeLimitInfo,
+  isEthLike,
 } from '../../../../utils';
-import type { StakeRoute } from '../../types';
 import { isSameChain, routeContextKeyDeps } from '../shared';
-
 import { readSubmitGasLimit } from './reads';
 import { submitStake } from './submit';
+
+import type { StakeRoute } from '../../types';
 
 type StakeContext = SpendBalances & {
   stakeLimit: StakeLimitInfo;
@@ -106,7 +108,7 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     }),
 
   getSchema: (context, { tokenIn }) => {
-    const symbol = tokenSymbol(tokenIn.token);
+    const symbol = getTokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
         validAmount(symbol),

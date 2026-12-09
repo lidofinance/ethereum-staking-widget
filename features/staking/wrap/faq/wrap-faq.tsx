@@ -1,7 +1,7 @@
 import { DAPP_CHAIN_TYPE, useDappStatus } from 'modules/web3';
+import { FaqDrawer, FaqList } from 'shared/faq';
 
-import { Faq, LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
-
+import { LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
 import {
   ClaimRewardsFaq,
   HowToGetWstethFaq,
@@ -26,21 +26,23 @@ export const WrapFaq = () => {
   const l2 = L2_FAQ_BY_CHAIN_TYPE[chainType];
 
   return (
-    <Faq legacyAnchors={LIDO_RISKS_LEGACY_ANCHORS}>
-      {l2 ? (
-        <L2WrapFaqItems {...l2} chainId={chainId} />
-      ) : (
-        <>
-          <LidoRisksFaq />
-          <WhatIsWstethFaq />
-          <HowToGetWstethFaq />
-          <HowToUseWstethFaq />
-          <StakingRewardsFaq />
-          <ClaimRewardsFaq />
-          <HowToUnwrapFaq />
-          <UnwrapBeforeWithdrawalFaq />
-        </>
-      )}
-    </Faq>
+    <FaqDrawer legacyAnchors={LIDO_RISKS_LEGACY_ANCHORS}>
+      <FaqList>
+        {l2 ? (
+          <L2WrapFaqItems {...l2} chainId={chainId} />
+        ) : (
+          <>
+            <LidoRisksFaq />
+            <WhatIsWstethFaq />
+            <HowToGetWstethFaq />
+            <HowToUseWstethFaq />
+            <StakingRewardsFaq />
+            <ClaimRewardsFaq />
+            <HowToUnwrapFaq />
+            <UnwrapBeforeWithdrawalFaq />
+          </>
+        )}
+      </FaqList>
+    </FaqDrawer>
   );
 };

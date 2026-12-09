@@ -1,30 +1,40 @@
 import { FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 import { config } from 'config';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
 
 export const WhyReceiveWstethOnWithdrawal: FC = () => {
   return (
-    <FaqItem summary="Why, even though deposits are made in ETH/WETH/wstETH, do I only receive wstETH on withdrawal?">
-      <p>
+    <FaqItem
+      id="why-receive-wsteth-on-withdrawal"
+      title="Why, even though deposits are made in ETH/WETH/wstETH, do I only receive wstETH on withdrawal?"
+    >
+      <Body>
         Withdrawals are processed in wstETH because this format allows the vault
         to reduce the time to claim and complete a withdrawal. By receiving
         wstETH, you will continue to accrue staking APR while you hold it. Also,
         wstETH is widely{' '}
-        <Link href={lidoEcosystemPath({ tokens: ['wstETH'], criteria: 'and' })}>
+        <TextLink
+          size="inherit"
+          href={lidoEcosystemPath({ tokens: ['wstETH'], criteria: 'and' })}
+        >
           accepted in DeFi
-        </Link>
+        </TextLink>
         , so you can use it across protocols,{' '}
-        <Link href={`${config.rootOrigin}/lido-multichain`}>
+        <TextLink size="inherit" href={`${config.rootOrigin}/lido-multichain`}>
           bridge it to other networks
-        </Link>
+        </TextLink>
         , or convert it into ETH through{' '}
-        <Link href={`${config.selfOrigin}/withdrawals/request`}>
+        <TextLink
+          size="inherit"
+          href={`${config.selfOrigin}/withdrawals/request`}
+        >
           Lido withdrawals
-        </Link>
+        </TextLink>
         , or secondary markets.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

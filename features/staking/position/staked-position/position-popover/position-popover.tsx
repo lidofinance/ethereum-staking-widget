@@ -18,8 +18,7 @@ import {
 } from 'modules/web3';
 import { LocalLink } from 'shared/components/local-link';
 import { FormatPrice, FormatToken } from 'shared/formatters';
-
-import { TokenChainIcon } from '../../../utils';
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
 
 import {
   AssetRow,

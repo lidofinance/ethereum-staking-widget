@@ -1,21 +1,24 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
-import Link from 'next/link';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
-export const WhoIsCurator: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhoIsCurator: FC = () => {
   return (
     <FaqItem
-      summary="Who is the curator for EarnUSD, and what's their role?"
-      id={id}
+      title="Who is the curator for EarnUSD, and what's their role?"
+      id={FAQ_IDS.curator}
     >
-      <p>
+      <Body>
         The two EarnUSD subVaults are curated by{' '}
-        <Link href="https://mellow.finance/" target="_blank">
+        <TextLink size="inherit" href="https://mellow.finance/" target="_blank">
           Mellow
-        </Link>
+        </TextLink>
         . Their role includes overseeing strategy execution, risk management,
         and overall vault performance.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

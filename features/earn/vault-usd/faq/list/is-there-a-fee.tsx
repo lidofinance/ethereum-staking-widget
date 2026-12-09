@@ -1,13 +1,20 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const IsThereAFee: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const IsThereAFee: FC = () => {
   return (
-    <FaqItem summary="Is there a fee on deposits or withdrawals?" id={id}>
-      <p>
+    <FaqItem
+      title="Is there a fee on deposits or withdrawals?"
+      id={FAQ_IDS.fee}
+    >
+      <Body>
         There are no additional fees. However, as with any Ethereum transaction,
         you&apos;ll need to pay a network gas fee.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

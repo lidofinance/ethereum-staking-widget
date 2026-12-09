@@ -1,27 +1,26 @@
-import type { FC, PropsWithChildren } from 'react';
-
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { useQueryParamsAmountForm } from 'shared/hooks/use-query-values-form';
+import { useTokenFollowsChain } from 'shared/hook-form';
 
 import {
   createRoutedFormContext,
   useFormRouting,
   useRoutedForm,
-  useTokenFollowsChain,
 } from '../../../utils';
 import {
   withdrawalRouting,
   type WithdrawalRouteSpec,
 } from '../withdrawal-routes';
-
 import { useModeFollowsChain } from './form-features';
+import { withdrawalFormResolver } from './validation';
+
+import type { FC, PropsWithChildren } from 'react';
 import type {
   WithdrawalFormInputValues,
   WithdrawalFormValidatedInputValues,
   WithdrawalFormValidationContext,
 } from './types';
-import { withdrawalFormResolver } from './validation';
 
 const DEFAULT_VALUES: WithdrawalFormInputValues = {
   amount: null,

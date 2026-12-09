@@ -1,4 +1,5 @@
-import { renderHook } from 'shared/v2/test-utils/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
+
 import type { PortfolioToken } from 'utilsApi/portfolio/types';
 
 type Balances = { steth?: bigint; wsteth?: bigint };

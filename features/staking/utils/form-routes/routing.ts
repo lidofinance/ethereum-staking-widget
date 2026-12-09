@@ -1,22 +1,22 @@
 import { useMemo } from 'react';
-import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 
+import { runGuardedSubmit } from 'shared/transaction-stage-modal';
 import { useFormControllerRetry } from 'shared/hook-form/form-controller';
-import type { EventSubscription } from 'utils/event-subscription';
 import { weiToEth } from 'utils/weiToEth';
-import type { StakeFeaturePart } from 'config/external-config';
+import { publicQueryOptions } from 'modules/web3';
 
-import { publicQueryOptions } from '../chain-reads';
 import { useStakeFeatureState } from '../feature-switch';
-
 import {
   createRouteRequester,
   routeWalletContextQueryOptions,
   type RouteRequester,
 } from './context';
-import { runGuardedSubmit } from './guarded-submit';
+
+import type { EventSubscription } from 'utils/event-subscription';
+import type { StakeFeaturePart } from 'config/external-config';
 import type {
   FormRoute,
   FormRouteSpec,

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import type { Address } from 'viem';
 import { useConfig, type Config } from 'wagmi';
 
 import {
@@ -10,11 +9,14 @@ import {
   useTxFlow,
   type TxFlow,
 } from 'modules/web3';
+import {
+  useTransactionStageModal,
+  type ModalDispatchers,
+} from 'shared/transaction-stage-modal';
+import { isAtomicBatchSupported, type CapabilitiesByChain } from 'modules/web3';
 
-import { useTransactionStageModal, type ModalDispatchers } from '../components';
-import type { TokenOnChain } from '../token';
-import { isAtomicBatchSupported, type CapabilitiesByChain } from '../wallet';
-
+import type { Address } from 'viem';
+import type { TokenOnChain } from 'utils/token-on-chain';
 import type { RouteClients } from './types';
 
 export type WalletEnvironment = {

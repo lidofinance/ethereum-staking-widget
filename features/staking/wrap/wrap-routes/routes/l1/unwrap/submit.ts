@@ -1,4 +1,7 @@
-import { verifyQuote } from '../../../../../utils';
+import { verifyQuote } from 'modules/web3';
+
+import { WRAP_STEP, wrapModalStages } from '../../shared';
+
 import type {
   WrapQuote,
   WrapRouteSubmissionBase,
@@ -6,7 +9,6 @@ import type {
   WrapRouteSubmitTools,
   WrapRouteValues,
 } from '../../../types';
-import { WRAP_STEP, wrapModalStages } from '../../shared';
 
 /** L1 unwrap: wstETH into stETH, one call, after the quote is checked */
 export const submitL1Unwrap = async (

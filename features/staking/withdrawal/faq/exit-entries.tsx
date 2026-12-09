@@ -1,8 +1,7 @@
-import { Body, Stack } from '@lidofinance/lido-app-ui';
+import { Body } from '@lidofinance/lido-app-ui';
 
 import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap';
-
-import { FaqItem, FaqList } from '../../faq';
+import { FaqAnswerList, FaqItem } from 'shared/faq';
 
 import { WITHDRAW_FAQ_ID } from './ids';
 
@@ -22,25 +21,23 @@ export const ExitOptionsFaq = () => (
     id={WITHDRAW_FAQ_ID.exitOptions}
     title="What are my options to exit staking?"
   >
-    <Stack gap={12}>
-      <Body>You can exit your staked position in two ways:</Body>
-      <FaqList as="ol">
-        <Body as="li">
-          <Body as="span" weight="semibold">
-            Withdraw
-          </Body>{' '}
-          — unstake via Lido Withdrawals and receive ETH 1:1 after the
-          withdrawal waiting period.
-        </Body>
-        <Body as="li">
-          <Body as="span" weight="semibold">
-            Swap
-          </Body>{' '}
-          — instantly swap your stETH or wstETH for other tokens with Swap on
-          DEX, powered by CoW Swap.
-        </Body>
-      </FaqList>
-    </Stack>
+    <Body>You can exit your staked position in two ways:</Body>
+    <FaqAnswerList as="ol">
+      <Body as="li">
+        <Body as="span" weight="semibold">
+          Withdraw
+        </Body>{' '}
+        — unstake via Lido Withdrawals and receive ETH 1:1 after the withdrawal
+        waiting period.
+      </Body>
+      <Body as="li">
+        <Body as="span" weight="semibold">
+          Swap
+        </Body>{' '}
+        — instantly swap your stETH or wstETH for other tokens with Swap on DEX,
+        powered by CoW Swap.
+      </Body>
+    </FaqAnswerList>
   </FaqItem>
 );
 
@@ -49,24 +46,22 @@ export const WithdrawalVsSwapFaq = () => (
     id={WITHDRAW_FAQ_ID.withdrawalVsSwap}
     title="What is the difference between withdrawal and swap?"
   >
-    <Stack gap={12}>
-      <Body weight="semibold">Withdrawal via Lido Withdrawals:</Body>
-      <FaqList as="ul">
-        <Body as="li">
-          Receive ETH 1:1 for stETH (subject to protocol conditions)
-        </Body>
-        <Body as="li">Two steps: request, then claim</Body>
-        <Body as="li">Waiting time, typically 1–5 days</Body>
-        <Body as="li">No protocol fees (network costs only)</Body>
-      </FaqList>
-      <Body weight="semibold">Swap powered by CoW Swap:</Body>
-      <FaqList as="ul">
-        <Body as="li">Market rate, which may differ from 1:1</Body>
-        <Body as="li">Instant execution</Body>
-        <Body as="li">Swap for a range of tokens</Body>
-        <Body as="li">{PARTNER_FEE_PCT}% Lido fee, plus network costs</Body>
-      </FaqList>
-    </Stack>
+    <Body weight="semibold">Withdrawal via Lido Withdrawals:</Body>
+    <FaqAnswerList as="ul">
+      <Body as="li">
+        Receive ETH 1:1 for stETH (subject to protocol conditions)
+      </Body>
+      <Body as="li">Two steps: request, then claim</Body>
+      <Body as="li">Waiting time, typically 1–5 days</Body>
+      <Body as="li">No protocol fees (network costs only)</Body>
+    </FaqAnswerList>
+    <Body weight="semibold">Swap powered by CoW Swap:</Body>
+    <FaqAnswerList as="ul">
+      <Body as="li">Market rate, which may differ from 1:1</Body>
+      <Body as="li">Instant execution</Body>
+      <Body as="li">Swap for a range of tokens</Body>
+      <Body as="li">{PARTNER_FEE_PCT}% Lido fee, plus network costs</Body>
+    </FaqAnswerList>
   </FaqItem>
 );
 

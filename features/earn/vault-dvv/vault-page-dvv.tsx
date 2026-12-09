@@ -1,20 +1,20 @@
 import { TextLink } from '@lidofinance/lido-app-ui';
 
-import { VaultDvvIcon } from 'assets/earn';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKENS } from 'consts/tokens';
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
+import { FaqLink } from 'shared/faq';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { DVV_WITHDRAW_PATH } from '../consts';
-
 import { DVVWithdrawForm } from './withdraw';
 import { useDVVStats } from './hooks/use-dvv-stats';
 import { useDVVAvailable } from './hooks/use-dvv-available';
 import { DVV_VAULT_DESCRIPTION } from './consts';
-import { DVVFaq } from './faq/dvv-faq';
+import { DVVFaq, RISKS_FAQ_ID } from './faq/dvv-faq';
 import { DVVPosition } from './components/dvv-position';
 import { useDVVVaultDetails } from './components/dvv-vault-details';
+
+import { VaultDvvIcon } from 'assets/earn';
 
 const Disclosure = () => (
   <>
@@ -39,12 +39,9 @@ const Disclosure = () => (
     <p>
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
-      <LinkInpageAnchor
-        pagePath={DVV_WITHDRAW_PATH}
-        hash="#faq-risks-of-depositing"
-      >
+      <FaqLink pagePath={DVV_WITHDRAW_PATH} entry={RISKS_FAQ_ID}>
         FAQ
-      </LinkInpageAnchor>
+      </FaqLink>
       .
     </p>
   </>

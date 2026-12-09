@@ -1,7 +1,5 @@
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 import { erc20Abi, type Address } from 'viem';
-import type { Config } from 'wagmi';
 import { getPublicClient } from 'wagmi/actions';
 
 import { getTokenAddress } from 'config/networks/token-address';
@@ -14,9 +12,11 @@ import {
   hasTxSpecificFees,
   type FeeEstimateTx,
 } from 'modules/web3';
+import { isContractCode } from 'modules/web3';
 
-import type { TokenOnChain } from '../token';
-import { isContractCode } from '../wallet';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { Config } from 'wagmi';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 // every read takes its chain, never the wallet's
 

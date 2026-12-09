@@ -4,8 +4,9 @@ import { Popover, Typography } from '@lidofinance/lido-app-ui';
 import { useCrossStakingChainPosition } from 'modules/web3';
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
 import { useLidoApr } from 'shared/hooks';
-
-import { Loader, toMotionState, useDelayedShow } from '../../utils';
+import { Loader } from 'shared/components/loader';
+import { toMotionState } from 'shared/motion';
+import { useDelayedShow } from 'shared/hooks';
 
 import { PositionPopover } from './position-popover';
 import {

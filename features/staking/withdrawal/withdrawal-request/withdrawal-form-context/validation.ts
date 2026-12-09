@@ -1,17 +1,15 @@
 import { z } from 'zod';
 
-import {
-  buildRoutedFormResolver,
-  requiredAmount,
-  tokenOnChain,
-} from '../../../utils';
+import { requiredAmount, tokenOnChain } from 'shared/validation';
+
+import { buildRoutedFormResolver } from '../../../utils';
 import {
   WITHDRAWAL_TOKENS,
   withdrawalRouting,
   type WithdrawalRouteSpec,
 } from '../withdrawal-routes';
-
 import { WITHDRAWAL_MODES } from './consts';
+
 import type {
   WithdrawalFormInputValues,
   WithdrawalFormValidatedInputValues,

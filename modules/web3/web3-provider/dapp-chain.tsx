@@ -14,7 +14,6 @@ import {
   isSupportedL2Chain,
   isSupportedL2StakingChain,
   isSupportedL1Chain,
-  isSupportedL2WrapChain,
 } from 'consts/chains';
 import { config } from 'config';
 import { ModalProvider } from 'providers/modal-provider';
@@ -207,29 +206,6 @@ const useSupportedChainLogic = (
 };
 
 /**
- * Enables L1 and L2 chains with wrap Functionality
- */
-export const SupportL1AndL2WrapChains: React.FC<React.PropsWithChildren> = ({
-  children,
-}) => {
-  const isChainSupported = useCallback(
-    (chainId: number) =>
-      isSupportedL1Chain(chainId) || isSupportedL2WrapChain(chainId),
-    [],
-  );
-  const contextValue = useSupportedChainLogic(isChainSupported);
-
-  return (
-    <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
-    </DappChainContext.Provider>
-  );
-};
-
-/**
  * Enables L1 and every Lido L2, for pages whose flows check their own chain
  */
 export const SupportL1AndL2Chains: React.FC<React.PropsWithChildren> = ({
@@ -238,29 +214,6 @@ export const SupportL1AndL2Chains: React.FC<React.PropsWithChildren> = ({
   const isChainSupported = useCallback(
     (chainId: number) =>
       isSupportedL1Chain(chainId) || isSupportedL2Chain(chainId),
-    [],
-  );
-  const contextValue = useSupportedChainLogic(isChainSupported);
-
-  return (
-    <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
-    </DappChainContext.Provider>
-  );
-};
-
-/**
- * Enables L1 and L2 chains with staking functionality
- */
-export const SupportL1andL2StakingChains: React.FC<React.PropsWithChildren> = ({
-  children,
-}) => {
-  const isChainSupported = useCallback(
-    (chainId: number) =>
-      isSupportedL1Chain(chainId) || isSupportedL2StakingChain(chainId),
     [],
   );
   const contextValue = useSupportedChainLogic(isChainSupported);

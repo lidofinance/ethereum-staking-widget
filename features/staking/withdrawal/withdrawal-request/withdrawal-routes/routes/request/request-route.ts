@@ -5,28 +5,27 @@ import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 import { formatBalance } from 'utils';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
-
 import {
   amountSchema,
   atLeast,
   atMost,
   atMostWith,
+  validAmount,
+  type AmountCheck,
+} from 'shared/validation';
+import { isOneOf } from 'utils/is-one-of';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+import { readFreshPublicQuery, readPublicQuery } from 'modules/web3';
+
+import {
   errorTexts,
-  isOneOf,
   readIsSmartAccount,
-  readFreshPublicQuery,
-  readPublicQuery,
   readTokenBalance,
   shareTotalsQuery,
   stethByWsteth,
-  tokenSymbol,
-  validAmount,
-  type AmountCheck,
   type ShareTotals,
 } from '../../../../../utils';
 import { WITHDRAWAL_TOKENS } from '../../consts';
-import type { WithdrawalRoute } from '../../types';
-
 import {
   queueStateChecks,
   queueStatusQuery,
@@ -40,6 +39,8 @@ import {
   type RequestLimits,
 } from './requests';
 import { submitRequest } from './submit';
+
+import type { WithdrawalRoute } from '../../types';
 import type { RequestContext } from './types';
 
 const general = errorTexts.general.form;
@@ -158,7 +159,7 @@ export const requestRoute: WithdrawalRoute<
   }),
 
   getSchema: (context, { tokenIn }) => {
-    const symbol = tokenSymbol(tokenIn.token);
+    const symbol = getTokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
         ...queueStateChecks(context),

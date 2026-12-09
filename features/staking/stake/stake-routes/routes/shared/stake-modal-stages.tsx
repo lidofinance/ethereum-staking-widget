@@ -1,20 +1,19 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
-
-import { AfterStakeBannerRouter } from '../../../../banners';
-
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
-  tokenSymbol,
   txFlowModalStages,
-} from '../../../../utils';
+} from 'shared/transaction-stage-modal';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
+import { AfterStakeBannerRouter } from '../../../../banners';
+import { STAKE_STEP } from './steps';
+
 import type {
   StakeRouteSubmissionBase,
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-
-import { STAKE_STEP } from './steps';
 
 type StakeModalStagesOptions<TData> = {
   /** stETH and wstETH (as stETH) before the stake, from the flow's data */
@@ -31,8 +30,8 @@ export const stakeModalStages = <TData,>(
   { dispatchTransactionModal }: StakeRouteSubmitTools,
   { holdingsBefore }: StakeModalStagesOptions<TData> = {},
 ) => {
-  const symbolIn = tokenSymbol(tokenIn.token);
-  const symbolOut = tokenSymbol(tokenOut.token);
+  const symbolIn = getTokenSymbol(tokenIn.token);
+  const symbolOut = getTokenSymbol(tokenOut.token);
   const amountIn = <TxAmount symbol={symbolIn} amount={amount} />;
   const amountOut = <TxAmount symbol={symbolOut} amount={quote.amountOut} />;
 

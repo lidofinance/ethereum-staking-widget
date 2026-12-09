@@ -1,7 +1,8 @@
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
+import { FaqLink } from 'shared/faq';
 import { ETH_DEPOSIT_PATH } from 'features/earn/consts';
+
+import { FAQ_IDS } from '../../faq/ids';
 import { Container, Section } from './styles';
-import { FAQ_IDS } from '../../faq/faq';
 
 export const EthVaultApyHint = () => {
   return (
@@ -9,12 +10,9 @@ export const EthVaultApyHint = () => {
       <Section>
         <span>
           14-day average APY after{' '}
-          <LinkInpageAnchor
-            pagePath={ETH_DEPOSIT_PATH}
-            hash={`#${FAQ_IDS.fees}`}
-          >
+          <FaqLink pagePath={ETH_DEPOSIT_PATH} entry={FAQ_IDS.fees}>
             fees
-          </LinkInpageAnchor>
+          </FaqLink>
         </span>
       </Section>
       <Section>
@@ -26,12 +24,9 @@ export const EthVaultApyHint = () => {
       <Section>
         <span>
           Learn more in{' '}
-          <LinkInpageAnchor
-            pagePath={ETH_DEPOSIT_PATH}
-            hash={`#${FAQ_IDS.apy}`}
-          >
+          <FaqLink pagePath={ETH_DEPOSIT_PATH} entry={FAQ_IDS.apy}>
             EarnETH FAQ
-          </LinkInpageAnchor>
+          </FaqLink>
         </span>
       </Section>
     </Container>

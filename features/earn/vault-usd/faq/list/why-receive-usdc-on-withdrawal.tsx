@@ -1,16 +1,20 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const WhyReceiveUsdcOnWithdrawal: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhyReceiveUsdcOnWithdrawal: FC = () => {
   return (
     <FaqItem
-      summary="Why, even though deposits are made in USDC/USDT/USDe, do I only receive USDC or USDT on withdrawal?"
-      id={id}
+      title="Why, even though deposits are made in USDC/USDT/USDe, do I only receive USDC or USDT on withdrawal?"
+      id={FAQ_IDS.usdcWithdrawal}
     >
-      <p>
+      <Body>
         Withdrawals are processed in USDC or USDT because this format allows the
         vault to reduce the time to claim and complete a withdrawal.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

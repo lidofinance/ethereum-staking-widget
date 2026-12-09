@@ -10,7 +10,7 @@ import { useConfig } from 'config';
 import { isRouteDisabled } from 'config/external-config/disabled-path';
 import { FormatPrice } from 'shared/formatters';
 import { TRANSACTIONS_TTL_MS } from 'utilsApi/portfolio/cache-ttl';
-import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon/chain-icon-library';
+import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
 
 import type { PortfolioRow } from '../../types';
 import {
