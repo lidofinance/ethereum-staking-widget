@@ -35,7 +35,7 @@ const SlotStyle = styled.div`
   display: contents;
 `;
 
-/** between the main column and the footer, so FloatingActions stays at the screen edge */
+/** right before the footer, so FloatingActions stays at the screen bottom and stops above the footer */
 export const FloatingActionsSlot = () => {
   const state = useContext(FloatingActionsContext);
   return <SlotStyle ref={state?.setSlot} />;

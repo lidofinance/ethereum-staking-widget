@@ -20,7 +20,6 @@ export const Layout = ({ children }: PropsWithChildren) => (
       <Header />
       <Main>{children}</Main>
       <PrivacyNote />
-      {/* the floating row stops above the footer */}
       <FloatingActionsSlot />
       <Footer />
     </LidoAppLayout>

@@ -259,7 +259,7 @@ export const LiquidControls = () => {
 const Panel = styled.div`
   position: fixed;
   z-index: var(--lido-app-ui-z-index-popover);
-  right: 16px;
+  left: 16px;
   bottom: 16px;
   width: 320px;
   max-height: calc(100vh - 32px);

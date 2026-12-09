@@ -56,7 +56,8 @@ export const CardsStack = styled.div`
 
 export const SideColumn = styled.div`
   position: sticky;
-  top: var(--lido-app-ui-space-16);
+  // below the sticky header
+  top: calc(var(--lido-app-ui-sticky-top, 0px) + var(--lido-app-ui-space-16));
   flex: 0 0 ${SIDE_COLUMN_WIDTH}px;
   min-width: 0;
   scroll-margin-top: var(--lido-app-ui-space-16);
