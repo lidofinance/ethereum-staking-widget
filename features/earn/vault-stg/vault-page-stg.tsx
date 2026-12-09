@@ -1,6 +1,7 @@
 import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { TOKENS } from 'consts/tokens';
 import { FaqLink } from 'shared/faq';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
@@ -60,7 +61,7 @@ export const VaultPageSTG = () => {
       description={STG_VAULT_DESCRIPTION}
       illustration={<VaultStgIcon />}
       tvl={{ value: totalTvlUsd, isLoading }}
-      isUpgradable
+      upgradeToken={TOKENS.streth}
       isDeprecated={isVaultDeprecated}
       details={details}
       extraCards={<Allocation />}

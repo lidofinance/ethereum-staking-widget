@@ -20,10 +20,12 @@ import {
 } from '../styles';
 import { LegacyVaultHero } from './legacy-vault-hero';
 import { LegacyVaultDisclosure } from './legacy-vault-disclosure';
+import { LegacyVaultUpgradeCard } from './legacy-vault-upgrade-card';
 import { BackLink, BackLinkRow } from './styles';
 
 import type { ReactNode } from 'react';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+import type { EthDepositTokenUpgradable } from 'features/earn/vault-eth/types';
 import type { VaultTvl } from '../types';
 
 type LegacyVaultPageProps = {
@@ -31,7 +33,8 @@ type LegacyVaultPageProps = {
   description: string;
   illustration: ReactNode;
   tvl: VaultTvl;
-  isUpgradable: boolean;
+  // set when EarnETH accepts the vault token; shows the upgrade card and badge
+  upgradeToken?: EthDepositTokenUpgradable;
   isDeprecated?: boolean;
   details: { rows: VaultInfoRow[]; links: VaultInfoLink[] };
   // Cards between "Vault details" and "Disclosure". Only stRATEGY uses it (allocation).
@@ -47,7 +50,7 @@ export const LegacyVaultPage = ({
   description,
   illustration,
   tvl,
-  isUpgradable,
+  upgradeToken,
   isDeprecated,
   details,
   extraCards,
@@ -73,12 +76,13 @@ export const LegacyVaultPage = ({
 
     <PageColumns>
       <MainColumn>
+        {upgradeToken && <LegacyVaultUpgradeCard token={upgradeToken} />}
         <LegacyVaultHero
           title={title}
           description={description}
           illustration={illustration}
           tvl={tvl}
-          isUpgradable={isUpgradable}
+          isUpgradable={!!upgradeToken}
           isDeprecated={isDeprecated}
         />
         <CardsStack>

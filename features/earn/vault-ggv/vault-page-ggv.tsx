@@ -58,7 +58,6 @@ export const VaultPageGGV = () => {
       illustration={<VaultGgvIcon />}
       tvl={{ value: tvl, isLoading }}
       // EarnETH does not accept GG
-      isUpgradable={false}
       isDeprecated={isVaultDeprecated}
       details={details}
       disclosure={<Disclosure />}
