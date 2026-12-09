@@ -5,10 +5,8 @@ import {
   IconButton,
   IconQuestion,
 } from '@lidofinance/lido-app-ui';
-import styled from 'styled-components';
 
 import { FloatingActionsPortal } from 'shared/floating-actions';
-import { devicesHeaderMedia } from 'styles/global';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { FaqParamContext, type FaqParamState } from './faq-list';
@@ -20,18 +18,6 @@ import {
 } from './use-faq-param';
 
 const DRAWER_WIDTH = 500;
-
-// above the app's mobile navigation
-const PositionedActions = styled(FloatingActions)`
-  @media ${devicesHeaderMedia.mobile} {
-    && {
-      bottom: calc(
-        var(--local-bottom) + var(--nav-mobile-height) +
-          var(--nav-mobile-bottom-inset)
-      );
-    }
-  }
-`;
 
 type FaqDrawerProps = {
   /** `#anchor` links from outside the app, by anchor: the item id they open */
@@ -80,7 +66,7 @@ export const FaqDrawer = ({
   return (
     <FaqParamContext.Provider value={param}>
       <FloatingActionsPortal>
-        <PositionedActions
+        <FloatingActions
           bar={bar}
           hideBarWhileVisible={hideBarWhileVisible}
           button={

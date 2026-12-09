@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { X_URL } from 'consts/external-links';
 import { VaultWarning } from 'features/earn/shared/vault-warning';
 
 type VaultListWarningProps = {
@@ -11,7 +12,7 @@ export const VaultListWarning = ({ warningText }: VaultListWarningProps) => {
   return (
     <VaultWarning>
       {warningText} Follow{' '}
-      <a href="https://x.com/LidoFinance" target="_blank" rel="noreferrer">
+      <a href={X_URL} target="_blank" rel="noreferrer">
         Lido on X
       </a>{' '}
       for the latest updates.

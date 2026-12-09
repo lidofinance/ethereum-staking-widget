@@ -1,9 +1,8 @@
 import styled from 'styled-components';
 import { CloseButton } from '@lidofinance/lido-app-ui';
 
-import { devicesHeaderMedia } from 'styles/global';
-
 import { Glow } from '../core';
+import { MOBILE_MEDIA } from 'styles/constants';
 
 // beside the page in its corner; in the page flow with the mobile navigation
 export const Card = styled.aside`
@@ -22,7 +21,7 @@ export const Card = styled.aside`
   border-radius: var(--lido-app-ui-border-radius-md);
   background-color: var(--lido-app-ui-color-background-surface);
 
-  @media ${devicesHeaderMedia.mobile} {
+  ${MOBILE_MEDIA} {
     position: relative;
     left: auto;
     bottom: auto;

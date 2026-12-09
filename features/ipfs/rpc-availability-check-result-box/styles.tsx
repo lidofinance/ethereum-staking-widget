@@ -5,7 +5,6 @@ import {
   Text as TextOriginal,
   themeDefault,
 } from '@lidofinance/lido-ui';
-import { devicesHeaderMedia } from 'styles/global';
 
 type TextProps = Omit<ComponentProps<typeof TextOriginal>, 'color'> & {
   color?: keyof typeof themeDefault.colors;
@@ -15,7 +14,6 @@ export const Text: FC<TextProps> = styled(TextOriginal)<TextProps>`
 `;
 
 export const Wrap = styled.div`
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -23,24 +21,6 @@ export const Wrap = styled.div`
     ${({ theme }) => theme.spaceMap.md}px;
   background-color: var(--lido-color-accent);
   border-radius: ${({ theme }) => theme.borderRadiusesMap.sm}px;
-
-  &:after {
-    content: '';
-    position: absolute;
-    top: -6px;
-    right: 68px;
-    display: block;
-    width: 12px;
-    height: 12px;
-    transform: rotate(45deg);
-    flex-shrink: 0;
-    border-radius: 2px 0 0 0;
-    background: var(--lido-color-accent);
-
-    @media ${devicesHeaderMedia.mobile} {
-      display: none;
-    }
-  }
 `;
 
 type RpcStatusBoxProps = {
@@ -77,7 +57,7 @@ export const RpcStatusBox = styled.div<RpcStatusBoxProps>`
 `;
 
 export const Button = styled(ButtonOriginal)`
-  color: var(--custom-fill-dark);
+  color: #273852;
   background-color: #fff;
   width: fit-content;
 

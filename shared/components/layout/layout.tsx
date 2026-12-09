@@ -1,5 +1,4 @@
 import {
-  Hidden,
   Layout as LidoAppLayout,
   Main,
   PageContent,
@@ -14,8 +13,8 @@ import {
 } from 'shared/floating-actions';
 
 import { Footer } from './footer/footer';
+import { PrivacyNote } from './footer/privacy-note';
 import { Header } from './header/header';
-import { PrivacyNote } from './privacy-note';
 import { TestEnvBanner } from './test-env-banner';
 
 import type { PropsWithChildren } from 'react';
@@ -32,17 +31,12 @@ export const Layout = ({ containerSize, children }: LayoutProps) => (
       <Header />
       <Main>
         <PageContent variant={containerSize}>
-          {config.ipfsMode && (
-            // above mobile the header carries it
-            <Hidden above="sm" as="div">
-              <IPFSInfoBox />
-            </Hidden>
-          )}
+          {config.ipfsMode && <IPFSInfoBox />}
           {children}
         </PageContent>
       </Main>
-      <FloatingActionsSlot />
       <PrivacyNote />
+      <FloatingActionsSlot />
       <Footer />
     </LidoAppLayout>
   </FloatingActionsProvider>

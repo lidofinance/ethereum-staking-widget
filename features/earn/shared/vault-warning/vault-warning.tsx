@@ -50,7 +50,7 @@ const WarningContainer = styled.div<VaultWarningStyleProps>`
   ${({ variant }) =>
     variant === 'info' &&
     css`
-      background-color: var(--custom-color-controlBg);
+      background-color: var(--lido-app-ui-color-background-secondary);
     `}
 
   ${({ theme }) => theme.mediaQueries.md} {

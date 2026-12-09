@@ -1,70 +1,79 @@
-import { FC } from 'react';
-import buildInfo from 'build-info.json';
-import { config } from 'config';
-import { OnlyInfraRender } from 'shared/components/only-infra-render';
-
 import {
-  FooterStyle,
-  FooterLink,
-  LogoLidoStyle,
-  FooterDivider,
-  Version,
-  LinkDivider,
-} from './styles';
-import { LinkToIpfs } from './link-to-ipfs';
+  Footer as LidoAppFooter,
+  Tag,
+  TextLink,
+} from '@lidofinance/lido-app-ui';
+
+import { config } from 'config';
+import { DISCORD_URL, GITHUB_REPO_URL } from 'consts/external-links';
+import { IPFS_INFO_URL, useRemoteVersion } from 'features/ipfs';
+
+import buildInfo from 'build-info.json';
 
 const getVersionInfo = () => {
   const { version, branch } = buildInfo;
-  const repoBaseUrl = 'https://github.com/lidofinance/ethereum-staking-widget';
-  if (version === 'REPLACE_WITH_VERSION')
-    return {
-      label: 'dev',
-      link: repoBaseUrl,
-    };
-  if (version === branch + ':-unknown')
-    return {
-      label: 'preview',
-      link: `${repoBaseUrl}/tree/${branch}`,
-    };
+  if (version === 'REPLACE_WITH_VERSION') {
+    return { label: 'dev', link: GITHUB_REPO_URL };
+  }
+  if (version === `${branch}:-unknown`) {
+    return { label: 'preview', link: `${GITHUB_REPO_URL}/tree/${branch}` };
+  }
   if (version === 'staging' || version === 'dev') {
-    return {
-      label: version,
-      link: `${repoBaseUrl}/tree/${branch}`,
-    };
+    return { label: version, link: `${GITHUB_REPO_URL}/tree/${branch}` };
   }
   return {
     label: `v${version}`,
-    link: `${repoBaseUrl}/releases/tag/${version}`,
+    link: `${GITHUB_REPO_URL}/releases/tag/${version}`,
   };
 };
 
-const { label, link } = getVersionInfo();
+const VERSION = getVersionInfo();
 
-export const Footer: FC = () => {
+// IPFS builds link the IPFS docs, the others the latest IPFS build
+const IpfsLink = () => {
+  const { data } = useRemoteVersion();
+  const href = config.ipfsMode ? IPFS_INFO_URL : data?.link;
+  if (!href) return null;
   return (
-    <FooterStyle size="full" forwardedAs="footer">
-      <LogoLidoStyle />
-      <OnlyInfraRender>
-        <FooterLink
-          data-testid="termsOfUse"
-          href={`${config.rootOrigin}/terms-of-use`}
-        >
-          Terms of Use
-        </FooterLink>
-        <LinkDivider />
-        <FooterLink
-          data-testid="privacyNotice"
-          href={`${config.rootOrigin}/privacy-notice`}
-          $marginRight="auto"
-        >
-          Privacy Notice
-        </FooterLink>
-      </OnlyInfraRender>
-      <LinkToIpfs />
-      <Version data-testid="appVersion" href={link}>
-        {label}
-      </Version>
-      <FooterDivider />
-    </FooterStyle>
+    <TextLink variant="secondary" href={href}>
+      {config.ipfsMode ? 'IPFS Docs' : 'IPFS'}
+    </TextLink>
   );
 };
+
+export const Footer = () => (
+  <LidoAppFooter
+    aside={
+      <Tag
+        variant="neutral"
+        href={VERSION.link}
+        dataTestId={{ root: 'appVersion' }}
+      >
+        {VERSION.label}
+      </Tag>
+    }
+  >
+    {!config.ipfsMode && (
+      <>
+        <TextLink
+          variant="secondary"
+          href={`${config.rootOrigin}/terms-of-use`}
+          dataTestId={{ root: 'termsOfUse' }}
+        >
+          Terms of Use
+        </TextLink>
+        <TextLink
+          variant="secondary"
+          href={`${config.rootOrigin}/privacy-notice`}
+          dataTestId={{ root: 'privacyNotice' }}
+        >
+          Privacy Notice
+        </TextLink>
+      </>
+    )}
+    <TextLink variant="secondary" href={DISCORD_URL}>
+      Discord
+    </TextLink>
+    <IpfsLink />
+  </LidoAppFooter>
+);

@@ -22,5 +22,5 @@ export const useMediaQuery = (query: string) => {
   );
 };
 
-/** the v2 design's phone layout (`MOBILE_QUERY`) */
+/** phones (`MOBILE_QUERY`) */
 export const useIsMobile = () => useMediaQuery(MOBILE_QUERY);
