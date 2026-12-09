@@ -1,2 +1,1 @@
-export * from './settings-form';
-export * from './styles';
+export { SettingsForm } from './settings-form';
