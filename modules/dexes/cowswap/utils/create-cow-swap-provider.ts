@@ -219,26 +219,33 @@ export const createCowSwapProvider = ({
       );
 
       if (payload.method === 'eth_signTypedData_v4') {
+        // an ended session skips the check
+        ensureSessionActive(session);
         const signedParams = payload.params;
-        const outcome = await verifyWithRetry(
-          () => verifySignedTypedData(signedParams, result, publicClient),
-          signedOrderModal,
-        );
+        const outcome = await verifyWithRetry({
+          verify: () =>
+            verifySignedTypedData(signedParams, result, publicClient),
+          modal: signedOrderModal,
+          isSessionActive: session.isActive,
+        });
         ensureSessionActive(session);
         if (outcome === 'cancelled') throw SIGNED_ORDER_DISCARDED_ERROR;
 
+        // a malformed signature or a changed cancellation: nothing to offer for submission
+        if (
+          outcome === 'invalid' ||
+          (outcome === 'mismatch' && !validatedOrder)
+        ) {
+          signedOrderModal.close();
+          await openTransactionGuardModal(SIGNED_DATA_MISMATCH_MESSAGE);
+
+          throw {
+            code: InvalidRequestRpcError.code,
+            message: ErrorMessage.SOMETHING_WRONG,
+          };
+        }
+
         if (outcome === 'mismatch') {
-          // a changed cancellation moves no funds: nothing to submit anyway
-          if (!validatedOrder) {
-            signedOrderModal.close();
-            await openTransactionGuardModal(SIGNED_DATA_MISMATCH_MESSAGE);
-
-            throw {
-              code: InvalidRequestRpcError.code,
-              message: ErrorMessage.SOMETHING_WRONG,
-            };
-          }
-
           const isSubmitConfirmed = await signedOrderModal.askToSubmitAnyway();
           ensureSessionActive(session);
           if (!isSubmitConfirmed) throw SIGNED_ORDER_DISCARDED_ERROR;

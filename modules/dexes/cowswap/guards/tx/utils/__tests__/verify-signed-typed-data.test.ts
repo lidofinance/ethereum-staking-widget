@@ -129,6 +129,7 @@ const cancelParams = () => [
 
 beforeEach(() => {
   vi.mocked(call).mockReset();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
 describe('verifySignedTypedData: EOA', () => {
@@ -241,6 +242,24 @@ describe('verifySignedTypedData: smart account', () => {
   });
 
   it.each([
+    ['no data', undefined],
+    ['a value that is not a bool', '0x02'],
+  ])(
+    'leaves the signature unverified when the RPC returns %s',
+    async (_, data) => {
+      vi.mocked(call).mockResolvedValue({ data: data as Hex | undefined });
+
+      await expect(
+        verifySignedTypedData(
+          orderParams(VALIDATED_APP_DATA),
+          '0xabcdef',
+          PUBLIC_CLIENT,
+        ),
+      ).resolves.toBe('unverified');
+    },
+  );
+
+  it.each([
     ['times out', new TimeoutError({ body: {}, url: 'https://rpc' })],
     ['fails', new HttpRequestError({ url: 'https://rpc', status: 503 })],
     ['throws a plain error', new Error('rpc down')],
@@ -254,6 +273,7 @@ describe('verifySignedTypedData: smart account', () => {
         PUBLIC_CLIENT,
       ),
     ).resolves.toBe('unverified');
+    expect(console.error).toHaveBeenCalledWith(expect.any(String), error);
   });
 });
 
@@ -269,7 +289,7 @@ describe('verifySignedTypedData: malformed input', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe('mismatch');
+    ).resolves.toBe('invalid');
     expect(call).not.toHaveBeenCalled();
   });
 
@@ -282,7 +302,7 @@ describe('verifySignedTypedData: malformed input', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe('mismatch');
+    ).resolves.toBe('invalid');
     expect(call).not.toHaveBeenCalled();
   });
 });

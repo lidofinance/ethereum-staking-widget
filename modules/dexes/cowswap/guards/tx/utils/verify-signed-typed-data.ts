@@ -17,8 +17,10 @@ import { call } from 'viem/actions';
 
 import { typedMessageSchema } from './validate-typed-message';
 
-// `unverified`: the RPC failed, the signature is neither accepted nor rejected
-export type SignedTypedDataCheck = 'valid' | 'mismatch' | 'unverified';
+// `unverified`: the RPC failed, the signature is neither accepted nor rejected;
+// `invalid`: the request or the signature is malformed, there is nothing to submit
+export type SignedTypedDataCheck =
+  'valid' | 'mismatch' | 'unverified' | 'invalid';
 
 const isRevert = (error: unknown): boolean =>
   error instanceof BaseError &&
@@ -43,13 +45,18 @@ const checkContractSignature = async (
     }));
   } catch (error) {
     // a revert is the contract's answer: the signature is invalid
-    return isRevert(error) ? 'mismatch' : 'unverified';
+    if (isRevert(error)) return 'mismatch';
+
+    console.error('[verifySignedTypedData] Signature check RPC failed:', error);
+    return 'unverified';
   }
 
+  // the validator answers with a bool or reverts: anything else is an RPC fault
+  if (!result) return 'unverified';
   try {
-    return result && hexToBool(result) ? 'valid' : 'mismatch';
+    return hexToBool(result) ? 'valid' : 'mismatch';
   } catch {
-    return 'mismatch';
+    return 'unverified';
   }
 };
 
@@ -60,7 +67,7 @@ export const verifySignedTypedData = async (
   publicClient: Client,
 ): Promise<SignedTypedDataCheck> => {
   const parseResult = typedMessageSchema.safeParse(params);
-  if (!parseResult.success || !isHex(signature)) return 'mismatch';
+  if (!parseResult.success || !isHex(signature)) return 'invalid';
 
   const [signer, typedData] = parseResult.data;
   const { EIP712Domain: _domainTypes, ...types } = typedData.types;
@@ -75,10 +82,10 @@ export const verifySignedTypedData = async (
     };
     hash = hashTypedData(signedTypedData);
   } catch {
-    return 'mismatch';
+    return 'invalid';
   }
 
-  // EOA signatures are checked locally, without an RPC call
+  // a matching EOA signature is accepted locally; any other goes to the validator over RPC
   const recoveredSigner = await recoverAddress({ hash, signature }).catch(
     () => undefined,
   );
