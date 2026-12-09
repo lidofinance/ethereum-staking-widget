@@ -964,3 +964,31 @@ describe('baseConfig.swap', () => {
     expect(manifest['1']?.config.swap.perChain[BASE]?.enabled).toBe(false);
   });
 });
+
+describe('baseConfig.lendLink', () => {
+  const lendLink = (value: unknown) =>
+    parseManifest({
+      baseConfig: value === undefined ? {} : { lendLink: value },
+    }).baseConfig.lendLink;
+
+  it('is disabled when absent', () => {
+    expect(lendLink(undefined)).toEqual({ enabled: false });
+  });
+
+  it.each([true, false])('accepts enabled: %s', (enabled) => {
+    expect(lendLink({ enabled })).toEqual({ enabled });
+  });
+
+  it('ignores extra keys', () => {
+    expect(lendLink({ enabled: true, url: 'https://evil.example' })).toEqual({
+      enabled: true,
+    });
+  });
+
+  it.each([
+    ['bad types', { enabled: 'yes' }],
+    ['not an object', 'lend'],
+  ])('falls back to disabled for %s', (_name, value) => {
+    expect(lendLink(value)).toEqual({ enabled: false });
+  });
+});

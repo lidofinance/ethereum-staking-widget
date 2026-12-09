@@ -21,6 +21,7 @@ export const overrideManifestConfig = (
       ...override.earnAllocation,
     },
     geo: { ...config.geo, ...override.geo },
+    lendLink: { ...config.lendLink, ...override.lendLink },
     pages: { ...config.pages, ...override.pages },
     api: { ...config.api, ...override.api },
   };

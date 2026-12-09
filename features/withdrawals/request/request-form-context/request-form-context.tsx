@@ -1,6 +1,7 @@
 import {
   FC,
   PropsWithChildren,
+  useEffect,
   useMemo,
   useState,
   createContext,
@@ -80,7 +81,7 @@ export const RequestFormProvider: FC<PropsWithChildren> = ({ children }) => {
     defaultValues: {
       amount: null,
       token: TOKENS_TO_WITHDRAWLS.stETH,
-      mode: 'lido',
+      mode: 'dex',
       requests: null,
     },
     context: validationContext,
@@ -92,9 +93,17 @@ export const RequestFormProvider: FC<PropsWithChildren> = ({ children }) => {
   const {
     reset,
     watch,
+    trigger,
+    getValues,
     formState: { defaultValues },
   } = formObject;
   const [token, amount] = watch(['token', 'amount']);
+
+  // a manifest flip changes the effective mode, so an entered amount is validated again
+  const { isWithdrawalDexEnabled } = validationContext;
+  useEffect(() => {
+    if (getValues('amount') != null) void trigger();
+  }, [isWithdrawalDexEnabled, getValues, trigger]);
   const { retryEvent, retryFire } = useFormControllerRetry();
 
   const {

@@ -20,6 +20,7 @@ import { ReactComponent as NavIconSwap } from 'assets/icons/nav-icon-swap.svg';
 import { SubNavigation } from './sub-navigation';
 
 import { MobileNavigationBar } from './mobile-navigation-bar';
+import { LendNavLink } from './lend-nav-link';
 import { NavigationLink } from './navigation-link';
 import { Nav } from './styles';
 
@@ -78,7 +79,7 @@ let wasRouterReady = false;
 const useNavigation = () => {
   const pathname = useRouterPath();
   const {
-    externalConfig: { pages },
+    externalConfig: { pages, lendLink },
   } = useConfig();
 
   const availableRoutes = useMemo(() => {
@@ -99,23 +100,36 @@ const useNavigation = () => {
     availableRoutes,
     pathnameWithoutQuery,
     isPending,
+    // shown regardless of the number of visible products
+    isLendLinkVisible: lendLink.enabled,
   };
 };
 
 export const MobileNavigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const {
+    availableRoutes,
+    pathnameWithoutQuery,
+    isPending,
+    isLendLinkVisible,
+  } = useNavigation();
 
   return (
     <MobileNavigationBar
       routes={availableRoutes}
       currentPath={pathnameWithoutQuery}
       isPending={isPending}
+      isLendLinkVisible={isLendLinkVisible}
     />
   );
 };
 
 export const Navigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending } = useNavigation();
+  const {
+    availableRoutes,
+    pathnameWithoutQuery,
+    isPending,
+    isLendLinkVisible,
+  } = useNavigation();
 
   return (
     <Nav $isPending={isPending}>
@@ -136,6 +150,7 @@ export const Navigation: FC = () => {
           </Fragment>
         );
       })}
+      {isLendLinkVisible && <LendNavLink />}
     </Nav>
   );
 };

@@ -1,20 +1,18 @@
 import { FC } from 'react';
 import { Accordion } from '@lidofinance/lido-ui';
 
-import { WITHDRAWALS_CLAIM_PATH, WITHDRAWALS_REQUEST_PATH } from 'consts/urls';
-import { LocalLink } from 'shared/components/local-link';
-
 export const ConvertSTETHtoETH: FC = () => {
   return (
-    <Accordion summary="Can I transform my stETH to ETH?">
-      <p>Yes, stakers can:</p>
+    <Accordion summary="Can I convert my stETH to ETH?">
+      <p>Yes, in two ways:</p>
       <ol>
         <li>
-          transform their stETH to ETH 1:1 using the{' '}
-          <LocalLink href={WITHDRAWALS_REQUEST_PATH}>Request</LocalLink> and{' '}
-          <LocalLink href={WITHDRAWALS_CLAIM_PATH}>Claim</LocalLink> tabs.
+          Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting
+          period.
         </li>
-        <li>swap stETH to ETH instantly via CowSwap</li>
+        <li>
+          Swap stETH for ETH instantly with Instant Swap, at the market rate.
+        </li>
       </ol>
     </Accordion>
   );
