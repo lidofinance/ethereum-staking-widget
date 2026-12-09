@@ -1,12 +1,5 @@
-import {
-  Layout as LidoAppLayout,
-  Main,
-  PageContent,
-  type PageContentVariant,
-} from '@lidofinance/lido-app-ui';
+import { Layout as LidoAppLayout, Main } from '@lidofinance/lido-app-ui';
 
-import { config } from 'config';
-import { IPFSInfoBox } from 'features/ipfs/ipfs-info-box';
 import {
   FloatingActionsProvider,
   FloatingActionsSlot,
@@ -19,23 +12,15 @@ import { TestEnvBanner } from './test-env-banner';
 
 import type { PropsWithChildren } from 'react';
 
-type LayoutProps = PropsWithChildren<{
-  /** the page column: 1000px by default, 600px narrow */
-  containerSize?: PageContentVariant;
-}>;
-
-export const Layout = ({ containerSize, children }: LayoutProps) => (
+/** the app shell, mounted once in _app: a page renders its own `PageContent` */
+export const Layout = ({ children }: PropsWithChildren) => (
   <FloatingActionsProvider>
     <LidoAppLayout>
       <TestEnvBanner />
       <Header />
-      <Main>
-        <PageContent variant={containerSize}>
-          {config.ipfsMode && <IPFSInfoBox />}
-          {children}
-        </PageContent>
-      </Main>
+      <Main>{children}</Main>
       <PrivacyNote />
+      {/* the floating row stops above the footer */}
       <FloatingActionsSlot />
       <Footer />
     </LidoAppLayout>

@@ -1,13 +1,10 @@
-import { GetStaticPaths } from 'next';
-import Head from 'next/head';
+import { useEffect, type ComponentType } from 'react';
 import { useRouter } from 'next/router';
-import { type ComponentType, useEffect } from 'react';
+import Head from 'next/head';
+import { PageContent } from '@lidofinance/lido-app-ui';
+
 import { EARN_PATH } from 'consts/urls';
-import { Layout } from 'shared/components';
-import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
-
 import { VaultPageDVV, VaultPageGGV, VaultPageSTG } from 'features/earn';
-
 import {
   type EarnVaultKey,
   type EarnLegacyVaultKey,
@@ -19,6 +16,9 @@ import { EthVaultPage } from 'features/earn/vault-eth';
 import { VaultPageUSD } from 'features/earn/vault-usd';
 import { useEarnVaultGuard } from 'features/earn/shared/hooks/use-earn-vault-guard';
 import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
+import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
+
+import type { GetStaticPaths } from 'next';
 
 type PageParams = {
   vault: EarnVaultKey;
@@ -111,7 +111,7 @@ export default function VaultActionPage({ vault, action }: PageParams) {
   const vaultTitle = vault.toUpperCase();
 
   return (
-    <Layout>
+    <PageContent>
       <Head>
         <title>{`${vaultTitle} ${action} | Earn | Lido`}</title>
         <meta
@@ -121,6 +121,6 @@ export default function VaultActionPage({ vault, action }: PageParams) {
       </Head>
 
       {renderVaultPage({ vault, action })}
-    </Layout>
+    </PageContent>
   );
 }

@@ -1,12 +1,12 @@
 import { FC } from 'react';
 import { GetStaticPaths } from 'next';
 import Head from 'next/head';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { Portfolio } from 'features/portfolio';
 import { parsePortfolioSlug } from 'features/portfolio/utils/route';
-import { Layout } from 'shared/components';
 import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
 type PortfolioPageParams = {
@@ -15,7 +15,7 @@ type PortfolioPageParams = {
 
 const PortfolioPage: FC = () => {
   return (
-    <Layout>
+    <PageContent>
       <Head>
         <title>Portfolio | Lido</title>
         <meta
@@ -24,7 +24,7 @@ const PortfolioPage: FC = () => {
         />
       </Head>
       <Portfolio />
-    </Layout>
+    </PageContent>
   );
 };
 
