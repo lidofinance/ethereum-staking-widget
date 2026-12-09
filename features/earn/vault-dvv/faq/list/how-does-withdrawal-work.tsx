@@ -5,7 +5,10 @@ import { FaqItem } from 'shared/faq';
 
 export const HowDoesWithdrawalWork: FC = () => {
   return (
-    <FaqItem title="How does the withdrawal work?">
+    <FaqItem
+      id="how-does-withdrawal-work"
+      title="How does the withdrawal work?"
+    >
       <Body>
         You can withdraw your deposited position in DVstETH to wstETH with one
         request, which includes withdrawal and claim operation in one

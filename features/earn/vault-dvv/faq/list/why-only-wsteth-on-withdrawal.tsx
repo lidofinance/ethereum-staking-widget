@@ -15,7 +15,10 @@ export const WhyOnlyWstethOnWithdrawal: FC = () => {
   });
 
   return (
-    <FaqItem title="Why, even though deposits are made in ETH/WETH, do I only receive wstETH on withdrawal?">
+    <FaqItem
+      id="why-only-wsteth-on-withdrawal"
+      title="Why, even though deposits are made in ETH/WETH, do I only receive wstETH on withdrawal?"
+    >
       <Body>
         Withdrawals are processed in wstETH because this format allows the vault
         to reduce the time to claim and complete a withdrawal. By receiving

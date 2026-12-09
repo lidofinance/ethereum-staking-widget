@@ -5,7 +5,10 @@ import { FaqItem } from 'shared/faq';
 
 export const HowLongToWithdraw: FC = () => {
   return (
-    <FaqItem title="How long does it take to withdraw?">
+    <FaqItem
+      id="how-long-to-withdraw"
+      title="How long does it take to withdraw?"
+    >
       <Body>
         Withdrawals are instant. You receive WETH in the same transaction.
       </Body>

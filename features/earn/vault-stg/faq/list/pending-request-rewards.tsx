@@ -5,7 +5,10 @@ import { FaqItem } from 'shared/faq';
 
 export const PendingRequestRewards: FC = () => {
   return (
-    <FaqItem title="When I request the withdrawal and it’s pending, do I still get the rewards?">
+    <FaqItem
+      id="pending-request-rewards"
+      title="When I request the withdrawal and it’s pending, do I still get the rewards?"
+    >
       <Body>
         Yes. Once you create a withdrawal request, and before your payout is
         allocated, your funds continue earning in the vault. As a result, the

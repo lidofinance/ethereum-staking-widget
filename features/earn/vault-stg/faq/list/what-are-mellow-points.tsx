@@ -7,7 +7,10 @@ export const WhatAreMellowPoints: FC = () => {
   const MELLOW_POINTS_DOCS_PATH =
     'https://docs.mellow.finance/strategy-vault/rewards#points';
   return (
-    <FaqItem title="What are Mellow points, and how are they calculated?">
+    <FaqItem
+      id="what-are-mellow-points"
+      title="What are Mellow points, and how are they calculated?"
+    >
       <Body>
         You can find full details about loyalty points{' '}
         <TextLink size="inherit" href={MELLOW_POINTS_DOCS_PATH}>

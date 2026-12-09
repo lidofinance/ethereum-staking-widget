@@ -7,7 +7,10 @@ import { LocalLink } from 'shared/components/local-link';
 
 export const CanITransformWstethToEth: FC = () => {
   return (
-    <FaqItem title="Can I transform my wstETH to ETH?">
+    <FaqItem
+      id="can-i-transform-wsteth-to-eth"
+      title="Can I transform my wstETH to ETH?"
+    >
       <Body>
         Yes. You can transform your wstETH to ETH using the{' '}
         <LocalLink href={WITHDRAW_PATH}>Request</LocalLink> and{' '}

@@ -6,7 +6,10 @@ import { WITHDRAW_PATH } from 'consts/urls';
 
 export const CanITransformWstethToEth: FC = () => {
   return (
-    <FaqItem title="Can I transform my wstETH to ETH?">
+    <FaqItem
+      id="can-i-transform-wsteth-to-eth"
+      title="Can I transform my wstETH to ETH?"
+    >
       <Body>
         Yes. You can transform your wstETH to ETH using the{' '}
         <TextLink size="inherit" href={WITHDRAW_PATH}>

@@ -5,7 +5,7 @@ import { FaqItem } from 'shared/faq';
 
 export const HowDoIClaimRewards: FC = () => {
   return (
-    <FaqItem title="How do I claim my rewards?">
+    <FaqItem id="how-do-i-claim-rewards" title="How do I claim my rewards?">
       <Body>
         You need to claim SSV and Obol rewards via the Claim button in the Lido
         DVV UI, which will lead you to SSV and Obol UIs or directly on{' '}

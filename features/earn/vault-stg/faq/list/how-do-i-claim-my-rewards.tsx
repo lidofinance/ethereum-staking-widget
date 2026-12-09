@@ -5,7 +5,7 @@ import { FaqItem } from 'shared/faq';
 
 export const HowDoIClaimMyRewards: FC = () => {
   return (
-    <FaqItem title="How do I claim my rewards?">
+    <FaqItem id="how-do-i-claim-my-rewards" title="How do I claim my rewards?">
       <Body>
         Accrued rewards, as well as possible additional rewards, are
         automatically accounted for in the price of strETH token. Mellow points

@@ -7,7 +7,10 @@ import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
 
 export const WhyReceiveWstethOnWithdrawal: FC = () => {
   return (
-    <FaqItem title="Why, even though deposits are made in ETH/WETH/wstETH, do I only receive wstETH on withdrawal?">
+    <FaqItem
+      id="why-receive-wsteth-on-withdrawal"
+      title="Why, even though deposits are made in ETH/WETH/wstETH, do I only receive wstETH on withdrawal?"
+    >
       <Body>
         Withdrawals are processed in wstETH because this format allows the vault
         to reduce the time to claim and complete a withdrawal. By receiving

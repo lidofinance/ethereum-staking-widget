@@ -6,7 +6,10 @@ import { FaqItem } from 'shared/faq';
 export const WhoIsCurator: FC = () => {
   const STEAKHOUSE_URL = 'https://www.steakhouse.financial/';
   return (
-    <FaqItem title="Who is the curator for DVV, and what’s their role?">
+    <FaqItem
+      id="who-is-curator"
+      title="Who is the curator for DVV, and what’s their role?"
+    >
       <Body>
         The curator for DVV is{' '}
         <TextLink size="inherit" href={STEAKHOUSE_URL}>

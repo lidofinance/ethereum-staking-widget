@@ -5,7 +5,7 @@ import { FaqItem } from 'shared/faq';
 
 export const WhatIsGGToken: FC = () => {
   return (
-    <FaqItem title="What is GG token?">
+    <FaqItem id="what-is-gg-token" title="What is GG token?">
       <Body>
         The GG token represents your share of the GGV vault. Its value reflects
         the amount you deposited and the vault’s performance. Please note that

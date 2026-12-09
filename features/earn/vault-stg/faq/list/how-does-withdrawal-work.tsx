@@ -5,7 +5,10 @@ import { FaqAnswerList, FaqItem } from 'shared/faq';
 
 export const HowDoesWithdrawalWork: FC = () => {
   return (
-    <FaqItem title="How does the withdrawal work?">
+    <FaqItem
+      id="how-does-withdrawal-work"
+      title="How does the withdrawal work?"
+    >
       <Body>The withdrawal process has two steps:</Body>
       <FaqAnswerList>
         <Body as="li">

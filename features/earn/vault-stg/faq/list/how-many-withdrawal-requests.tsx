@@ -5,7 +5,10 @@ import { FaqItem } from 'shared/faq';
 
 export const HowManyWithdrawalRequests: FC = () => {
   return (
-    <FaqItem title="How many withdrawal requests can I have?">
+    <FaqItem
+      id="how-many-withdrawal-requests"
+      title="How many withdrawal requests can I have?"
+    >
       <Body>You can have multiple withdrawal requests.</Body>
     </FaqItem>
   );

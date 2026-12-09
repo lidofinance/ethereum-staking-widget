@@ -9,7 +9,10 @@ export const WhatAreMellowPoints: FC = () => {
     'https://x.com/LidoFinance/status/2044837898235646021';
 
   return (
-    <FaqItem title="What are Mellow points, and how are they calculated?">
+    <FaqItem
+      id="what-are-mellow-points"
+      title="What are Mellow points, and how are they calculated?"
+    >
       <Body>
         <TextLink size="inherit" href={TWITTER_POST_PATH}>
           Due to DVV migration

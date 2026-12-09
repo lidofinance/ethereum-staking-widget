@@ -1,6 +1,8 @@
 import { forwardRef, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { LidoAppUiProvider } from 'providers/lido-app-ui-provider';
+
 import { FaqDrawer, FaqItem, FaqLink, FaqList } from '..';
 
 const state = vi.hoisted(() => ({ query: {} }));
@@ -78,9 +80,11 @@ describe('FaqLink', () => {
 
   it('from another page: a link to that page with the item', () => {
     const html = renderToStaticMarkup(
-      <FaqLink entry="risks" pagePath="/earn/dvv/withdraw">
-        FAQ
-      </FaqLink>,
+      <LidoAppUiProvider>
+        <FaqLink entry="risks" pagePath="/earn/dvv/withdraw">
+          FAQ
+        </FaqLink>
+      </LidoAppUiProvider>,
     );
     expect(html).toContain('href="/earn/dvv/withdraw?faq=risks"');
   });

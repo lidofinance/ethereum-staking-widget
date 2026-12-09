@@ -10,8 +10,7 @@ import { estimateMaxFee } from '../estimate';
 
 /**
  * Upper-bound gas price for any tx on the chain, from the chain's fee model.
- * Use `useMaxTxCost` for a tx cost that also carries the tx-specific parts
- * (L1 data fee on OP-stack, the linea_estimateGas quote on Linea).
+ * Leaves out tx-specific parts (L1 data fee on OP-stack, the Linea quote).
  */
 export const useMaxGasPrice = (chainId?: number) => {
   const { chainId: dappChainId } = useDappStatus();
