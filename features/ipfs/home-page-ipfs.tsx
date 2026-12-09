@@ -51,7 +51,7 @@ export const HomePageIpfs: FC = () => {
   return (
     <NoSSRWrapper>
       {isSettings ? (
-        <Layout title="Settings">
+        <Layout containerSize="narrow">
           <SettingsForm />
         </Layout>
       ) : (

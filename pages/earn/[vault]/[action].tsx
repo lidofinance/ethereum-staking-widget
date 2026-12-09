@@ -111,7 +111,7 @@ export default function VaultActionPage({ vault, action }: PageParams) {
   const vaultTitle = vault.toUpperCase();
 
   return (
-    <Layout containerSize="full">
+    <Layout>
       <Head>
         <title>{`${vaultTitle} ${action} | Earn | Lido`}</title>
         <meta

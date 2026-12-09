@@ -7,7 +7,7 @@ import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
 const Settings: FC = () => {
   return (
-    <Layout title="Settings">
+    <Layout containerSize="narrow">
       <SettingsForm />
     </Layout>
   );

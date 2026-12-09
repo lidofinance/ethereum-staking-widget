@@ -1,7 +1,7 @@
 import styled from 'styled-components';
+import { downQuery } from '@lidofinance/lido-app-ui';
 import { ThemeToggler } from '@lidofinance/lido-ui';
 
-import { devicesHeaderMedia } from 'styles/global';
 import { HEADER_BANNER_Z_INDEX } from 'styles/constants';
 import { Connect } from 'shared/wallet';
 
@@ -45,7 +45,8 @@ export const BannerOnlyDesktopWrapper = styled.div`
   width: 255px;
   z-index: ${HEADER_BANNER_Z_INDEX};
 
-  @media ${devicesHeaderMedia.mobile} {
+  // on mobile the page carries it
+  @media ${downQuery('sm')} {
     display: none;
   }
 `;

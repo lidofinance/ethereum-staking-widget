@@ -1,47 +1,19 @@
-import { H1 } from '@lidofinance/lido-ui';
 import styled from 'styled-components';
-import { devicesHeaderMedia } from 'styles/global';
+import { Description } from '@lidofinance/lido-app-ui';
 
-export const LayoutTitleStyle = styled(H1)`
-  font-weight: 700;
-  font-size: ${({ theme }) => theme.fontSizesMap.xl}px;
-  margin-bottom: ${({ theme }) => theme.spaceMap.xs}px;
-  line-height: 1.46em;
+import { MOBILE_MEDIA } from 'styles/constants';
+
+// the design's footer disclaimer, above the footer's links
+export const Disclaimer = styled(Description)`
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1064px;
+  margin: 0 auto;
+  padding: var(--lido-app-ui-space-52) var(--lido-app-ui-space-32) 0;
   text-align: center;
 
-  &:empty {
-    display: none;
-  }
-
-  @media ${devicesHeaderMedia.mobile} {
-    font-size: ${({ theme }) => theme.fontSizesMap.lg}px;
-  }
-`;
-
-export const LayoutSubTitleStyle = styled.h4`
-  font-weight: 500;
-  color: var(--lido-color-textSecondary);
-  font-size: ${({ theme }) => theme.fontSizesMap.xxs}px;
-  line-height: 1.5em;
-  text-align: center;
-  text-wrap: balance;
-
-  margin-bottom: 30px;
-  @media ${devicesHeaderMedia.mobile} {
-    margin-bottom: 20px;
-  }
-
-  &:empty {
-    display: none;
-  }
-`;
-
-export const IPFSInfoBoxOnlyMobileAndPortableWrapper = styled.div`
-  display: none;
-
-  @media ${devicesHeaderMedia.mobile} {
-    display: block;
-    margin-top: -6px;
-    margin-bottom: 40px;
+  ${MOBILE_MEDIA} {
+    padding: var(--lido-app-ui-space-52) var(--lido-app-ui-space-12) 0;
+    text-align: left;
   }
 `;

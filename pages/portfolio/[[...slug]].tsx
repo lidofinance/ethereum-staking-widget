@@ -15,7 +15,7 @@ type PortfolioPageParams = {
 
 const PortfolioPage: FC = () => {
   return (
-    <Layout containerSize="full">
+    <Layout>
       <Head>
         <title>Portfolio | Lido</title>
         <meta

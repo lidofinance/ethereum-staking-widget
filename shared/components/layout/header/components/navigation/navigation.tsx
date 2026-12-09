@@ -17,7 +17,6 @@ import { ReactComponent as NavIconSwap } from 'assets/icons/nav-icon-swap.svg';
 
 import { LendNavLink } from './lend-nav-link';
 
-import { MobileNavigationBar } from './mobile-navigation-bar';
 import { NavigationLink } from './navigation-link';
 import { Nav } from './styles';
 
@@ -78,20 +77,6 @@ const useNavigation = () => {
     // shown whatever the number of products with pages
     lend: lend.disabled ? null : { showNew: lend.showNew },
   };
-};
-
-export const MobileNavigation: FC = () => {
-  const { availableRoutes, pathnameWithoutQuery, isPending, lend } =
-    useNavigation();
-
-  return (
-    <MobileNavigationBar
-      routes={availableRoutes}
-      currentPath={pathnameWithoutQuery}
-      isPending={isPending}
-      lend={lend}
-    />
-  );
 };
 
 export const Navigation: FC = () => {

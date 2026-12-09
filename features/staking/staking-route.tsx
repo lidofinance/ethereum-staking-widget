@@ -1,7 +1,7 @@
 import Head from 'next/head';
 
 import { SupportL1AndL2Chains } from 'modules/web3';
-import { Layout } from 'shared/v2/layout';
+import { Layout } from 'shared/components';
 
 import {
   LegacyRedirect,
@@ -23,7 +23,7 @@ export const StakingRoute = ({ path }: StakingRouteProps) => {
     // these providers keep chainId state and cannot nest
     <SupportL1AndL2Chains>
       <StakePathProvider path={path}>
-        <Layout wide={layout === 'wide'}>
+        <Layout containerSize={layout === 'wide' ? 'default' : 'narrow'}>
           <Head>
             <title>{`${title} | Lido`}</title>
           </Head>
@@ -41,7 +41,7 @@ type LegacyStakingRouteProps = {
 
 /** an old page: the shell while it goes to its page now */
 export const LegacyStakingRoute = ({ from }: LegacyStakingRouteProps) => (
-  <Layout>
+  <Layout containerSize="narrow">
     <LegacyRedirect from={from} />
   </Layout>
 );

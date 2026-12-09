@@ -8,7 +8,7 @@ import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 const SwapPage: FC = () => {
   return (
     <SupportL1AndSwapL2Chains>
-      <Layout title="Swap">
+      <Layout containerSize="narrow">
         <Head>
           <title>Swap | Lido</title>
         </Head>
