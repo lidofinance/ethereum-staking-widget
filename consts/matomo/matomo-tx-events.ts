@@ -28,12 +28,20 @@ export const enum MATOMO_TX_EVENTS_TYPES {
   withdrawalDexSwapCancel = 'withdrawalDexSwapCancel',
   withdrawalDexQuoteViewed = 'withdrawalDexQuoteViewed',
   withdrawalDexQuoteError = 'withdrawalDexQuoteError',
+  withdrawalDexSignedOrderMismatch = 'withdrawalDexSignedOrderMismatch',
+  withdrawalDexSignedOrderMismatchProceed = 'withdrawalDexSignedOrderMismatchProceed',
+  withdrawalDexSignedOrderUnverified = 'withdrawalDexSignedOrderUnverified',
+  withdrawalDexSignedOrderUnverifiedRetry = 'withdrawalDexSignedOrderUnverifiedRetry',
   swapStart = 'swapStart',
   swapPosted = 'swapPosted',
   swapFinish = 'swapFinish',
   swapCancel = 'swapCancel',
   swapQuoteViewed = 'swapQuoteViewed',
   swapQuoteError = 'swapQuoteError',
+  swapSignedOrderMismatch = 'swapSignedOrderMismatch',
+  swapSignedOrderMismatchProceed = 'swapSignedOrderMismatchProceed',
+  swapSignedOrderUnverified = 'swapSignedOrderUnverified',
+  swapSignedOrderUnverifiedRetry = 'swapSignedOrderUnverifiedRetry',
 }
 
 export const MATOMO_TX_EVENTS: Record<MATOMO_TX_EVENTS_TYPES, MatomoEventType> =
@@ -146,6 +154,26 @@ export const MATOMO_TX_EVENTS: Record<MATOMO_TX_EVENTS_TYPES, MatomoEventType> =
       'Dex quote error',
       'eth_widget_withdrawal_dex_quote_error',
     ],
+    [MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatch]: [
+      'Ethereum_Withdrawals_Widget',
+      "Signed order doesn't match the one Lido created",
+      'eth_widget_withdrawal_signed_order_mismatch',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatchProceed]: [
+      'Ethereum_Withdrawals_Widget',
+      "Signed order doesn't match the one Lido created -> User confirmed to proceed",
+      'eth_widget_withdrawal_signed_order_mismatch_user_proceeds',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverified]: [
+      'Ethereum_Withdrawals_Widget',
+      'Signed order validation error',
+      'eth_widget_withdrawal_signed_order_validation_error',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverifiedRetry]: [
+      'Ethereum_Withdrawals_Widget',
+      'Signed order validation error -> Try again',
+      'eth_widget_withdrawal_signed_order_validation_error_try_again',
+    ],
     [MATOMO_TX_EVENTS_TYPES.swapStart]: [
       'Ethereum_Swap_Widget',
       'Start swap',
@@ -175,5 +203,25 @@ export const MATOMO_TX_EVENTS: Record<MATOMO_TX_EVENTS_TYPES, MatomoEventType> =
       'Ethereum_Swap_Widget',
       'Dex quote error',
       'eth_swap_dex_quote_error',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.swapSignedOrderMismatch]: [
+      'Ethereum_Swap_Widget',
+      "Signed order doesn't match the one Lido created",
+      'eth_swap_signed_order_mismatch',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.swapSignedOrderMismatchProceed]: [
+      'Ethereum_Swap_Widget',
+      "Signed order doesn't match the one Lido created -> User confirmed to proceed",
+      'eth_swap_signed_order_mismatch_user_proceeds',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.swapSignedOrderUnverified]: [
+      'Ethereum_Swap_Widget',
+      'Signed order validation error',
+      'eth_swap_signed_order_validation_error',
+    ],
+    [MATOMO_TX_EVENTS_TYPES.swapSignedOrderUnverifiedRetry]: [
+      'Ethereum_Swap_Widget',
+      'Signed order validation error -> Try again',
+      'eth_swap_signed_order_validation_error_try_again',
     ],
   };

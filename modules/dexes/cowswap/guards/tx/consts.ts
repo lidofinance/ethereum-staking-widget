@@ -12,4 +12,4 @@ export const SIGN_DECLINED_HELP_TIP = {
 
 // the signature does not match the validated typed data: something between the app and the wallet changed it
 export const SIGNED_DATA_MISMATCH_MESSAGE =
-  'The signed order differs from the verified one. A browser extension may have changed the signature request. Disable extensions that interact with your wallet and try again. (code 2052)';
+  'The signed request differs from the verified one. It may have been changed by your wallet, a browser extension, or another app. (code 2052)';

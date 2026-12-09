@@ -8,6 +8,7 @@ import { useAddressValidation } from 'providers/address-validation-provider';
 
 import type { NetworkTxConfig } from '../guards/tx';
 import type { CowSwapSession, SigningHelpTip } from '../guards/trade';
+import type { SignedOrderModalControls } from '../guards/signed-order';
 import { createCowSwapProvider } from '../utils';
 
 type UseCowSwapEthereumProviderArgs = {
@@ -18,14 +19,19 @@ type UseCowSwapEthereumProviderArgs = {
     reason: string,
     helpTip?: SigningHelpTip,
   ) => Promise<void>;
+  signedOrderModal: SignedOrderModalControls;
   getNetworkTxConfig: (chainId: number) => NetworkTxConfig | undefined;
   appCode: string;
 };
+
+// a signature check waits this long for the RPC, then retries once before asking the user
+const SIGNATURE_CHECK_RPC_TIMEOUT_MS = 5_000;
 
 export const useCowSwapEthereumProvider = ({
   startSession,
   openTransactionGuardModal,
   openSigningErrorModal,
+  signedOrderModal,
   getNetworkTxConfig,
   appCode,
 }: UseCowSwapEthereumProviderArgs): {
@@ -89,10 +95,16 @@ export const useCowSwapEthereumProvider = ({
     // public RPC: the wallet transport is untrusted, /api/rpc blocks EIP-1271 checks
     const publicClient = createPublicClient({
       chain: walletClient.chain,
-      transport: http(),
+      transport: http(undefined, {
+        timeout: SIGNATURE_CHECK_RPC_TIMEOUT_MS,
+        retryCount: 1,
+      }),
+      ccipRead: false,
     });
     const session = startSession();
     addFrameCleanup(session.revoke);
+    // a modal of an ended session cancels its flow
+    addFrameCleanup(signedOrderModal.close);
 
     const provider = createCowSwapProvider({
       walletClient,
@@ -106,6 +118,7 @@ export const useCowSwapEthereumProvider = ({
       validateAddress,
       openTransactionGuardModal,
       openSigningErrorModal,
+      signedOrderModal,
       addCleanup: addFrameCleanup,
     });
     return { provider, isProviderPending: false };
@@ -123,5 +136,6 @@ export const useCowSwapEthereumProvider = ({
     validateAddress,
     openTransactionGuardModal,
     openSigningErrorModal,
+    signedOrderModal,
   ]);
 };

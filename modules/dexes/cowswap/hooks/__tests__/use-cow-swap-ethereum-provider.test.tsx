@@ -48,7 +48,7 @@ vi.mock('providers/address-validation-provider', () => ({
 vi.mock('../../guards/tx', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../guards/tx')>()),
   validateRpcRequest: vi.fn(),
-  verifySignedTypedData: vi.fn().mockResolvedValue(true),
+  verifySignedTypedData: vi.fn().mockResolvedValue('valid'),
 }));
 
 import { useConnection, useWalletClient } from 'wagmi';
@@ -81,10 +81,18 @@ const startSession = vi.fn((): CowSwapSession => {
   return currentSession;
 });
 
+const signedOrderModal = {
+  askToRetry: vi.fn(),
+  showVerifying: vi.fn(),
+  askToSubmitAnyway: vi.fn(),
+  close: vi.fn(),
+};
+
 const OPTIONS = {
   startSession,
   openTransactionGuardModal: () => Promise.resolve(),
   openSigningErrorModal: () => Promise.resolve(),
+  signedOrderModal,
   getNetworkTxConfig: () => MAINNET_TX_CONFIG,
   appCode: 'Test App',
 };
@@ -187,6 +195,27 @@ describe('useCowSwapEthereumProvider: signature check', () => {
     const publicClient = vi.mocked(verifySignedTypedData).mock.calls[0][2];
     expect(publicClient.transport.url).toBe(mainnet.rpcUrls.default.http[0]);
     expect(publicClient.chain?.id).toBe(mainnet.id);
+  });
+
+  it('gives the RPC 5 seconds and one retry before the user is asked', async () => {
+    const client = makeWalletClient(ACCOUNT_A);
+    const { provider } = render({ address: ACCOUNT_A, walletClient: client });
+
+    await provider?.request(SIGN_REQUEST);
+
+    const publicClient = vi.mocked(verifySignedTypedData).mock.calls[0][2];
+    expect(publicClient.transport.timeout).toBe(5_000);
+    expect(publicClient.transport.retryCount).toBe(1);
+  });
+
+  it('closes the signed order modal of a dropped provider', () => {
+    const client = makeWalletClient(ACCOUNT_A);
+    render({ address: ACCOUNT_A, walletClient: client });
+    expect(signedOrderModal.close).not.toHaveBeenCalled();
+
+    render({ address: ACCOUNT_B, walletClient: makeWalletClient(ACCOUNT_B) });
+
+    expect(signedOrderModal.close).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -1,5 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createPublicClient, custom, type Hex } from 'viem';
+import {
+  createPublicClient,
+  custom,
+  HttpRequestError,
+  RpcRequestError,
+  type Hex,
+} from 'viem';
 import { mainnet } from 'viem/chains';
 
 import { verifySignedTypedData } from '../verify-signed-typed-data';
@@ -49,7 +55,7 @@ const makeClient = (callResult: () => Promise<unknown>) => {
     request,
     client: createPublicClient({
       chain: mainnet,
-      transport: custom({ request }),
+      transport: custom({ request }, { retryCount: 0 }),
     }),
   };
 };
@@ -60,7 +66,7 @@ describe('verifySignedTypedData: smart account over RPC', () => {
 
     await expect(
       verifySignedTypedData(CANCEL_PARAMS, CONTRACT_SIGNATURE, client),
-    ).resolves.toBe(true);
+    ).resolves.toBe('valid');
 
     const call = request.mock.calls.find(([r]) => r.method === 'eth_call');
     const callParams = call?.[0].params?.[0];
@@ -69,21 +75,35 @@ describe('verifySignedTypedData: smart account over RPC', () => {
     expect(callParams).not.toHaveProperty('to');
   });
 
-  it('rejects when the validator returns false', async () => {
+  it('reports a mismatch when the validator returns false', async () => {
     const { client } = makeClient(async () => FALSE_WORD);
 
     await expect(
       verifySignedTypedData(CANCEL_PARAMS, CONTRACT_SIGNATURE, client),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
   });
 
-  it('rejects when the RPC refuses the call', async () => {
+  it('reports a mismatch when the validator reverts', async () => {
     const { client } = makeClient(async () => {
-      throw new Error('RPC method eth_call is invalid');
+      throw new RpcRequestError({
+        body: {},
+        url: 'https://rpc',
+        error: { code: 3, message: 'execution reverted' },
+      });
     });
 
     await expect(
       verifySignedTypedData(CANCEL_PARAMS, CONTRACT_SIGNATURE, client),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
+  });
+
+  it('leaves the signature unverified when the RPC is down', async () => {
+    const { client } = makeClient(async () => {
+      throw new HttpRequestError({ url: 'https://rpc', status: 503 });
+    });
+
+    await expect(
+      verifySignedTypedData(CANCEL_PARAMS, CONTRACT_SIGNATURE, client),
+    ).resolves.toBe('unverified');
   });
 });

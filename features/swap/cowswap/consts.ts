@@ -64,5 +64,11 @@ export const SWAP_COWSWAP_PROFILE = createCowswapProfile({
     swapPosted: MATOMO_TX_EVENTS_TYPES.swapPosted,
     swapFinish: MATOMO_TX_EVENTS_TYPES.swapFinish,
     swapCancel: MATOMO_TX_EVENTS_TYPES.swapCancel,
+    signedOrderMismatch: MATOMO_TX_EVENTS_TYPES.swapSignedOrderMismatch,
+    signedOrderMismatchProceed:
+      MATOMO_TX_EVENTS_TYPES.swapSignedOrderMismatchProceed,
+    signedOrderUnverified: MATOMO_TX_EVENTS_TYPES.swapSignedOrderUnverified,
+    signedOrderUnverifiedRetry:
+      MATOMO_TX_EVENTS_TYPES.swapSignedOrderUnverifiedRetry,
   },
 });

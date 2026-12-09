@@ -1,10 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('viem/actions', () => ({ verifyHash: vi.fn() }));
+vi.mock('viem/actions', () => ({ call: vi.fn() }));
 
-import { hashTypedData, type Client, type Hex } from 'viem';
+import {
+  decodeDeployData,
+  erc6492SignatureValidatorAbi,
+  erc6492SignatureValidatorByteCode,
+  ExecutionRevertedError,
+  hashTypedData,
+  HttpRequestError,
+  TimeoutError,
+  type Client,
+  type Hex,
+} from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
-import { verifyHash } from 'viem/actions';
+import { call } from 'viem/actions';
 
 import { verifySignedTypedData } from '../verify-signed-typed-data';
 
@@ -17,6 +27,9 @@ const OTHER = privateKeyToAccount(
 );
 
 const PUBLIC_CLIENT = { id: 'public-client' } as unknown as Client;
+// the validator contract answers with one byte
+const VALIDATOR_TRUE: Hex = '0x01';
+const VALIDATOR_FALSE: Hex = '0x00';
 
 const COW_SETTLEMENT = '0x9008d19f58aabd9ed0d60971565aa8510560ab41';
 const STETH: Hex = '0xae7ab96520de3a18e5e111b5eaab095312d7fe84';
@@ -115,7 +128,7 @@ const cancelParams = () => [
 ];
 
 beforeEach(() => {
-  vi.mocked(verifyHash).mockReset();
+  vi.mocked(call).mockReset();
 });
 
 describe('verifySignedTypedData: EOA', () => {
@@ -128,8 +141,8 @@ describe('verifySignedTypedData: EOA', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(true);
-    expect(verifyHash).not.toHaveBeenCalled();
+    ).resolves.toBe('valid');
+    expect(call).not.toHaveBeenCalled();
   });
 
   it('accepts a signature over the validated cancellation', async () => {
@@ -142,13 +155,13 @@ describe('verifySignedTypedData: EOA', () => {
 
     await expect(
       verifySignedTypedData(cancelParams(), signature, PUBLIC_CLIENT),
-    ).resolves.toBe(true);
-    expect(verifyHash).not.toHaveBeenCalled();
+    ).resolves.toBe('valid');
+    expect(call).not.toHaveBeenCalled();
   });
 
   it('rejects a signature over an order with changed appData', async () => {
     // an extra partner fee changes the appData hash the wallet signs
-    vi.mocked(verifyHash).mockResolvedValue(false);
+    vi.mocked(call).mockResolvedValue({ data: VALIDATOR_FALSE });
     const signature = await signOrder(CHANGED_APP_DATA);
 
     await expect(
@@ -157,11 +170,11 @@ describe('verifySignedTypedData: EOA', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
   });
 
   it('rejects a signature by another account', async () => {
-    vi.mocked(verifyHash).mockResolvedValue(false);
+    vi.mocked(call).mockResolvedValue({ data: VALIDATOR_FALSE });
     const signature = await signOrder(VALIDATED_APP_DATA, OTHER);
 
     await expect(
@@ -170,13 +183,13 @@ describe('verifySignedTypedData: EOA', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
   });
 });
 
 describe('verifySignedTypedData: smart account', () => {
-  it('verifies a non-ECDSA signature on chain against the validated hash', async () => {
-    vi.mocked(verifyHash).mockResolvedValue(true);
+  it('asks the validator contract about the validated hash', async () => {
+    vi.mocked(call).mockResolvedValue({ data: VALIDATOR_TRUE });
     const signature = '0xabcdef' as Hex;
 
     await expect(
@@ -185,7 +198,7 @@ describe('verifySignedTypedData: smart account', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(true);
+    ).resolves.toBe('valid');
 
     const expectedHash = hashTypedData({
       domain: DOMAIN,
@@ -193,15 +206,18 @@ describe('verifySignedTypedData: smart account', () => {
       primaryType: 'Order',
       message: orderMessage(VALIDATED_APP_DATA),
     });
-    expect(verifyHash).toHaveBeenCalledWith(PUBLIC_CLIENT, {
-      address: USER.address.toLowerCase(),
-      hash: expectedHash,
-      signature,
+    const [client, request] = vi.mocked(call).mock.calls[0];
+    expect(client).toBe(PUBLIC_CLIENT);
+    const { args } = decodeDeployData({
+      abi: erc6492SignatureValidatorAbi,
+      bytecode: erc6492SignatureValidatorByteCode,
+      data: request.data as Hex,
     });
+    expect(args).toEqual([USER.address, expectedHash, signature]);
   });
 
-  it('rejects when the on-chain check fails', async () => {
-    vi.mocked(verifyHash).mockResolvedValue(false);
+  it('reports a mismatch when the validator says no', async () => {
+    vi.mocked(call).mockResolvedValue({ data: VALIDATOR_FALSE });
 
     await expect(
       verifySignedTypedData(
@@ -209,11 +225,11 @@ describe('verifySignedTypedData: smart account', () => {
         '0xabcdef',
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
   });
 
-  it('rejects when the on-chain check throws', async () => {
-    vi.mocked(verifyHash).mockRejectedValue(new Error('rpc down'));
+  it('reports a mismatch when the validator reverts', async () => {
+    vi.mocked(call).mockRejectedValue(new ExecutionRevertedError());
 
     await expect(
       verifySignedTypedData(
@@ -221,7 +237,23 @@ describe('verifySignedTypedData: smart account', () => {
         '0xabcdef',
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
+    ).resolves.toBe('mismatch');
+  });
+
+  it.each([
+    ['times out', new TimeoutError({ body: {}, url: 'https://rpc' })],
+    ['fails', new HttpRequestError({ url: 'https://rpc', status: 503 })],
+    ['throws a plain error', new Error('rpc down')],
+  ])('leaves the signature unverified when the RPC %s', async (_, error) => {
+    vi.mocked(call).mockRejectedValue(error);
+
+    await expect(
+      verifySignedTypedData(
+        orderParams(VALIDATED_APP_DATA),
+        '0xabcdef',
+        PUBLIC_CLIENT,
+      ),
+    ).resolves.toBe('unverified');
   });
 });
 
@@ -237,8 +269,8 @@ describe('verifySignedTypedData: malformed input', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
-    expect(verifyHash).not.toHaveBeenCalled();
+    ).resolves.toBe('mismatch');
+    expect(call).not.toHaveBeenCalled();
   });
 
   it('rejects params that are not CoW typed data', async () => {
@@ -250,7 +282,7 @@ describe('verifySignedTypedData: malformed input', () => {
         signature,
         PUBLIC_CLIENT,
       ),
-    ).resolves.toBe(false);
-    expect(verifyHash).not.toHaveBeenCalled();
+    ).resolves.toBe('mismatch');
+    expect(call).not.toHaveBeenCalled();
   });
 });

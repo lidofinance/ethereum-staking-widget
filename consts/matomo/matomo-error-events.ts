@@ -4,7 +4,6 @@ export const enum MATOMO_ERROR_EVENTS_TYPES {
   NOT_ENOUGH_ETHER = 'NOT_ENOUGH_ETHER',
   DENIED_SIG = 'DENIED_SIG',
   DENIED_SIG_LEDGER_LIVE = 'DENIED_SIG_LEDGER_LIVE',
-  SIGNED_DATA_MISMATCH = 'SIGNED_DATA_MISMATCH',
   TRANSACTION_REVERTED = 'TRANSACTION_REVERTED',
   ENABLE_BLIND_SIGNING = 'ENABLE_BLIND_SIGNING',
   LIMIT_REACHED = 'LIMIT_REACHED',
@@ -48,11 +47,6 @@ export const MATOMO_ERROR_EVENTS: Record<
     'Ethereum_Staking_Widget_Errors',
     'Signature request was declined in Ledger Live (cancel or blind signing disabled).',
     'eth_widget_errors_denied_sig_ledger_live',
-  ],
-  [MATOMO_ERROR_EVENTS_TYPES.SIGNED_DATA_MISMATCH]: [
-    'Ethereum_Staking_Widget_Errors',
-    'Wallet signature does not match the verified CoW Swap order.',
-    'eth_widget_errors_signed_data_mismatch',
   ],
   [MATOMO_ERROR_EVENTS_TYPES.TRANSACTION_REVERTED]: [
     'Ethereum_Staking_Widget_Errors',
