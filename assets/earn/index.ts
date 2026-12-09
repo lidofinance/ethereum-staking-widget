@@ -28,10 +28,6 @@ import { ReactComponent as TokenWstethScalableIcon } from './token-wsteth-scalab
 
 import { ReactComponent as NavIconEarn } from './nav-icon-earn.svg';
 
-export { ReactComponent as AaveV3Icon } from './allocation/aave_v3.svg';
-export { ReactComponent as SparkIcon } from './allocation/spark.svg';
-export { ReactComponent as FluidIcon } from './allocation/fluid.svg';
-
 export {
   VaultEthIcon,
   VaultUsdIcon,

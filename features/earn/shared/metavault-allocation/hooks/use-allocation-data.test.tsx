@@ -7,12 +7,9 @@ import { randomColor } from 'features/earn/shared/vault-allocation/utils';
 
 import { useAllocationData } from './use-allocation-data';
 
-vi.mock(
-  'features/earn/shared/vault-allocation/protocol-icon/icon-library',
-  () => ({
-    getAllocationProtocolIcon: () => () => null,
-  }),
-);
+vi.mock('features/earn/shared/vault-allocation/protocol-icon', () => ({
+  getAllocationProtocolIcon: () => () => null,
+}));
 
 const consoleWarnSpy = vi
   .spyOn(console, 'warn')

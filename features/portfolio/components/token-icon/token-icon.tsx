@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon/chain-icon-library';
+import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
 
 import type { PortfolioRow } from '../../types';
 import { PortfolioTokenGlyph } from '../../utils';
