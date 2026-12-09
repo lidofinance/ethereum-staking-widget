@@ -16,6 +16,7 @@ import { ReactComponent as SidePanelGlowEth } from './side-panel-glow-eth.svg';
 import { ReactComponent as SidePanelGlowUsd } from './side-panel-glow-usd.svg';
 import { ReactComponent as LossProtectionIllustration } from './loss-protection.svg';
 import { ReactComponent as IconSparkles } from './icon-sparkles.svg';
+import { ReactComponent as UpgradeEarnEthIllustration } from './upgrade-earn-eth.svg';
 import { ReactComponent as TokenEthIcon } from './token-eth.svg';
 // not the same art as TokenWethIcon
 import { ReactComponent as TokenWethIcon20 } from './token-weth-20.svg';
@@ -100,6 +101,7 @@ export {
   TokenWstethIcon32,
   NavIconEarn,
   IconSparkles,
+  UpgradeEarnEthIllustration,
   TokenEthIcon,
   TokenWethIcon20,
 };
