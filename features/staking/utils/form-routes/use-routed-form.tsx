@@ -6,6 +6,7 @@ import {
   useMemo,
   type PropsWithChildren,
 } from 'react';
+import invariant from 'tiny-invariant';
 import {
   FormProvider,
   useForm,
@@ -16,7 +17,6 @@ import {
   type Resolver,
   type UseFormReturn,
 } from 'react-hook-form';
-import invariant from 'tiny-invariant';
 
 import { useDappStatus } from 'modules/web3';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
@@ -24,14 +24,14 @@ import {
   FormControllerProvider,
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
+import { useLatestResolver, useRevalidateOnChange } from 'shared/hook-form';
 
-import { useLatestResolver, useRevalidateOnChange } from '../hook-form';
+import { useFormRouteState, type FormRouteState } from './use-form-route-state';
+import { useRoutedFormController } from './use-routed-form-controller';
 
 import type { RoutedValidationContext } from './routed-form-resolver';
 import type { FormRouting, FormRoutingConfig } from './routing';
 import type { FormRouteSpec } from './types';
-import { useFormRouteState, type FormRouteState } from './use-form-route-state';
-import { useRoutedFormController } from './use-routed-form-controller';
 
 type RoutedFormValues = FieldValues & { amount: bigint | null };
 

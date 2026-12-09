@@ -1,35 +1,30 @@
+import { DataListRow, Stack, Body } from '@lidofinance/lido-app-ui';
 import { useWatch } from 'react-hook-form';
-import { DataListRow, Stack, Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { TOKENS } from 'consts/tokens';
 import { FormatToken } from 'shared/formatters';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-
-import {
-  AmountCard,
-  Loader,
-  TokenChainIcon,
-  TokenSelectField,
-  tokenSymbol,
-} from '../../utils';
-import { useFaqParam } from '../../routing';
+import { AmountCard } from 'shared/components/amount-card';
+import { Loader } from 'shared/components/loader';
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
+import { TokenSelectField } from 'shared/components/token-selector';
+import { FaqLink } from 'shared/faq';
+import { getTokenSymbol } from 'utils/get-token-symbol';
 
 import { WITHDRAW_FAQ_ID } from '../faq';
-
 import { useWaitingTime } from './use-waiting-time';
 import {
   useWithdrawalRouteState,
   useWithdrawalFormContext,
 } from './withdrawal-form-context';
 
-const ETH_SYMBOL = tokenSymbol(TOKENS.eth);
+const ETH_SYMBOL = getTokenSymbol(TOKENS.eth);
 
 /** the receive row's tooltip: the amount can differ, how long the queue is */
 const ReceiveInfo = () => {
   const { publicInfo } = useWithdrawalRouteState();
   const { text: queueWaitingTime } = useWaitingTime(null);
-  const { open } = useFaqParam();
 
   return (
     <Stack gap={8}>
@@ -37,17 +32,16 @@ const ReceiveInfo = () => {
         The final amount of claimable ETH can differ
         <br />
         For more info, please read{' '}
-        <TextLink
-          size="inherit"
-          onClick={() => {
+        <FaqLink
+          entry={WITHDRAW_FAQ_ID.claimableAmountDifference}
+          onClick={() =>
             trackMatomoEvent(
               MATOMO_CLICK_EVENTS_TYPES.withdrawalFAQtooltipEthAmount,
-            );
-            open(WITHDRAW_FAQ_ID.claimableAmountDifference);
-          }}
+            )
+          }
         >
           FAQ
-        </TextLink>
+        </FaqLink>
       </span>
       <span>
         The withdrawal request time depends on the mode, overall amount of stETH
@@ -82,7 +76,7 @@ export const WithdrawalInput = () => {
       control={control}
       name="amount"
       label="Withdrawal amount"
-      symbol={tokenSymbol(tokenIn.token)}
+      symbol={getTokenSymbol(tokenIn.token)}
       maxAmount={maxAmount}
       maxEvent={MATOMO_CLICK_EVENTS_TYPES.withdrawalMaxInput}
       isMaxLoading={isContextLoading}

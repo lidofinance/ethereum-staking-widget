@@ -1,15 +1,13 @@
-import { ReactNode, FC, PropsWithChildren, useState } from 'react';
-import { TestEnvBanner } from './test-env-banner';
-import {
-  FloatingActionsSlot,
-  FloatingActionsSlotContext,
-} from './floating-actions-slot';
-
-import type { ContainerProps } from '@lidofinance/lido-ui';
+import { ReactNode, FC, PropsWithChildren } from 'react';
 
 import { config } from 'config';
-
 import { IPFSInfoBox } from 'features/ipfs/ipfs-info-box';
+import {
+  FloatingActionsProvider,
+  FloatingActionsSlot,
+} from 'shared/floating-actions';
+
+import { TestEnvBanner } from './test-env-banner';
 import { Header } from './header/header';
 import { Footer } from './footer/footer';
 import { Main } from './main/main';
@@ -18,6 +16,8 @@ import {
   LayoutSubTitleStyle,
   IPFSInfoBoxOnlyMobileAndPortableWrapper,
 } from './styles';
+
+import type { ContainerProps } from '@lidofinance/lido-ui';
 
 type Props = {
   title?: ReactNode;
@@ -28,11 +28,8 @@ type Props = {
 export const Layout: FC<PropsWithChildren<Props>> = (props) => {
   const { title, subtitle, containerSize } = props;
   const { children } = props;
-  const [floatingActionsSlot, setFloatingActionsSlot] =
-    useState<HTMLDivElement | null>(null);
-
   return (
-    <FloatingActionsSlotContext.Provider value={floatingActionsSlot}>
+    <FloatingActionsProvider>
       <TestEnvBanner />
       <Header />
       <Main size={containerSize}>
@@ -45,8 +42,8 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
         {subtitle && <LayoutSubTitleStyle>{subtitle}</LayoutSubTitleStyle>}
         {children}
       </Main>
-      <FloatingActionsSlot ref={setFloatingActionsSlot} />
+      <FloatingActionsSlot />
       <Footer />
-    </FloatingActionsSlotContext.Provider>
+    </FloatingActionsProvider>
   );
 };

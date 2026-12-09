@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SupportL1AndL2WrapChains, useDappChain } from '../dapp-chain';
+import { SupportL1AndL2Chains, useDappChain } from '../dapp-chain';
 
 const MAINNET = 1;
 const OPTIMISM = 10;
@@ -64,9 +64,9 @@ const renderProvider = () => {
     return null;
   };
   renderToStaticMarkup(
-    <SupportL1AndL2WrapChains>
+    <SupportL1AndL2Chains>
       <Probe />
-    </SupportL1AndL2WrapChains>,
+    </SupportL1AndL2Chains>,
   );
   // the first useState of the provider holds the dapp chain id
   const setChainId = state.setters[0];
@@ -149,9 +149,9 @@ describe('DappChain supportedChainIds', () => {
       return null;
     };
     renderToStaticMarkup(
-      <SupportL1AndL2WrapChains>
+      <SupportL1AndL2Chains>
         <Probe />
-      </SupportL1AndL2WrapChains>,
+      </SupportL1AndL2Chains>,
     );
     return chainIds;
   };

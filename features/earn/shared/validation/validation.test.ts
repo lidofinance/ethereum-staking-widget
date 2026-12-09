@@ -1,0 +1,77 @@
+import { maxUint256 } from 'viem';
+import { LIDO_TOKENS } from '@lidofinance/lido-ethereum-sdk/common';
+
+import { VALIDATION_ERROR_TYPE } from 'shared/validation/validation-error';
+
+import { validateBigintMin } from './validate-bigint-min';
+import { validateEtherAmount } from './validate-ether-amount';
+
+const message = 'test_message';
+const field = 'test_field';
+
+describe('validateBigintMin', () => {
+  it('should work', () => {
+    validateBigintMin(field, 12n, 10n, message);
+    validateBigintMin(field, 12n, 12n, message);
+  });
+
+  it('should throw right error', () => {
+    const fn = () => validateBigintMin(field, 10n, 12n, message);
+    expect(fn).toThrow();
+    try {
+      fn();
+    } catch (e) {
+      expect(e).toMatchObject({
+        field,
+        message,
+        type: VALIDATION_ERROR_TYPE.validate,
+      });
+    }
+  });
+});
+
+describe('validateEtherAmount', () => {
+  it('should work', () => {
+    validateEtherAmount(field, 12n, LIDO_TOKENS.steth);
+  });
+
+  it('should throw right error on null amount', () => {
+    const fn = () => validateEtherAmount(field, undefined, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
+    try {
+      fn();
+    } catch (e) {
+      expect(e).toMatchObject({
+        field,
+        type: VALIDATION_ERROR_TYPE.validate,
+      });
+    }
+  });
+
+  it('should throw right error on zero', () => {
+    const fn = () => validateEtherAmount(field, 0n, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
+    try {
+      fn();
+    } catch (e) {
+      expect(e).toMatchObject({
+        field,
+        type: VALIDATION_ERROR_TYPE.validate,
+      });
+    }
+  });
+
+  it('should throw right error on more than ethereum max uint', () => {
+    const fn = () =>
+      validateEtherAmount(field, maxUint256 + 1n, LIDO_TOKENS.steth);
+    expect(fn).toThrow();
+    try {
+      fn();
+    } catch (e) {
+      expect(e).toMatchObject({
+        field,
+        type: VALIDATION_ERROR_TYPE.validate,
+      });
+    }
+  });
+});

@@ -1,7 +1,8 @@
-import { keepOrFirst } from '../../utils';
-import { isRoutable } from '../stake-routes';
+import { keepOrFirst } from 'utils/token-on-chain';
 
+import { isRoutable } from '../stake-routes';
 import { STAKE_TOKENS_OUT } from './consts';
+
 import type { StakeFormInputValues, StakeTokenOutValue } from './types';
 
 const tokenOutOrder = ({ token }: StakeTokenOutValue) =>

@@ -1,13 +1,14 @@
 import { encodeFunctionData, getContract } from 'viem';
-import type { TransactionCallback } from '@lidofinance/lido-ethereum-sdk/core';
 
 import { wethABI } from 'abi/weth-abi';
 import { TOKENS } from 'consts/tokens';
 import { isStepSettled, type TxFlowResult, type TxStep } from 'modules/web3';
 
 import { getTokenAddressOrThrow } from '../chain-reads';
+
+import type { TransactionCallback } from '@lidofinance/lido-ethereum-sdk/core';
 import type { TxSubmitTools } from '../form-routes';
-import type { TokenOnChain } from '../token';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 type LidoCore = TxSubmitTools['lidoSDK']['core'];
 

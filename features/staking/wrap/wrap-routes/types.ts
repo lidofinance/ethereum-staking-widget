@@ -5,9 +5,9 @@ import type {
   RouteSubmissionBase,
   RouteSubmitResult,
   TokenInWalletDeps,
-  TokenOnChain,
   TxSubmitToolsWithL2,
 } from '../../utils';
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 /** what comes out follows from tokenIn (getWrapTokenOut): it picks the route */
 export type WrapRoutePair = {

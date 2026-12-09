@@ -1,17 +1,16 @@
-import { useController } from 'react-hook-form';
 import { SegmentedControlCard, Tag } from '@lidofinance/lido-app-ui';
+import { useController } from 'react-hook-form';
 
 import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-
-import { Loader, isOneOf } from '../../utils';
+import { Loader } from 'shared/components/loader';
+import { isOneOf } from 'utils/is-one-of';
 
 import {
   formatRate,
   useCowswapStethRate,
   useWithdrawalDex,
 } from '../withdrawal-dex';
-
 import { useWaitingTime } from './use-waiting-time';
 import {
   WITHDRAWAL_MODES,

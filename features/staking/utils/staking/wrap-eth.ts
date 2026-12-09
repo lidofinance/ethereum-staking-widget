@@ -1,35 +1,36 @@
-import type { QueryClient } from '@tanstack/react-query';
-import type { Address } from 'viem';
-import type { TransactionCallback } from '@lidofinance/lido-ethereum-sdk/core';
-import type { Config } from 'wagmi';
 import { z } from 'zod';
 
 import { config } from 'config';
 import { WETH_UNWRAP_GAS_LIMIT } from 'consts/tx';
 import { TOKENS } from 'consts/tokens';
 import { BALANCE_PADDING, type TxStep } from 'modules/web3';
-
-import {
-  readFreshPublicQuery,
-  readIsSmartAccount,
-  readMaxTxCost,
-  readSpendBalances,
-  type SpendBalances,
-} from '../chain-reads';
-import type { TxSubmitTools } from '../form-routes';
-import { tokenSymbol, type TokenOnChain } from '../token';
 import {
   amountSchema,
   spendChecks,
   spendMaxAmount,
   validAmount,
-} from '../validation';
+} from 'shared/validation';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+import { readFreshPublicQuery } from 'modules/web3';
 
+import {
+  readIsSmartAccount,
+  readMaxTxCost,
+  readSpendBalances,
+  type SpendBalances,
+} from '../chain-reads';
 import {
   stakeLimitChecks,
   stakeLimitStatusQuery,
   type StakeLimitInfo,
 } from './stake-limit';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
+import type { QueryClient } from '@tanstack/react-query';
+import type { Address } from 'viem';
+import type { TransactionCallback } from '@lidofinance/lido-ethereum-sdk/core';
+import type { Config } from 'wagmi';
+import type { TxSubmitTools } from '../form-routes';
 
 // ETH (or WETH, unwrapped first) into wstETH via the referral staker,
 // shared by the stake and wrap forms
@@ -92,7 +93,7 @@ export const wrapEthSchema = (
   context: WrapEthContext,
   { tokenIn }: WrapEthPair,
 ) => {
-  const symbol = tokenSymbol(tokenIn.token);
+  const symbol = getTokenSymbol(tokenIn.token);
   return z.object({
     amount: amountSchema(
       validAmount(symbol),

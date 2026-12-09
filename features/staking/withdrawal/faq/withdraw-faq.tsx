@@ -1,5 +1,6 @@
-import { Faq, LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
+import { FaqDrawer, FaqList } from 'shared/faq';
 
+import { LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
 import {
   ExitOptionsFaq,
   HowToSwapFaq,
@@ -46,32 +47,34 @@ const LEGACY_ANCHORS = {
 
 /** the withdrawal request FAQ */
 export const WithdrawFaq = () => (
-  <Faq legacyAnchors={LEGACY_ANCHORS}>
-    <LidoRisksFaq />
-    <WhatAreWithdrawalsFaq />
-    <ExitOptionsFaq />
-    <WithdrawalVsSwapFaq />
-    <SwapAssetsFaq />
-    <HowWithdrawalsWorkFaq />
-    <HowToWithdrawFaq />
-    <HowToSwapFaq />
-    <StethToEthFaq />
-    <WstethToEthFaq />
-    <WhyStethAmountFaq />
-    <WithdrawalTimeFaq />
-    <WithdrawalTimeFactorsFaq />
-    <RewardsAfterWithdrawalFaq />
-    <WithdrawalFeeFaq />
-    <WaitingTimeChangedFaq />
-    <ClaimableAmountDifferenceFaq />
-    <TurboModeFaq />
-    <BunkerModeFaq />
-    <BunkerModeScenariosFaq />
-    <WhatIsSlashingFaq />
-    <BunkerAfterRequestFaq />
-    <RequestLimitsFaq />
-    <LidoNftFaq />
-    <AddNftFaq />
-    <NftNotUpdatedFaq />
-  </Faq>
+  <FaqDrawer legacyAnchors={LEGACY_ANCHORS}>
+    <FaqList>
+      <LidoRisksFaq />
+      <WhatAreWithdrawalsFaq />
+      <ExitOptionsFaq />
+      <WithdrawalVsSwapFaq />
+      <SwapAssetsFaq />
+      <HowWithdrawalsWorkFaq />
+      <HowToWithdrawFaq />
+      <HowToSwapFaq />
+      <StethToEthFaq />
+      <WstethToEthFaq />
+      <WhyStethAmountFaq />
+      <WithdrawalTimeFaq />
+      <WithdrawalTimeFactorsFaq />
+      <RewardsAfterWithdrawalFaq />
+      <WithdrawalFeeFaq />
+      <WaitingTimeChangedFaq />
+      <ClaimableAmountDifferenceFaq />
+      <TurboModeFaq />
+      <BunkerModeFaq />
+      <BunkerModeScenariosFaq />
+      <WhatIsSlashingFaq />
+      <BunkerAfterRequestFaq />
+      <RequestLimitsFaq />
+      <LidoNftFaq />
+      <AddNftFaq />
+      <NftNotUpdatedFaq />
+    </FaqList>
+  </FaqDrawer>
 );

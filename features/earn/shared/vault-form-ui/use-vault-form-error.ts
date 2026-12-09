@@ -3,7 +3,7 @@ import { useFormState, useWatch, type FieldError } from 'react-hook-form';
 import {
   isValidationErrorTypeUnhandled,
   isValidationErrorTypeValidate,
-} from 'shared/hook-form/validation/validation-error';
+} from 'shared/validation';
 
 import type { VaultAmountErrorPayload } from './validation';
 

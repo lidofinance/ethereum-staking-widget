@@ -1,8 +1,8 @@
-import type { ComponentType, ReactElement, ReactNode } from 'react';
-
-import { Collapse } from '../../utils';
+import { Collapse } from 'shared/motion';
 
 import { useBannerEnabled, type StakeBannerKey } from './use-banner-enabled';
+
+import type { ComponentType, ReactElement, ReactNode } from 'react';
 
 /** the banner cannot tell yet: it holds its slot empty, nothing below shows */
 export const BANNER_PENDING = 'pending';
@@ -43,13 +43,12 @@ export const defineBanner = <TProps extends object, TView extends object>(
     animate = false,
   }: BannerDefinition<TProps, TView>,
 ): Banner<TProps> => {
-  const Decided = ({
-    props,
-    fallback,
-  }: {
+  type DecidedProps = {
     props: TProps;
     fallback: ReactNode;
-  }) => {
+  };
+
+  const Decided = ({ props, fallback }: DecidedProps) => {
     const decision = useDecision(props);
     const isShown = decision !== null && decision !== BANNER_PENDING;
     const view = isShown ? <View {...decision} /> : null;

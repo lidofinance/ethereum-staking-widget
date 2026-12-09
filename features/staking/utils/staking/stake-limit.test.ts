@@ -1,10 +1,9 @@
 import { parseEther } from 'viem';
 
 import { LIMIT_LEVEL } from 'types';
+import { amountSchema } from 'shared/validation';
 
 import { errorTexts } from '../error-texts';
-import { amountSchema } from '../validation';
-
 import {
   getLimitLevel,
   stakeLimitChecks,

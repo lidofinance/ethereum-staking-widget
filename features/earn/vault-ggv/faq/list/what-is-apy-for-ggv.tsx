@@ -1,13 +1,15 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const WhatIsApyForGGV: FC = () => {
   return (
     <FaqItem
-      summary="What is APY for GGV, and how is it calculated?"
-      id="faq-what-is-apy-for-ggv"
+      title="What is APY for GGV, and how is it calculated?"
+      id="what-is-apy-for-ggv"
     >
-      <p>
+      <Body>
         APY is the annual percentage yield including compounding. In the context
         of GGV, the APY calculation is the following: the vault’s rewards are
         derived from growth in its net asset value (NAV) over time. The NAV can
@@ -17,15 +19,15 @@ export const WhatIsApyForGGV: FC = () => {
         performance of underlying strategies to which GGV allocates capital.
         Rewards are distributed implicitly into GG’s growing value rather than
         as separate payouts.
-      </p>
-      <p>
+      </Body>
+      <Body>
         <i>
           Please note that APY figures are only estimates and subject to change
           at any time. Past performance is not a guarantee of future results.
           Rewards are influenced by factors outside the platform’s control,
           including changes to blockchain protocols and validator performance.
         </i>
-      </p>
+      </Body>
     </FaqItem>
   );
 };

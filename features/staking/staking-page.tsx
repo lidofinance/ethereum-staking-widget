@@ -1,6 +1,7 @@
 import { SegmentedControl } from '@lidofinance/lido-app-ui';
 
 import { useIsTransacting } from 'modules/web3';
+import { isOneOf } from 'utils/is-one-of';
 
 import { AprFootnote } from './apr-footnote';
 import { Position } from './position';
@@ -14,10 +15,9 @@ import {
 import { AmountBanner, ExploreEarnBanner } from './banners';
 import { Stake } from './stake';
 import { Stats } from './stats';
-import { AnimatedCard, LiquidControls, isOneOf } from './utils';
+import { AnimatedCard, LiquidControls } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';
 import { Wrap, WrapLinkCard } from './wrap';
-
 import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
 
 // the staking card's tabs are pages: each its own path

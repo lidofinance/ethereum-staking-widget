@@ -1,7 +1,7 @@
 import { Body, Divider } from '@lidofinance/lido-app-ui';
-import { useLidoStats } from 'shared/hooks';
 
-import { toMotionState } from '../utils';
+import { useLidoStats } from 'shared/hooks';
+import { toMotionState } from 'shared/motion';
 
 import { StatsStack } from './styles';
 

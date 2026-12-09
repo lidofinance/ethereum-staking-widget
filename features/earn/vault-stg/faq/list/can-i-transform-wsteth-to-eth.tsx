@@ -1,18 +1,30 @@
 import { FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
-import { FaqItem } from 'features/earn/shared/faq';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 import { WITHDRAW_PATH } from 'consts/urls';
 
 export const CanITransformWstethToEth: FC = () => {
   return (
-    <FaqItem summary="Can I transform my wstETH to ETH?">
-      <p>
+    <FaqItem
+      id="can-i-transform-wsteth-to-eth"
+      title="Can I transform my wstETH to ETH?"
+    >
+      <Body>
         Yes. You can transform your wstETH to ETH using the{' '}
-        <Link href={WITHDRAW_PATH}>Request</Link> and{' '}
-        <Link href={WITHDRAW_PATH}>Claim</Link> tabs, trading platforms{' '}
-        <Link href={WITHDRAW_PATH}>on Lido Withdrawal tab</Link>, or any other
-        aggregator.
-      </p>
+        <TextLink size="inherit" href={WITHDRAW_PATH}>
+          Request
+        </TextLink>{' '}
+        and{' '}
+        <TextLink size="inherit" href={WITHDRAW_PATH}>
+          Claim
+        </TextLink>{' '}
+        tabs, trading platforms{' '}
+        <TextLink size="inherit" href={WITHDRAW_PATH}>
+          on Lido Withdrawal tab
+        </TextLink>
+        , or any other aggregator.
+      </Body>
     </FaqItem>
   );
 };

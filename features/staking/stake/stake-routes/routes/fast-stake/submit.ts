@@ -1,5 +1,3 @@
-import type { Address } from 'viem';
-
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import {
@@ -8,15 +6,18 @@ import {
 } from 'modules/l2-staking';
 import { withRoundUpGasLimit } from 'modules/web3';
 import { getReferralAddress } from 'utils/get-referral-address';
+import { verifyQuote } from 'modules/web3';
 
-import { getClient, verifyQuote } from '../../../../utils';
+import { getClient } from '../../../../utils';
+import { STAKE_STEP, stakeModalStages } from '../shared';
+
+import type { Address } from 'viem';
 import type {
   StakeRouteSubmissionBase,
   StakeRouteSubmitResult,
   StakeRouteSubmitTools,
   StakeRouteValues,
 } from '../../types';
-import { STAKE_STEP, stakeModalStages } from '../shared';
 
 type FastStakeData = {
   referralAddress: Address;

@@ -1,7 +1,6 @@
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus } from 'modules/web3';
-
-import { useCowswapRate } from '../../utils';
+import { useCowswapRate } from 'modules/dexes/cowswap';
 
 /** stETH -> ETH on the dapp chain, before fees, 18 decimals */
 export const useCowswapStethRate = () =>

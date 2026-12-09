@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { erc20Abi, parseEther, type Address } from 'viem';
+import { erc20Abi, type Address } from 'viem';
 import invariant from 'tiny-invariant';
 
-import { useMainnetOnlyWagmi } from 'modules/web3';
+import { ONE_ETH, useMainnetOnlyWagmi } from 'modules/web3';
 import { CHAINS } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 import { STRATEGY_LAZY } from 'consts/react-query-strategies';
@@ -12,8 +12,6 @@ import { useEthUsd } from 'shared/hooks/use-eth-usd';
 
 import { PORTFOLIO_QUERY_SCOPE } from '../consts';
 import { buildMainTokens, type MainTokenBalances } from '../utils';
-
-const ONE_ETH = parseEther('1');
 
 // stands in for the portfolio API while it has no answer for the wallet
 export const useMainnetMainTokens = (address?: Address, enabled = true) => {

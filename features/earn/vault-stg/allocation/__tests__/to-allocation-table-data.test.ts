@@ -1,10 +1,12 @@
 import { categorizePositions, toAllocationTableData } from '../utils';
 
 // SVG imports are not transformed in unit tests
-vi.mock('assets/earn', () => ({
-  SparkIcon: () => null,
-  AaveV3Icon: () => null,
-  FluidIcon: () => null,
+vi.mock('features/earn/shared/vault-allocation/protocol-icon', () => ({
+  ALLOCATION_PROTOCOL_ICONS: {
+    aave: () => null,
+    spark: () => null,
+    fluid: () => null,
+  },
 }));
 
 const position = (id: string, label: string, sharePercent: number) => ({

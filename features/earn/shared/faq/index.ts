@@ -1,5 +1,1 @@
-export * from './faq-item';
-export * from './faq-group';
-export * from './faq-drawer';
-export { FaqAnswer } from './styles';
-export { FAQ_LOSS_PROTECTION_ID } from './consts';
+export { EARN_FAQ_TEST_IDS, FAQ_LOSS_PROTECTION_ID } from './consts';

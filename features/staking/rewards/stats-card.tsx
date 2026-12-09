@@ -12,8 +12,7 @@ import {
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
 import { useIsMobile } from 'shared/hooks';
-
-import { Loader } from '../utils';
+import { Loader } from 'shared/components/loader';
 
 import { useRewards } from './rewards-context';
 

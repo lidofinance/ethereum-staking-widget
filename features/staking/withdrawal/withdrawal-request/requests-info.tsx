@@ -1,8 +1,8 @@
 import { useWatch } from 'react-hook-form';
 
 import { FormatToken } from 'shared/formatters';
+import { getTokenSymbol } from 'utils/get-token-symbol';
 
-import { tokenSymbol } from '../../utils';
 import {
   useWithdrawalFormContext,
   useWithdrawalRouteState,
@@ -23,7 +23,7 @@ export const useRequestsWarning = () => {
       <FormatToken
         showAmountTip={false}
         amount={maxPerRequest}
-        symbol={tokenSymbol(tokenIn.token)}
+        symbol={getTokenSymbol(tokenIn.token)}
       />{' '}
       is the maximum amount per one request. Although it will be {requestCount}{' '}
       requests, you will pay one transaction fee.

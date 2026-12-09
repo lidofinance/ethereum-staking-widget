@@ -1,11 +1,12 @@
-import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { DATA_UNAVAILABLE } from 'consts/text';
 import { useProtocolFee } from 'shared/hooks/use-protocol-fee';
+import { FaqAnswerList, FaqItem } from 'shared/faq';
 
-import { AUDITS_URL, FaqItem, FaqList, TERMS_URL } from '../../faq';
+import { AUDITS_URL, TERMS_URL } from '../../faq';
 
 const LidoFee = () => {
   const { data, isLoading } = useProtocolFee();
@@ -53,90 +54,85 @@ export const SecurityMeasuresFaq = () => (
     id="security-measures"
     title="What security measures does the Lido protocol have in place?"
   >
-    <Stack gap={12}>
-      <Body>
-        In order to provide users with a safe staking platform, the Lido
-        protocol fits the next points:
+    <Body>
+      In order to provide users with a safe staking platform, the Lido protocol
+      fits the next points:
+    </Body>
+    <FaqAnswerList>
+      <Body as="li">Open-sourcing & continuous review of all code.</Body>
+      <Body as="li">
+        Committee of elected, best-in-class validators to minimise staking risk.
       </Body>
-      <FaqList>
-        <Body as="li">Open-sourcing & continuous review of all code.</Body>
-        <Body as="li">
-          Committee of elected, best-in-class validators to minimise staking
-          risk.
-        </Body>
-        <Body as="li">
-          Use of non-custodial staking service to eliminate counterparty risk.
-        </Body>
-        <Body as="li">
-          Use of DAO for governance decisions &amp; to manage risk factors.
-        </Body>
-        <Body as="li">
-          Lido has been audited by Certora, StateMind, Hexens, ChainSecurity,
-          Oxorio, MixBytes, SigmaPrime, Quantstamp. Lido audits can be found in
-          more detail{' '}
-          <TextLink
-            size="inherit"
-            href={AUDITS_URL}
-            data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqSafeWorkWithLidoAudits}
-          >
-            here
-          </TextLink>
-          .
-        </Body>
-      </FaqList>
-      <Body>
-        Please note that despite these factors potential risks still apply. For
-        further information and details please visit the{' '}
-        <TextLink size="inherit" href={TERMS_URL}>
-          Terms of Use
+      <Body as="li">
+        Use of non-custodial staking service to eliminate counterparty risk.
+      </Body>
+      <Body as="li">
+        Use of DAO for governance decisions &amp; to manage risk factors.
+      </Body>
+      <Body as="li">
+        Lido has been audited by Certora, StateMind, Hexens, ChainSecurity,
+        Oxorio, MixBytes, SigmaPrime, Quantstamp. Lido audits can be found in
+        more detail{' '}
+        <TextLink
+          size="inherit"
+          href={AUDITS_URL}
+          data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqSafeWorkWithLidoAudits}
+        >
+          here
         </TextLink>
-        , and read the risks of staking with Lido referenced below.
+        .
       </Body>
-    </Stack>
+    </FaqAnswerList>
+    <Body>
+      Please note that despite these factors potential risks still apply. For
+      further information and details please visit the{' '}
+      <TextLink size="inherit" href={TERMS_URL}>
+        Terms of Use
+      </TextLink>
+      , and read the risks of staking with Lido referenced below.
+    </Body>
   </FaqItem>
 );
 
 export const LidoAprFaq = () => (
   <FaqItem id="lido-apr" title="What is Lido staking APR for Ethereum?">
-    <Stack gap={12}>
-      <Body>
-        Lido staking APR for Ethereum = Protocol APR * (1 - Protocol fee)
-      </Body>
-      <Body>
-        Protocol APR — the overall Consensus Layer (CL) and Execution Layer (EL)
-        rewards received by Lido validators to total pooled ETH estimated as the
-        moving average of the last seven days.
-      </Body>
-      <Body>
-        Protocol fee — Lido applies a 10% fee on staking rewards that are split
-        between node operators and the DAO Treasury.
-      </Body>
-      <Body>
-        Please note that APR figures are only estimates and subject to change at
-        any time. Past performance is not a guarantee of future results. Rewards
-        are influenced by factors outside the platform’s control, including
-        changes to blockchain protocols and validator performance.
-      </Body>
-      <Body>
-        You can find more about Lido APR on Ethereum on the{' '}
-        <TextLink
-          size="inherit"
-          href={`${config.rootOrigin}/how-lido-works/apr-and-rewards-calculator`}
-          data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqLidoEthAprEthLandingPage}
-        >
-          APR and Rewards Calculator page
-        </TextLink>{' '}
-        and in our{' '}
-        <TextLink
-          size="inherit"
-          href={`${config.docsOrigin}/#liquid-staking`}
-          data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqLidoEthAprDocs}
-        >
-          Docs
-        </TextLink>
-        .
-      </Body>
-    </Stack>
+    <Body>
+      Lido staking APR for Ethereum = Protocol APR * (1 - Protocol fee)
+    </Body>
+    <Body>
+      Protocol APR — the overall Consensus Layer (CL) and Execution Layer (EL)
+      rewards received by Lido validators to total pooled ETH estimated as the
+      moving average of the last seven days.
+    </Body>
+    <Body>
+      Protocol fee — Lido applies a 10% fee on staking rewards that are split
+      between node operators and the DAO Treasury.
+    </Body>
+    <Body>
+      Please note that APR figures are only estimates and subject to change at
+      any time. Past performance is not a guarantee of future results. Rewards
+      are influenced by factors outside the platform’s control, including
+      changes to blockchain protocols and validator performance.
+    </Body>
+    <Body>
+      You can find more about Lido APR on Ethereum on the{' '}
+      <TextLink
+        size="inherit"
+        href={`${config.rootOrigin}/how-lido-works/apr-and-rewards-calculator`}
+        data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqLidoEthAprEthLandingPage}
+      >
+        APR and Rewards Calculator page
+      </TextLink>{' '}
+      and in our{' '}
+      <TextLink
+        size="inherit"
+        href={`${config.docsOrigin}/#liquid-staking`}
+        data-matomo={MATOMO_CLICK_EVENTS_TYPES.faqLidoEthAprDocs}
+      >
+        Docs
+      </TextLink>
+      .
+    </Body>
   </FaqItem>
 );
 

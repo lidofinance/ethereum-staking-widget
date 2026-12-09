@@ -1,20 +1,20 @@
 import { ErrorMessage } from 'utils/getErrorMessage';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
-
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
-  tokenSymbol,
   txFlowModalStages,
-} from '../../../../utils';
+} from 'shared/transaction-stage-modal';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
 import { getWrapTokenOut, isUnwrap } from '../../tokens';
+import { WRAP_STEP } from './steps';
+
 import type {
   WrapRouteSubmissionBase,
   WrapRouteSubmitTools,
   WrapRouteValues,
 } from '../../types';
-
-import { WRAP_STEP } from './steps';
 
 /**
  * An EOA sees each step (WETH unwrap or approval, then the conversion), an
@@ -29,8 +29,8 @@ export const wrapModalStages = <TData,>(
   const isUnwrapping = isUnwrap(tokenIn);
   const actionTitle = isUnwrapping ? 'Unwrapping' : 'Wrapping';
   const actionLabel = isUnwrapping ? 'Unwrap' : 'Wrap';
-  const symbolIn = tokenSymbol(tokenIn.token);
-  const symbolOut = tokenSymbol(getWrapTokenOut(tokenIn).token);
+  const symbolIn = getTokenSymbol(tokenIn.token);
+  const symbolOut = getTokenSymbol(getWrapTokenOut(tokenIn).token);
   const amountIn = <TxAmount symbol={symbolIn} amount={amount} />;
   const amountOut = <TxAmount symbol={symbolOut} amount={quote.amountOut} />;
 

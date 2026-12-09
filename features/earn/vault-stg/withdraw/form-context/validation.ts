@@ -1,19 +1,21 @@
-import type { Resolver } from 'react-hook-form';
 import invariant from 'tiny-invariant';
+
+import {
+  VALIDATION_CONTEXT_TIMEOUT,
+  validateEtherAmount,
+  validateBigintMin,
+} from 'features/earn/shared/validation';
+import { handleResolverValidationError } from 'shared/validation';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
+import { awaitWithTimeout } from 'utils/await-with-timeout';
+
+import { STG_TOKEN_SYMBOL } from '../../consts';
+
+import type { Resolver } from 'react-hook-form';
 import type {
   STGWithdrawFormValidationContext,
   STGWithdrawFormValues,
 } from './types';
-
-import { VALIDATION_CONTEXT_TIMEOUT } from 'shared/v2/validation-context';
-
-import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
-import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
-import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
-import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-
-import { awaitWithTimeout } from 'utils/await-with-timeout';
-import { STG_TOKEN_SYMBOL } from '../../consts';
 
 export const STGWithdrawFormValidationResolver: Resolver<
   STGWithdrawFormValues,
@@ -28,12 +30,9 @@ export const STGWithdrawFormValidationResolver: Resolver<
     // also limits async context missing edge cases on page start
     validateEtherAmount('amount', amount, token);
 
-    // early return
     if (!context.isWalletActive) return { values, errors: {} };
 
-    // wait for context promise with timeout and extract relevant data
-    // validation function only waits limited time for data and fails validation otherwise
-    // most of the time data will already be available
+    // the context data, or a failed validation after the timeout
     const awaitedContext = await awaitWithTimeout(
       context.asyncContext,
       VALIDATION_CONTEXT_TIMEOUT,

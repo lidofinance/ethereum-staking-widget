@@ -1,11 +1,9 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Config } from 'wagmi';
 import type { z } from 'zod';
-
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
-
-import type { PublicQuery } from '../chain-reads';
-import type { ModalDispatchers } from '../components';
+import type { PublicQuery } from 'modules/web3';
+import type { ModalDispatchers } from 'shared/transaction-stage-modal';
 
 /** chain-explicit clients: reads never depend on the wallet's chain */
 export type RouteClients = {

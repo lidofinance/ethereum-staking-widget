@@ -7,7 +7,6 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { useRouter } from 'next/router';
-import type { UseFormReturn } from 'react-hook-form';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
@@ -17,14 +16,13 @@ import {
   useQueryParamsReferralForm,
   editQueryParams,
 } from 'shared/hooks/use-query-values-form';
+import { isOneOf } from 'utils/is-one-of';
+import { useNormalizeOnChange, useTokenFollowsChain } from 'shared/hook-form';
 
 import {
   createRoutedFormContext,
-  isOneOf,
   useFormRouting,
-  useNormalizeOnChange,
   useRoutedForm,
-  useTokenFollowsChain,
 } from '../../utils';
 import {
   WRAP_TOKENS_IN,
@@ -33,14 +31,15 @@ import {
   wrapRouting,
   type WrapRouteSpec,
 } from '../wrap-routes';
-
 import { resolveQueryTokenIn } from './query-token-in';
+import { wrapFormResolver } from './validation';
+
+import type { UseFormReturn } from 'react-hook-form';
 import type {
   WrapFormInputValues,
   WrapFormValidatedInputValues,
   WrapFormValidationContext,
 } from './types';
-import { wrapFormResolver } from './validation';
 
 const DEFAULT_VALUES: WrapFormInputValues = {
   amount: null,

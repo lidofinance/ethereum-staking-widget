@@ -1,20 +1,20 @@
 import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
-import { VaultGgvIcon } from 'assets/earn';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
+import { FaqLink } from 'shared/faq';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { GGV_WITHDRAW_PATH } from '../consts';
-
 import { GGVWithdrawForm, GGVWithdrawRequests } from './withdraw';
 import { useGGVStats } from './hooks/use-ggv-stats';
 import { useGGVAvailable } from './hooks/use-ggv-available';
 import { GGV_VAULT_DESCRIPTION } from './consts';
-import { GGVFaq } from './faq/ggv-faq';
+import { GGVFaq, RISKS_FAQ_ID } from './faq/ggv-faq';
 import { GGVPosition } from './components/ggv-position';
 import { useGGVVaultDetails } from './components/ggv-vault-details';
+
+import { VaultGgvIcon } from 'assets/earn';
 
 const Disclosure = () => (
   <>
@@ -37,12 +37,9 @@ const Disclosure = () => (
     <p>
       Note, that the vault involves protocol, slashing and other risks. You can
       find more details in the{' '}
-      <LinkInpageAnchor
-        pagePath={GGV_WITHDRAW_PATH}
-        hash="#faq-what-are-risks-outlined-in-the-vault"
-      >
+      <FaqLink pagePath={GGV_WITHDRAW_PATH} entry={RISKS_FAQ_ID}>
         FAQ
-      </LinkInpageAnchor>
+      </FaqLink>
       .
     </p>
   </>

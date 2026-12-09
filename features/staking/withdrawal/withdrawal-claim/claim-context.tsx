@@ -8,19 +8,18 @@ import {
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useIsTransacting } from 'modules/web3';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
+import { useModalRoutingState } from 'shared/hooks';
 
-import { MODAL_PARAM, useModalRoutingState } from '../../routing';
-import {
-  TransactionStageModalProvider,
-  useStakeFeatureState,
-} from '../../utils';
-
+import { MODAL_PARAM } from '../../routing';
+import { useStakeFeatureState } from '../../utils';
 import {
   useRequestsChainId,
   useWithdrawalRequests,
   type RequestStatusClaimable,
   type WithdrawalRequests,
 } from '../requests';
+import { useMaxRequestCount } from '../use-max-request-count';
 import {
   keepPresent,
   pickSelected,
@@ -29,7 +28,6 @@ import {
   type RequestSelection,
 } from './selection';
 import { useClaimRequests, useIsClaiming } from './use-claim-requests';
-import { useMaxRequestCount } from '../use-max-request-count';
 
 // selected on open: a claim of this many stays well within a block
 const DEFAULT_CLAIM_COUNT = 80;

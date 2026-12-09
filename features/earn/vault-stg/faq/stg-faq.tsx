@@ -1,5 +1,8 @@
 import { FC } from 'react';
-import { VaultFaqList } from 'features/earn/shared/faq';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatAreMellowPoints,
   WhatIsLidoStrategy,
@@ -22,7 +25,10 @@ import {
 
 export const STGFaq: FC = () => {
   return (
-    <VaultFaqList>
+    <FaqList
+      defaultOpenId="what-is-lido-strategy"
+      dataTestId={EARN_FAQ_TEST_IDS.list}
+    >
       <WhatIsLidoStrategy />
       <WhatAreMellowPoints />
       <WhatFeesAreApplied />
@@ -40,6 +46,8 @@ export const STGFaq: FC = () => {
       <HowManyWithdrawalRequests />
       <CanICancelMyWithdrawalRequest />
       <HowDoIClaimMyRewards />
-    </VaultFaqList>
+    </FaqList>
   );
 };
+
+export { RISKS_FAQ_ID } from './list';

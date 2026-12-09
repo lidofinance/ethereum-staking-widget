@@ -1,8 +1,8 @@
 import { Card, SectionTitle } from '@lidofinance/lido-app-ui';
 
-import { STAKE_PATH } from '../routing';
-import { BackLink } from '../utils';
+import { BackLink } from 'shared/components/back-link';
 
+import { STAKE_PATH } from '../routing';
 import { WrapFaq } from './faq';
 import { WrapForm } from './wrap-form';
 

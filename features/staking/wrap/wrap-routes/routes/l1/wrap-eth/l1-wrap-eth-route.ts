@@ -3,7 +3,6 @@ import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 
 import {
   hasWstethReferralStaker,
-  isEthLike,
   readWrapEthContext,
   shareTotalsQuery,
   wrapEthMaxAmount,
@@ -11,11 +10,12 @@ import {
   wstethBySteth,
   type ShareTotals,
   type WrapEthContext,
+  isEthLike,
 } from '../../../../../utils';
-import type { WrapRoute } from '../../../types';
 import { readBalanceOut, routeContextKeyDeps } from '../../shared';
-
 import { submitL1WrapEth } from './submit';
+
+import type { WrapRoute } from '../../../types';
 
 type L1WrapEthContext = WrapEthContext & {
   balanceOut: bigint;

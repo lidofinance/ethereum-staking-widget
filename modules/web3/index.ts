@@ -25,7 +25,5 @@ export {
   useLidoSDKL2,
   useWalletResolving,
   SupportL1AndL2Chains,
-  SupportL1AndL2WrapChains,
-  SupportL1andL2StakingChains,
   SupportL1AndCustomL2Chains,
 } from './web3-provider';

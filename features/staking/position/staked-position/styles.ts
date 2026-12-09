@@ -5,7 +5,9 @@ import {
 } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
-import { cardButton, cardButtonInteractive, motionFade } from '../../utils';
+import { motionFade } from 'shared/motion';
+
+import { cardButton, cardButtonInteractive } from '../../utils';
 
 export const PositionGrid = styled.button`
   ${cardButton}

@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useRef } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
 import { useRouter } from 'next/router';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useTokenList } from 'modules/web3';
-
 import { editQueryParams } from 'shared/hooks/use-query-values-form';
-
-import { useNormalizeOnChange } from '../../utils';
+import { useNormalizeOnChange } from 'shared/hook-form';
 
 import { resolveQueryTokenPair } from './query-token-pair';
 import { DEFAULT_TOKEN_IN, routableTokenIn } from './token-in';
 import { routableTokenOut } from './token-out';
+
+import type { UseFormReturn } from 'react-hook-form';
 import type {
   StakeFormInputValues,
   StakeFormValidatedInputValues,

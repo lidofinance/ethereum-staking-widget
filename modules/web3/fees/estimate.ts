@@ -1,3 +1,5 @@
+import { maxBN } from 'utils/bn';
+
 import { getGasFeeModel } from './model';
 import { FEE_MODELS } from './models';
 import { getFeeParams } from './params';
@@ -92,10 +94,6 @@ export const composeMaxTxCost = ({
   if (isTxFeesNeeded && !txFees) return undefined;
   const price = txFees?.maxFeePerGas ?? maxGasPrice;
   if (price === undefined) return undefined;
-  const chainGasLimit = txFees?.gasLimit;
-  const effectiveGasLimit =
-    chainGasLimit !== undefined && chainGasLimit > gasLimit
-      ? chainGasLimit
-      : gasLimit;
+  const effectiveGasLimit = maxBN(gasLimit, txFees?.gasLimit);
   return effectiveGasLimit * price + (txFees?.l1Fee ?? 0n);
 };

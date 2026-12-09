@@ -7,12 +7,13 @@ import { useSwapPromo } from 'features/swap/promo';
 import { FormatPercent } from 'shared/formatters';
 import { overrideWithQAMockNumber } from 'utils/qa';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { useCowswapRate } from 'modules/dexes/cowswap';
 
-import { useCowswapRate, type TokenOnChain } from '../../utils';
 import { BANNER_PENDING, StripLink, defineBanner } from '../core';
 import { useDualGovernanceWarning } from '../dual-governance';
-
 import { SWAP_BANNER_MIN_GAIN_PERCENT, getSwapGainPercent } from './swap-gain';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
 
 const QA_RATE_KEY = 'mock-qa-helpers-discount-rate';
 

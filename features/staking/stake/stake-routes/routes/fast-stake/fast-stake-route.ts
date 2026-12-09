@@ -13,26 +13,25 @@ import {
   MATOMO_INPUT_EVENTS_TYPES,
   MATOMO_TX_EVENTS_TYPES,
 } from 'consts/matomo';
-
 import {
   amountSchema,
   atMostWith,
-  errorTexts,
-  isEthLike,
-  readIsSmartAccount,
-  readMaxTxCost,
-  readFreshPublicQuery,
-  readSpendBalances,
   spendChecks,
   spendMaxAmount,
-  tokenSymbol,
   validAmount,
-  type SpendBalances,
-  type TokenOnChain,
-} from '../../../../utils';
-import type { StakeRoute } from '../../types';
-import { isSameChain, routeContextKeyDeps } from '../shared';
+} from 'shared/validation';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+import { readFreshPublicQuery } from 'modules/web3';
 
+import {
+  errorTexts,
+  readIsSmartAccount,
+  readMaxTxCost,
+  readSpendBalances,
+  type SpendBalances,
+  isEthLike,
+} from '../../../../utils';
+import { isSameChain, routeContextKeyDeps } from '../shared';
 import {
   fastStakeEstimateTx,
   fastStakeRateQuery,
@@ -42,6 +41,9 @@ import {
   type FastStakeRate,
 } from './reads';
 import { submitFastStake } from './submit';
+
+import type { TokenOnChain } from 'utils/token-on-chain';
+import type { StakeRoute } from '../../types';
 
 type FastStakeContext = SpendBalances &
   FastStakeLiquidity & {
@@ -77,14 +79,13 @@ const liquidityMessage =
       : errorTexts.stake.form.poolCapacityExceeded(symbol, chain);
   };
 
+type LiquidityPair = { tokenIn: TokenOnChain };
+
 /** the amount within the pool */
-const liquidityChecks = (
-  pool: PoolState,
-  { tokenIn }: { tokenIn: TokenOnChain },
-) => [
+const liquidityChecks = (pool: PoolState, { tokenIn }: LiquidityPair) => [
   atMostWith(
     pool.ethLiquidity,
-    liquidityMessage(pool, tokenSymbol(tokenIn.token), tokenIn.chainId),
+    liquidityMessage(pool, getTokenSymbol(tokenIn.token), tokenIn.chainId),
   ),
 ];
 
@@ -199,7 +200,7 @@ export const fastStakeRoute: StakeRoute<
   }),
 
   getSchema: (context, { tokenIn }) => {
-    const symbol = tokenSymbol(tokenIn.token);
+    const symbol = getTokenSymbol(tokenIn.token);
     return z.object({
       amount: amountSchema(
         validAmount(symbol),

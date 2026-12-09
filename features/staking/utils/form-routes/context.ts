@@ -1,9 +1,7 @@
-import type { QueryClient } from '@tanstack/react-query';
-
 import { config } from 'config';
+import { readPublicQuery } from 'modules/web3';
 
-import { readPublicQuery } from '../chain-reads';
-
+import type { QueryClient } from '@tanstack/react-query';
 import type { FormRoute, FormRouteSpec, RoutePublicDeps } from './types';
 
 // fresh enough to validate every keystroke from cache; polled while shown

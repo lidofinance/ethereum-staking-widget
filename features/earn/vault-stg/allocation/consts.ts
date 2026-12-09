@@ -1,6 +1,7 @@
-import { FC } from 'react';
-import { SparkIcon, AaveV3Icon, FluidIcon } from 'assets/earn';
-import { AllocationItem as AllocationPosition } from 'features/earn/shared/vault-allocation/types';
+import { ALLOCATION_PROTOCOL_ICONS as ICONS } from 'features/earn/shared/vault-allocation/protocol-icon';
+
+import type { FC } from 'react';
+import type { AllocationItem as AllocationPosition } from 'features/earn/shared/vault-allocation/types';
 
 export type AllocationProtocolId =
   (typeof ALLOCATION_PROTOCOL_IDS_KNOWN)[number];
@@ -18,13 +19,13 @@ export const ALLOCATION_PROTOCOL_IDS_KNOWN = [
 export const ALLOCATION_ICONS_BY_ID: {
   [key in AllocationProtocolId]: FC;
 } = {
-  'aave-wsteth-weth': AaveV3Icon,
-  'aave-wsteth-usd': AaveV3Icon,
-  'aave-rseth-weth': AaveV3Icon,
-  'aave-ethena': AaveV3Icon,
-  'spark-wsteth-weth': SparkIcon,
-  'fluid-resolv-usdt': FluidIcon,
-  'aave-plasma-syrup-usdt-usdt0': AaveV3Icon,
+  'aave-wsteth-weth': ICONS.aave,
+  'aave-wsteth-usd': ICONS.aave,
+  'aave-rseth-weth': ICONS.aave,
+  'aave-ethena': ICONS.aave,
+  'spark-wsteth-weth': ICONS.spark,
+  'fluid-resolv-usdt': ICONS.fluid,
+  'aave-plasma-syrup-usdt-usdt0': ICONS.aave,
 };
 
 export const ALLOCATION_PENDING_ID = 'pending-deposits';

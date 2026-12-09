@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
 import { IconArrowLeft } from '@lidofinance/lido-app-ui';
 
 import { EARN_PATH } from 'consts/urls';
-import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { FaqDrawer } from 'shared/faq';
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
 
 import { EarnDisclaimers } from '../../disclaimers';
 import {
@@ -11,8 +11,6 @@ import {
   type VaultInfoLink,
   type VaultInfoRow,
 } from '../vault-info-card';
-import { VaultFaq } from '../vault-faq';
-import type { VaultTvl } from '../types';
 import {
   CardsStack,
   MainColumn,
@@ -20,10 +18,13 @@ import {
   PageRoot,
   SideColumn,
 } from '../styles';
-
 import { LegacyVaultHero } from './legacy-vault-hero';
 import { LegacyVaultDisclosure } from './legacy-vault-disclosure';
 import { BackLink, BackLinkRow } from './styles';
+
+import type { ReactNode } from 'react';
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+import type { VaultTvl } from '../types';
 
 type LegacyVaultPageProps = {
   title: string;
@@ -95,6 +96,6 @@ export const LegacyVaultPage = ({
 
     <EarnDisclaimers />
 
-    <VaultFaq>{faqContent}</VaultFaq>
+    <FaqDrawer dataTestId={EARN_FAQ_TEST_IDS}>{faqContent}</FaqDrawer>
   </PageRoot>
 );

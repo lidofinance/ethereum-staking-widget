@@ -2,25 +2,25 @@ import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { ErrorMessage } from 'utils/getErrorMessage';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
-
 import {
   AWAITING_BLOCK_CONFIRMATION,
   TxAmount,
-  tokenSymbol,
   txFlowModalStages,
-} from '../../../../../utils';
+} from 'shared/transaction-stage-modal';
+import { getTokenSymbol } from 'utils/get-token-symbol';
+
 import { ManageRequestsLink } from '../../../../withdrawal-claim';
+import { RequestNftBanner } from './request-nft-banner';
+import { REQUEST_STEP } from './steps';
+
 import type {
   WithdrawalRouteSubmissionBase,
   WithdrawalRouteSubmitTools,
   WithdrawalRouteValues,
 } from '../../types';
 
-import { RequestNftBanner } from './request-nft-banner';
-import { REQUEST_STEP } from './steps';
-
 const amountLineOf = ({ amount, tokenIn }: WithdrawalRouteValues) => (
-  <TxAmount symbol={tokenSymbol(tokenIn.token)} amount={amount} />
+  <TxAmount symbol={getTokenSymbol(tokenIn.token)} amount={amount} />
 );
 
 /** bunker mode slows requests down: the user confirms before the request */
@@ -47,7 +47,7 @@ export const requestModalStages = <TData,>(
     switchToAllowanceFlow,
   }: WithdrawalRouteSubmitTools,
 ) => {
-  const symbol = tokenSymbol(tokenIn.token);
+  const symbol = getTokenSymbol(tokenIn.token);
   const amountLine = amountLineOf({ amount, tokenIn });
   const close = () => dispatchTransactionModal({ type: 'close' });
 

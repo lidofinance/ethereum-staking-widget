@@ -1,35 +1,8 @@
-/**
- * User-facing error texts by scope, then by where they show: `form` (field,
- * submit button, message box) or `modal` (the transaction modal). All are
- * functions; `token` is a display symbol, `chain` a pretty name.
- */
+import { generalErrorTexts } from 'shared/error-texts';
+
+/** User-facing error texts by scope; `chain` is a pretty name */
 export const errorTexts = {
-  general: {
-    form: {
-      /** empty on purpose: no amount only blocks submit */
-      amountRequired: () => 'Enter amount',
-      /** the amount input cannot produce these */
-      amountInvalid: (token: string) => `${token} amount is not valid`,
-      insufficientBalance: (_balance: bigint, token: string) =>
-        `Insufficient ${token} balance`,
-      insufficientGas: (_gasCost: bigint) => `Insufficient ETH balance for gas`,
-      gasReserve: (_maxAmount: bigint) =>
-        `Insufficient ETH balance for deposit and gas`,
-      networkDataUnavailable: () =>
-        'Could not load network data. Please try again',
-      /** the form's part of staking is off remotely, without a reason */
-      unavailable: () => 'Temporarily unavailable',
-      /** headline of an error too long for the submit button */
-      notPossible: (operation: string) => `Not possible to ${operation}`,
-    },
-    modal: {
-      /** a failure with nothing more specific to say */
-      txFailed: () => 'Check your wallet before trying again',
-      txRejected: () =>
-        'You declined the request in your wallet. Try again when you’re ready',
-      quoteChanged: () => 'The rate changed. Please review and try again',
-    },
-  },
+  general: generalErrorTexts,
   stake: {
     form: {
       stakeLimitReached: () =>

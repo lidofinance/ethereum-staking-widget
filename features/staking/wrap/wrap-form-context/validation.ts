@@ -1,10 +1,8 @@
 import { z } from 'zod';
 
-import {
-  buildRoutedFormResolver,
-  requiredAmount,
-  tokenOnChain,
-} from '../../utils';
+import { requiredAmount, tokenOnChain } from 'shared/validation';
+
+import { buildRoutedFormResolver } from '../../utils';
 import {
   WRAP_TOKENS_IN,
   wrapRouting,
