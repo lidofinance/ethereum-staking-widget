@@ -36,6 +36,11 @@ const Paragraphs = styled.div`
 const ConsentRow = styled.div`
   margin-top: ${({ theme }) => theme.spaceMap.lg}px;
   text-align: left;
+
+  // lido-ui Checkbox icon has no hook and shrinks next to a two-line label
+  svg {
+    flex-shrink: 0;
+  }
 `;
 
 const SingleButton = styled.div`
