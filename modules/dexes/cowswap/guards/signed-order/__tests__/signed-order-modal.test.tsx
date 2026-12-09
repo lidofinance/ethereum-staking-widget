@@ -87,7 +87,7 @@ describe('SignedOrderModal: mismatch', () => {
     ).toBe(false);
   });
 
-  it('"Continue anyway" and "Cancel" call their handlers', () => {
+  it('"Continue anyway" calls its handler, the mismatch stage has no other button', () => {
     consent.isRiskAccepted = true;
     const props = handlers();
     const tree = renderStage(MISMATCH, props);
@@ -95,10 +95,10 @@ describe('SignedOrderModal: mismatch', () => {
     (
       findByTestId(tree, 'signedOrderSubmitAnyway')?.props.onClick as () => void
     )();
-    (findByTestId(tree, 'signedOrderCancel')?.props.onClick as () => void)();
 
     expect(props.onSubmitAnyway).toHaveBeenCalledOnce();
-    expect(props.onClose).toHaveBeenCalledOnce();
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(findByTestId(tree, 'signedOrderCancel')).toBeNull();
   });
 
   it('each mismatch shown gets a fresh consent checkbox', () => {

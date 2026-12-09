@@ -3,7 +3,6 @@ import { Button, Checkbox, Divider, Modal } from '@lidofinance/lido-ui';
 import styled from 'styled-components';
 
 import {
-  BottomButtons,
   DescriptionText,
   StageIconFail,
   StageIconLoader,
@@ -12,7 +11,6 @@ import {
 } from 'shared/transaction-modal';
 
 import {
-  ORDER_MISMATCH_CANCEL_BUTTON,
   ORDER_MISMATCH_CONSENT_TEXT,
   ORDER_MISMATCH_RISK_TEXT,
   ORDER_MISMATCH_SUBMIT_BUTTON,
@@ -48,14 +46,10 @@ const SingleButton = styled.div`
 `;
 
 type MismatchContentProps = {
-  onCancel: () => void;
   onSubmitAnyway: () => void;
 };
 
-const MismatchContent = ({
-  onCancel,
-  onSubmitAnyway,
-}: MismatchContentProps) => {
+const MismatchContent = ({ onSubmitAnyway }: MismatchContentProps) => {
   const [isRiskAccepted, setIsRiskAccepted] = useState(false);
 
   return (
@@ -80,16 +74,7 @@ const MismatchContent = ({
         </>
       }
       footer={
-        <BottomButtons>
-          <Button
-            fullwidth
-            size="sm"
-            variant="outlined"
-            onClick={onCancel}
-            data-testid="signedOrderCancel"
-          >
-            {ORDER_MISMATCH_CANCEL_BUTTON}
-          </Button>
+        <SingleButton>
           <Button
             fullwidth
             size="sm"
@@ -99,7 +84,7 @@ const MismatchContent = ({
           >
             {ORDER_MISMATCH_SUBMIT_BUTTON}
           </Button>
-        </BottomButtons>
+        </SingleButton>
       }
     />
   );
@@ -123,11 +108,7 @@ export const SignedOrderModal = ({
   return (
     <Modal open={open} onClose={onClose}>
       {stage === 'mismatch' && (
-        <MismatchContent
-          key={showId}
-          onCancel={onClose}
-          onSubmitAnyway={onSubmitAnyway}
-        />
+        <MismatchContent key={showId} onSubmitAnyway={onSubmitAnyway} />
       )}
       {stage === 'unverified' && (
         <TransactionModalContent

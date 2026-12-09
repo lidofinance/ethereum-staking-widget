@@ -5,7 +5,6 @@ export const ORDER_MISMATCH_RISK_TEXT =
   'If you proceed, the trade may execute on different terms than shown. We recommend cancelling and checking your wallet and browser extensions.';
 export const ORDER_MISMATCH_CONSENT_TEXT =
   'I understand the signed order may differ from what I reviewed, and I want to submit it anyway';
-export const ORDER_MISMATCH_CANCEL_BUTTON = 'Cancel';
 export const ORDER_MISMATCH_SUBMIT_BUTTON = 'Continue anyway';
 
 export const ORDER_UNVERIFIED_TITLE = 'Couldn’t verify your order';
