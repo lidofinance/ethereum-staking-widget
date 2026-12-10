@@ -4,6 +4,7 @@ import { FetcherError } from 'utils/fetcherError';
 
 import {
   COWSWAP_QUOTE_TIMEOUT_MS,
+  getCowswapSellQuote,
   getCowswapSellRate,
 } from '../get-cowswap-sell-rate';
 
@@ -88,6 +89,13 @@ describe('getCowswapSellRate', () => {
     expect(await getCowswapSellRate(params())).toBeLessThan(10n ** 18n);
   });
 
+  it('returns the quoted amounts after network costs', async () => {
+    expect(await getCowswapSellQuote(params())).toEqual({
+      sellAmount: BigInt(QUOTED_SELL),
+      buyAmount: BigInt(QUOTED_BUY),
+    });
+  });
+
   it('floors the division', async () => {
     fetchMock.mockResolvedValue(quoteResponse(QUOTED_SELL, '1'));
 
@@ -108,6 +116,12 @@ describe('getCowswapSellRate', () => {
       getCowswapSellRate(params({ sellAmount: 0n })),
     ).rejects.toThrow('Sell amount is zero');
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('throws when the quoted sell amount is zero', async () => {
+    fetchMock.mockResolvedValue(quoteResponse('0', QUOTED_BUY));
+
+    await expect(getCowswapSellQuote(params())).rejects.toThrow('zero amount');
   });
 
   it('throws when the quoted buy amount is zero', async () => {

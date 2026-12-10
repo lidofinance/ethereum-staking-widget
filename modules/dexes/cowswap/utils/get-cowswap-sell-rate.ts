@@ -11,11 +11,12 @@ export const COWSWAP_QUOTE_TIMEOUT_MS = 5_000;
 
 const COWSWAP_QUOTE_RESPONSE_SCHEMA = z.object({
   quote: z.object({
+    sellAmount: BIGINT_STRING_SCHEMA,
     buyAmount: BIGINT_STRING_SCHEMA,
   }),
 });
 
-type GetCowswapSellRateParams = {
+type GetCowswapSellQuoteParams = {
   chainId: number;
   sellToken: Address;
   buyToken: Address;
@@ -23,14 +24,19 @@ type GetCowswapSellRateParams = {
   signal?: AbortSignal;
 };
 
-// buy amount per 1 sell token after network costs, before partner fee, 18 decimals; matches the CoW widget price line
-export const getCowswapSellRate = async ({
+// both amounts are after network costs and before the partner fee
+export type CowswapSellQuote = {
+  sellAmount: bigint;
+  buyAmount: bigint;
+};
+
+export const getCowswapSellQuote = async ({
   chainId,
   sellToken,
   buyToken,
   sellAmount,
   signal,
-}: GetCowswapSellRateParams): Promise<bigint> => {
+}: GetCowswapSellQuoteParams): Promise<CowswapSellQuote> => {
   const environment = COWSWAP_API_NETWORKS[chainId];
   if (!environment) {
     throw new Error(`CoW API does not support chain ${chainId}`);
@@ -60,11 +66,20 @@ export const getCowswapSellRate = async ({
   );
 
   const { quote } = COWSWAP_QUOTE_RESPONSE_SCHEMA.parse(response);
+  const quotedSellAmount = BigInt(quote.sellAmount);
   const quotedBuyAmount = BigInt(quote.buyAmount);
-  if (quotedBuyAmount === 0n) {
+  if (quotedSellAmount === 0n || quotedBuyAmount === 0n) {
     throw new Error('CoW quote has a zero amount');
   }
 
+  return { sellAmount: quotedSellAmount, buyAmount: quotedBuyAmount };
+};
+
+// buy amount per 1 sell token after network costs, before partner fee, 18 decimals; matches the CoW widget price line
+export const getCowswapSellRate = async (
+  params: GetCowswapSellQuoteParams,
+): Promise<bigint> => {
+  const { buyAmount } = await getCowswapSellQuote(params);
   // the CoW widget divides by the amount before network costs: quote.sellAmount + quote.feeAmount
-  return (quotedBuyAmount * RATE_PRECISION) / sellAmount;
+  return (buyAmount * RATE_PRECISION) / params.sellAmount;
 };

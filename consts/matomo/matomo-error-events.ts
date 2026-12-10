@@ -60,7 +60,7 @@ export const MATOMO_ERROR_EVENTS: Record<
   ],
   [MATOMO_ERROR_EVENTS_TYPES.LIMIT_REACHED]: [
     'Ethereum_Staking_Widget_Errors',
-    'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again. Otherwise, you can swap your Ethereum on 1inch platform instantly.',
+    'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again.',
     'eth_widget_errors_limit_reached',
   ],
   [MATOMO_ERROR_EVENTS_TYPES.DEVICE_LOCKED]: [
