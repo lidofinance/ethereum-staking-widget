@@ -43,7 +43,7 @@
       "hiddenIds": []
     },
     "geo": {
-      "limited": ["US"]
+      "limited": ["US", "PA"]
     },
     "lendLink": {
       "enabled": true
