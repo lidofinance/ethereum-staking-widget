@@ -1,4 +1,7 @@
 import styled, { css } from 'styled-components';
+
+import { MOBILE_MEDIA } from 'styles/constants';
+
 import WarningIconSrc from 'assets/icons/attention-triangle.svg';
 import InfoIconSrc from 'assets/icons/info-warning.svg';
 
@@ -41,10 +44,10 @@ const WarningContainer = styled.div<VaultWarningStyleProps>`
   flex-direction: row;
   align-items: center;
   justify-content: ${({ $centered }) => ($centered ? 'center' : 'flex-start')};
-  gap: ${({ theme }) => theme.spaceMap.sm}px;
-  padding: ${({ theme }) => theme.spaceMap.md}px;
+  gap: var(--lido-app-ui-space-8);
+  padding: var(--lido-app-ui-space-16);
 
-  border-radius: ${({ theme }) => theme.borderRadiusesMap.lg}px;
+  border-radius: 10px;
   background-color: #fdf3e5;
 
   ${({ variant }) =>
@@ -53,8 +56,8 @@ const WarningContainer = styled.div<VaultWarningStyleProps>`
       background-color: var(--lido-app-ui-color-background-secondary);
     `}
 
-  ${({ theme }) => theme.mediaQueries.md} {
-    padding: 12px;
+  ${MOBILE_MEDIA} {
+    padding: var(--lido-app-ui-space-12);
   }
 `;
 
@@ -65,16 +68,12 @@ const WarningContent = styled.div<VaultWarningStyleProps>`
   font-weight: 700;
   line-height: 20px;
 
-  ${({ theme }) => theme.mediaQueries.md} {
-    padding-right: 0px;
-  }
-
-  color: var(--lido-color-warning);
+  color: var(--lido-app-ui-color-text-warning);
   ${({ variant }) =>
     variant === 'info' &&
     css`
       font-weight: 400;
-      color: var(--lido-color-textSecondary);
+      color: var(--lido-app-ui-color-text-secondary);
     `}
 `;
 

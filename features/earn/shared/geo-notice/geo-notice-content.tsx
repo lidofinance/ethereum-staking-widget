@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import { Spinner } from '@lidofinance/lido-app-ui';
 
-import type { GeoNoticeState } from 'utils/geo';
 import { VaultWarning } from 'features/earn/shared/vault-warning/index';
 
 import { GEO_NOTICE_TEXTS } from './consts';
-import { GeoNoticeLoader } from './styles';
+
+import type { ReactNode } from 'react';
+import type { GeoNoticeState } from 'utils/geo';
 
 type GeoNoticeContentProps = {
   state: GeoNoticeState;
@@ -27,7 +28,7 @@ export const GeoNoticeContent = ({
     <VaultWarning
       variant="info"
       centered={centered}
-      icon={isChecking ? <GeoNoticeLoader /> : undefined}
+      icon={isChecking ? <Spinner size="sm" decorative /> : undefined}
     >
       {text}
     </VaultWarning>

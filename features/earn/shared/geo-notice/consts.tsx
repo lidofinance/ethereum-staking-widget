@@ -1,6 +1,6 @@
-import { Link } from '@lidofinance/lido-ui';
-import type { ReactNode } from 'react';
+import { TextLink } from '@lidofinance/lido-app-ui';
 
+import type { ReactNode } from 'react';
 import type { GeoNoticeState } from 'utils/geo';
 
 export const GEO_CHECKING_TEXT =
@@ -12,9 +12,12 @@ export const GEO_CHECKING_SLOW_TEXT =
 export const GEO_LIMITED_TEXT = (
   <>
     In accordance with the{' '}
-    <Link href="https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf">
+    <TextLink
+      size="inherit"
+      href="https://mellow.finance/Runtime-Labs-Vault-Legal-Notice.pdf"
+    >
       Terms of Service
-    </Link>
+    </TextLink>
     , this vault is not available in your current region. Withdrawals remain
     available for funds deposited earlier.
   </>

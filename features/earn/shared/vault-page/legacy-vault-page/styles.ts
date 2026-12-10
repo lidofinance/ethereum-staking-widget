@@ -1,4 +1,4 @@
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 import { StatItem, TextLink, downQuery } from '@lidofinance/lido-app-ui';
 
 import { EarnCard } from '../../earn-card';
@@ -148,18 +148,16 @@ export const UpgradeCard = styled(EarnCard)`
       ),
       var(--lido-app-ui-color-background-surface);
 
-    ${({ theme }) =>
-      theme.name === 'dark' &&
-      css`
-        background:
-          linear-gradient(
-            87deg,
-            rgba(106, 154, 255, 0.2) -11.77%,
-            rgba(201, 172, 255, 0.2) 21.01%,
-            rgba(255, 206, 190, 0.2) 102.78%
-          ),
-          var(--lido-app-ui-color-background-surface);
-      `}
+    [data-lido-theme='dark'] & {
+      background:
+        linear-gradient(
+          87deg,
+          rgba(106, 154, 255, 0.2) -11.77%,
+          rgba(201, 172, 255, 0.2) 21.01%,
+          rgba(255, 206, 190, 0.2) 102.78%
+        ),
+        var(--lido-app-ui-color-background-surface);
+    }
   }
 `;
 

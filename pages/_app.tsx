@@ -5,8 +5,6 @@ import 'nprogress/nprogress.css';
 import '@lidofinance/lido-app-ui/index.css';
 import Head from 'next/head';
 
-import { ToastContainer } from '@lidofinance/lido-ui';
-
 import { SecurityStatusBanner } from 'features/ipfs';
 import { Providers } from 'providers';
 import { Layout } from 'shared/components';
@@ -55,7 +53,6 @@ const AppWrapper = (
           opacity: 'var(--lido-color-darkThemeOpacity)',
         }}
       />
-      <ToastContainer />
       <Layout>
         <MemoApp {...props} />
       </Layout>
