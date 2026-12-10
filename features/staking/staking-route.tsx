@@ -1,7 +1,6 @@
 import Head from 'next/head';
 
 import { SupportL1AndL2Chains } from 'modules/web3';
-import { Layout } from 'shared/v2/layout';
 
 import {
   LegacyRedirect,
@@ -10,25 +9,30 @@ import {
   type StakePath,
 } from './routing';
 import { StakingPage } from './staking-page';
+import { PageContentStyled } from './styles';
+
+import type { ReactNode } from 'react';
 
 type StakingRouteProps = {
   path: StakePath;
+  /** above the page, e.g. the IPFS build's notices */
+  notice?: ReactNode;
 };
 
-/** a staking page in its shell: chain set, path context, layout */
-export const StakingRoute = ({ path }: StakingRouteProps) => {
+/** a staking page: chain set, path context, its column */
+export const StakingRoute = ({ path, notice }: StakingRouteProps) => {
   const { layout, title } = STAKE_PAGES[path];
   return (
-    // every Lido chain: routes check their own; around the whole Layout,
-    // these providers keep chainId state and cannot nest
+    // every Lido chain: routes check their own
     <SupportL1AndL2Chains>
       <StakePathProvider path={path}>
-        <Layout wide={layout === 'wide'}>
+        <PageContentStyled variant={layout === 'wide' ? 'default' : 'narrow'}>
           <Head>
             <title>{`${title} | Lido`}</title>
           </Head>
+          {notice}
           <StakingPage />
-        </Layout>
+        </PageContentStyled>
       </StakePathProvider>
     </SupportL1AndL2Chains>
   );
@@ -39,9 +43,9 @@ type LegacyStakingRouteProps = {
   from: string;
 };
 
-/** an old page: the shell while it goes to its page now */
+/** an old page: an empty column while it goes to its page now */
 export const LegacyStakingRoute = ({ from }: LegacyStakingRouteProps) => (
-  <Layout>
+  <PageContentStyled variant="narrow">
     <LegacyRedirect from={from} />
-  </Layout>
+  </PageContentStyled>
 );

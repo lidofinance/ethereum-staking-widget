@@ -64,7 +64,11 @@ export const StakedPosition = () => {
               </Typography>
             ) : (
               <>
-                <FormatToken amount={position?.totalEthValue} symbol="ETH" />
+                <FormatToken
+                  showAmountTip={false}
+                  amount={position?.totalEthValue}
+                  symbol="ETH"
+                />
                 &nbsp;&nbsp;
                 <Typography
                   as="span"

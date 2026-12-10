@@ -1,5 +1,6 @@
 import { FC, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/router';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { SETTINGS_PATH } from 'consts/urls';
 import { SettingsForm } from 'features/settings/settings-form';
@@ -9,9 +10,10 @@ import {
   parseStakeSegments,
   resolveLegacyRoute,
 } from 'features/staking';
-import { Layout } from 'shared/components';
 import NoSSRWrapper from 'shared/components/no-ssr-wrapper';
 import { usePrefixedReplace } from 'shared/hooks/use-prefixed-history';
+
+import { IPFSInfoBox } from './ipfs-info-box';
 
 const asQuery = (query: Record<string, string | string[] | undefined>) =>
   Object.fromEntries(
@@ -51,11 +53,15 @@ export const HomePageIpfs: FC = () => {
   return (
     <NoSSRWrapper>
       {isSettings ? (
-        <Layout title="Settings">
+        <PageContent variant="narrow">
+          <IPFSInfoBox />
           <SettingsForm />
-        </Layout>
+        </PageContent>
       ) : (
-        <StakingRoute path={stakePath ?? STAKE_PATH.stake} />
+        <StakingRoute
+          path={stakePath ?? STAKE_PATH.stake}
+          notice={<IPFSInfoBox />}
+        />
       )}
     </NoSSRWrapper>
   );

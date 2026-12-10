@@ -5,7 +5,7 @@ import { config } from 'config';
 import { Disclaimer } from './styles';
 
 export const PrivacyNote = () => (
-  <Disclaimer forwardedAs="p" color="tertiary" data-testid="legal-disclaimer">
+  <Disclaimer color="tertiary" data-testid="legal-disclaimer">
     Your privacy matters. We use cookieless analytics and collect only
     anonymized data for improvements. Cookies are used for functionality only.
     For more info read{' '}

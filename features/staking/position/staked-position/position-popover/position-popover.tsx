@@ -46,7 +46,7 @@ const Asset = ({ token }: AssetProps) => (
     end={
       <>
         <Body weight="semibold">
-          <FormatToken amount={token.balance} />
+          <FormatToken showAmountTip={false} amount={token.balance} />
         </Body>
         <Description color="secondary">
           <FormatPrice amount={token.usdValue} />
@@ -79,7 +79,11 @@ export const PositionPopover = ({ position }: PositionPopoverProps) => {
         <Caption color="tertiary">Staked position</Caption>
         <SummaryAmount>
           <H3 as="span">
-            <FormatToken amount={position.totalEthValue} symbol="ETH" />
+            <FormatToken
+              showAmountTip={false}
+              amount={position.totalEthValue}
+              symbol="ETH"
+            />
           </H3>
           <Description as="span" color="secondary">
             <FormatPrice amount={position.totalUsdValue} />

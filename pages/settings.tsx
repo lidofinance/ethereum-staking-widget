@@ -1,15 +1,15 @@
 import { FC } from 'react';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
-import { Layout } from 'shared/components';
 import { SettingsForm } from 'features/settings/settings-form';
 import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 
 const Settings: FC = () => {
   return (
-    <Layout title="Settings">
+    <PageContent variant="narrow">
       <SettingsForm />
-    </Layout>
+    </PageContent>
   );
 };
 

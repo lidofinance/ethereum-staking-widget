@@ -1,7 +1,6 @@
 import { Block } from '@lidofinance/lido-ui';
 import styled from 'styled-components';
 
-import { devicesHeaderMedia } from 'styles/global';
 import { Fallback } from 'shared/wallet/fallback/fallback';
 
 // the CoW card is capped at this width and centered in its iframe
@@ -12,12 +11,6 @@ export const SWAP_CARD_SHADOW = '0px 12px 6px rgba(5, 43, 101, 0.06)';
 export const SwapBlock = styled(Block).attrs({ paddingLess: true })`
   // CoW draws its own card, narrower than the iframe; the gap must not show
   background: transparent;
-  // the page has no subtitle, keep its spacing under the title
-  margin-top: 30px;
-
-  @media ${devicesHeaderMedia.mobile} {
-    margin-top: 20px;
-  }
 `;
 
 export const SwapFallback = styled(Fallback)`

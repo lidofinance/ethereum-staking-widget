@@ -1,8 +1,10 @@
 import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
-import { LINK_ADD_NFT_GUIDE } from 'consts/external-links';
+import { config } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { FaqItem } from 'shared/faq';
+
+const LINK_ADD_NFT_GUIDE = `${config.helpOrigin}/en/articles/7858367-how-do-i-add-the-lido-nft-to-metamask`;
 
 export const LidoNftFaq = () => (
   <FaqItem id="lido-nft" title="What is Lido NFT?">

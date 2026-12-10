@@ -1,10 +1,10 @@
-import type { FC } from 'react';
-
 import Head from 'next/head';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
-import { Layout } from 'shared/components';
-import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
 import { EarnVaultsList } from 'features/earn';
+import { getDefaultStaticProps } from 'utilsApi/get-default-static-props';
+
+import type { FC } from 'react';
 
 const PAGE_TITLE = 'Lido Earn';
 const PAGE_DESCRIPTION =
@@ -12,13 +12,13 @@ const PAGE_DESCRIPTION =
 
 const Earn: FC = () => {
   return (
-    <Layout>
+    <PageContent>
       <Head>
         <title>{`${PAGE_TITLE} | Lido`}</title>
         <meta name="description" content={PAGE_DESCRIPTION} />
       </Head>
       <EarnVaultsList />
-    </Layout>
+    </PageContent>
   );
 };
 

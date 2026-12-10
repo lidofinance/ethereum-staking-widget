@@ -1,6 +1,7 @@
 import { Button, Modal } from '@lidofinance/lido-ui';
 
 import { config } from 'config';
+import { X_URL } from 'consts/external-links';
 import NoSsrWrapper from 'shared/components/no-ssr-wrapper';
 
 import {
@@ -13,8 +14,6 @@ import {
 } from './styles';
 import { useVersionStatus } from './use-version-status';
 import { useAddressValidation } from 'providers/address-validation-provider';
-
-const LIDO_TWITTER_LINK = 'https://twitter.com/LidoFinance';
 
 type WarningContentOptions = {
   isUpdateAvailable: boolean;
@@ -133,11 +132,7 @@ export const SecurityStatusBanner = () => {
           <WarningIcon />
           {content}
           {showTwitterLink && (
-            <a
-              href={LIDO_TWITTER_LINK}
-              target="_self"
-              rel="noopener noreferrer"
-            >
+            <a href={X_URL} target="_self" rel="noopener noreferrer">
               <Button size="sm" fullwidth variant="filled">
                 Check X for more info
               </Button>
