@@ -58,7 +58,7 @@ describe('getCowswapSellRate', () => {
       kind: 'sell',
       sellAmountBeforeFee: '1000000000000000000',
       from: zeroAddress,
-      priceQuality: 'optimal',
+      priceQuality: 'verified',
       signingScheme: 'eip712',
       onchainOrder: false,
     });
