@@ -1,5 +1,5 @@
-import styled from 'styled-components';
-import { SectionTitle } from '@lidofinance/lido-app-ui';
+import styled, { css } from 'styled-components';
+import { PageContent, SectionTitle } from '@lidofinance/lido-app-ui';
 
 import { MOBILE_MEDIA } from 'styles/constants';
 
@@ -25,6 +25,20 @@ export const LinkCards = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--lido-app-ui-space-12);
+`;
+
+// the design's 520px app column; PageContent reads --local-max on its own root,
+// && outranks its `narrow` class
+export const PageContentStyled = styled(PageContent)`
+  ${({ variant }) =>
+    variant === 'narrow' &&
+    css`
+      && {
+        --local-max: 520px;
+        gap: var(--lido-app-ui-space-32);
+        padding-top: var(--lido-app-ui-space-32);
+      }
+    `}
 `;
 
 // under the title: the position, then the tab

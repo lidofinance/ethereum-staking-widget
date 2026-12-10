@@ -1,5 +1,4 @@
 import Head from 'next/head';
-import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { SupportL1AndL2Chains } from 'modules/web3';
 
@@ -10,6 +9,7 @@ import {
   type StakePath,
 } from './routing';
 import { StakingPage } from './staking-page';
+import { PageContentStyled } from './styles';
 
 import type { ReactNode } from 'react';
 
@@ -26,13 +26,13 @@ export const StakingRoute = ({ path, notice }: StakingRouteProps) => {
     // every Lido chain: routes check their own
     <SupportL1AndL2Chains>
       <StakePathProvider path={path}>
-        <PageContent variant={layout === 'wide' ? 'default' : 'narrow'}>
+        <PageContentStyled variant={layout === 'wide' ? 'default' : 'narrow'}>
           <Head>
             <title>{`${title} | Lido`}</title>
           </Head>
           {notice}
           <StakingPage />
-        </PageContent>
+        </PageContentStyled>
       </StakePathProvider>
     </SupportL1AndL2Chains>
   );
@@ -45,7 +45,7 @@ type LegacyStakingRouteProps = {
 
 /** an old page: an empty column while it goes to its page now */
 export const LegacyStakingRoute = ({ from }: LegacyStakingRouteProps) => (
-  <PageContent variant="narrow">
+  <PageContentStyled variant="narrow">
     <LegacyRedirect from={from} />
-  </PageContent>
+  </PageContentStyled>
 );
