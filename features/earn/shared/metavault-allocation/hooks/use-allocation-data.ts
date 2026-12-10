@@ -3,24 +3,29 @@ import { formatUnits } from 'viem';
 
 import { getOwnProperty } from 'utils/get-own-property';
 import { getAllocationProtocolIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
-import { randomColor } from 'features/earn/shared/vault-allocation/utils';
 import type { MetavaultsAllocationFetchedData } from '../apy-data/metavaults-allocation';
 import type {
-  AllocationChartItem,
   AllocationGroup,
   AllocationSubItem,
   AllocationTableData,
   FlatAllocationItem,
 } from '../types';
 import {
-  AVAILABLE_COLOR,
   AVAILABLE_TIP,
   MIN_ALLOCATION_DISPLAY_PERCENT,
   OTHER_TIP,
-  OTHERS_COLOR,
   PENDING_TIP,
   SUBVAULTS_TIP_BY_ID,
+  getChartColor,
 } from '../consts';
+import {
+  type ChartPosition,
+  type ChartSummary,
+  buildNetworkChartData,
+  buildProtocolChartData,
+  getAllocationProtocolKey,
+  getSummaryColor,
+} from './build-chart-data';
 
 type ApiAllocation = MetavaultsAllocationFetchedData['allocations'][number];
 
@@ -71,43 +76,40 @@ const ALLOCATION_SUMMARY_KEYS = ['pending', 'others', 'available'] as const;
 type AllocationSummaryKey = (typeof ALLOCATION_SUMMARY_KEYS)[number];
 type AllocationSummaryRows = Record<
   AllocationSummaryKey,
-  { allocation: number; tvlUSD: number }
+  { allocation: number; tvlUSD: number; byChain: Map<string, number> }
 >;
 
 // Display metadata for summary rows produced from accumulated API entries.
 const ALLOCATION_SUMMARY_META: Record<
   AllocationSummaryKey,
-  { label: string; id: string; info: string; color?: string }
+  { label: string; id: string; info: string }
 > = {
-  available: {
-    label: 'Available',
-    id: 'available',
-    info: AVAILABLE_TIP,
-    color: AVAILABLE_COLOR,
-  },
+  available: { label: 'Available', id: 'available', info: AVAILABLE_TIP },
   pending: { label: 'Pending', id: 'pending', info: PENDING_TIP },
-  others: {
-    label: 'Others',
-    id: 'others',
-    info: OTHER_TIP,
-    color: OTHERS_COLOR,
-  },
+  others: { label: 'Others', id: 'others', info: OTHER_TIP },
 };
 
 const createAllocationSummaryRows = (): AllocationSummaryRows => ({
-  available: { allocation: 0, tvlUSD: 0 },
-  pending: { allocation: 0, tvlUSD: 0 },
-  others: { allocation: 0, tvlUSD: 0 },
+  available: { allocation: 0, tvlUSD: 0, byChain: new Map() },
+  pending: { allocation: 0, tvlUSD: 0, byChain: new Map() },
+  others: { allocation: 0, tvlUSD: 0, byChain: new Map() },
 });
 
+// The chain lets the network view show Available and Pending on their chains.
 const addToAllocationSummaryRow = (
   summaryRows: AllocationSummaryRows,
   key: AllocationSummaryKey,
   allocation: number,
   tvlUSD: number,
+  chain?: string,
 ): void => {
-  summaryRows[key].allocation += allocation;
-  summaryRows[key].tvlUSD += tvlUSD;
+  const row = summaryRows[key];
+  row.allocation += allocation;
+  row.tvlUSD += tvlUSD;
+
+  if (chain) {
+    row.byChain.set(chain, (row.byChain.get(chain) ?? 0) + allocation);
+  }
 };
 
 const logAllocationMovedToOthers = (
@@ -228,6 +230,7 @@ const appendSummaryRows = (
         name: meta.label,
         isSummary: true,
         info: meta.info,
+        color: getSummaryColor(key),
         allocation: summary.allocation,
         tvlUSD: summary.tvlUSD,
       });
@@ -254,6 +257,7 @@ const parseNestedGroup = (
     key: AllocationSummaryKey,
     subSharePercent: number,
     subTvl: number,
+    chain?: string,
   ): void => {
     if (subSharePercent <= 0) return;
 
@@ -261,7 +265,13 @@ const parseNestedGroup = (
     // whole-vault share before merging it into the metavault-level row.
     const topLevelShare = alloc.sharePercent * (subSharePercent / 100);
 
-    addToAllocationSummaryRow(topLevelSummaryRows, key, topLevelShare, subTvl);
+    addToAllocationSummaryRow(
+      topLevelSummaryRows,
+      key,
+      topLevelShare,
+      subTvl,
+      chain,
+    );
     rolledUpAllocation += topLevelShare;
     rolledUpTvlUSD += subTvl;
   };
@@ -277,7 +287,7 @@ const parseNestedGroup = (
     );
 
     if (disposition.type === 'summary') {
-      rollUpToMetavault(disposition.key, sub.sharePercent, subTvl);
+      rollUpToMetavault(disposition.key, sub.sharePercent, subTvl, sub.chain);
     } else if (disposition.type === 'others') {
       logAllocationMovedToOthers(sub.id, disposition.reason);
       rollUpToMetavault('others', sub.sharePercent, subTvl);
@@ -287,6 +297,7 @@ const parseNestedGroup = (
         id: sub.id,
         icon: getAllocationProtocolIcon(sub.protocol, sub.id),
         chain: sub.chain,
+        protocol: getAllocationProtocolKey(sub.protocol, sub.id),
         allocation: sub.sharePercent,
         tvlUSD: subTvl,
       });
@@ -331,6 +342,7 @@ const parseFlatItems = (
         disposition.key,
         alloc.sharePercent,
         tvlUSD,
+        alloc.chain,
       );
     } else if (disposition.type === 'others') {
       moveAllocationToOthers(summaryRows, alloc, tvlUSD, disposition.reason);
@@ -338,6 +350,7 @@ const parseFlatItems = (
       items.push({
         name: alloc.label,
         chain: alloc.chain,
+        protocol: getAllocationProtocolKey(alloc.protocol, alloc.id),
         icon: getAllocationProtocolIcon(alloc.protocol, alloc.id),
         allocation: alloc.sharePercent,
         tvlUSD,
@@ -351,28 +364,45 @@ const parseFlatItems = (
   return items;
 };
 
-type ChartEntry = { name: string; allocation: number; isSummary?: boolean };
+// Nested item shares are relative to their subvault. The bar needs whole-vault shares.
+const getGroupChartPositions = (
+  group: AllocationGroup,
+  parentSharePercent: number,
+): ChartPosition[] =>
+  group.items.map((item) => ({
+    protocol: item.protocol,
+    chain: item.chain,
+    allocation: parentSharePercent * (item.allocation / 100),
+  }));
 
-const getSummaryColor = (entry: ChartEntry): string | undefined =>
-  entry.isSummary
-    ? ALLOCATION_SUMMARY_KEYS.map((key) => ALLOCATION_SUMMARY_META[key]).find(
-        (meta) => meta.label === entry.name,
-      )?.color
-    : undefined;
+const toChartSummaries = (summaryRows: AllocationSummaryRows): ChartSummary[] =>
+  ALLOCATION_SUMMARY_KEYS.map((key) => ({
+    key,
+    label: ALLOCATION_SUMMARY_META[key].label,
+    allocation: summaryRows[key].allocation,
+    // Others has no chain in the network view
+    ...(key !== 'others' && { byChain: summaryRows[key].byChain }),
+  }));
 
-// Summary rows keep their fixed colours. The other entries get a colour from their position.
-const buildChartData = (entries: ChartEntry[]): AllocationChartItem[] => {
-  const total = entries.reduce((sum, e) => sum + e.allocation, 0);
-  if (total <= 0) return [];
-
+// Groups and positions take colours by order. Summary rows keep fixed colours.
+const colorizeDetails = (
+  groups: AllocationGroup[],
+  flatItems: FlatAllocationItem[],
+): {
+  groups: AllocationGroup[];
+  flatItems: FlatAllocationItem[];
+} => {
   let colorIndex = 0;
 
-  return entries.map((entry) => ({
-    name: entry.name,
-    allocation: entry.allocation,
-    isSummary: entry.isSummary,
-    color: getSummaryColor(entry) ?? randomColor(colorIndex++),
-  }));
+  return {
+    groups: groups.map((group) => ({
+      ...group,
+      color: getChartColor(colorIndex++),
+    })),
+    flatItems: flatItems.map((item) =>
+      item.isSummary ? item : { ...item, color: getChartColor(colorIndex++) },
+    ),
+  };
 };
 
 export const useAllocationData = (
@@ -385,6 +415,7 @@ export const useAllocationData = (
       return { lastUpdated: 0, chartData: [], groups: [], totalTvlUsd: 0 };
 
     const groups: AllocationGroup[] = [];
+    const chartPositions: ChartPosition[] = [];
     const flatAllocations: ApiAllocation[] = [];
     const topLevelSummaryRows = createAllocationSummaryRows();
     const labelAllowlist = new Set(
@@ -430,6 +461,9 @@ export const useAllocationData = (
 
         if (isVisible(group.allocation)) {
           groups.push(group);
+          chartPositions.push(
+            ...getGroupChartPositions(group, alloc.sharePercent),
+          );
         } else if (group.allocation > 0) {
           // Only the share left after the roll-up, since the rolled-up part is
           // already counted in the metavault-level summary rows.
@@ -445,7 +479,7 @@ export const useAllocationData = (
       }
     }
 
-    const flatItems = parseFlatItems(
+    const parsedFlatItems = parseFlatItems(
       flatAllocations,
       labelAllowlist,
       hiddenIds,
@@ -453,16 +487,31 @@ export const useAllocationData = (
     );
     groups.sort(sortByAllocationDescending);
 
+    for (const item of parsedFlatItems) {
+      if (!item.isSummary) {
+        chartPositions.push({
+          protocol: item.protocol,
+          chain: item.chain,
+          allocation: item.allocation,
+        });
+      }
+    }
+
     const totalTvlUsd = parseTvlUSD(
       apiData.totalTvl.usd,
       apiData.totalTvl.usd_decimals,
     );
-    const chartData = buildChartData([...groups, ...flatItems]);
+    const chartSummaries = toChartSummaries(topLevelSummaryRows);
+    const { groups: coloredGroups, flatItems } = colorizeDetails(
+      groups,
+      parsedFlatItems,
+    );
 
     return {
       lastUpdated: Number(apiData.lastUpdate),
-      chartData,
-      groups,
+      chartData: buildProtocolChartData(chartPositions, chartSummaries),
+      networkChartData: buildNetworkChartData(chartPositions, chartSummaries),
+      groups: coloredGroups,
       ...(flatItems.length > 0 && { flatItems }),
       totalTvlUsd,
     };

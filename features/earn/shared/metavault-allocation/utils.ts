@@ -25,8 +25,9 @@ export const getBarLabel = (
     allocation: number;
     isSummary?: boolean;
   }>,
+  title = 'Portfolio allocation',
 ): string =>
-  `Portfolio allocation: ${items
+  `${title}: ${items
     .map((item) =>
       isShareVisible(item)
         ? `${item.name} ${formatPercent(item.allocation, 'percent')}`

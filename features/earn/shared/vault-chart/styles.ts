@@ -1,5 +1,4 @@
 import styled from 'styled-components';
-import { SegmentedControl } from '@lidofinance/lido-app-ui';
 
 export const PLOT_HEIGHT = 224;
 
@@ -76,36 +75,5 @@ export const ControlsRow = styled.div`
   /* The metric control stays on the right when the period control is hidden */
   & > :last-child {
     margin-left: auto;
-  }
-`;
-
-/**
- * "Ghost" style of SegmentedControl from Figma. lido-app-ui does not have it.
- * The selectors use the ARIA roles of the library DOM, not its hashed class names.
- * TODO: update when lido-app-ui is ready
- */
-export const GhostSegmentedControl = styled(SegmentedControl)`
-  && {
-    padding: 4px;
-    border: none;
-    background-color: transparent;
-  }
-
-  /* The animated pill of the active tab */
-  && > [aria-hidden='true'] {
-    background-color: var(--lido-app-ui-color-background-default-pressed);
-  }
-
-  &&& > [role='tab'] {
-    color: var(--lido-app-ui-color-text-secondary);
-  }
-
-  &&& > [role='tab']:hover:not(:disabled),
-  &&& > [role='tab'][aria-selected='true'] {
-    color: var(--lido-app-ui-color-text-default);
-  }
-
-  &&& > [role='tab']:disabled {
-    color: var(--lido-app-ui-color-text-disabled);
   }
 `;

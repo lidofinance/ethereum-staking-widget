@@ -1,4 +1,4 @@
-import { Skeleton } from '@lidofinance/lido-app-ui';
+import { SegmentedControl, Skeleton } from '@lidofinance/lido-app-ui';
 import { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
@@ -8,7 +8,7 @@ import {
   type ChartTimeRange,
   type ChartType,
 } from './consts';
-import { ControlsRow, GhostSegmentedControl } from './styles';
+import { ControlsRow } from './styles';
 
 export type VaultPerformanceMatomo = {
   clickChartsTvlTab?: MATOMO_EVENT_TYPE;
@@ -105,7 +105,8 @@ export const PerformanceControls = ({
     if (timeRangeItems.length < 2) return null;
 
     return (
-      <GhostSegmentedControl
+      <SegmentedControl
+        variant="ghost"
         aria-label="Time range"
         items={timeRangeItems}
         value={activeTimeRange}
@@ -118,7 +119,8 @@ export const PerformanceControls = ({
   return (
     <ControlsRow>
       {renderTimeRange()}
-      <GhostSegmentedControl
+      <SegmentedControl
+        variant="ghost"
         aria-label="Metric"
         items={chartItems}
         value={activeChart}

@@ -57,6 +57,30 @@ const DATA: AllocationTableData = {
   ],
 };
 
+const NETWORK_DATA: AllocationTableData = {
+  ...DATA,
+  chartData: [
+    { name: 'Aave', color: 'var(--c1)', allocation: 60 },
+    { name: 'Spark', color: 'var(--c2)', allocation: 39 },
+    {
+      name: 'Unattributed',
+      color: 'var(--c3)',
+      allocation: 1,
+      isSummary: true,
+    },
+  ],
+  networkChartData: [
+    { name: 'Ethereum', color: 'var(--c1)', allocation: 80 },
+    { name: 'Arbitrum', color: 'var(--c2)', allocation: 19 },
+    {
+      name: 'Unattributed',
+      color: 'var(--c3)',
+      allocation: 1,
+      isSummary: true,
+    },
+  ],
+};
+
 const EMPTY_DATA: AllocationTableData = {
   lastUpdated: 0,
   chartData: [],
@@ -125,6 +149,35 @@ describe('AllocationCard', () => {
   });
 });
 
+describe('AllocationCard view tabs', () => {
+  it('shows the tabs and the protocol view when network data exists', () => {
+    const html = render({ data: NETWORK_DATA });
+    const content = text(html);
+
+    expect(html).toContain('data-testid="allocation-view-switcher"');
+    expect(content).toContain('By protocol');
+    expect(content).toContain('By network');
+    expect(html).toContain(
+      'aria-label="Allocation by protocol: Aave 60%, Spark 39%, Unattributed 1%"',
+    );
+    expect(content).toContain('Aave 60%');
+    expect(content).not.toContain('Ethereum');
+  });
+
+  it('hides the tabs without network data', () => {
+    const html = render();
+
+    expect(html).not.toContain('data-testid="allocation-view-switcher"');
+    expect(html).toContain('aria-label="Portfolio allocation:');
+  });
+
+  it('hides the tabs when the network data is empty', () => {
+    const html = render({ data: { ...NETWORK_DATA, networkChartData: [] } });
+
+    expect(html).not.toContain('data-testid="allocation-view-switcher"');
+  });
+});
+
 describe('AllocationDetails', () => {
   const html = renderToStaticMarkup(
     <AllocationDetails groups={DATA.groups} flatItems={DATA.flatItems} />,
@@ -146,6 +199,21 @@ describe('AllocationDetails', () => {
     );
   });
 
+  it('shows a colour dot only for rows with a colour', () => {
+    const withColor = renderToStaticMarkup(
+      <AllocationDetails
+        groups={[{ ...DATA.groups[0], color: 'var(--c1)' }]}
+        flatItems={DATA.flatItems}
+      />,
+    );
+
+    expect(
+      withColor.match(/data-testid="allocation-series-dot"/g),
+    ).toHaveLength(1);
+    expect(withColor).toContain('background-color:var(--c1)');
+    expect(html).not.toContain('data-testid="allocation-series-dot"');
+  });
+
   it('hides the share of a summary row below the display limit', () => {
     expect(content).toContain(
       'Available $83K The amount of tokens available for withdrawals',
@@ -163,6 +231,12 @@ describe('allocation utils', () => {
   it('builds the bar label from visible shares', () => {
     expect(getBarLabel(DATA.chartData)).toBe(
       'Portfolio allocation: Lido stRATEGY 88.9%, wstETH 7.3%, Others 0.9%, Available',
+    );
+  });
+
+  it('uses the given title in the bar label', () => {
+    expect(getBarLabel(NETWORK_DATA.chartData, 'Allocation by protocol')).toBe(
+      'Allocation by protocol: Aave 60%, Spark 39%, Unattributed 1%',
     );
   });
 });

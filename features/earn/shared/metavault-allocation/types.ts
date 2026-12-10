@@ -14,6 +14,7 @@ export type AllocationSubItem = {
   id: string;
   label: string;
   chain: string;
+  protocol?: string;
   allocation: number;
   tvlUSD: number;
   tvlETH?: bigint;
@@ -23,6 +24,7 @@ export type AllocationSubItem = {
 export type AllocationGroup = {
   name: string;
   info?: ReactNode;
+  color?: string;
   allocation: number;
   tvlUSD: number;
   items: AllocationSubItem[];
@@ -33,6 +35,8 @@ export type FlatAllocationItem = {
   isSummary?: boolean;
   info?: ReactNode;
   chain?: string;
+  protocol?: string;
+  color?: string;
   icon?: React.FunctionComponent;
   allocation: number;
   tvlUSD: number;
@@ -41,6 +45,7 @@ export type FlatAllocationItem = {
 export type AllocationTableData = {
   lastUpdated: number;
   chartData: AllocationChartItem[];
+  networkChartData?: AllocationChartItem[];
   groups: AllocationGroup[];
   flatItems?: FlatAllocationItem[];
   totalTvlUsd?: number;
