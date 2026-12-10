@@ -26,7 +26,7 @@ export const UpdatedTooltip = styled(InfoTooltip)`
   }
 `;
 
-// Total, bar and legend
+// Total, view tabs, bar and legend
 
 export const Overview = styled.div`
   display: flex;
@@ -34,17 +34,27 @@ export const Overview = styled.div`
   gap: var(--lido-app-ui-space-12);
 `;
 
+export const TotalRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--lido-app-ui-space-8);
+`;
+
 export const Total = styled.div`
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--lido-app-ui-space-8);
+  min-width: 0;
 `;
 
 export const BarBlock = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--lido-app-ui-space-4);
+  gap: var(--lido-app-ui-space-8);
 `;
 
 // lido-app-ui ProgressBar is a pill of 8px or 4px with role=progressbar.
@@ -66,28 +76,29 @@ export const BarSegment = styled.span`
 export const Legend = styled.ul`
   display: flex;
   flex-wrap: wrap;
-  gap: var(--lido-app-ui-space-8) var(--lido-app-ui-space-16);
+  gap: var(--lido-app-ui-space-8) var(--lido-app-ui-space-24);
   margin: 0;
-  padding: 2px 0 0;
+  padding: 0;
   list-style: none;
 `;
 
 export const LegendItem = styled.li`
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--lido-app-ui-space-8);
+`;
+
+export const LegendCategory = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lido-app-ui-space-4);
 `;
 
 export const LegendDot = styled.span`
   flex-shrink: 0;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-`;
-
-export const LegendText = styled.span`
-  display: inline-flex;
-  gap: var(--lido-app-ui-space-4);
 `;
 
 // Expanded details
@@ -95,7 +106,7 @@ export const LegendText = styled.span`
 export const Details = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--lido-app-ui-space-24);
+  gap: var(--lido-app-ui-space-20);
 `;
 
 export const GroupBlock = styled.div`
@@ -120,9 +131,16 @@ export const SummaryLine = styled.div`
 export const SummaryName = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0 var(--lido-app-ui-space-8);
   min-width: 0;
+`;
+
+export const SeriesDot = styled.span`
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 `;
 
 export const SummaryValue = styled.span`
@@ -131,13 +149,15 @@ export const SummaryValue = styled.span`
 
 // Strategy table
 
+// The table is 20px to the right of the group name, as in the design.
 export const StrategyTable = styled.table`
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
+  width: calc(100% - 20px);
+  margin-left: 20px;
+  border-collapse: collapse;
 
   th,
   td {
+    box-sizing: border-box;
     padding: 0 0 0 var(--lido-app-ui-space-16);
     text-align: right;
     white-space: nowrap;
@@ -145,47 +165,38 @@ export const StrategyTable = styled.table`
 
   th:first-child,
   td:first-child {
-    padding-left: var(--lido-app-ui-space-12);
+    padding-left: 0;
     text-align: left;
     white-space: normal;
   }
 
-  th:last-child,
-  td:last-child {
-    padding-right: var(--lido-app-ui-space-12);
-  }
-
   th {
     height: 36px;
+    padding-top: var(--lido-app-ui-space-8);
+    padding-bottom: var(--lido-app-ui-space-8);
     font-weight: inherit;
-    background-color: var(--lido-app-ui-color-background-default);
-  }
-
-  th:first-child {
-    border-radius: 10px 0 0 10px;
-  }
-
-  th:last-child {
-    border-radius: 0 10px 10px 0;
   }
 
   td {
     height: 48px;
     padding-top: var(--lido-app-ui-space-12);
     padding-bottom: var(--lido-app-ui-space-12);
-    box-sizing: border-box;
   }
 
   @media ${downQuery('xs')} {
-    th,
-    td {
+    th + th,
+    td + td {
       padding-left: var(--lido-app-ui-space-8);
     }
   }
 `;
 
-// The design column width is 52px. The 16px left padding is the column gap.
-export const NumberHeader = styled.th`
+// Design column widths are 40px and 52px. The 16px left padding is the column gap.
+export const ShareHeader = styled.th`
+  width: 56px;
+`;
+
+export const TvlHeader = styled.th`
   width: 68px;
 `;
 

@@ -15,7 +15,6 @@ import { STG_VAULT_DESCRIPTION } from './consts';
 import { STGPosition } from './components/stg-position';
 import { STGFaq, RISKS_FAQ_ID } from './faq/stg-faq';
 import { useSTGVaultDetails } from './components/stg-vault-details';
-import { Allocation } from './allocation';
 
 import { VaultStgIcon } from 'assets/earn';
 
@@ -65,7 +64,6 @@ export const VaultPageSTG = () => {
       upgradeToken={TOKENS.streth}
       isDeprecated={isVaultDeprecated}
       details={details}
-      extraCards={<Allocation />}
       disclosure={<Disclosure />}
       faqContent={<STGFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.strategyBackToAllVaults}

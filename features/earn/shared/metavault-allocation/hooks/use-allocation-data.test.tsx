@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import type { MetavaultsAllocationFetchedData } from '../apy-data/metavaults-allocation';
 import type { AllocationTableData } from '../types';
-import { randomColor } from 'features/earn/shared/vault-allocation/utils';
 
 import { useAllocationData } from './use-allocation-data';
 
@@ -866,45 +865,153 @@ describe('useAllocationData grouping and sorting', () => {
   });
 });
 
-describe('useAllocationData chart colours', () => {
-  it('uses dynamic colours and fixed colours for Others and Available', () => {
-    const result = getAllocationData(
+const chart01 = 'var(--lido-app-ui-color-chart-01)';
+const chart02 = 'var(--lido-app-ui-color-chart-02)';
+const chart03 = 'var(--lido-app-ui-color-chart-03)';
+const availableColor = 'var(--lido-app-ui-color-chart-12)';
+const pendingColor = 'var(--lido-app-ui-color-chart-11)';
+const unattributedColor = 'var(--lido-app-ui-color-text-secondary)';
+
+const sumAllocations = (items: { allocation: number }[]): number =>
+  items.reduce((sum, item) => sum + item.allocation, 0);
+
+// Subvault 60%: Aave 50% (30% of total) on Ethereum, Spark 25% (15%) on
+// Arbitrum, nested Available 25% (15%) on Base.
+// Flat: Aave 20% on Base, Pending 4% on Ethereum, Others 6%.
+const createMixedData = (): MetavaultsAllocationFetchedData =>
+  createData([
+    createFlatAllocation({
+      type: 'nested',
+      id: 'vault',
+      label: 'Vault',
+      sharePercent: 60,
+      allocations: [
+        createNestedAllocation('large', 50, { protocol: 'aave' }),
+        createNestedAllocation('medium', 25, {
+          protocol: 'spark',
+          chain: 'arbitrum',
+        }),
+        createNestedAllocation('wsteth', 25, {
+          category: 'token',
+          protocol: undefined,
+          chain: 'base',
+        }),
+      ],
+    }),
+    createFlatAllocation({
+      id: 'small',
+      label: 'Small',
+      sharePercent: 20,
+      protocol: 'aave',
+      chain: 'base',
+    }),
+    createFlatAllocation({
+      id: 'pending',
+      label: 'Pending',
+      category: 'pending-deposits',
+      protocol: undefined,
+      sharePercent: 4,
+    }),
+    createFlatAllocation({ id: 'unknown', label: 'Unknown', sharePercent: 6 }),
+  ]);
+
+describe('useAllocationData chart by protocol', () => {
+  it('merges positions of one protocol and puts summary entries last', () => {
+    const { chartData } = getAllocationData(createMixedData());
+
+    expect(chartData).toEqual([
+      { name: 'Aave', allocation: 50, color: chart01 },
+      { name: 'Spark', allocation: 15, color: chart02 },
+      {
+        name: 'Available',
+        allocation: 15,
+        isSummary: true,
+        color: availableColor,
+      },
+      { name: 'Pending', allocation: 4, isSummary: true, color: pendingColor },
+      {
+        name: 'Unattributed',
+        allocation: 6,
+        isSummary: true,
+        color: unattributedColor,
+      },
+    ]);
+  });
+
+  it('shows earnUSD as its own protocol', () => {
+    const { chartData } = getAllocationData(
       createData([
         createFlatAllocation({
-          type: 'nested',
-          id: 'vault',
+          id: 'earnusd',
           label: 'Vault',
-          sharePercent: 80,
-          allocations: [createNestedAllocation('large', 100)],
-        }),
-        createFlatAllocation({
-          id: 'medium',
-          label: 'Medium',
-          sharePercent: 10,
-        }),
-        createFlatAllocation({ id: 'small', label: 'Small', sharePercent: 5 }),
-        createFlatAllocation({
-          id: 'others',
-          label: 'Unknown',
-          sharePercent: 3,
-        }),
-        createFlatAllocation({
-          id: 'available',
-          label: 'Available',
-          category: 'token',
-          sharePercent: 2,
+          protocol: 'mellow-core-vault',
+          sharePercent: 100,
         }),
       ]),
     );
 
-    expect(
-      result.chartData.map(({ name, color }) => ({ name, color })),
-    ).toEqual([
-      { name: 'Vault', color: randomColor(0) },
-      { name: 'Medium', color: randomColor(1) },
-      { name: 'Small', color: randomColor(2) },
-      { name: 'Others', color: '#dd11e8' },
-      { name: 'Available', color: '#00ccb3' },
+    expect(chartData.map(({ name }) => name)).toEqual(['earnUSD vault']);
+  });
+
+  it('uses the protocol key as a name if there is no label for it', () => {
+    const { chartData } = getAllocationData(
+      createData([
+        createFlatAllocation({
+          protocol: 'new-protocol',
+          sharePercent: 100,
+        }),
+      ]),
+    );
+
+    expect(chartData.map(({ name }) => name)).toEqual(['New protocol']);
+  });
+});
+
+describe('useAllocationData chart by network', () => {
+  it('puts positions, Available and Pending on their chains', () => {
+    const { networkChartData } = getAllocationData(createMixedData());
+
+    // Base: Small 20% + nested Available 15%.
+    // Ethereum: Aave 30% + Pending 4%.
+    expect(networkChartData).toEqual([
+      { name: 'Base', allocation: 35, color: chart01 },
+      { name: 'Ethereum', allocation: 34, color: chart02 },
+      { name: 'Arbitrum', allocation: 15, color: chart03 },
+      {
+        name: 'Unattributed',
+        allocation: 6,
+        isSummary: true,
+        color: unattributedColor,
+      },
+    ]);
+  });
+
+  it('keeps the same total in both views and in the details', () => {
+    const data = getAllocationData(createMixedData());
+    const detailsTotal = sumAllocations([
+      ...data.groups,
+      ...(data.flatItems ?? []),
+    ]);
+
+    expect(sumAllocations(data.chartData)).toBeCloseTo(detailsTotal);
+    expect(sumAllocations(data.networkChartData ?? [])).toBeCloseTo(
+      detailsTotal,
+    );
+  });
+});
+
+describe('useAllocationData details colours', () => {
+  it('gives groups and positions colours by order and fixed colours to summary rows', () => {
+    const { groups, flatItems } = getAllocationData(createMixedData());
+
+    expect(groups.map(({ name, color }) => ({ name, color }))).toEqual([
+      { name: 'Vault', color: chart01 },
+    ]);
+    expect(flatItems?.map(({ name, color }) => ({ name, color }))).toEqual([
+      { name: 'Small', color: chart02 },
+      { name: 'Pending', color: pendingColor },
+      { name: 'Others', color: unattributedColor },
+      { name: 'Available', color: availableColor },
     ]);
   });
 });

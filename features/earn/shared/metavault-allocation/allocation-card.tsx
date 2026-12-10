@@ -66,6 +66,7 @@ const AllocationContent = ({ data }: { data: AllocationTableData }) => {
       <AllocationOverview
         totalTvlUsd={data.totalTvlUsd}
         chartData={data.chartData}
+        networkChartData={data.networkChartData}
       />
       <Divider />
       {isExpanded && (

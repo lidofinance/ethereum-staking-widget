@@ -14,7 +14,8 @@ import { isShareVisible } from './utils';
 import {
   Details,
   GroupBlock,
-  NumberHeader,
+  SeriesDot,
+  ShareHeader,
   StrategyIcon,
   StrategyName,
   StrategyTable,
@@ -22,6 +23,7 @@ import {
   SummaryLine,
   SummaryName,
   SummaryValue,
+  TvlHeader,
 } from './styles';
 
 type AllocationSummaryRowProps = {
@@ -29,6 +31,7 @@ type AllocationSummaryRowProps = {
   allocation: number;
   tvlUSD: number;
   info?: ReactNode;
+  color?: string;
   showShare: boolean;
 };
 
@@ -37,11 +40,19 @@ const AllocationSummaryRow = ({
   allocation,
   tvlUSD,
   info,
+  color,
   showShare,
 }: AllocationSummaryRowProps) => (
   <Summary>
     <SummaryLine>
       <SummaryName>
+        {color && (
+          <SeriesDot
+            aria-hidden="true"
+            data-testid="allocation-series-dot"
+            style={{ backgroundColor: color }}
+          />
+        )}
         <Typography as="h3" variant="body" weight="semibold" color="default">
           {name}
         </Typography>
@@ -94,7 +105,7 @@ const StrategyRow = ({ item }: { item: AllocationSubItem }) => (
 );
 
 const HeaderCell = ({ children }: { children: ReactNode }) => (
-  <Typography as="span" variant="description" color="secondary">
+  <Typography as="span" variant="description" color="tertiary">
     {children}
   </Typography>
 );
@@ -106,6 +117,7 @@ const AllocationGroupBlock = ({ group }: { group: AllocationGroup }) => (
       allocation={group.allocation}
       tvlUSD={group.tvlUSD}
       info={group.info}
+      color={group.color}
       showShare
     />
     {group.items.length > 0 && (
@@ -115,12 +127,12 @@ const AllocationGroupBlock = ({ group }: { group: AllocationGroup }) => (
             <th scope="col">
               <HeaderCell>Strategy</HeaderCell>
             </th>
-            <NumberHeader scope="col">
+            <ShareHeader scope="col">
               <HeaderCell>Share</HeaderCell>
-            </NumberHeader>
-            <NumberHeader scope="col">
+            </ShareHeader>
+            <TvlHeader scope="col">
               <HeaderCell>TVL</HeaderCell>
-            </NumberHeader>
+            </TvlHeader>
           </tr>
         </thead>
         <tbody>
@@ -157,6 +169,7 @@ export const AllocationDetails = ({
           allocation={item.allocation}
           tvlUSD={item.tvlUSD}
           info={item.info}
+          color={item.color}
           showShare={isShareVisible(item)}
         />
       ),
