@@ -1,5 +1,6 @@
 import type { ContentSecurityPolicyOption } from 'next-secure-headers/lib/rules';
 import { createContentSecurityPolicy } from 'scripts/csp/content-security-policy.mjs';
+import { THEME_SCRIPT_HASH } from 'scripts/csp/theme-script.mjs';
 
 // Don't use absolute import here!
 // code'''
@@ -27,4 +28,5 @@ export const contentSecurityPolicy: ContentSecurityPolicyOption =
     developmentMode: config.developmentMode,
     ipfsMode: config.ipfsMode,
     ipfsBaseScriptHash: IPFS_BASE_SCRIPT_HASH,
+    themeScriptHash: THEME_SCRIPT_HASH,
   });

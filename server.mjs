@@ -17,6 +17,7 @@ import {
   createCspHeader,
   setCspHeaderOnHtml,
 } from './scripts/csp/csp-header.mjs';
+import { THEME_SCRIPT_HASH } from './scripts/csp/theme-script.mjs';
 import { overrideCacheControl } from './scripts/cache-control.mjs';
 
 const dev = process.env.NODE_ENV !== 'production';
@@ -50,6 +51,7 @@ app
         ...cspInputsFromEnv(),
         developmentMode: process.env.NODE_ENV === 'development',
         ipfsMode: false,
+        themeScriptHash: THEME_SCRIPT_HASH,
       }),
     );
 
