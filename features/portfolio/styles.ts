@@ -47,7 +47,7 @@ export const TabsUpdate = styled.div`
 
 export const PortfolioCard = styled.div`
   // side padding; full-bleed children such as the activity table use it
-  --portfolio-gutter: ${({ theme }) => theme.spaceMap.xxl}px;
+  --portfolio-gutter: var(--lido-app-ui-space-32);
 
   display: flex;
   flex-direction: column;
@@ -57,18 +57,17 @@ export const PortfolioCard = styled.div`
   border-radius: 20px;
   background: var(--lido-app-ui-color-background-surface);
 
-  // the card spans the screen over the lido-ui Container gutter
+  // the card spans the screen over the page gutter, its content stays on it
   @media ${COMPACT_QUERY} {
-    margin: 0 -${({ theme }) => theme.spaceMap.xxl}px;
+    --portfolio-gutter: var(--lido-app-ui-page-gutter);
+
+    margin: 0 calc(-1 * var(--lido-app-ui-page-gutter));
     padding-top: var(--lido-app-ui-space-24);
     padding-bottom: var(--lido-app-ui-space-24);
     border-radius: 0;
   }
 
-  ${({ theme }) => theme.mediaQueries.lg} {
-    --portfolio-gutter: ${({ theme }) => theme.spaceMap.lg}px;
-
-    margin: 0 -${({ theme }) => theme.spaceMap.lg}px;
+  @media ${downQuery('md')} {
     padding-top: var(--lido-app-ui-space-16);
     padding-bottom: var(--lido-app-ui-space-16);
   }

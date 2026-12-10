@@ -225,19 +225,16 @@ describe('ManifestSchema', () => {
     it('replaces base arrays with network arrays', () => {
       const result = parseManifest({
         baseConfig: {
-          multiChainBanner: [1, 10],
           earnVaults: [{ name: 'eth' }, { name: 'usd' }],
         },
         '1': {
           ...validEntry,
           config: {
-            multiChainBanner: [],
             earnVaults: [{ name: 'usd' }],
           },
         },
       });
 
-      expect(result['1']?.config.multiChainBanner).toEqual([]);
       expect(result['1']?.config.earnVaults.map(({ name }) => name)).toEqual([
         'usd',
       ]);
@@ -638,38 +635,6 @@ describe('ManifestSchema', () => {
     });
     expect(result['1']?.config).not.toHaveProperty('pages');
     expect(result['1']?.config.products.earn.disabled).toBe(false);
-  });
-
-  describe('config.multiChainBanner', () => {
-    it('accepts valid chain id list', () => {
-      const result = parseManifest({
-        '1': { ...validEntry, config: { multiChainBanner: [1, 137, 10] } },
-      });
-      expect(result['1']?.config?.multiChainBanner).toEqual([1, 137, 10]);
-    });
-
-    it('throws on duplicate chain ids', () => {
-      expect(() =>
-        parseManifest({
-          '1': { ...validEntry, config: { multiChainBanner: [1, 1] } },
-        }),
-      ).toThrow();
-    });
-
-    it('throws on chain id less than 1', () => {
-      expect(() =>
-        parseManifest({
-          '1': { ...validEntry, config: { multiChainBanner: [0] } },
-        }),
-      ).toThrow();
-    });
-
-    it('defaults to empty array when omitted', () => {
-      const result = parseManifest({
-        '1': { ...validEntry, config: {} },
-      });
-      expect(result['1']?.config?.multiChainBanner).toEqual([]);
-    });
   });
 
   describe('config.api', () => {

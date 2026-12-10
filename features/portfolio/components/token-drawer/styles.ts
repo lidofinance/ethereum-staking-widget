@@ -117,7 +117,7 @@ export const ActionLink = styled(LocalLink)<{ $highlight?: boolean }>`
   white-space: nowrap;
   text-decoration: none;
 
-  // beats the global link colours of lido-ui in every state
+  // beats the global link colors (styles/global.ts) in every state
   &&,
   &&:link,
   &&:visited,

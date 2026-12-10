@@ -3,6 +3,7 @@ import { TextLink } from '@lidofinance/lido-app-ui';
 import { config } from 'config';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { FaqLink } from 'shared/faq';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { GGV_WITHDRAW_PATH } from '../consts';
@@ -64,12 +65,14 @@ export const VaultPageGGV = () => {
       faqContent={<GGVFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.ggvBackToAllVaults}
       sidePanel={
-        <VaultSidePanel
-          title="Withdraw"
-          before={<GGVPosition requests={<GGVWithdrawRequests />} />}
-        >
-          <GGVWithdrawForm />
-        </VaultSidePanel>
+        <TransactionStageModalProvider>
+          <VaultSidePanel
+            title="Withdraw"
+            before={<GGVPosition requests={<GGVWithdrawRequests />} />}
+          >
+            <GGVWithdrawForm />
+          </VaultSidePanel>
+        </TransactionStageModalProvider>
       }
     />
   );

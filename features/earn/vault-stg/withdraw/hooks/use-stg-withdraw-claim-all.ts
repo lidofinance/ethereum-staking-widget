@@ -16,7 +16,7 @@ import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-mo
 import { useSTGWithdrawRequests } from './use-stg-withdraw-requests';
 import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useSTGWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();

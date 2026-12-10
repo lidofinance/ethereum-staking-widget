@@ -17,7 +17,7 @@ import type { EthDepositToken } from '../../types';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKENS } from 'consts/tokens';
 import { useEthVaultDepositSteth } from './use-deposit-steth';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 type UseEthVaultDepositArgs = {
   onRetry?: TxRetryHandler;

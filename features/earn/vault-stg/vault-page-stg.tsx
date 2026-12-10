@@ -3,6 +3,7 @@ import { TextLink } from '@lidofinance/lido-app-ui';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS } from 'consts/tokens';
 import { FaqLink } from 'shared/faq';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { STG_WITHDRAW_PATH } from '../consts';
@@ -69,22 +70,24 @@ export const VaultPageSTG = () => {
       faqContent={<STGFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.strategyBackToAllVaults}
       sidePanel={
-        <VaultSidePanel
-          title="Withdraw"
-          before={
-            <STGPosition
-              requests={
-                // old deposit requests still need Cancel and Claim
-                <>
-                  <STGDepositRequests />
-                  <STGWithdrawRequests />
-                </>
-              }
-            />
-          }
-        >
-          <STGWithdrawForm />
-        </VaultSidePanel>
+        <TransactionStageModalProvider>
+          <VaultSidePanel
+            title="Withdraw"
+            before={
+              <STGPosition
+                requests={
+                  // old deposit requests still need Cancel and Claim
+                  <>
+                    <STGDepositRequests />
+                    <STGWithdrawRequests />
+                  </>
+                }
+              />
+            }
+          >
+            <STGWithdrawForm />
+          </VaultSidePanel>
+        </TransactionStageModalProvider>
       }
     />
   );

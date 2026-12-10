@@ -50,7 +50,7 @@ const itemStyles = css`
 export const MenuLink = styled(LocalLink)`
   ${itemStyles}
 
-  // beats the global link colours of lido-ui in every state
+  // beats the global link colors (styles/global.ts) in every state
   &&,
   &&:link,
   &&:visited,

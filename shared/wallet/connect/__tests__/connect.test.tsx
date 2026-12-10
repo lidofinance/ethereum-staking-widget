@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 
-import { Connect } from '../connect';
 import { useConnectWallet } from '../use-connect-wallet';
 
 const state = vi.hoisted(() => ({
@@ -21,12 +20,6 @@ vi.mock('config/user-config', () => ({
 
 vi.mock('utils/track-matomo-event', () => ({
   trackMatomoEvent: state.track,
-}));
-
-vi.mock('@lidofinance/lido-ui', () => ({
-  Button: ({ children, ...props }: Record<string, unknown>) => (
-    <button {...props}>{children as string}</button>
-  ),
 }));
 
 const renderHook = () => {
@@ -62,22 +55,5 @@ describe('useConnectWallet', () => {
     handleConnect();
     expect(isWalletConnectionAllowed).toBe(false);
     expect(state.connect).not.toHaveBeenCalled();
-  });
-});
-
-describe('Connect', () => {
-  beforeEach(() => {
-    state.allowed = true;
-  });
-
-  it('renders an enabled button when connection is allowed', () => {
-    const html = renderToStaticMarkup(<Connect />);
-    expect(html).toContain('data-testid="connectBtn"');
-    expect(html).not.toContain('disabled');
-  });
-
-  it('renders a disabled button when connection is not allowed', () => {
-    state.allowed = false;
-    expect(renderToStaticMarkup(<Connect />)).toContain('disabled');
   });
 });

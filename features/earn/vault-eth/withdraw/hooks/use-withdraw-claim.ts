@@ -8,7 +8,7 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
 import { useEthVaultWithdrawFormData } from './use-withdraw-form-data';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useEthVaultWithdrawClaim = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();

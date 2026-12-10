@@ -16,7 +16,6 @@ import {
   isSupportedL1Chain,
 } from 'consts/chains';
 import { config } from 'config';
-import { ModalProvider } from 'providers/modal-provider';
 
 import {
   getChainTypeByChainId,
@@ -220,10 +219,7 @@ export const SupportL1AndL2Chains: React.FC<React.PropsWithChildren> = ({
 
   return (
     <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
+      <LidoSDKL2Provider>{children}</LidoSDKL2Provider>
     </DappChainContext.Provider>
   );
 };
@@ -245,10 +241,7 @@ export const SupportL1AndCustomL2Chains: React.FC<
 
   return (
     <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
+      <LidoSDKL2Provider>{children}</LidoSDKL2Provider>
     </DappChainContext.Provider>
   );
 };

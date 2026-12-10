@@ -1,160 +1,129 @@
-import type { Hash } from 'viem';
-import { useShowCallsStatus } from 'wagmi';
-import { Link, type TextColors } from '@lidofinance/lido-ui';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
+import { Description, Stack } from '@lidofinance/lido-app-ui';
+
 import {
-  type TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import {
-  TxStagePending,
-  TxStageSign,
-} from 'shared/transaction-modal/tx-stages-basic';
-import {
-  StageIconSuccess,
-  StageIconFail,
-  StageIconLimit,
-} from 'shared/transaction-modal/tx-stages-basic/icons';
-import { TransactionModalContent } from 'shared/transaction-modal/transaction-modal-content';
-import { TxLinkEtherscan } from 'shared/components/tx-link-etherscan';
+  AWAITING_BLOCK_CONFIRMATION,
+  TransactionLink,
+  TxAmount,
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+import { getTokenDecimals } from 'utils/token-decimals';
+
 import { ClaimAmounts } from '../../components/withdraw-claim-amounts';
-import {
-  ClaimDescription,
-  ClaimResultItem,
-  ClaimDetail,
-  ClaimStatus,
-  ClaimStatusLabel,
-} from '../../components/withdraw-claim-amounts/styles';
+
+import type { Hash } from 'viem';
 import type { TokenClaim } from '../claim-all-utils';
 
-const statuses: Record<
-  TokenClaim['status'],
-  { label: string; color: TextColors } | null
-> = {
-  'not-started': { label: 'Not started', color: 'secondary' },
-  rejected: { label: 'Rejected in wallet', color: 'secondary' }, // reject is a deliberate choice, not a fault to flag in red
-  submitted: { label: 'Awaiting multisig approval', color: 'secondary' },
-  claimed: null, // the modal title and the Etherscan link already show success
-  failed: { label: 'Failed', color: 'error' },
+// a claimed token needs no label: the title and its tx link say it
+const STATUS_LABELS: Record<TokenClaim['status'], string | null> = {
+  'not-started': 'Not started',
+  // a deliberate choice, not a fault to flag in red
+  rejected: 'Rejected in wallet',
+  submitted: 'Awaiting multisig approval',
+  claimed: null,
+  failed: 'Failed',
 };
 
-const BatchLink = ({ callId }: { callId: string }) => {
-  const { mutate: showCallsStatus, isPending } = useShowCallsStatus();
-  return (
-    <Link
-      aria-disabled={isPending}
-      onClick={() => {
-        if (!isPending) showCallsStatus({ id: callId });
-      }}
-    >
-      Show transactions in wallet
-    </Link>
-  );
+type ClaimResultProps = {
+  claim: TokenClaim;
+  chainId: number;
 };
 
-const ClaimResult = ({ claim }: { claim: TokenClaim }) => {
-  const status = statuses[claim.status];
-  const link = claim.txHash && (
-    <TxLinkEtherscan txHash={claim.txHash} text="View on Etherscan" />
-  );
-
+const ClaimResult = ({ claim, chainId }: ClaimResultProps) => {
+  const label = STATUS_LABELS[claim.status];
   return (
-    <ClaimResultItem>
-      <ClaimAmounts amounts={[claim]} />
-      {(status || link) && (
-        <ClaimStatus>
-          {status && (
-            <ClaimStatusLabel color={status.color}>
-              {status.label}
-            </ClaimStatusLabel>
+    <Stack gap={4} align="center">
+      <TxAmount
+        amount={claim.amount}
+        symbol={claim.token}
+        decimals={getTokenDecimals(claim.token)}
+      />
+      {(label || claim.txHash) && (
+        <Stack direction="row" gap={8} align="center" justify="center" wrap>
+          {label && (
+            <Description
+              as="span"
+              color={claim.status === 'failed' ? 'error' : 'secondary'}
+            >
+              {label}
+            </Description>
           )}
-          {link && (
-            <span>
-              {status && <span aria-hidden="true">· </span>}
-              {link}
-            </span>
+          {claim.txHash && (
+            <TransactionLink
+              txId={claim.txHash}
+              chainId={chainId}
+              isAA={false}
+            />
           )}
-        </ClaimStatus>
+        </Stack>
       )}
-    </ClaimResultItem>
+    </Stack>
   );
 };
 
-const getStages = (transitStage: TransactionModalTransitStage) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const titleOf = (claims: TokenClaim[]) => {
+  if (claims.every(({ status }) => status === 'claimed'))
+    return 'Claim complete';
+  if (claims.some(({ status }) => status === 'claimed')) {
+    return 'Some withdrawals have been claimed';
+  }
+  return 'Withdrawals have not been claimed';
+};
+
+const getStages = (stage: TxStageKit) => ({
+  ...stage.general,
+
   sign: (claims: TokenClaim[], step?: string) =>
-    transitStage(
-      <TxStageSign
-        title={`Claim ${claims.length === 1 ? claims[0].token + ' ' : ''}withdrawals`}
-        description={
-          <ClaimDescription>
-            {step && <ClaimDetail>{step}</ClaimDetail>}
-            <ClaimAmounts amounts={claims} />
-          </ClaimDescription>
-        }
-      />,
-    ),
+    stage.show({
+      type: 'loading',
+      title: 'You are claiming',
+      subTitle: <ClaimAmounts amounts={claims} />,
+      description: step ?? 'Proceed in your wallet',
+    }),
+
   pending: (
     claims: TokenClaim[],
     txHash?: Hash,
     isAA?: boolean,
     step?: string,
   ) =>
-    transitStage(
-      <TxStagePending
-        title={`Claiming ${claims.length === 1 ? claims[0].token + ' ' : ''}withdrawals`}
-        description={
-          <ClaimDescription>
-            {step && <ClaimDetail>{step}</ClaimDetail>}
-            <ClaimAmounts amounts={claims} />
-          </ClaimDescription>
-        }
-        txHash={txHash}
-        isAA={isAA}
-      />,
-    ),
+    stage.show({
+      type: 'loading',
+      title: 'Claiming in progress',
+      subTitle: <ClaimAmounts amounts={claims} />,
+      description: step ?? AWAITING_BLOCK_CONFIRMATION,
+      bottomCTA: txHash && (
+        <TransactionLink txId={txHash} chainId={stage.chainId} isAA={!!isAA} />
+      ),
+    }),
+
   result: (
     claims: TokenClaim[],
     options: { callId?: string; error?: string } = {},
   ) => {
     const allClaimed = claims.every(({ status }) => status === 'claimed');
-    const someClaimed = claims.some(({ status }) => status === 'claimed');
-    transitStage(
-      <TransactionModalContent
-        icon={
-          allClaimed ? (
-            <StageIconSuccess />
-          ) : someClaimed ? (
-            <StageIconLimit />
-          ) : (
-            <StageIconFail />
-          )
-        }
-        title={
-          allClaimed
-            ? 'Withdrawals have been claimed.'
-            : someClaimed
-              ? 'Some withdrawals have been claimed.'
-              : 'Withdrawals have not been claimed.'
-        }
-        description={
-          <ClaimDescription>
-            {claims.map((claim) => (
-              <ClaimResult key={claim.token} claim={claim} />
-            ))}
-            {options.error && <ClaimDetail>{options.error}</ClaimDetail>}
-          </ClaimDescription>
-        }
-        footerHint={
-          options.callId && !allClaimed ? (
-            <BatchLink callId={options.callId} />
-          ) : undefined
-        }
-      />,
-      { isClosableOnLedger: true },
-    );
+    stage.show({
+      type: allClaimed ? 'success' : 'error',
+      title: titleOf(claims),
+      description: (
+        <Stack gap={12} align="center">
+          {claims.map((claim) => (
+            <ClaimResult
+              key={claim.token}
+              claim={claim}
+              chainId={stage.chainId}
+            />
+          ))}
+          {options.error && <span>{options.error}</span>}
+        </Stack>
+      ),
+      // an AA batch with an unclaimed token: the wallet shows what happened
+      bottomCTA: options.callId && !allClaimed && (
+        <TransactionLink txId={options.callId} chainId={stage.chainId} isAA />
+      ),
+    });
   },
 });
 
 export const useUsdVaultWithdrawClaimAllTxModal = () =>
-  useTransactionModalStage(getStages);
+  useTxModalStages(getStages);

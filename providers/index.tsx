@@ -1,5 +1,5 @@
 import { FC, PropsWithChildren } from 'react';
-import { CookieThemeProvider } from '@lidofinance/lido-ui';
+import { CookieThemeProvider } from '@lidofinance/lido-app-ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { GlobalStyle } from 'styles';
@@ -11,7 +11,6 @@ import { AddressValidationFile } from 'utils/address-validation';
 import { AppFlagProvider } from './app-flag';
 import { IPFSInfoBoxStatusesProvider } from './ipfs-info-box-statuses';
 import { InpageNavigationProvider } from './inpage-navigation';
-import { ModalProvider } from './modal-provider';
 import { ExternalForbiddenRouteProvider } from './external-forbidden-route';
 import { AddressValidationProvider } from './address-validation-provider';
 import { LidoAppUiProvider } from './lido-app-ui-provider';
@@ -36,15 +35,11 @@ export const Providers: FC<PropsWithChildren<ProvidersProps>> = ({
             <Web3Provider>
               <IPFSInfoBoxStatusesProvider>
                 <InpageNavigationProvider>
-                  <ModalProvider>
-                    <ExternalForbiddenRouteProvider>
-                      <AddressValidationProvider
-                        validationFile={validationFile}
-                      >
-                        {children}
-                      </AddressValidationProvider>
-                    </ExternalForbiddenRouteProvider>
-                  </ModalProvider>
+                  <ExternalForbiddenRouteProvider>
+                    <AddressValidationProvider validationFile={validationFile}>
+                      {children}
+                    </AddressValidationProvider>
+                  </ExternalForbiddenRouteProvider>
                 </InpageNavigationProvider>
               </IPFSInfoBoxStatusesProvider>
             </Web3Provider>

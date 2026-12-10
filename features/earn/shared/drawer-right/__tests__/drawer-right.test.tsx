@@ -1,6 +1,5 @@
 import { forwardRef, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ThemeProvider, themeLight } from '@lidofinance/lido-ui';
 
 import { DRAWER_WIDTH } from '../styles';
 import { DrawerRight } from '../drawer-right';
@@ -47,13 +46,11 @@ vi.mock('@lidofinance/lido-app-ui', async (importOriginal) => ({
 const render = (props: { isOpen: boolean; hideUpgrade?: boolean }) => {
   const onClose = vi.fn();
   const html = renderToStaticMarkup(
-    <ThemeProvider theme={themeLight}>
-      <DrawerRight
-        isOpen={props.isOpen}
-        onClose={onClose}
-        shouldHideUpgradeNowButton={props.hideUpgrade}
-      />
-    </ThemeProvider>,
+    <DrawerRight
+      isOpen={props.isOpen}
+      onClose={onClose}
+      shouldHideUpgradeNowButton={props.hideUpgrade}
+    />,
   );
   return { html, onClose, drawerProps: state.calls.at(-1) as StubProps };
 };

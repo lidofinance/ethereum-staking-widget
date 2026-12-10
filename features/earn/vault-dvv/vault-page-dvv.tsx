@@ -3,6 +3,7 @@ import { TextLink } from '@lidofinance/lido-app-ui';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKENS } from 'consts/tokens';
 import { FaqLink } from 'shared/faq';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
 import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
 import { DVV_WITHDRAW_PATH } from '../consts';
@@ -66,9 +67,11 @@ export const VaultPageDVV = () => {
       faqContent={<DVVFaq />}
       backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvBackToAllVaults}
       sidePanel={
-        <VaultSidePanel title="Withdraw" before={<DVVPosition />}>
-          <DVVWithdrawForm />
-        </VaultSidePanel>
+        <TransactionStageModalProvider>
+          <VaultSidePanel title="Withdraw" before={<DVVPosition />}>
+            <DVVWithdrawForm />
+          </VaultSidePanel>
+        </TransactionStageModalProvider>
       }
     />
   );

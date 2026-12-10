@@ -8,8 +8,9 @@ import {
   IconDay,
   IconGear,
   IconNight,
+  ThemeName,
+  useThemeToggle,
 } from '@lidofinance/lido-app-ui';
-import { ThemeName, useThemeToggle } from '@lidofinance/lido-ui';
 
 import { config } from 'config';
 import { SETTINGS_PATH } from 'consts/urls';
@@ -36,7 +37,7 @@ const FadeIn = styled.span`
   }
 `;
 
-// the app's theme state lives in the lido-ui provider
+// lido-app-ui's ThemeSwitcher is a surface button; the design's is ghost
 const ThemeButton = () => {
   const { themeName, toggleTheme } = useThemeToggle();
   return (

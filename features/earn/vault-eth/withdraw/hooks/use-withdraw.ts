@@ -18,7 +18,7 @@ import {
   getSyncRedeemQueueWritableContractWSTETH,
 } from '../../contracts';
 import { ETH_VAULT_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 type UseEthVaultWithdrawArgs = {
   onRetry: TxRetryHandler;

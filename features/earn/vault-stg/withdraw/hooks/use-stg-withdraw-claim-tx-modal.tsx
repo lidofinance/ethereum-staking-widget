@@ -1,67 +1,38 @@
-import { Hash } from 'viem';
-
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
-import { TxAmount } from 'shared/transaction-modal/tx-stages-parts/tx-amount';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
 
-const STAGE_OPERATION_ARGS = {
-  willReceiveToken: TOKEN_SYMBOLS.wsteth,
-  token: TOKEN_SYMBOLS.wsteth,
-  operationText: 'Claiming',
-};
+import type { Hash } from 'viem';
 
-const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const getTxModalStagesRequest = (stage: TxStageKit) => ({
+  ...stage.general,
 
   sign: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        willReceive={amount}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'You are claiming',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+    }),
 
   pending: (amount: bigint, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Claiming in progress',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+      txHash,
+      isAA,
+    }),
 
   success: (amount: bigint, txHash?: Hash) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={
-          <>
-            <TxAmount amount={amount} symbol={TOKEN_SYMBOLS.wsteth} /> has been
-            claimed.
-          </>
-        }
-        description={null}
-        showEtherscan
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Claim complete',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+      txHash,
+    }),
 });
 
-export const useTxModalStagesSTGWithdrawClaim = () => {
-  return useTransactionModalStage(getTxModalStagesRequest);
-};
+export const useTxModalStagesSTGWithdrawClaim = () =>
+  useTxModalStages(getTxModalStagesRequest);

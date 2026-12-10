@@ -12,7 +12,7 @@ import { warnError } from 'utils/warn-error';
 
 import { getDVVaultWritableContract } from '../../contracts';
 import { useTxModalStagesDVVWithdraw } from './use-dvv-withdraw-tx-modal';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useDVVWithdraw = (onRetry?: TxRetryHandler) => {
   const { address } = useDappStatus();

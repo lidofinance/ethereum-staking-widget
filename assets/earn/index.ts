@@ -17,17 +17,11 @@ import { ReactComponent as SidePanelGlowUsd } from './side-panel-glow-usd.svg';
 import { ReactComponent as LossProtectionIllustration } from './loss-protection.svg';
 import { ReactComponent as IconSparkles } from './icon-sparkles.svg';
 import { ReactComponent as UpgradeEarnEthIllustration } from './upgrade-earn-eth.svg';
-import { ReactComponent as TokenEthIcon } from './token-eth.svg';
-import { ReactComponent as TokenWethIcon20 } from './token-weth-20.svg';
 
 import { ReactComponent as TokenEthScalableIcon } from './token-eth-scalable.svg';
-import { ReactComponent as TokenStethIcon } from './token-steth.svg';
 import { ReactComponent as TokenStethScalableIcon } from './token-steth-scalable.svg';
 import { ReactComponent as TokenWethScalableIcon } from './token-weth-scalable.svg';
-import { ReactComponent as TokenWstethIcon } from './token-wsteth.svg';
 import { ReactComponent as TokenWstethScalableIcon } from './token-wsteth-scalable.svg';
-
-import { ReactComponent as NavIconEarn } from './nav-icon-earn.svg';
 
 export {
   VaultEthIcon,
@@ -47,14 +41,9 @@ export {
   SidePanelGlowUsd,
   LossProtectionIllustration,
   TokenEthScalableIcon,
-  TokenStethIcon,
   TokenStethScalableIcon,
   TokenWethScalableIcon,
-  TokenWstethIcon,
   TokenWstethScalableIcon,
-  NavIconEarn,
   IconSparkles,
   UpgradeEarnEthIllustration,
-  TokenEthIcon,
-  TokenWethIcon20,
 };

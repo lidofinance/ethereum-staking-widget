@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FC } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { useThemeToggle } from '@lidofinance/lido-ui';
 import { Divider, Tabs } from '@lidofinance/lido-app-ui';
 
 import {
@@ -53,8 +52,6 @@ const PORTFOLIO_QUERY_KEY = [PORTFOLIO_QUERY_SCOPE];
 const TRANSACTIONS_QUERY_KEY = [PORTFOLIO_QUERY_SCOPE, 'transactions'];
 
 export const Portfolio: FC = () => {
-  // app-ui tokens follow data-lido-theme, the app theme lives in lido-ui
-  const { themeName } = useThemeToggle();
   const {
     tab,
     tokenId: selectedTokenId,
@@ -177,7 +174,7 @@ export const Portfolio: FC = () => {
   );
 
   return (
-    <PortfolioRoot data-lido-theme={themeName} data-testid="portfolioPage">
+    <PortfolioRoot data-testid="portfolioPage">
       <PortfolioHeader address={address} isResolving={isResolving} />
       <PortfolioBody>
         <TabsRow>

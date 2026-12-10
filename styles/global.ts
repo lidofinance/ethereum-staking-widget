@@ -26,7 +26,7 @@ const GlobalStyle = createGlobalStyle`
     color: var(--lido-app-ui-color-text-default);
     position: relative;
     box-sizing: border-box;
-    font-size: ${({ theme }) => theme.fontSizesMap.xs}px;
+    font-size: var(--lido-app-ui-font-size-label);
     line-height: 1.5em;
     font-weight: 500;
     text-size-adjust: none;
@@ -34,13 +34,13 @@ const GlobalStyle = createGlobalStyle`
   a {
     cursor: pointer;
     text-decoration: none;
-    color: var(--lido-color-primary);
+    color: var(--lido-app-ui-color-text-active);
 
     // ':where' keeps the specificity of a plain 'a'.
     // Then the link colours of components (one class, e.g. lido-app-ui Button) win.
     // No ':visited' rule: the 'a' rule above already colours visited links.
     &:where(:hover) {
-      color: var(--lido-color-primaryHover);
+      color: var(--lido-app-ui-color-text-active-hover);
     }
   }
 `;

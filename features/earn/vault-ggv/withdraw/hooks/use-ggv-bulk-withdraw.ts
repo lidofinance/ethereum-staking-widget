@@ -26,7 +26,7 @@ import { getGGVAssetsOut, getGGVMinimumAssetsOut } from '../../utils';
 import { useTxModalStagesGGVBulkWithdraw } from './use-ggv-bulk-withdraw-modal';
 import type { GGVWithdrawalFormValidatedValues } from '../types';
 import { TOKENS } from 'consts/tokens';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const STEP = { withdraw: 'withdraw' } as const;
 

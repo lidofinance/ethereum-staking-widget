@@ -5,7 +5,7 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { getLegacyAsyncDepositQueueWritableContract } from '../../contracts';
 import { EthDepositTokenForm } from '../../types';
 import { useEthVaultDepositFormData } from './use-deposit-form-data';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useEthVaultDepositCancel = (onRetry?: TxRetryHandler) => {
   const { refetchData } = useEthVaultDepositFormData();

@@ -3,11 +3,11 @@ import {
   Button,
   IconChevronDown,
   IconChevronUp,
+  IconQuestion,
   Skeleton,
   Typography,
 } from '@lidofinance/lido-app-ui';
 // the same hint glyph as on the other pages
-import { Question } from '@lidofinance/lido-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
 
@@ -242,7 +242,7 @@ export const AssetsTable: FC<AssetsTableProps> = ({
                 <Th $optional>
                   <ThLabel>
                     Lifetime rewards
-                    <HintIcon content={REWARDS_HINT} icon={<Question />} />
+                    <HintIcon content={REWARDS_HINT} icon={<IconQuestion />} />
                   </ThLabel>
                 </Th>
               )}
