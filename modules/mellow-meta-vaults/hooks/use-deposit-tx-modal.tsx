@@ -1,13 +1,11 @@
-import type { Hash } from 'viem';
-
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { DepositTxStageSuccess } from 'modules/mellow-meta-vaults/components/deposit-tx-stage-success';
 import { TOKEN_SYMBOLS, type Token, type TokenSymbol } from 'consts/tokens';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+import { getTokenDecimals } from 'utils/token-decimals';
+
+import type { Hash } from 'viem';
 
 type StageArgs = {
   willReceiveToken: TokenSymbol;
@@ -15,106 +13,95 @@ type StageArgs = {
 };
 
 const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-  stageApproveArgs: StageArgs,
-  stageOperationArgs: StageArgs,
+  stage: TxStageKit,
+  willReceiveToken: TokenSymbol,
 ) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+  ...stage.general,
 
   signApproval: (amount: bigint, token: Token) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageApproveArgs}
-        amount={amount}
-        token={TOKEN_SYMBOLS[token]}
-      />,
-    ),
+    stage.sign({
+      title: 'Confirm unlocking',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+    }),
 
   pendingApproval: (amount: bigint, token: Token, txHash?: Hash) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageApproveArgs}
-        amount={amount}
-        token={TOKEN_SYMBOLS[token]}
-        isPending
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Unlocking in progress',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+      txHash,
+    }),
 
   signWrap: (amount: bigint, token: Token) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        operationText="Wrapping"
-        willReceiveToken={TOKEN_SYMBOLS.wsteth}
-        showOperationInDescription={true}
-        token={TOKEN_SYMBOLS[token]}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'Confirm wrapping',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+    }),
 
   pendingWrap: (amount: bigint, token: Token, txHash?: Hash) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        operationText="Wrapping"
-        willReceiveToken={TOKEN_SYMBOLS.wsteth}
-        token={TOKEN_SYMBOLS[token]}
-        amount={amount}
-        isPending
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Wrapping in progress',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+      txHash,
+    }),
 
   sign: (amount: bigint, token: Token) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        showOperationInDescription={true}
-        token={TOKEN_SYMBOLS[token]}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'Confirm deposit',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+    }),
 
   pending: (amount: bigint, token: Token, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        showOperationInDescription={false}
-        amount={amount}
-        token={TOKEN_SYMBOLS[token]}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Deposit in progress',
+      amount,
+      symbol: TOKEN_SYMBOLS[token],
+      decimals: getTokenDecimals(token),
+      txHash,
+      isAA,
+    }),
 
-  // a deposit into an async queue is a request: it shows "request sent"
-  // messaging instead of "deposit successful"
+  // a deposit into an async queue is a request: "request sent", not a balance
   success: (
     amount: bigint,
     token: Token,
     txHash?: Hash,
     receivedShares?: bigint,
     isAsyncQueue = false,
-  ) =>
-    transitStage(
-      <DepositTxStageSuccess
-        txHash={txHash}
-        syncDeposit={
-          receivedShares !== undefined
-            ? {
-                amount: receivedShares,
-                token: stageOperationArgs.willReceiveToken,
-              }
-            : undefined
-        }
-        asyncDeposit={
-          isAsyncQueue ? { amount, token: TOKEN_SYMBOLS[token] } : undefined
-        }
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+  ) => {
+    if (isAsyncQueue) {
+      stage.success({
+        title: 'Deposit request has been sent',
+        amount,
+        symbol: TOKEN_SYMBOLS[token],
+        decimals: getTokenDecimals(token),
+        txHash,
+      });
+      return;
+    }
+    // the shares are missing when their read failed after the tx settled
+    stage.success(
+      receivedShares !== undefined
+        ? {
+            title: 'Your new balance',
+            amount: receivedShares,
+            symbol: willReceiveToken,
+            decimals: getTokenDecimals(willReceiveToken),
+            description: 'Deposit was successful',
+            txHash,
+          }
+        : { title: 'Deposit successful', txHash },
+    );
+  },
 });
 
 export type DepositTxModalStages = ReturnType<typeof getTxModalStagesRequest>;
@@ -126,9 +113,7 @@ type UseTxModalStagesDepositArgs = {
 
 export const useTxModalStagesDeposit = ({
   stageOperationArgs,
-  stageApproveArgs,
-}: UseTxModalStagesDepositArgs) => {
-  return useTransactionModalStage((transitStage) =>
-    getTxModalStagesRequest(transitStage, stageApproveArgs, stageOperationArgs),
+}: UseTxModalStagesDepositArgs) =>
+  useTxModalStages((stage) =>
+    getTxModalStagesRequest(stage, stageOperationArgs.willReceiveToken),
   );
-};

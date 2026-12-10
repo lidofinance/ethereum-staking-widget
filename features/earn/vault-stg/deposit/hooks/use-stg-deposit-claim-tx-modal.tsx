@@ -1,69 +1,35 @@
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
+import { STG_TOKEN_SYMBOL } from '../../consts';
+
 import type { Hash } from 'viem';
 
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-
-import { getTokenSymbol } from 'utils/get-token-symbol';
-import { STG_TOKEN_SYMBOL } from '../../consts';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
-import { TxAmount } from 'shared/transaction-modal/tx-stages-parts/tx-amount';
-
-const STAGE_OPERATION_ARGS = {
-  willReceiveToken: STG_TOKEN_SYMBOL,
-  operationText: 'claiming',
-};
-
-const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const getTxModalStagesRequest = (stage: TxStageKit) => ({
+  ...stage.general,
 
   sign: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        token={getTokenSymbol(STG_TOKEN_SYMBOL)}
-        amount={amount}
-      />,
-    ),
+    stage.sign({ title: 'You are claiming', amount, symbol: STG_TOKEN_SYMBOL }),
 
   pending: (amount: bigint, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        amount={amount}
-        token={getTokenSymbol(STG_TOKEN_SYMBOL)}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Claiming in progress',
+      amount,
+      symbol: STG_TOKEN_SYMBOL,
+      txHash,
+      isAA,
+    }),
 
   success: (amount: bigint, txHash?: Hash) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={
-          <>
-            <TxAmount amount={amount} symbol={STG_TOKEN_SYMBOL} /> has been
-            claimed.
-          </>
-        }
-        description={null}
-        showEtherscan
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Claim complete',
+      amount,
+      symbol: STG_TOKEN_SYMBOL,
+      txHash,
+    }),
 });
 
-export const useTxModalStagesSTGDepositClaim = () => {
-  return useTransactionModalStage(getTxModalStagesRequest);
-};
+export const useTxModalStagesSTGDepositClaim = () =>
+  useTxModalStages(getTxModalStagesRequest);

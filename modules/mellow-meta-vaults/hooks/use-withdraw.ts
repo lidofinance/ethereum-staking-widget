@@ -34,7 +34,7 @@ import {
   readWithdrawQuote,
   type VaultQuote,
 } from '../utils/quote';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const QA_REMAINING_DAILY_LIMIT_KEY =
   'mock-qa-helpers-mellow-sync-redeem-remaining-daily-limit';

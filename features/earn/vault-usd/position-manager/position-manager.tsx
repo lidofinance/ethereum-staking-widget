@@ -1,5 +1,6 @@
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
 import { GeoNotice } from '../../shared/geo-notice';
 import { VaultSidePanel } from '../../shared/vault-page';
@@ -40,27 +41,30 @@ export const UsdVaultPositionManager = ({
   const { earnusdSharesBalance, isLoading, usdcAmount } = useUsdVaultPosition();
 
   return (
-    <VaultSidePanel
-      variant="usd"
-      action={action}
-      routes={ROUTES}
-      matomo={MATOMO}
-      apx={apy}
-      isApxLoading={isApyLoading}
-      position={{
-        // USDC is already a dollar amount, so no extra USD line
-        amount: usdcAmount,
-        symbol: TOKEN_SYMBOLS.usdc,
-        sharesAmount: earnusdSharesBalance,
-        sharesSymbol: USD_VAULT_TOKEN_SYMBOL,
-        isLoading,
-      }}
-      notice={isDeposit && <GeoNotice />}
-      requests={
-        isDeposit ? <UsdVaultDepositRequests /> : <UsdVaultWithdrawRequests />
-      }
-    >
-      {isDeposit ? <UsdVaultDepositForm /> : <UsdVaultWithdrawForm />}
-    </VaultSidePanel>
+    // the form, its requests and their tx modal
+    <TransactionStageModalProvider>
+      <VaultSidePanel
+        variant="usd"
+        action={action}
+        routes={ROUTES}
+        matomo={MATOMO}
+        apx={apy}
+        isApxLoading={isApyLoading}
+        position={{
+          // USDC is already a dollar amount, so no extra USD line
+          amount: usdcAmount,
+          symbol: TOKEN_SYMBOLS.usdc,
+          sharesAmount: earnusdSharesBalance,
+          sharesSymbol: USD_VAULT_TOKEN_SYMBOL,
+          isLoading,
+        }}
+        notice={isDeposit && <GeoNotice />}
+        requests={
+          isDeposit ? <UsdVaultDepositRequests /> : <UsdVaultWithdrawRequests />
+        }
+      >
+        {isDeposit ? <UsdVaultDepositForm /> : <UsdVaultWithdrawForm />}
+      </VaultSidePanel>
+    </TransactionStageModalProvider>
   );
 };

@@ -1,15 +1,11 @@
-import { Hash } from 'viem';
-
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
-import { TxAmount } from 'shared/transaction-modal/tx-stages-parts/tx-amount';
 import { type TokenSymbol } from 'consts/tokens';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
 import { getTokenDecimals } from 'utils/token-decimals';
+
+import type { Hash } from 'viem';
 
 type StageOperationArgs = {
   willReceiveToken: TokenSymbol;
@@ -18,60 +14,42 @@ type StageOperationArgs = {
 };
 
 const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-  stageOperationArgs: StageOperationArgs,
+  stage: TxStageKit,
+  { willReceiveToken }: StageOperationArgs,
 ) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+  ...stage.general,
 
   sign: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        willReceive={amount}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'You are claiming',
+      amount,
+      symbol: willReceiveToken,
+      decimals: getTokenDecimals(willReceiveToken),
+    }),
 
   pending: (amount: bigint, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        showOperationInDescription={false}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Claiming in progress',
+      amount,
+      symbol: willReceiveToken,
+      decimals: getTokenDecimals(willReceiveToken),
+      txHash,
+      isAA,
+    }),
 
   success: (amount: bigint, txHash?: Hash) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={
-          <>
-            <TxAmount
-              amount={amount}
-              symbol={stageOperationArgs.willReceiveToken}
-              decimals={getTokenDecimals(stageOperationArgs.willReceiveToken)}
-            />{' '}
-            has been claimed.
-          </>
-        }
-        description={null}
-        showEtherscan
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Claim complete',
+      amount,
+      symbol: willReceiveToken,
+      decimals: getTokenDecimals(willReceiveToken),
+      txHash,
+    }),
 });
 
 export const useTxModalStagesWithdrawClaim = (
   stageOperationArgs: StageOperationArgs,
-) => {
-  return useTransactionModalStage((transitStage) =>
-    getTxModalStagesRequest(transitStage, stageOperationArgs),
+) =>
+  useTxModalStages((stage) =>
+    getTxModalStagesRequest(stage, stageOperationArgs),
   );
-};

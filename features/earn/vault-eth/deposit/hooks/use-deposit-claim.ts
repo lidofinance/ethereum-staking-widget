@@ -7,7 +7,7 @@ import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3/web3-provider';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { getVaultWritableContract } from '../../contracts';
 import { ETH_VAULT_TOKEN_SYMBOL, ETH_VAULT_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useEthVaultDepositClaim = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();

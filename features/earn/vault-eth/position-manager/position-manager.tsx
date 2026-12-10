@@ -1,4 +1,5 @@
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
 import { GeoNotice } from '../../shared/geo-notice';
 import { VaultSidePanel } from '../../shared/vault-page';
@@ -39,28 +40,31 @@ export const EthVaultPositionManager = ({
   const { data, isLoading, ethAmount, usdBalance } = useEthVaultPosition();
 
   return (
-    <VaultSidePanel
-      variant="eth"
-      action={action}
-      routes={ROUTES}
-      matomo={MATOMO}
-      apx={apy}
-      isApxLoading={isApyLoading}
-      position={{
-        amount: ethAmount,
-        symbol: TOKEN_SYMBOLS.eth,
-        sharesAmount: data?.earnethSharesBalance,
-        sharesSymbol: ETH_VAULT_TOKEN_SYMBOL,
-        usdAmount: usdBalance,
-        isLoading,
-      }}
-      notice={isDeposit && <GeoNotice />}
-      before={<UpgradeAssetsBlock />}
-      requests={
-        isDeposit ? <EthVaultDepositRequests /> : <EthVaultWithdrawRequests />
-      }
-    >
-      {isDeposit ? <EthVaultDepositForm /> : <EthVaultWithdrawForm />}
-    </VaultSidePanel>
+    // the form, its requests and their tx modal
+    <TransactionStageModalProvider>
+      <VaultSidePanel
+        variant="eth"
+        action={action}
+        routes={ROUTES}
+        matomo={MATOMO}
+        apx={apy}
+        isApxLoading={isApyLoading}
+        position={{
+          amount: ethAmount,
+          symbol: TOKEN_SYMBOLS.eth,
+          sharesAmount: data?.earnethSharesBalance,
+          sharesSymbol: ETH_VAULT_TOKEN_SYMBOL,
+          usdAmount: usdBalance,
+          isLoading,
+        }}
+        notice={isDeposit && <GeoNotice />}
+        before={<UpgradeAssetsBlock />}
+        requests={
+          isDeposit ? <EthVaultDepositRequests /> : <EthVaultWithdrawRequests />
+        }
+      >
+        {isDeposit ? <EthVaultDepositForm /> : <EthVaultWithdrawForm />}
+      </VaultSidePanel>
+    </TransactionStageModalProvider>
   );
 };

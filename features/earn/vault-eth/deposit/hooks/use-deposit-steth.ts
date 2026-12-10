@@ -45,7 +45,7 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 
 import { getSyncDepositQueueWritableContract } from '../../contracts';
 import { ETH_VAULT_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 // The steps of a stETH deposit: the queue takes wstETH, so the stETH is
 // wrapped first. The approvals only for an allowance short of the amount

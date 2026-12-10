@@ -1,74 +1,52 @@
-import type { Hash } from 'viem';
-
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { VaultDepositTxStageSuccess } from 'features/earn/shared/vault-deposit-tx-stage-success';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
 import { GGV_TOKEN_SYMBOL } from '../../consts';
 
-const STAGE_OPERATION_ARGS = {
-  // on cancel you receive back gg
-  willReceiveToken: GGV_TOKEN_SYMBOL,
-  // request is displayed in wsteth
-  token: TOKEN_SYMBOLS.wsteth,
+import type { Hash } from 'viem';
 
-  operationText: 'cancelling withdrawal for',
-};
+// the request shows in wstETH, the cancel gives the GG back
+const getTxModalStagesCancel = (stage: TxStageKit) => ({
+  ...stage.general,
 
-const getTxModalStagesCancel = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
-
-  sign: (amount: bigint, willReceive: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        willReceive={willReceive}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+  sign: (amount: bigint, _willReceive: bigint) =>
+    stage.sign({
+      title: 'You are cancelling a withdrawal',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+    }),
 
   pending: (
     amount: bigint,
-    willReceive: bigint,
+    _willReceive: bigint,
     txHash?: Hash,
     isAA?: boolean,
   ) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        willReceive={willReceive}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Cancelling withdrawal',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+      txHash,
+      isAA,
+    }),
 
+  // the balance is missing when its read failed after the tx settled
   success: (newBalance?: bigint, txHash?: Hash) =>
-    transitStage(
-      <VaultDepositTxStageSuccess
-        txHash={txHash}
-        // This is wrong info but it will keep flow from exiting with error
-        newBalance={newBalance ?? 0n}
-        balanceSymbol={GGV_TOKEN_SYMBOL}
-        description={`Withdrawal cancel was successful`}
-      />,
-      {
-        isClosableOnLedger: true,
-      },
+    stage.success(
+      newBalance !== undefined
+        ? {
+            title: 'Your new balance',
+            amount: newBalance,
+            symbol: GGV_TOKEN_SYMBOL,
+            description: 'Withdrawal cancel was successful',
+            txHash,
+          }
+        : { title: 'Withdrawal cancelled', txHash },
     ),
 });
 
-export const useTxModalStagesGGVWithdrawalCancel = () => {
-  return useTransactionModalStage(getTxModalStagesCancel);
-};
+export const useTxModalStagesGGVWithdrawalCancel = () =>
+  useTxModalStages(getTxModalStagesCancel);

@@ -1,90 +1,64 @@
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
 import type { Hash } from 'viem';
 
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-
-import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { VaultDepositTxStageSuccess } from 'features/earn/shared/vault-deposit-tx-stage-success/vault-deposit-tx-stage-success';
-
-const STAGE_APPROVE_ARGS = {
-  willReceiveToken: TOKEN_SYMBOLS.wsteth,
-  token: TOKEN_SYMBOLS.dvsteth,
-  operationText: 'Unlocking',
-};
-
-const STAGE_OPERATION_ARGS = {
-  willReceiveToken: TOKEN_SYMBOLS.wsteth,
-  token: TOKEN_SYMBOLS.dvsteth,
-  operationText: 'requesting withdrawal for',
-};
-
-const getTxModalStagesWithdraw = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const getTxModalStagesWithdraw = (stage: TxStageKit) => ({
+  ...stage.general,
 
   signApproval: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount {...STAGE_APPROVE_ARGS} amount={amount} />,
-    ),
+    stage.sign({
+      title: 'Confirm unlocking',
+      amount,
+      symbol: TOKEN_SYMBOLS.dvsteth,
+    }),
 
   pendingApproval: (amount: bigint, txHash?: Hash) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_APPROVE_ARGS}
-        amount={amount}
-        isPending
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Unlocking in progress',
+      amount,
+      symbol: TOKEN_SYMBOLS.dvsteth,
+      txHash,
+    }),
 
-  sign: (amount: bigint, willReceive: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        willReceive={willReceive}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+  sign: (amount: bigint, _willReceive: bigint) =>
+    stage.sign({
+      title: 'You are requesting withdrawal',
+      amount,
+      symbol: TOKEN_SYMBOLS.dvsteth,
+    }),
 
   pending: (
     amount: bigint,
-    willReceive: bigint,
+    _willReceive: bigint,
     txHash?: Hash,
     isAA?: boolean,
   ) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        willReceive={willReceive}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Sending withdrawal request',
+      amount,
+      symbol: TOKEN_SYMBOLS.dvsteth,
+      txHash,
+      isAA,
+    }),
 
+  // the balance is missing when its read failed after the tx settled
   success: (newBalance: bigint | undefined, txHash?: Hash) =>
-    transitStage(
-      <VaultDepositTxStageSuccess
-        txHash={txHash}
-        newBalance={newBalance}
-        balanceSymbol={TOKEN_SYMBOLS.wsteth}
-        description={`Withdrawal operation was successful`}
-      />,
-      {
-        isClosableOnLedger: true,
-      },
+    stage.success(
+      newBalance !== undefined
+        ? {
+            title: 'Your new balance',
+            amount: newBalance,
+            symbol: TOKEN_SYMBOLS.wsteth,
+            description: 'Withdrawal was successful',
+            txHash,
+          }
+        : { title: `Your ${TOKEN_SYMBOLS.wsteth} balance was updated`, txHash },
     ),
 });
 
-export const useTxModalStagesDVVWithdraw = () => {
-  return useTransactionModalStage(getTxModalStagesWithdraw);
-};
+export const useTxModalStagesDVVWithdraw = () =>
+  useTxModalStages(getTxModalStagesWithdraw);

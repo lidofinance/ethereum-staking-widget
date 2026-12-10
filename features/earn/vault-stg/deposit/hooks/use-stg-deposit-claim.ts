@@ -10,7 +10,7 @@ import { useTxModalStagesSTGDepositClaim } from './use-stg-deposit-claim-tx-moda
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { STG_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useSTGDepositClaim = (onRetry?: TxRetryHandler) => {
   const { address } = useDappStatus();

@@ -49,9 +49,6 @@ vi.mock('modules/web3/web3-provider/lido-sdk-l2', () => ({
 vi.mock('modules/web3/web3-provider/lido-sdk', () => ({
   LidoSDKProvider: ({ children }: React.PropsWithChildren) => children,
 }));
-vi.mock('providers/modal-provider', () => ({
-  ModalProvider: ({ children }: React.PropsWithChildren) => children,
-}));
 
 // Renders the provider and hands out its chain change request, with the
 // chain id setter cleared of the render-time wallet sync

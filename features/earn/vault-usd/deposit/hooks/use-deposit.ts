@@ -17,7 +17,7 @@ import {
 } from '../../contracts';
 import { USD_VAULT_QUERY_SCOPE, USD_VAULT_TOKEN_SYMBOL } from '../../consts';
 import type { UsdDepositToken } from '../../types';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 type SyncDepositQueueGetterArgs = Parameters<
   typeof getSyncDepositQueueWritableContract

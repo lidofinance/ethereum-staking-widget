@@ -10,7 +10,7 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { TxModalStages } from '../types/tx-modal-stages';
 import { AsyncDepositQueueGetter } from '../types/deposit-queue-getter';
 import { AsyncDepositQueueWritableContract } from '../types/contracts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const STEP = { cancel: 'cancel' } as const;
 

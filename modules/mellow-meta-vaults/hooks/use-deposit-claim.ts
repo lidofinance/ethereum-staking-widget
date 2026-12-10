@@ -10,7 +10,7 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { VaultWritableContract } from '../types/contracts';
 import { TxModalStages } from '../types/tx-modal-stages';
 import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const STEP = { claim: 'claim' } as const;
 
