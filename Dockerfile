@@ -18,7 +18,11 @@ WORKDIR /app
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn/releases .yarn/releases
 
-RUN yarn install --immutable --mode=skip-build && yarn cache clean --all
+RUN YARN_HTTP_RETRY=0 \
+    YARN_NETWORK_CONCURRENCY=5 \
+    YARN_HTTP_TIMEOUT=120000 \
+    yarn install --immutable --mode=skip-build \
+    && yarn cache clean --all
 
 # Production-only tree for the final image. Independent of `deps` (it needs the
 # manifests only) so BuildKit builds both installs in parallel. The root
@@ -31,7 +35,11 @@ COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn/releases .yarn/releases
 
 RUN node -e "const p=require('./package.json'); delete p.scripts.postinstall; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2))" \
-  && YARN_ENABLE_SCRIPTS=false yarn workspaces focus --production --all \
+  && YARN_HTTP_RETRY=0 \
+     YARN_NETWORK_CONCURRENCY=5 \
+     YARN_HTTP_TIMEOUT=120000 \
+     YARN_ENABLE_SCRIPTS=false \
+     yarn workspaces focus --production --all \
   && yarn cache clean --all
 
 FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}-dev@${DHI_DEV_DIGEST} AS build
