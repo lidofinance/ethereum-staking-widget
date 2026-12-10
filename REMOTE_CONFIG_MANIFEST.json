@@ -28,7 +28,7 @@
     "featureFlags": {
       "dgBannerEnabled": true,
       "rewardsMaintenance": false,
-      "holidayDecorEnabled": false,
+      "holidayDecorEnabled": true,
       "forceAllowance": false,
       "amountBannerEnabled": true,
       "ggvBulkWithdrawEnabled": true,
@@ -43,7 +43,7 @@
       "hiddenIds": []
     },
     "geo": {
-      "limited": ["US"]
+      "limited": ["US", "PA"]
     },
     "lendLink": {
       "enabled": true
