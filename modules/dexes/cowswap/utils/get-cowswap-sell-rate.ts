@@ -53,7 +53,7 @@ export const getCowswapSellQuote = async ({
         from: zeroAddress,
         kind: 'sell',
         sellAmountBeforeFee: sellAmount.toString(),
-        priceQuality: 'optimal',
+        priceQuality: 'verified',
         signingScheme: 'eip712',
         onchainOrder: false,
       }),
