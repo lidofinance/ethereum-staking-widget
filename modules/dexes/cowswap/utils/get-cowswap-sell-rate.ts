@@ -41,6 +41,9 @@ export const getCowswapSellQuote = async ({
   if (!environment) {
     throw new Error(`CoW API does not support chain ${chainId}`);
   }
+  if (sellAmount === 0n) {
+    throw new Error('Sell amount is zero');
+  }
 
   const response = await standardFetcher<unknown>(
     COWSWAP_QUOTE_API(environment),
@@ -72,11 +75,11 @@ export const getCowswapSellQuote = async ({
   return { sellAmount: quotedSellAmount, buyAmount: quotedBuyAmount };
 };
 
-// buy amount per 1 sell token before network costs and partner fee, 18 decimals; matches the widget price line
+// buy amount per 1 sell token after network costs, before partner fee, 18 decimals; matches the CoW widget price line
 export const getCowswapSellRate = async (
   params: GetCowswapSellQuoteParams,
 ): Promise<bigint> => {
-  const { sellAmount, buyAmount } = await getCowswapSellQuote(params);
-  // both quoted amounts are after network costs, so their ratio is the price before fees
-  return (buyAmount * RATE_PRECISION) / sellAmount;
+  const { buyAmount } = await getCowswapSellQuote(params);
+  // the CoW widget divides by the amount before network costs: quote.sellAmount + quote.feeAmount
+  return (buyAmount * RATE_PRECISION) / params.sellAmount;
 };
