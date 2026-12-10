@@ -10,8 +10,9 @@ import {
 const SELL_TOKEN: Address = '0x00000000000000000000000000000000000000aa';
 const BUY_TOKEN: Address = '0x00000000000000000000000000000000000000bb';
 const SELL_AMOUNT = 10n ** 18n;
-const QUOTED_SELL = '999914398229495376';
-const QUOTED_BUY = '999735575791234810';
+// live quote for 1 stETH: sellAmount has the network costs taken out
+const QUOTED_SELL = '986327961116246777';
+const QUOTED_BUY = '997855738204750200';
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -57,7 +58,7 @@ describe('getCowswapSellRate', () => {
       kind: 'sell',
       sellAmountBeforeFee: '1000000000000000000',
       from: zeroAddress,
-      priceQuality: 'optimal',
+      priceQuality: 'verified',
       signingScheme: 'eip712',
       onchainOrder: false,
     });
@@ -79,16 +80,20 @@ describe('getCowswapSellRate', () => {
     );
   });
 
-  it('returns the price before fees: buyAmount per sellAmount, 18 decimals', async () => {
-    expect(await getCowswapSellRate(params())).toBe(
-      (BigInt(QUOTED_BUY) * 10n ** 18n) / BigInt(QUOTED_SELL),
-    );
+  it('returns buyAmount per requested sell amount, 18 decimals', async () => {
+    expect(await getCowswapSellRate(params())).toBe(997855738204750200n);
+  });
+
+  it('does not divide by the quoted sell amount, which has the network costs taken out', async () => {
+    expect(await getCowswapSellRate(params())).toBeLessThan(10n ** 18n);
   });
 
   it('floors the division', async () => {
-    fetchMock.mockResolvedValue(quoteResponse('3', '1'));
+    fetchMock.mockResolvedValue(quoteResponse(QUOTED_SELL, '1'));
 
-    expect(await getCowswapSellRate(params())).toBe(333333333333333333n);
+    expect(await getCowswapSellRate(params({ sellAmount: 3n }))).toBe(
+      333333333333333333n,
+    );
   });
 
   it('throws for an unsupported chain without fetching', async () => {
@@ -98,10 +103,11 @@ describe('getCowswapSellRate', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('throws when the quoted sell amount is zero', async () => {
-    fetchMock.mockResolvedValue(quoteResponse('0', QUOTED_BUY));
-
-    await expect(getCowswapSellRate(params())).rejects.toThrow('zero amount');
+  it('throws for a zero sell amount without fetching', async () => {
+    await expect(
+      getCowswapSellRate(params({ sellAmount: 0n })),
+    ).rejects.toThrow('Sell amount is zero');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('throws when the quoted buy amount is zero', async () => {
