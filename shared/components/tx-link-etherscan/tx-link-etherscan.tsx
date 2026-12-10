@@ -1,5 +1,5 @@
 import type { Hash } from 'viem';
-import { Link } from '@lidofinance/lido-ui';
+import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 import { useDappStatus } from 'modules/web3';
@@ -21,11 +21,12 @@ export const TxLinkEtherscan = (props: TxLinkEtherscanProps) => {
   // but not wrapped by SupportL2Chains (the chainId will never be a L2 network).
   // This is currently the fastest solution.
   return (
-    <Link
+    <TextLink
+      size="inherit"
       onClick={onClick}
       href={getEtherscanTxLink(walletChainId ?? config.defaultChain, txHash)}
     >
       {text}
-    </Link>
+    </TextLink>
   );
 };

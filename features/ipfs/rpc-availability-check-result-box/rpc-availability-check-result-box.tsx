@@ -1,76 +1,55 @@
-import { useCallback } from 'react';
-import { Check, Close } from '@lidofinance/lido-ui';
+import { Button, MessageBox, Stack, TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 import { SETTINGS_PATH } from 'consts/urls';
 import { useIPFSInfoBoxStatuses } from 'providers/ipfs-info-box-statuses';
 import { usePrefixedPush } from 'shared/hooks/use-prefixed-history';
-import { LinkArrow } from 'shared/components/link-arrow/link-arrow';
-
-import { Wrap, RpcStatusBox, Button, Text } from './styles';
 
 export const IPFS_INFO_URL = `${config.docsOrigin}/ipfs/about`;
 
 export const RPCAvailabilityCheckResultBox = () => {
   const { isRPCAvailable, handleClickDismiss } = useIPFSInfoBoxStatuses();
-
   const push = usePrefixedPush();
 
-  const handleClickSettings = useCallback(() => {
+  const openSettings = () => {
     void push(SETTINGS_PATH);
     handleClickDismiss();
-  }, [push, handleClickDismiss]);
+  };
 
   return (
-    <Wrap>
-      <Text weight={700} size="xs" color="accentContrast">
-        You are currently using the IPFS widget version.
-      </Text>
-      <LinkArrow href={IPFS_INFO_URL}>What is IPFS</LinkArrow>
-      {isRPCAvailable && (
-        <>
-          <RpcStatusBox status="success">
-            <Text
-              weight={700}
-              size="xxs"
-              color="success"
-              style={{ paddingRight: 10 }}
-            >
-              The pre-installed RPC node URL is now functioning correctly.
-            </Text>
-            <Check width={24} height={24} />
-          </RpcStatusBox>
-          <Text weight={400} size="xxs" color="accentContrast">
-            However, you can visit the settings if you wish to customize your
-            own RPC node URL.
-          </Text>
-          <Button size="xs" onClick={handleClickDismiss}>
+    <MessageBox
+      variant={isRPCAvailable ? 'success' : 'error'}
+      headline={
+        isRPCAvailable
+          ? 'The pre-installed RPC node URL is now functioning correctly.'
+          : 'The pre-installed RPC node URL is not now functioning.'
+      }
+      actionPlacement="bottom"
+      action={
+        isRPCAvailable ? (
+          <Button size="small" variant="outline" onClick={handleClickDismiss}>
             Dismiss
           </Button>
-        </>
-      )}
-      {!isRPCAvailable && (
-        <>
-          <RpcStatusBox status="error">
-            <Text
-              weight={700}
-              size="xxs"
-              color="error"
-              style={{ paddingRight: 10 }}
-            >
-              The pre-installed RPC node URL is not now functioning.
-            </Text>
-            <Close width={20} height={20} />
-          </RpcStatusBox>
-          <Text weight={400} size="xxs" color="accentContrast">
-            You should visit the settings page and specify your own RPC node
-            URL.
-          </Text>
-          <Button size="xs" onClick={handleClickSettings}>
+        ) : (
+          <Button size="small" onClick={openSettings}>
             Open settings page
           </Button>
-        </>
-      )}
-    </Wrap>
+        )
+      }
+    >
+      <Stack gap={8}>
+        <div>
+          You are currently using the IPFS widget version.{' '}
+          <TextLink size="inherit" href={IPFS_INFO_URL}>
+            What is IPFS
+          </TextLink>
+        </div>
+        <div>
+          {isRPCAvailable
+            ? 'However, you can visit the settings if you wish to customize your own RPC node URL.'
+            : 'You should visit the settings page and specify your own RPC node URL.'}
+        </div>
+      </Stack>
+    </MessageBox>
   );
 };

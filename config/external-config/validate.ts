@@ -227,16 +227,6 @@ const ApiSchema = z
   })
   .partial();
 
-//
-// MultiChain Banner
-//
-
-const MultiChainBannerSchema = z
-  .array(z.number().min(1))
-  .refine((chainIds) => new Set(chainIds).size === chainIds.length, {
-    message: 'Chain IDs in multiChainBanner must be unique',
-  });
-
 type UnknownRecord = Record<string, unknown>;
 
 const isUnknownRecord = (value: unknown): value is UnknownRecord =>
@@ -485,7 +475,6 @@ const ProductsSchema = z.preprocess(
 
 const ManifestConfigSchema = z.object({
   products: ProductsSchema,
-  multiChainBanner: MultiChainBannerSchema.optional().default([]),
   featureFlags: FeatureFlagsSchema.optional().default({}),
   earnVaults: EarnVaultListSchema.optional().default([]),
   earnInfoBanner: EarnInfoBannerSchema,
