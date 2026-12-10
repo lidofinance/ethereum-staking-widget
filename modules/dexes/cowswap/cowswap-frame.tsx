@@ -9,8 +9,7 @@ import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
-import { Spinner } from '@lidofinance/lido-app-ui';
-import { useTheme } from 'styled-components';
+import { Spinner, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
 import { LOCALE } from 'config/groups/locale';
@@ -91,7 +90,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   if (!networkTxConfig || !defaultPair)
     throw new Error('CoW Swap is not enabled on this network');
   const { sellTokens, feeRecipient, weth } = networkTxConfig;
-  const { name: themeName } = useTheme();
+  const { themeName } = useThemeToggle();
   // Fall back to self-hosted token lists if GitHub is unavailable
   const isGithubAvailable = useIsGhAvailable(tokenLists.sell.url);
   // throw on CSP violation

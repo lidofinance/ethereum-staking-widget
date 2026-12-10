@@ -8,6 +8,7 @@ import {
 } from 'react';
 import invariant from 'tiny-invariant';
 import type { PublicClient } from 'viem';
+import { useThemeToggle } from '@lidofinance/lido-app-ui';
 import {
   WagmiProvider,
   createConfig,
@@ -28,8 +29,6 @@ import {
   WalletsListEthereum,
 } from 'reef-knot';
 import { ReefKnotWalletsModal } from '@reef-knot/ui-lido-legacy';
-
-import { useThemeToggle } from '@lidofinance/lido-ui';
 
 import { config, useConfig } from 'config';
 import { CHAINS } from 'consts/chains';

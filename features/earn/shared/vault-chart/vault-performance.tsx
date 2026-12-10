@@ -3,8 +3,7 @@ import * as echarts from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { LineChart } from 'echarts/charts';
-import { Skeleton, Typography } from '@lidofinance/lido-app-ui';
-import { useThemeToggle } from '@lidofinance/lido-ui';
+import { Skeleton, Typography, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { getContractAddress } from 'config/networks/contract-address';
 import { CHAINS } from 'consts/chains';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useThemeToggle } from '@lidofinance/lido-ui';
+import { useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { usePrefersReducedMotion } from 'shared/motion';
 

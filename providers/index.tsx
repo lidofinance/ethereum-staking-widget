@@ -1,5 +1,5 @@
 import { FC, PropsWithChildren } from 'react';
-import { CookieThemeProvider } from '@lidofinance/lido-ui';
+import { CookieThemeProvider } from '@lidofinance/lido-app-ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 
 import { GlobalStyle } from 'styles';

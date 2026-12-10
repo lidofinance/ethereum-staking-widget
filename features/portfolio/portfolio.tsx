@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type FC } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
-import { useThemeToggle } from '@lidofinance/lido-ui';
-import { Divider, Tabs } from '@lidofinance/lido-app-ui';
+import { Divider, Tabs, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import {
   POSITIONS_TTL_MS,
