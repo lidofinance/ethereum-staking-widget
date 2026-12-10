@@ -96,10 +96,16 @@ vi.mock('modules/web3', async (importOriginal) => {
 });
 vi.mock('config', () => ({
   config: {
-    WITHDRAWAL_QUEUE_REQUEST_STETH_PERMIT_GAS_LIMIT_DEFAULT: 255_000n,
-    WITHDRAWAL_QUEUE_REQUEST_WSTETH_PERMIT_GAS_LIMIT_DEFAULT: 256_000n,
-    WITHDRAWAL_QUEUE_REQUEST_STETH_APPROVED_GAS_LIMIT_DEFAULT: 200_000n,
-    WITHDRAWAL_QUEUE_REQUEST_WSTETH_APPROVED_GAS_LIMIT_DEFAULT: 201_000n,
+    WITHDRAWAL_QUEUE_REQUEST_FALLBACK_GAS: {
+      permit: {
+        steth: { first: 255_000n, next: 155_000n },
+        wsteth: { first: 256_000n, next: 156_000n },
+      },
+      approved: {
+        steth: { first: 200_000n, next: 100_000n },
+        wsteth: { first: 201_000n, next: 101_000n },
+      },
+    },
   },
 }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));

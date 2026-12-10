@@ -1,12 +1,9 @@
 import { useCallback } from 'react';
 import invariant from 'tiny-invariant';
-import type { Address } from 'viem';
 
-import { TOKENS_TO_WITHDRAWLS } from 'features/withdrawals/types/tokens-withdrawable';
 import { useWithdrawals } from 'features/withdrawals/contexts/withdrawals-context';
 import { useTxModalStagesRequest } from 'features/withdrawals/request/transaction-modal-request/use-tx-modal-stages-request';
 import { useTransactionModal } from 'shared/transaction-modal/transaction-modal';
-import type { TxRetryHandler } from 'shared/transaction-modal';
 import {
   applyRoundUpTxParameter,
   isStepSettled,
@@ -16,12 +13,16 @@ import {
   useTxFlow,
   detectTxFlowInterruption,
 } from 'modules/web3';
-import { config } from 'config';
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import { ErrorMessage } from 'utils/getErrorMessage';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
+import { getRequestFallbackGasLimit } from '../../utils/get-request-fallback-gas-limit';
 import { useWithdrawalRequestTxApprove } from './use-withdrawal-request-tx-approve';
+
+import type { Address } from 'viem';
+import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TOKENS_TO_WITHDRAWLS } from 'features/withdrawals/types/tokens-withdrawable';
 
 type UseWithdrawalRequestArgs = {
   amount: bigint | null;
@@ -182,16 +183,13 @@ export const useWithdrawalRequest = ({
             return;
           }
           txModalStages.sign(amount, token);
-          const isSteth = token === TOKENS_TO_WITHDRAWLS.stETH;
-          const fallback = data.isPermit
-            ? isSteth
-              ? config.WITHDRAWAL_QUEUE_REQUEST_STETH_PERMIT_GAS_LIMIT_DEFAULT
-              : config.WITHDRAWAL_QUEUE_REQUEST_WSTETH_PERMIT_GAS_LIMIT_DEFAULT
-            : isSteth
-              ? config.WITHDRAWAL_QUEUE_REQUEST_STETH_APPROVED_GAS_LIMIT_DEFAULT
-              : config.WITHDRAWAL_QUEUE_REQUEST_WSTETH_APPROVED_GAS_LIMIT_DEFAULT;
           return applyRoundUpTxParameter(
-            payload ?? fallback * BigInt(requests.length),
+            payload ??
+              getRequestFallbackGasLimit({
+                token,
+                isPermit: data.isPermit,
+                requestCount: requests.length,
+              }),
           );
         },
         onReceipt: ({ txHashOrCallId, isAA, ctx: { stepId } }) =>
