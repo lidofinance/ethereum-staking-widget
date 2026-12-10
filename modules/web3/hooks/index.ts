@@ -3,7 +3,6 @@ export * from './use-balance';
 export * from './cross-staking-chain-position';
 export * from './use-contract-address';
 export * from './use-dapp-status';
-export * from './use-is-smart-account';
 export * from './use-wstETH-by-stETH';
 export * from './use-stETH-by-wstETH';
 export * from './use-aa';
