@@ -9,6 +9,7 @@ import { startupCheckValidationFile } from './scripts/startup-checks/validation-
 import { startupCheckManifestFile } from './scripts/startup-checks/config-manifest.mjs';
 import {
   CACHE_CONTROL_HEADER,
+  CACHE_CONTROL_PAGES,
   CACHE_CONTROL_VALUE,
 } from './scripts/cache-control.mjs';
 
@@ -34,39 +35,6 @@ const basePath = process.env.BASE_PATH;
 const developmentMode = process.env.NODE_ENV === 'development';
 const isIPFSMode = process.env.IPFS_MODE === 'true';
 const devnetOverrides = process.env.DEVNET_OVERRIDES;
-
-export const WIDGET_PAGES = [
-  '/',
-  '/wrap',
-  '/wrap/unwrap',
-  '/rewards',
-  '/withdrawals/request',
-  '/withdrawals/claim',
-  '/earn',
-  '/earn/strategy/deposit',
-  '/earn/strategy/withdraw',
-  '/earn/dvv/deposit',
-  '/earn/dvv/withdraw',
-  '/earn/ggv/deposit',
-  '/earn/ggv/withdraw',
-  '/earn/usd/deposit',
-  '/earn/usd/withdraw',
-  '/earn/eth/deposit',
-  '/earn/eth/withdraw',
-  '/swap',
-];
-
-// cache control: the header name and value live in scripts/cache-control.mjs
-export const CACHE_CONTROL_PAGES = [
-  ...WIDGET_PAGES,
-  '/manifest.json',
-  '/favicon:size*',
-  '/runtime/window-env.js',
-  // unhashed public assets referenced from _document and feature code
-  '/apple-touch-icon.png',
-  '/lido-preview.png',
-  '/bells.mp3',
-];
 
 // Required lazily: @next/bundle-analyzer is a devDependency and the production
 // image ships prod deps only, but next.config.mjs is also loaded at runtime.
