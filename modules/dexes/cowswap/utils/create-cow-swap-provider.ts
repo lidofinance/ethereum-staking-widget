@@ -10,6 +10,8 @@ import {
   toHex,
   UnauthorizedProviderError,
   UserRejectedRequestError,
+  hexToNumber,
+  isHex,
   type Account,
   type Address,
   type Chain,
@@ -46,6 +48,21 @@ export const SESSION_ENDED_ERROR = {
 export const SIGNER_NOT_ALLOWED_ERROR = {
   code: UnauthorizedProviderError.code,
   message: 'Signer address is not allowed',
+};
+
+const SWITCH_CHAIN_DENIED_ERROR = {
+  code: UserRejectedRequestError.code,
+  message: 'Network switching is not available',
+};
+
+// the chain id of a wallet_switchEthereumChain request
+const readSwitchTarget = (params: unknown[]): number | undefined => {
+  const [param] = params;
+  const chainId =
+    param && typeof param === 'object' && 'chainId' in param
+      ? param.chainId
+      : undefined;
+  return isHex(chainId) ? hexToNumber(chainId) : undefined;
 };
 
 // checked on entry and after every await: an ended session never reaches the wallet
@@ -92,6 +109,8 @@ export type CreateCowSwapProviderParams = {
     reason: string,
     helpTip?: SigningHelpTip,
   ) => Promise<void>;
+  // switches the app's chain; throws for a chain the app does not offer
+  switchChain?: (chainId: number) => Promise<void>;
   addCleanup: (fn: () => void) => void;
 };
 
@@ -106,17 +125,28 @@ export const createCowSwapProvider = ({
   validateAddress,
   openTransactionGuardModal,
   openSigningErrorModal,
+  switchChain,
   addCleanup,
 }: CreateCowSwapProviderParams): EthereumProvider => ({
   request: async <T>(payload: JsonRpcRequest): Promise<T> => {
     ensureSessionActive(session);
 
-    // the app owns the network; the widget asks to switch back while it is remounted for a new wallet chain
+    // the widget asks to switch back to its own chain while it is remounted for a new wallet chain:
+    // only a switch away from this provider's chain, made from it, goes through
     if (payload.method === 'wallet_switchEthereumChain') {
-      throw {
-        code: UserRejectedRequestError.code,
-        message: 'Network switching is not available',
-      };
+      const targetChainId = readSwitchTarget(payload.params);
+      if (!switchChain || !targetChainId || targetChainId === chainId) {
+        throw SWITCH_CHAIN_DENIED_ERROR;
+      }
+      const liveChainId = await walletClient.getChainId();
+      ensureSessionActive(session);
+      if (liveChainId !== chainId) throw SWITCH_CHAIN_DENIED_ERROR;
+      try {
+        await switchChain(targetChainId);
+      } catch {
+        throw SWITCH_CHAIN_DENIED_ERROR;
+      }
+      return null as T;
     }
 
     // transaction request block

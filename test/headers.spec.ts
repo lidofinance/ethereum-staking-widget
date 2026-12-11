@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-import { WIDGET_PAGES, CACHE_CONTROL_PAGES } from 'next.config.mjs';
 import {
   CACHE_CONTROL_HEADER,
+  CACHE_CONTROL_PAGES,
   CACHE_CONTROL_VALUE,
+  WIDGET_PAGES,
 } from 'scripts/cache-control.mjs';
 import { CONFIG } from './config.js';
 

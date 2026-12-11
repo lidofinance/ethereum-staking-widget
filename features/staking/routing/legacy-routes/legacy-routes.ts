@@ -1,5 +1,6 @@
-import { STAKE_PATH, type StakePath } from '../stake-path';
-import { MODAL_PARAM } from '../modal-param';
+import { LEGACY_STAKE_ROUTES } from 'scripts/legacy-stake-routes.mjs';
+
+import { isStakePath, type StakePath } from '../stake-path';
 
 type LegacyRoute = {
   path: StakePath;
@@ -7,19 +8,15 @@ type LegacyRoute = {
   query?: Readonly<Record<string, string>>;
 };
 
-// The pages before the staking rework, and the pre-release /stake index
-const LEGACY_ROUTES: Readonly<Record<string, LegacyRoute>> = {
-  '/stake': { path: STAKE_PATH.stake },
-  '/wrap': { path: STAKE_PATH.wrap },
-  '/wrap/unwrap': { path: STAKE_PATH.wrap, query: { tokenIn: 'wsteth' } },
-  '/withdrawals': { path: STAKE_PATH.withdraw },
-  '/withdrawals/request': { path: STAKE_PATH.withdraw },
-  '/withdrawals/claim': {
-    path: STAKE_PATH.withdraw,
-    query: { [MODAL_PARAM.claim]: '' },
-  },
-  '/rewards': { path: STAKE_PATH.rewards },
-};
+// one table with the server redirects; a target that is no staking page
+// fails on load, not in a user's browser
+const LEGACY_ROUTES: Readonly<Record<string, LegacyRoute>> = Object.fromEntries(
+  Object.entries(LEGACY_STAKE_ROUTES).map(([from, { path, query }]) => {
+    if (!isStakePath(path))
+      throw new Error(`Legacy route ${from} points at ${path}`);
+    return [from, { path, query }];
+  }),
+);
 
 /** every old path, as root catch-all segments */
 export const LEGACY_SEGMENTS = Object.keys(LEGACY_ROUTES).map((path) =>

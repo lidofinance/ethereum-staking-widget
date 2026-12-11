@@ -1,11 +1,5 @@
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
-import {
-  COWSWAP_NETWORKS,
-  cowSwapThemeDark,
-  cowSwapThemeLight,
-  createCowswapProfile,
-  type CowswapWidgetStyle,
-} from 'modules/dexes/cowswap';
+import { COWSWAP_NETWORKS, createCowswapProfile } from 'modules/dexes/cowswap';
 
 // TODO: GITHUB_RAW_MAIN_PATH once the lists with the L2 entries are on main
 const TOKEN_LISTS_URL =
@@ -72,16 +66,3 @@ export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
     swapCancel: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapCancel,
   },
 });
-
-// one look on every network, on the page card: its surface under the widget
-export const WITHDRAWALS_WIDGET_STYLE: CowswapWidgetStyle = {
-  light: {
-    card: cowSwapThemeLight.paper,
-    palette: { ...cowSwapThemeLight, text: '#00234E' },
-  },
-  // the widget darkens `paper` by 7% lightness for the inputs: #202031
-  dark: {
-    card: '#181825',
-    palette: { ...cowSwapThemeDark, paper: '#2E2E47' },
-  },
-};

@@ -1964,17 +1964,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cowprotocol/cow-sdk@npm:9.3.3":
-  version: 9.3.3
-  resolution: "@cowprotocol/cow-sdk@npm:9.3.3"
+"@cowprotocol/cow-sdk@npm:10.0.1":
+  version: 10.0.1
+  resolution: "@cowprotocol/cow-sdk@npm:10.0.1"
   dependencies:
-    "@cowprotocol/sdk-app-data": "npm:6.1.1"
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-    "@cowprotocol/sdk-contracts-ts": "npm:4.0.1"
-    "@cowprotocol/sdk-order-book": "npm:4.6.1"
-    "@cowprotocol/sdk-order-signing": "npm:1.1.25"
-    "@cowprotocol/sdk-trading": "npm:2.8.1"
+    "@cowprotocol/sdk-app-data": "npm:6.1.4"
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+    "@cowprotocol/sdk-contracts-ts": "npm:5.0.0"
+    "@cowprotocol/sdk-order-book": "npm:5.0.1"
+    "@cowprotocol/sdk-order-signing": "npm:1.1.31"
+    "@cowprotocol/sdk-trading": "npm:2.8.7"
   peerDependencies:
     "@openzeppelin/merkle-tree": ^1.x
     cross-fetch: ^3.x
@@ -1986,203 +1986,203 @@ __metadata:
       optional: false
     multiformats:
       optional: true
-  checksum: 10c0/75d486ae670ac35b670e20eee0965f8ef424533d007f8f3f4d0a50ceab1e6ee3b2f0d90b09284655fd7b9ed798b29ee6a29555a551e9357d56de110da82adb0d
+  checksum: 10c0/4c1490a49ad8b7fbe415e095f7d12462112d1d8b3300c2a39fffc3170ab2cbb0edb4646c33a7a5f94fb5785fa52fc6015e6ed308f96b62a45d5e5fed2a4c1d5c
   languageName: node
   linkType: hard
 
-"@cowprotocol/currency@npm:^1.10.0":
-  version: 1.10.0
-  resolution: "@cowprotocol/currency@npm:1.10.0"
+"@cowprotocol/currency@npm:^2.1.0":
+  version: 2.1.0
+  resolution: "@cowprotocol/currency@npm:2.1.0"
   dependencies:
-    "@cowprotocol/cow-sdk": "npm:9.3.3"
+    "@cowprotocol/cow-sdk": "npm:10.0.1"
     jsbi: "npm:3.2.5"
-  checksum: 10c0/fcfde261ca428d7c1bd55b89c19943c033174e0ee3e234c9bf681742e7cdfaea8231377463b972c3589fac2cc4d6a6373deeecdaa80613d6563d3a3e1b52d697
+  checksum: 10c0/f50fc2b646b4fdf14a680947c4db123ee47ff670e3e64a1c0c06254ba8bd93fcda2fbf24a999114aca947af25d19c326648e211e703a1cefc0cdffe38c197a52
   languageName: node
   linkType: hard
 
-"@cowprotocol/events@npm:^4.18.1":
-  version: 4.18.1
-  resolution: "@cowprotocol/events@npm:4.18.1"
+"@cowprotocol/events@npm:^5.1.0":
+  version: 5.1.0
+  resolution: "@cowprotocol/events@npm:5.1.0"
   dependencies:
-    "@cowprotocol/cow-sdk": "npm:9.3.3"
-    "@cowprotocol/sdk-bridging": "npm:4.5.3"
-    "@cowprotocol/types": "npm:^4.15.1"
-  checksum: 10c0/cc02bf369519779082a639d03a7f70c6dabf72c339166e07d3378904736ba57cb21028cb7d8d82519fb6e92c94c3af1b5649232fd6c8b0723267da1be43bc722
+    "@cowprotocol/cow-sdk": "npm:10.0.1"
+    "@cowprotocol/sdk-bridging": "npm:5.0.1"
+    "@cowprotocol/types": "npm:^5.1.0"
+  checksum: 10c0/711c473ea7b12856035ee1e2f778a88413b21efd5776f0a58ae9b5d167e34fe809f7062c62a0a9c9622ec78cfaa9c85727d93e3b7388b4b3dfa690759bfb0e57
   languageName: node
   linkType: hard
 
-"@cowprotocol/iframe-transport@npm:^2.3.15":
-  version: 2.3.15
-  resolution: "@cowprotocol/iframe-transport@npm:2.3.15"
+"@cowprotocol/iframe-transport@npm:^2.3.19":
+  version: 2.3.19
+  resolution: "@cowprotocol/iframe-transport@npm:2.3.19"
   dependencies:
-    "@cowprotocol/types": "npm:^4.15.1"
+    "@cowprotocol/types": "npm:^5.1.0"
     eventemitter3: "npm:4.0.7"
-  checksum: 10c0/ddb6b38eee201def303b13537be29d30a3b3242890fe2e9356d63e3875ab9a1ff99fd3cd0d395250864618a30cf8b4ed82a62beae8bd9b8ebddcf3416b3af133
+  checksum: 10c0/c8a58e7273a0c98dcd22490790f4843c5261cedc9bc9621a27c7f1c07ebeec5b82dcce976bcfde78517d113f2f89f77e06566e4eae936007f116ace5f9454623
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-app-data@npm:6.1.1":
-  version: 6.1.1
-  resolution: "@cowprotocol/sdk-app-data@npm:6.1.1"
+"@cowprotocol/sdk-app-data@npm:6.1.4":
+  version: 6.1.4
+  resolution: "@cowprotocol/sdk-app-data@npm:6.1.4"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
+    "@cowprotocol/sdk-common": "npm:0.14.11"
     ajv: "npm:^8.11.0"
     json-stringify-deterministic: "npm:^1.0.8"
     multiformats: "npm:^9.6.4"
   peerDependencies:
     ajv: ^8.x
     multiformats: ^9.x
-  checksum: 10c0/5a20331374676883cb2af97ec4bc40e0cf0242baf4da9d10237f7c85e08fc0da004b22f909732183d65f50a7290b02707b4a45ed24c015874bb93a6f2c8b9f88
+  checksum: 10c0/3b03145d2729c2530ee4eef6fb7827c42b1a99e3560d75b0a305cd827e32620d5c8e3f4255d33dce4c106fbe58e7eb8897f515f1d6fb44a191a502ccfd7ce62c
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-bridging@npm:4.5.3":
-  version: 4.5.3
-  resolution: "@cowprotocol/sdk-bridging@npm:4.5.3"
+"@cowprotocol/sdk-bridging@npm:5.0.1":
+  version: 5.0.1
+  resolution: "@cowprotocol/sdk-bridging@npm:5.0.1"
   dependencies:
-    "@cowprotocol/sdk-app-data": "npm:6.1.1"
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-    "@cowprotocol/sdk-contracts-ts": "npm:4.0.1"
-    "@cowprotocol/sdk-cow-shed": "npm:0.6.8"
-    "@cowprotocol/sdk-order-book": "npm:4.6.1"
-    "@cowprotocol/sdk-trading": "npm:2.8.1"
-    "@cowprotocol/sdk-weiroll": "npm:0.2.15"
-    "@defuse-protocol/one-click-sdk-typescript": "npm:0.1.25"
+    "@cowprotocol/sdk-app-data": "npm:6.1.4"
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+    "@cowprotocol/sdk-contracts-ts": "npm:5.0.0"
+    "@cowprotocol/sdk-cow-shed": "npm:0.6.12"
+    "@cowprotocol/sdk-order-book": "npm:5.0.1"
+    "@cowprotocol/sdk-trading": "npm:2.8.7"
+    "@cowprotocol/sdk-weiroll": "npm:0.2.18"
+    "@defuse-protocol/one-click-sdk-typescript": "npm:0.1.26"
     json-stable-stringify: "npm:^1.3.0"
-  checksum: 10c0/9e1cee234794e81218aa370cffbaf2fddc5c41e7ea828746b117b4d302008892f37a79873005bff44f7772a98b1ea2b419d123986719bf2a06aa54d26f13293f
+  checksum: 10c0/f9d6db6a8314bee5914c09f3701e4bd29d2bb3b76f82ccffbff9e521122900bad8dca4e748078f8511ba1770948e361d7e9a6b529d762932d8f00e8a5929d4ab
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-common@npm:0.14.8":
-  version: 0.14.8
-  resolution: "@cowprotocol/sdk-common@npm:0.14.8"
+"@cowprotocol/sdk-common@npm:0.14.11":
+  version: 0.14.11
+  resolution: "@cowprotocol/sdk-common@npm:0.14.11"
   dependencies:
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-  checksum: 10c0/25968f94460fddcc2c34d22774e20541a3f2fe2f46c6fca02e8903510f076025ecee4007745c213c164895c41f7639c3b259a97db4bf882d3eb48b72ad29cc73
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+  checksum: 10c0/1423f0e78672af80a4b1545e51454f14016cdb4e4a5baf25541c3089d63c033ebd7d23badd979b03663653d46abf1539cf77f17b1da2568d288f7dba17194a12
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-config@npm:2.11.2":
-  version: 2.11.2
-  resolution: "@cowprotocol/sdk-config@npm:2.11.2"
+"@cowprotocol/sdk-config@npm:3.0.0":
+  version: 3.0.0
+  resolution: "@cowprotocol/sdk-config@npm:3.0.0"
   dependencies:
     exponential-backoff: "npm:^3.1.1"
     limiter: "npm:^2.1.0"
-  checksum: 10c0/e60df49d1c10568d4a50c78eaa150804bc0b911ce498f3515f20b64f1277495f4ec65beecb261e5dfeae43c1f348bc0c690f2eb6bcd3b5410aab70f205934e42
+  checksum: 10c0/7a3bbac2a2f006685b2c2a8e463529d2e8c49178d202754e905e6bb53675dfd131400a409105e05f3ba3552965b9fab9bfee9c4c2bf49da0318fbb82bc8334c8
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-contracts-ts@npm:4.0.1":
-  version: 4.0.1
-  resolution: "@cowprotocol/sdk-contracts-ts@npm:4.0.1"
+"@cowprotocol/sdk-contracts-ts@npm:5.0.0":
+  version: 5.0.0
+  resolution: "@cowprotocol/sdk-contracts-ts@npm:5.0.0"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-  checksum: 10c0/5ee84e4dda237a83a9b4c108fb3ed33cb2eb969fe6e2a56db6cfa1237f4df94a11ea3bc2624b76beb7234040dab4900afb744df2f6ffd46986d22577578b9019
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+  checksum: 10c0/ff382b3b600bf35667ed1e68822077fa54237992d37a04f331bbfe639aec97df54f1a214533e397bcf16de854b25a2768504d40972082785f27c059bc62aa1bb
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-cow-shed@npm:0.6.8":
-  version: 0.6.8
-  resolution: "@cowprotocol/sdk-cow-shed@npm:0.6.8"
+"@cowprotocol/sdk-cow-shed@npm:0.6.12":
+  version: 0.6.12
+  resolution: "@cowprotocol/sdk-cow-shed@npm:0.6.12"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-    "@cowprotocol/sdk-contracts-ts": "npm:4.0.1"
-  checksum: 10c0/211d59f6f41604814d6d1732d79ee8fdc59755e3d305a44ecd7ef552e6b5b3cce3c3b1d64bb56609fcc72d3f90b31f9f3b7f15b590565912b4e3dc0c0b3c01d9
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+    "@cowprotocol/sdk-contracts-ts": "npm:5.0.0"
+  checksum: 10c0/4f7c7774743d3c16b648fbe56494b61d1713be1a9840b06b93fd69e6ba43328ff9f6caca95695e7d573a46d7f35b34ed2c7a2ce1109b7217347377c944b055d3
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-order-book@npm:4.6.1":
-  version: 4.6.1
-  resolution: "@cowprotocol/sdk-order-book@npm:4.6.1"
+"@cowprotocol/sdk-order-book@npm:5.0.1":
+  version: 5.0.1
+  resolution: "@cowprotocol/sdk-order-book@npm:5.0.1"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
     cross-fetch: "npm:^3.2.0"
     exponential-backoff: "npm:^3.1.2"
     limiter: "npm:^3.0.0"
-  checksum: 10c0/c51d304552a33422d950aa43947115387db1987d8821870841cd2b3d793584530890d9df4047aacb142f967e3e769cd60b8d730a894869513f4441cc59502e6e
+  checksum: 10c0/d67501f6f26712678aa46ab535beb54a6ea927f07a649510e933543f37d9a65ae7fa931d89fb0de75a44ee77f1a91a869e3976efcfd06fb10058c8afe39760ff
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-order-signing@npm:1.1.25":
-  version: 1.1.25
-  resolution: "@cowprotocol/sdk-order-signing@npm:1.1.25"
+"@cowprotocol/sdk-order-signing@npm:1.1.31":
+  version: 1.1.31
+  resolution: "@cowprotocol/sdk-order-signing@npm:1.1.31"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-    "@cowprotocol/sdk-contracts-ts": "npm:4.0.1"
-    "@cowprotocol/sdk-order-book": "npm:4.6.1"
-  checksum: 10c0/3306c2b2d8346ccc4a3f26eb2ba5e8ee551aa48276b1184ad343bc81aea50b487aca4b0493be13e63d8584b6ebcd6ddaa2eb033285353c9a5012db460fd425d3
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+    "@cowprotocol/sdk-contracts-ts": "npm:5.0.0"
+    "@cowprotocol/sdk-order-book": "npm:5.0.1"
+  checksum: 10c0/75502aaf9fa0c586c1c6e35080be8d2cc3f3e265cdc170f0663fd7803abae93da44a322e52921050c30532b1bcf4e904e053687343c3f3f799a135f6fc885d89
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-trading@npm:2.8.1":
-  version: 2.8.1
-  resolution: "@cowprotocol/sdk-trading@npm:2.8.1"
+"@cowprotocol/sdk-trading@npm:2.8.7":
+  version: 2.8.7
+  resolution: "@cowprotocol/sdk-trading@npm:2.8.7"
   dependencies:
-    "@cowprotocol/sdk-app-data": "npm:6.1.1"
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-    "@cowprotocol/sdk-contracts-ts": "npm:4.0.1"
-    "@cowprotocol/sdk-order-book": "npm:4.6.1"
-    "@cowprotocol/sdk-order-signing": "npm:1.1.25"
+    "@cowprotocol/sdk-app-data": "npm:6.1.4"
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+    "@cowprotocol/sdk-contracts-ts": "npm:5.0.0"
+    "@cowprotocol/sdk-order-book": "npm:5.0.1"
+    "@cowprotocol/sdk-order-signing": "npm:1.1.31"
     deepmerge: "npm:^4.3.1"
-  checksum: 10c0/d3bda1508bf0d82cacfeed89c8e16644168f3f424bfb1af5f294ba67ef2fb58298d255fa48aa5ec438e2ba7bddd2db4a425f26fa495d18b1ba28e08d3544bfc3
+  checksum: 10c0/fb9b2498fb2c2978b7e8a38ff784d2419caf9dd57ecff8fddfa3b3571d799f1b2ab9f429c65edd5ff3a2a448e24a5a5d35614e47668edaaa95dd8b39ad11e4a0
   languageName: node
   linkType: hard
 
-"@cowprotocol/sdk-weiroll@npm:0.2.15":
-  version: 0.2.15
-  resolution: "@cowprotocol/sdk-weiroll@npm:0.2.15"
+"@cowprotocol/sdk-weiroll@npm:0.2.18":
+  version: 0.2.18
+  resolution: "@cowprotocol/sdk-weiroll@npm:0.2.18"
   dependencies:
-    "@cowprotocol/sdk-common": "npm:0.14.8"
-    "@cowprotocol/sdk-config": "npm:2.11.2"
-  checksum: 10c0/3e788219c69b4f8c7117fcda16107682c7e342df8b9ad5aebd879b31081db069b8416c8b8431fc1964dcea994edc61c30dbddcbd34393b0bca508f46f7785dce
+    "@cowprotocol/sdk-common": "npm:0.14.11"
+    "@cowprotocol/sdk-config": "npm:3.0.0"
+  checksum: 10c0/fa8815087171c54bf41a44365e77f6cd391416c47e1d16d502fbd1ff9965bf96b141b9db35da431a7a3111684b7fde8d0f023f67d680aaeeb8e8bb3b330f1f17
   languageName: node
   linkType: hard
 
-"@cowprotocol/types@npm:^4.15.1":
-  version: 4.15.1
-  resolution: "@cowprotocol/types@npm:4.15.1"
+"@cowprotocol/types@npm:^5.1.0":
+  version: 5.1.0
+  resolution: "@cowprotocol/types@npm:5.1.0"
   dependencies:
-    "@cowprotocol/cow-sdk": "npm:9.3.3"
-    "@cowprotocol/currency": "npm:^1.10.0"
-    "@cowprotocol/sdk-bridging": "npm:4.5.3"
+    "@cowprotocol/cow-sdk": "npm:10.0.1"
+    "@cowprotocol/currency": "npm:^2.1.0"
+    "@cowprotocol/sdk-bridging": "npm:5.0.1"
     eventemitter3: "npm:4.0.7"
-  checksum: 10c0/f2bbf128edf3b2029f643fcfe511c359236b8b09ea3abb10e7665111d9a724f8b04279a7c58add983a306be24f0f2037d3e0bb0d4749aa19de8318fa556165f6
+  checksum: 10c0/bce594c054b20bac9e98f0fb9cc8a45f0dccf917bd062b648048a612acc414d68c40a3a006d4a5147c513deb4cd2b13fcc5c8b7d51bc32c568050d1d57fe47f3
   languageName: node
   linkType: hard
 
-"@cowprotocol/widget-lib@npm:^4.15.0":
-  version: 4.15.0
-  resolution: "@cowprotocol/widget-lib@npm:4.15.0"
+"@cowprotocol/widget-lib@npm:^5.1.0":
+  version: 5.1.0
+  resolution: "@cowprotocol/widget-lib@npm:5.1.0"
   dependencies:
-    "@cowprotocol/cow-sdk": "npm:9.3.3"
-    "@cowprotocol/events": "npm:^4.18.1"
-    "@cowprotocol/iframe-transport": "npm:^2.3.15"
-  checksum: 10c0/753c97854c02ec80858bed87f3281bc490c057a1cd339c3483a55a69f870c93a15c4da26a6e9a845bfba7babb22a70848edba9fcc4e5cb0fb61086aa67853d1f
+    "@cowprotocol/cow-sdk": "npm:10.0.1"
+    "@cowprotocol/events": "npm:^5.1.0"
+    "@cowprotocol/iframe-transport": "npm:^2.3.19"
+  checksum: 10c0/a360c0e0116f832080d660fab32b914d69db678d448fa1006589eb7cdc6d311d1cad283ca62ff4cfa5cab4fd262fbfb2d1dd0b954a5acfe9c1831aa275638642
   languageName: node
   linkType: hard
 
-"@cowprotocol/widget-react@npm:3.3.5":
-  version: 3.3.5
-  resolution: "@cowprotocol/widget-react@npm:3.3.5"
+"@cowprotocol/widget-react@npm:3.3.11":
+  version: 3.3.11
+  resolution: "@cowprotocol/widget-react@npm:3.3.11"
   dependencies:
-    "@cowprotocol/events": "npm:^4.18.1"
-    "@cowprotocol/types": "npm:^4.15.1"
-    "@cowprotocol/widget-lib": "npm:^4.15.0"
+    "@cowprotocol/events": "npm:^5.1.0"
+    "@cowprotocol/types": "npm:^5.1.0"
+    "@cowprotocol/widget-lib": "npm:^5.1.0"
   peerDependencies:
     react: 19.1.2
-  checksum: 10c0/5dc43bf6a22b472867d3d1270ac786ed5ec21defc9c392b698edacc46ac00fd2160a6c0557fadae741c3d3fec8f836c91a0bda40cc561cea4bc6ceac9fee8897
+  checksum: 10c0/d90a8fe7ff12fd2b9d1ba18c43b48bbaa2f6d5b2ed2168b4612712ff8dcf24923689a2c7016867b301f840387a618defcb0063481332c9683e47a7585354c952
   languageName: node
   linkType: hard
 
-"@defuse-protocol/one-click-sdk-typescript@npm:0.1.25":
-  version: 0.1.25
-  resolution: "@defuse-protocol/one-click-sdk-typescript@npm:0.1.25"
+"@defuse-protocol/one-click-sdk-typescript@npm:0.1.26":
+  version: 0.1.26
+  resolution: "@defuse-protocol/one-click-sdk-typescript@npm:0.1.26"
   dependencies:
     "@noble/hashes": "npm:^1.3.3"
     "@scure/base": "npm:^1.0.0 || ^2.0.0"
@@ -2190,7 +2190,7 @@ __metadata:
     form-data: "npm:^4.0.0"
     json-stable-stringify: "npm:1.3.0"
     tweetnacl: "npm:^1.0.0"
-  checksum: 10c0/a3871b7b042372793e59865434b8b01ea08d28d3536828204c85b49906e6c6336b6e69adf663b832f0054676256a2ce046d41e152d4ef7a839eb42f4e4ee02f9
+  checksum: 10c0/419d2663037c33b4d85c023b5f4aa0dad87529e19bee3dbf6d8b064b8e316f5b22c3708814f1bb806d2a56d3f063ddba17d8a8b13694f1730f999287fd59b52d
   languageName: node
   linkType: hard
 
@@ -10169,7 +10169,7 @@ __metadata:
     "@coinbase/wallet-sdk": "npm:4.4.0"
     "@commitlint/cli": "npm:21.2.4"
     "@commitlint/config-conventional": "npm:21.2.4"
-    "@cowprotocol/widget-react": "npm:3.3.5"
+    "@cowprotocol/widget-react": "npm:3.3.11"
     "@eslint/config-helpers": "npm:0.7.0"
     "@eslint/js": "npm:9.39.5"
     "@inline-svg-unique-id/react": "npm:1.2.3"

@@ -11,6 +11,9 @@ import { WithdrawalClaim } from '../withdrawal';
 import { StakedPosition } from './staked-position';
 import { BorderedCard, UnconnectedText } from './styles';
 
+// "X.X% APR" in the bold body text
+const APR_PLACEHOLDER_WIDTH = 72;
+
 const UnconnectedPosition = () => {
   const { isWalletResolving } = useDappStatus();
   const { data, isLoading } = useLidoApr();
@@ -23,8 +26,9 @@ const UnconnectedPosition = () => {
     <BorderedCard>
       <UnconnectedText data-state={toMotionState(shouldShow)}>
         Stake with{' '}
-        {apr && (
-          <Loader isLoading={isLoading}>
+        {/* the APR's width from the first render: the line wraps the same before and after it loads */}
+        {(isLoading || apr) && (
+          <Loader isLoading={isLoading} width={APR_PLACEHOLDER_WIDTH}>
             <span data-testid="lidoAprHeader">
               <FormatPercent decimals="percent" value={apr} /> APR
             </span>
