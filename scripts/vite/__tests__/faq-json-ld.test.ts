@@ -5,7 +5,7 @@ import { parseHtml } from '../parse-html';
 
 const page = (root: string) =>
   parseHtml(
-    `<html><head></head><body><div id="root">${root}</div></body></html>`,
+    `<html><head></head><body><div id="root"><main><h1>Page</h1>${root}</main></div></body></html>`,
   );
 
 describe('faqPageJsonLd', () => {

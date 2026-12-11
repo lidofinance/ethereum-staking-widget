@@ -1,19 +1,15 @@
 import { pageMeta, ROUTE_META, type MetaTag } from '../shared/seo';
-import { renderFaqHtml } from './prerender-faq';
+import { renderBodyHtml } from './prerender-body';
 
 /**
- * Head-only prerender entry for `vite-prerender-plugin`.
+ * Prerender entry for `vite-prerender-plugin`: each route's `<head>` and
+ * its static text for `#root` (see `renderBodyHtml`).
  *
- * Returns empty `html`, so the body stays the SPA bootstrap
- * (`<div id="root">`): nothing is server-rendered, the client mounts via
- * `createRoot` (not `hydrateRoot`), so there is no hydration to mismatch.
- * Only the `<head>` is populated per route. Full-body prerender was tried
- * and rejected empirically — this non-deterministic SPA (theme-from-cookie,
- * breakpoints, wallet state) produces app-wide hydration mismatches; see
- * simple-staking-widget/docs/migration/framework-mode-experiment.md.
+ * The body is never hydrated: the client mounts via `createRoot` and
+ * replaces it, so there is nothing to mismatch.
  *
- * This module imports nothing from the app — only the pure `shared/seo.ts`
- * data — so the build never loads wallet SDKs or touches `window`.
+ * App code is imported only inside `renderBodyHtml`, and only the FAQ
+ * question lists: the build never loads wallet SDKs or touches `window`.
  */
 
 interface PrerenderData {
@@ -70,18 +66,29 @@ export const prerender = async (
   const path = normalizePath(data.url);
   const meta = ROUTE_META[path] ?? {};
   const tags = pageMeta(path, meta);
-  const titleTag = tags.find((tag): tag is { title: string } => 'title' in tag);
+  const title = tags.find(
+    (tag): tag is { title: string } => 'title' in tag,
+  )?.title;
+  const description = tags.find(
+    (tag): tag is { name: string; content: string } =>
+      'name' in tag && tag.name === 'description',
+  )?.content;
+  if (!title || !description) {
+    throw new Error(`prerender: ${path} has no title or description`);
+  }
 
-  // Body stays the empty SPA bootstrap.
-  // Enqueue the full route set on every call (the plugin dedupes) — with a
-  // mostly-empty body the plugin cannot crawl links out of it, we must
-  // drive the list explicitly.
+  // The body is static text for crawlers; the app replaces it on mount.
+  // Enqueue the full route set on every call (the plugin dedupes): the
+  // plugin cannot crawl links out of this body, the list is driven here.
   return {
-    html: await renderFaqHtml(path),
+    html: await renderBodyHtml(path, {
+      heading: title.replace(/ \| Lido$/, ''),
+      description,
+    }),
     links: new Set(ROUTES),
     head: {
       lang: 'en',
-      title: titleTag?.title,
+      title,
       elements: toHeadElements(tags),
     },
   };

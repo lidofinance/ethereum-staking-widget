@@ -14,7 +14,7 @@ const toPlainText = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** the FAQ prerendered into `#root` as structured data; undefined for a page without one */
 export const faqPageJsonLd = (doc: HTMLElement): FaqPageJsonLd | undefined => {
-  const items = doc.querySelectorAll('#root > section > ul > li');
+  const items = doc.querySelectorAll('#root section > ul > li');
   const mainEntity = items.flatMap((item) => {
     const heading = item.querySelector('h3');
     if (!heading) return [];

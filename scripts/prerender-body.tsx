@@ -51,28 +51,50 @@ const FAQ_LIST_BY_PATH: Partial<Record<string, FaqListLoader>> = {
 
 export const FAQ_PATHS = Object.keys(FAQ_LIST_BY_PATH);
 
-/** the page's FAQ as static markup for `#root`; empty for a page without one */
-export const renderFaqHtml = async (path: string): Promise<string> => {
+type PageText = {
+  heading: string;
+  description: string;
+};
+
+/**
+ * The page as static text for `#root`: its heading, description and FAQ.
+ * Hidden from sight; the app replaces it on mount.
+ */
+export const renderBodyHtml = async (
+  path: string,
+  { heading, description }: PageText,
+): Promise<string> => {
   const loadFaqList = FAQ_LIST_BY_PATH[path];
-  if (!loadFaqList) return '';
 
   // loaded here, not at the top: these stay out of the chunks the app loads
-  const [{ renderToStaticMarkup }, { MemoryRouter }, { StaticFaqText }, List] =
-    await Promise.all([
-      import('react-dom/server'),
-      import('react-router'),
-      import('../shared/faq/static-faq-text'),
-      loadFaqList(),
-    ]);
+  const [
+    { renderToStaticMarkup },
+    { MemoryRouter },
+    { VisuallyHidden },
+    { StaticFaqText },
+    FaqList,
+  ] = await Promise.all([
+    import('react-dom/server'),
+    import('react-router'),
+    import('@lidofinance/lido-app-ui'),
+    import('../shared/faq/static-faq-text'),
+    loadFaqList?.(),
+  ]);
 
   const html = renderToStaticMarkup(
     <MemoryRouter initialEntries={[path]}>
-      <StaticFaqText>
-        <List />
-      </StaticFaqText>
+      <VisuallyHidden as="main">
+        <h1>{heading}</h1>
+        <p>{description}</p>
+        {FaqList && (
+          <StaticFaqText>
+            <FaqList />
+          </StaticFaqText>
+        )}
+      </VisuallyHidden>
     </MemoryRouter>,
   );
-  if (!html.includes('<h3>')) {
+  if (FaqList && !html.includes('<h3>')) {
     throw new Error(`prerender: the FAQ of ${path} rendered no questions`);
   }
   return html;

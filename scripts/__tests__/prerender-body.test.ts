@@ -2,15 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { DATA_UNAVAILABLE } from 'consts/text';
 
-import { FAQ_PATHS, renderFaqHtml } from '../prerender-faq';
+import { FAQ_PATHS, renderBodyHtml } from '../prerender-body';
 import { faqPageJsonLd } from '../vite/faq-json-ld';
 import { parseHtml } from '../vite/parse-html';
 
-describe('renderFaqHtml', () => {
+const PAGE_TEXT = { heading: 'Page heading', description: 'Page description' };
+
+describe('renderBodyHtml', () => {
   it.each(FAQ_PATHS)(
     '%s has every question with a complete answer',
     async (path) => {
-      const html = await renderFaqHtml(path);
+      const html = await renderBodyHtml(path, PAGE_TEXT);
       const questions = faqPageJsonLd(
         parseHtml(`<div id="root">${html}</div>`),
       )?.mainEntity;
@@ -24,7 +26,12 @@ describe('renderFaqHtml', () => {
     },
   );
 
-  it('is empty for a page without a FAQ', async () => {
-    expect(await renderFaqHtml('/swap')).toBe('');
+  it('has the heading and the description, without a FAQ where the page has none', async () => {
+    const html = await renderBodyHtml('/swap', PAGE_TEXT);
+
+    expect(html).toContain('<h1>Page heading</h1>');
+    expect(html).toContain('<p>Page description</p>');
+    expect(html).toMatch(/^<main[ >]/);
+    expect(html).not.toContain('<h3>');
   });
 });

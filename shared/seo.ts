@@ -17,8 +17,8 @@ export interface PageMetaInput {
   description?: string;
   /**
    * JSON-LD structured data for this route (schema.org). Serialized into a
-   * `<script type="application/ld+json">` tag at the end of `<head>` by the
-   * `injectJsonLd` plugin in vite.config.ts. URL fields can use the
+   * `<script type="application/ld+json">` tag at the end of `<body>` by the
+   * `prerenderedHtml` plugin in vite.config.ts. URL fields can use the
    * `__PUBLIC_ORIGIN__` placeholder; the same nginx `sub_filter` that
    * handles `og:image` substitutes it at response time.
    */

@@ -8,10 +8,9 @@ import sriPlugin from 'vite-plugin-sri-gen';
 import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 
 import { configManifestEmbedPlugin } from './scripts/vite/config-manifest-embed-plugin';
-import { dropServerRendererPreloadPlugin } from './scripts/vite/drop-server-renderer-preload-plugin';
 import { emitImportMapCspHashPlugin } from './scripts/vite/emit-import-map-csp-hash-plugin';
 import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
-import { injectJsonLdPlugin } from './scripts/vite/inject-json-ld-plugin';
+import { prerenderedHtmlPlugin } from './scripts/vite/prerendered-html-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
 import { rawMarkdownPlugin } from './scripts/vite/raw-markdown-plugin';
 import { shimUsageReporterPlugin } from './scripts/vite/shim-usage-reporter-plugin';
@@ -75,10 +74,10 @@ export default defineConfig({
     windowEnvPlugin(root, isIpfs),
     // Live config manifest: nginx SSI in web builds, emptied in dev/IPFS
     configManifestEmbedPlugin(root, isIpfs),
-    // SEO. Web build: HEAD-ONLY prerender — per-route <head> emitted into
-    // static per-route index.html files, body stays the SPA bootstrap
-    // (never hydrated) + sitemap.xml + JSON-LD. IPFS build: single
-    // index.html with static head defaults + CSP meta.
+    // SEO. Web build: per-route index.html with its own <head> and static
+    // text in #root (never hydrated: the app replaces it) + sitemap.xml +
+    // JSON-LD. IPFS build: single index.html with static head defaults +
+    // CSP meta.
     ...(isIpfs
       ? [ipfsHeadDefaultsPlugin()]
       : [
@@ -87,8 +86,7 @@ export default defineConfig({
             prerenderScript: resolve(root, 'scripts/prerender.ts'),
           }),
           emitSitemapPlugin(),
-          injectJsonLdPlugin(root),
-          dropServerRendererPreloadPlugin(root),
+          prerenderedHtmlPlugin(root),
           emitImportMapCspHashPlugin(root),
         ]),
     // SVGs:
