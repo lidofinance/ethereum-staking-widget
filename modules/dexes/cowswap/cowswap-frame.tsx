@@ -68,6 +68,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     getNetworkTxConfig,
     tokenDecimals,
     oracleFeeds,
+    prioritizedTokens,
   } = profile;
 
   const { address, chainId, isTestnet } = useDappStatus();
@@ -162,6 +163,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       buy: {
         asset: defaultPair.buy,
       },
+      prioritizedTokens,
       sellTokenLists: [
         isGithubAvailable
           ? tokenLists.sell.url
@@ -256,6 +258,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       appCode,
       defaultPair,
       tokenLists,
+      prioritizedTokens,
       analytics.swapStart,
       tokenPairs,
       widgetChainId,

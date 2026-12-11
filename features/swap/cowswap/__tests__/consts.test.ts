@@ -236,4 +236,38 @@ describe('SWAP_COWSWAP_PROFILE', () => {
       buy: lower(buyToken),
     });
   });
+
+  it('prioritizes tokens per network in display order', () => {
+    const a = arbitrumNetwork.contracts;
+    const b = baseNetwork.contracts;
+
+    expect(profile.prioritizedTokens).toEqual({
+      [mainnet.id]: [
+        c.lido,
+        c.wsteth,
+        c.weth,
+        c.usdc,
+        c.usds,
+        c.usdt,
+        c.wbtc,
+        c.ldo,
+      ].map(lower),
+      [arbitrum.id]: [a.L2wstETH, a.weth, a.usdc, a.usds, a.usdt, a.wbtc].map(
+        lower,
+      ),
+      // no WBTC on Base
+      [base.id]: [b.L2wstETH, b.weth, b.usdc, b.usds, b.usdt].map(lower),
+    });
+  });
+
+  it('prioritizes stETH and LDO on mainnet only', () => {
+    const { prioritizedTokens } = profile;
+
+    expect(prioritizedTokens[mainnet.id]).toContain(lower(c.lido));
+    expect(prioritizedTokens[mainnet.id]).toContain(lower(c.ldo));
+    for (const chainId of [arbitrum.id, base.id]) {
+      expect(prioritizedTokens[chainId]).not.toContain(lower(c.lido));
+      expect(prioritizedTokens[chainId]).not.toContain(lower(c.ldo));
+    }
+  });
 });
