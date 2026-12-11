@@ -1,97 +1,97 @@
-/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
-import { encodeFunctionData, WalletClient } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
+import { encodeFunctionData, type WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
-import { useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
-import { getSTGVaultWritableContract } from '../../contracts';
-import { useTxModalStagesSTGDepositClaim } from './use-stg-deposit-claim-tx-modal';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { STG_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import { TOKENS } from 'consts/tokens';
 
-export const useSTGDepositClaim = (onRetry?: TxRetryHandler) => {
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
+import { getSTGVaultWritableContract } from '../../contracts';
+import { STG_REFETCH_SCOPE } from '../../consts';
+import {
+  STG_DEPOSIT_CLAIM_STEP,
+  stgDepositClaimModalStages,
+} from './stg-deposit-claim-modal-stages';
+
+export const useSTGDepositClaim = (onRetry?: () => void) => {
+  const tools = useTxSubmitTools();
   const queryClient = useQueryClient();
-  const { txModalStages } = useTxModalStagesSTGDepositClaim();
-  const txFlow = useTxFlow();
-
   const [isClaiming, setIsClaiming] = useState(false);
 
   const claim = useCallback(
-    async (amount: bigint) => {
-      invariant(address, 'Address is not available');
+    async (amount: bigint): Promise<boolean> => {
+      invariant(tools, 'needs a connected wallet');
+      const { account, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
+      const claimArgs = [account] as const;
+      const stages = stgDepositClaimModalStages({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        amount,
+        retry: onRetry,
+      });
 
-      const vault = getSTGVaultWritableContract(
-        core.publicClient,
-        core.walletClient as WalletClient,
-      );
-
-      const claimArgs = [address] as const;
-
+      setIsClaiming(true);
       try {
-        setIsClaiming(true);
-        await txFlow({
-          callsFn: async () => [
-            {
-              to: vault.address,
-              data: encodeFunctionData({
-                abi: vault.abi,
-                functionName: 'claimShares',
-                args: claimArgs,
-              }),
+        const { isSuccess } = await runGuardedSubmit(
+          {
+            name: 'stg-deposit-claim',
+            chainId: core.chainId,
+            wagmiConfig,
+            queryClient,
+            startRun: tools.startTransactionRun,
+            analytics: {
+              finish: MATOMO_EARN_EVENTS_TYPES.strategyDepositClaim,
+              token: TOKENS.streth,
             },
-          ],
-          sendTransaction: async (txStagesCallback) => {
-            await core.performTransaction({
-              getGasLimit: async (opts) =>
-                await vault.estimateGas.claimShares(claimArgs, {
-                  ...opts,
-                }),
-              sendTransaction: (opts) => {
-                return vault.write.claimShares(claimArgs, {
-                  ...opts,
-                });
+            alsoRefetch: STG_REFETCH_SCOPE,
+          },
+          () =>
+            txFlow({
+              refetchScope: STG_REFETCH_SCOPE,
+              transaction: {
+                kind: 'stg-deposit-claim',
+                label: 'Claim',
+                token: TOKENS.streth,
+                amount,
               },
-              callback: txStagesCallback,
-            });
-          },
-          onSign: () => {
-            txModalStages.sign(amount);
-          },
-          onReceipt: async ({ txHashOrCallId, isAA }) => {
-            txModalStages.pending(amount, txHashOrCallId, isAA);
-          },
-          onSuccess: async ({ txHash }) => {
-            txModalStages.success(amount, txHash);
-            trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyDepositClaim);
-            const options = { cancelRefetch: true, throwOnError: false };
-            await Promise.all([
-              queryClient.refetchQueries(
-                { queryKey: [STG_QUERY_SCOPE] },
-                options,
-              ),
-              queryClient.refetchQueries(
-                { queryKey: [ETH_VAULT_QUERY_SCOPE] },
-                options,
-              ),
-            ]);
-          },
-        });
-
-        return true;
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error, onRetry);
-        return false;
+              prepare: async () =>
+                getSTGVaultWritableContract(
+                  core.publicClient,
+                  core.walletClient as WalletClient,
+                ),
+              callsFn: async ({ data: vault }) => [
+                {
+                  stepId: STG_DEPOSIT_CLAIM_STEP,
+                  to: vault.address,
+                  data: encodeFunctionData({
+                    abi: vault.abi,
+                    functionName: 'claimShares',
+                    args: claimArgs,
+                  }),
+                },
+              ],
+              sendStep: (_step, txStagesCallback, { data: vault }) =>
+                core.performTransaction({
+                  getGasLimit: (opts) =>
+                    vault.estimateGas.claimShares(claimArgs, opts),
+                  sendTransaction: (opts) =>
+                    vault.write.claimShares(claimArgs, opts),
+                  callback: txStagesCallback,
+                }),
+              ...stages,
+            }),
+        );
+        return isSuccess;
       } finally {
         setIsClaiming(false);
       }
     },
-    [address, core, onRetry, queryClient, txFlow, txModalStages],
+    [tools, queryClient, onRetry],
   );
 
   return { claim, isClaiming };

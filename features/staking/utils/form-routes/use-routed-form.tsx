@@ -24,7 +24,11 @@ import {
   FormControllerProvider,
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
-import { useLatestResolver, useRevalidateOnChange } from 'shared/hook-form';
+import {
+  FormStatusContext,
+  useLatestResolver,
+  useRevalidateOnChange,
+} from 'shared/hook-form';
 
 import { useFormRouteState, type FormRouteState } from './use-form-route-state';
 import { useRoutedFormController } from './use-routed-form-controller';
@@ -34,20 +38,6 @@ import type { FormRouting, FormRoutingConfig } from './routing';
 import type { FormRouteSpec } from './types';
 
 type RoutedFormValues = FieldValues & { amount: bigint | null };
-
-type RoutedFormStatus = {
-  /** why the picked route cannot run, whatever the wallet; none while it can */
-  disabledReason?: string;
-  hasWallet: boolean;
-};
-
-const RoutedFormStatusContext = createContext<RoutedFormStatus>({
-  hasWallet: false,
-});
-RoutedFormStatusContext.displayName = 'RoutedFormStatus';
-
-/** the open routed form's status, for its shared parts (the submit) */
-export const useRoutedFormStatus = () => useContext(RoutedFormStatusContext);
 
 type UseRoutedFormArgs<
   S extends FormRouteSpec,
@@ -206,11 +196,11 @@ export const createRoutedFormContext = <
     return (
       <FormProvider {...form}>
         <RouteStateContext.Provider value={routeState}>
-          <RoutedFormStatusContext.Provider value={status}>
+          <FormStatusContext.Provider value={status}>
             <FormControllerProvider value={controller}>
               {children}
             </FormControllerProvider>
-          </RoutedFormStatusContext.Provider>
+          </FormStatusContext.Provider>
         </RouteStateContext.Provider>
       </FormProvider>
     );

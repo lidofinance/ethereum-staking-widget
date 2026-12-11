@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
@@ -7,20 +7,18 @@ import { getUsdWithdrawalParams } from '../withdraw/utils';
 import { useUsdcToUsd } from 'shared/hooks/use-usdc-to-usd';
 import { USD_VAULT_QUERY_SCOPE } from '../consts';
 
-export const useUsdVaultPosition = () => {
-  const { address, isDappActive } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
+import type { Address, PublicClient } from 'viem';
 
-  const isEnabled = isDappActive && !!address;
-
-  const earnusdBalanceQuery = useQuery({
+/** the account's earnUSD shares; the withdraw form validates against the same cache */
+export const usdVaultPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
     queryKey: [USD_VAULT_QUERY_SCOPE, 'position', { address }] as const,
-    enabled: isEnabled,
     queryFn: async () => {
       invariant(address, 'No address provided');
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const shareManager = getShareManagerEARNUSD(publicClientMainnet);
+      const shareManager = getShareManagerEARNUSD(publicClient);
 
       const earnusdSharesBalance = await shareManager.read.balanceOf([address]);
 
@@ -29,6 +27,17 @@ export const useUsdVaultPosition = () => {
         earnusdTokenAddress: shareManager.address,
       };
     },
+  });
+
+export const useUsdVaultPosition = () => {
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+
+  const isEnabled = isDappActive && !!address;
+
+  const earnusdBalanceQuery = useQuery({
+    ...usdVaultPositionQueryOptions(publicClientMainnet, address),
+    enabled: isEnabled,
   });
 
   const earnusdShares = earnusdBalanceQuery.data?.earnusdSharesBalance ?? 0n;

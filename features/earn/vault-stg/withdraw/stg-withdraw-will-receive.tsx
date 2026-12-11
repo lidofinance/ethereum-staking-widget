@@ -6,8 +6,8 @@ import {
   VaultFormTokenValue,
 } from 'features/earn/shared/vault-form-ui';
 
-import { STGWithdrawFormValues } from './form-context/types';
 import { useSTGPreviewWithdraw } from './hooks/use-stg-preview-withdraw';
+import type { STGWithdrawFormValues } from './types';
 
 export const STGWithdrawWillReceive = () => {
   const { amount } = useWatch<STGWithdrawFormValues>();

@@ -2,32 +2,23 @@ import { useCallback, useMemo } from 'react';
 import { WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
+import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
 import { useWithdrawClaim } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim';
-import { useTxModalStagesWithdrawClaim } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim-tx-modal';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { getRedeemQueueWritableContract } from '../../contracts';
 import type { UsdWithdrawToken } from '../../types';
-import { useUsdVaultWithdrawFormData } from './use-withdraw-form-data';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 
 const useUsdVaultWithdrawClaimForToken = (
   token: UsdWithdrawToken,
-  onRetry?: TxRetryHandler,
+  onRetry?: () => void,
 ) => {
   const { core } = useLidoSDK();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
-  const { refetchData } = useUsdVaultWithdrawFormData();
-
   const tokenSymbol = TOKEN_SYMBOLS[token];
-
-  const { txModalStages } = useTxModalStagesWithdrawClaim({
-    willReceiveToken: tokenSymbol,
-    token: tokenSymbol,
-    operationText: 'Claiming',
-  });
 
   const redeemQueue = useMemo(
     () =>
@@ -42,14 +33,13 @@ const useUsdVaultWithdrawClaimForToken = (
   return useWithdrawClaim({
     redeemQueue,
     token: tokenSymbol,
-    txModalStages,
     onRetry,
-    refetchTokenBalance: refetchData,
+    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalClaim,
   });
 };
 
-export const useUsdVaultWithdrawClaim = (onRetry?: TxRetryHandler) => {
+export const useUsdVaultWithdrawClaim = (onRetry?: () => void) => {
   const usdc = useUsdVaultWithdrawClaimForToken(TOKENS.usdc, onRetry);
   const usdt = useUsdVaultWithdrawClaimForToken(TOKENS.usdt, onRetry);
 

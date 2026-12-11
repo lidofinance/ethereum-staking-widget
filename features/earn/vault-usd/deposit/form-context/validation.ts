@@ -1,71 +1,28 @@
-import { maxUint256 } from 'viem';
-import invariant from 'tiny-invariant';
+import { z } from 'zod';
 
+import { requiredAmount, validAmount } from 'shared/validation';
 import {
-  VALIDATION_CONTEXT_TIMEOUT,
-  validateBigintMin,
-} from 'features/earn/shared/validation';
-import {
-  handleResolverValidationError,
-  ValidationError,
-} from 'shared/validation';
-import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
-import { awaitWithTimeout } from 'utils/await-with-timeout';
+  buildVaultFormResolver,
+  vaultBalance,
+  vaultDust,
+} from 'features/earn/shared/vault-form-resolver';
 
-import type { Resolver } from 'react-hook-form';
+import { USD_VAULT_DEPOSIT_TOKEN_SYMBOLS } from '../../consts';
+
 import type {
-  USDDepositFormValidationContext,
-  USDDepositFormValues,
+  USDDepositFormData,
+  USDDepositFormValidatedValues,
 } from './types';
 
-const validateUsdAmount: (
-  field: string,
-  amount: bigint | undefined | null,
-  token: string,
-) => asserts amount is bigint = (field, amount, token) => {
-  if (amount == null) throw new ValidationError(field, '');
-
-  if (amount <= 0n)
-    throw new ValidationError(field, `Enter ${token} ${field} greater than 0`);
-
-  if (amount > maxUint256)
-    throw new ValidationError(field, `${token} ${field} is not valid`);
-};
-
-export const UsdVaultDepositFormValidationResolver: Resolver<
-  USDDepositFormValues,
-  USDDepositFormValidationContext
-> = async (values, context) => {
-  const { amount, token } = values;
-  try {
-    invariant(context, 'must have context promise');
-
-    // this check does not require async context and can be placed first
-    // also limits async context missing edge cases on page start
-    validateUsdAmount('amount', amount, token);
-
-    if (!context.isWalletActive) return { values, errors: {} };
-
-    // the context data, or a failed validation after the timeout
-    const awaitedContext = await awaitWithTimeout(
-      context.asyncContext,
-      VALIDATION_CONTEXT_TIMEOUT,
-    );
-
-    // prevents problems with stablecoin precision
-    validateBigintMin('amount', amount, 100n, `Amount too small`);
-
-    const { balance } = awaitedContext[token];
-
-    validateVaultBalance(amount, balance, token);
-
-    return {
-      values: { ...values },
-      errors: {},
-    };
-  } catch (error) {
-    return handleResolverValidationError(error, 'USDDepositForm', 'amount', {
-      silent: true,
-    });
-  }
-};
+export const usdVaultDepositFormResolver = buildVaultFormResolver({
+  formName: 'USDDepositForm',
+  schema: z.object({
+    amount: requiredAmount(),
+    token: z.enum(USD_VAULT_DEPOSIT_TOKEN_SYMBOLS),
+    referral: z.string().nullable(),
+  }),
+  amountChecks: (
+    { balances }: USDDepositFormData,
+    { token }: USDDepositFormValidatedValues,
+  ) => [validAmount(token), vaultDust(), vaultBalance(balances[token], token)],
+});

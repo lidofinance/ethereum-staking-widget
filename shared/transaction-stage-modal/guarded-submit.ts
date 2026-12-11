@@ -22,10 +22,13 @@ type GuardedSubmitOptions = {
   queryClient: QueryClient;
   /** the modal the run's stages show in */
   startRun: ModalDispatchers['startTransactionRun'];
-  /** Matomo events of the run, with its chain and `token` as dimensions */
+  /**
+   * Matomo events of the run, with its chain and `token` as dimensions. An
+   * action with one event passes only the one it tracks
+   */
   analytics: {
-    start: MATOMO_EVENT_TYPE;
-    finish: MATOMO_EVENT_TYPE;
+    start?: MATOMO_EVENT_TYPE;
+    finish?: MATOMO_EVENT_TYPE;
     token?: string;
     /** the finish event's value, e.g. the amount */
     finishValue?: number;
@@ -55,14 +58,14 @@ export const runGuardedSubmit = async <T extends SubmitResult>(
   } = options;
   const tracked = { chainId, token: analytics.token };
   const endRun = startRun();
-  trackMatomoEvent(analytics.start, tracked);
+  if (analytics.start) trackMatomoEvent(analytics.start, tracked);
   try {
     invariant(
       getConnection(wagmiConfig).chainId === chainId,
       'the wallet must be on the chain of the flow',
     );
     const result = await send();
-    if (result.isSuccess) {
+    if (result.isSuccess && analytics.finish) {
       trackMatomoEvent(analytics.finish, {
         ...tracked,
         value: analytics.finishValue,

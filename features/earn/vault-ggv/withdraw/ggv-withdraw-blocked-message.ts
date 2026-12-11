@@ -1,8 +1,9 @@
 import { LOCALE } from 'config/groups/locale';
 
-import { useGGVWithdrawForm } from './form-context';
-import { GGVWithdrawStoppedReason } from './types';
+import { useGGVWithdrawalState } from './hooks/use-ggv-withdrawal-state';
 import { useGGVAvailable } from '../hooks/use-ggv-available';
+
+import type { GGVWithdrawStoppedReason } from './types';
 
 const BLOCKED_TEXT: Record<NonNullable<GGVWithdrawStoppedReason>, string> = {
   paused: 'Withdrawals are currently paused. Please try again later.',
@@ -30,7 +31,7 @@ const formatUnlockTime = (unlockTime: Date) =>
 export const useGGVWithdrawBlockedMessage = (): string | undefined => {
   const { isGGVAvailable, isWithdrawEnabled, withdrawPauseReasonText } =
     useGGVAvailable();
-  const { reason: contractReason, unlockTime } = useGGVWithdrawForm();
+  const { reason: contractReason, unlockTime } = useGGVWithdrawalState();
 
   // an unavailable vault asks to switch the chain instead
   if (!isGGVAvailable) return undefined;

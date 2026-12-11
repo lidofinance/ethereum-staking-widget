@@ -12,16 +12,16 @@ import {
   VaultTokenChip,
 } from 'features/earn/shared/vault-form-ui';
 
-import { useUsdVaultWithdrawForm } from './form-context';
 import type { UsdVaultWithdrawFormValues } from './form-context/types';
 import { useUsdVaultPreviewWithdraw } from './hooks/use-preview-withdraw';
+import { useUsdVaultPosition } from '../hooks/use-position';
 import { USD_VAULT_TOKEN_SYMBOL } from '../consts';
 
 export const UsdVaultWithdrawInput = () => {
   const amount = useWatch<UsdVaultWithdrawFormValues, 'amount'>({
     name: 'amount',
   });
-  const { maxAmount } = useUsdVaultWithdrawForm();
+  const { earnusdSharesBalance: maxAmount } = useUsdVaultPosition();
   const { isWalletConnected } = useDappStatus();
   // the USD value stays USDC-based for any payout token
   const { data: preview } = useUsdVaultPreviewWithdraw({

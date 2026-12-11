@@ -1,111 +1,38 @@
-/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
-import { encodeFunctionData, WalletClient } from 'viem';
 
-import {
-  applyRoundUpTxParameter,
-  useDappStatus,
-  useLidoSDK,
-  useTxFlow,
-} from 'modules/web3';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { getSTGRedeemQueueWritableContractWSTETH } from '../../contracts';
-import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-modal';
+import { useTxSubmitTools } from 'shared/transaction-stage-modal';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+
 import { useSTGWithdrawRequests } from './use-stg-withdraw-requests';
-import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
-import { TOKEN_SYMBOLS } from 'consts/tokens';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import { claimSTGWithdrawRequests } from './use-stg-withdraw-claim';
 
-export const useSTGWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
-  const { core } = useLidoSDK();
-  const { address } = useDappStatus();
-  const { txModalStages } = useTxModalStagesSTGWithdrawClaim();
-  const { refetchData } = useSTGRefetchData();
+export const useSTGWithdrawClaimAll = (onRetry?: () => void) => {
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
   const { data } = useSTGWithdrawRequests();
-  const txFlow = useTxFlow();
-
-  const claimableRequests = data?.claimableRequests || [];
-  const totalClaimableAmount = claimableRequests.reduce(
-    (acc, request) => acc + request.assets,
-    0n,
-  );
-  const timestamps = claimableRequests.map((request) =>
-    Number(request.timestamp),
-  );
-
   const [isClaiming, setIsClaiming] = useState(false);
 
-  const withdrawClaimAll = useCallback(async () => {
-    invariant(address, 'No address provided');
+  const claimableRequests = data?.claimableRequests;
 
+  const withdrawClaimAll = useCallback(async (): Promise<boolean> => {
+    invariant(tools, 'needs a connected wallet');
+    const requests = claimableRequests ?? [];
+    setIsClaiming(true);
     try {
-      setIsClaiming(true);
-      const redeemQueueContract = getSTGRedeemQueueWritableContractWSTETH(
-        core.publicClient,
-        core.walletClient as WalletClient,
-      );
-
-      const claimArgs = [address, timestamps] as const;
-
-      await txFlow({
-        callsFn: async () => [
-          {
-            to: redeemQueueContract.address,
-            data: encodeFunctionData({
-              abi: redeemQueueContract.abi,
-              functionName: 'claim',
-              args: claimArgs,
-            }),
-          },
-        ],
-        sendTransaction: async (txStagesCallback) => {
-          await core.performTransaction({
-            getGasLimit: async (opts) =>
-              applyRoundUpTxParameter(
-                await redeemQueueContract.estimateGas.claim(claimArgs, {
-                  ...opts,
-                }),
-              ),
-            sendTransaction: (opts) => {
-              return redeemQueueContract.write.claim(claimArgs, {
-                ...opts,
-              });
-            },
-            callback: txStagesCallback,
-          });
-        },
-        onSign: async () => {
-          txModalStages.sign(totalClaimableAmount);
-        },
-        onReceipt: async ({ txHashOrCallId, isAA }) => {
-          txModalStages.pending(totalClaimableAmount, txHashOrCallId, isAA);
-        },
-        onSuccess: async ({ txHash }) => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalClaimAll);
-          txModalStages.success(totalClaimableAmount, txHash);
-          await refetchData(TOKEN_SYMBOLS.wsteth);
-        },
+      return await claimSTGWithdrawRequests({
+        tools,
+        queryClient,
+        amount: requests.reduce((sum, request) => sum + request.assets, 0n),
+        timestamps: requests.map((request) => Number(request.timestamp)),
+        event: MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalClaimAll,
+        retry: onRetry,
       });
-      return true;
-    } catch (error) {
-      console.error(error);
-      txModalStages.failed(error, onRetry);
-      return false;
     } finally {
       setIsClaiming(false);
     }
-  }, [
-    address,
-    core,
-    onRetry,
-    refetchData,
-    timestamps,
-    totalClaimableAmount,
-    txFlow,
-    txModalStages,
-  ]);
+  }, [tools, queryClient, claimableRequests, onRetry]);
 
   return { withdrawClaimAll, isClaiming };
 };

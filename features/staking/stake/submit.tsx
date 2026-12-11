@@ -1,6 +1,6 @@
 import { getPrettyChainName } from 'modules/web3';
 
-import { FormSubmitButton } from '../utils';
+import { FormSubmitButton } from 'shared/hook-form';
 
 import {
   useStakeRouteState,

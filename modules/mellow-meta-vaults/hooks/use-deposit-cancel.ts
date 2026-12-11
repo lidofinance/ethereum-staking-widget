@@ -1,16 +1,18 @@
 import { useCallback, useState } from 'react';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { encodeFunctionData, WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
 
 import { Token } from 'consts/tokens';
-import { useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
 import { MATOMO_EVENT_TYPE } from 'consts/matomo';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 
-import { TxModalStages } from '../types/tx-modal-stages';
 import { AsyncDepositQueueGetter } from '../types/deposit-queue-getter';
 import { AsyncDepositQueueWritableContract } from '../types/contracts';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import { depositCancelModalStages } from './request-modal-stages';
 
 const STEP = { cancel: 'cancel' } as const;
 
@@ -20,81 +22,96 @@ type DepositCancelData = {
 
 type UseDepositCancelArgs<DepositQueueToken extends string> = {
   depositQueueGetter: AsyncDepositQueueGetter<DepositQueueToken>;
-  txModalStages: TxModalStages;
-  refetchTokenBalance: (token: DepositQueueToken) => unknown;
-  onRetry?: TxRetryHandler;
+  onRetry?: () => void;
   matomoEventStart?: MATOMO_EVENT_TYPE;
   matomoEventSuccess?: MATOMO_EVENT_TYPE;
+  // the vault's reads: refetched after every submit, see getVaultRefetchScope
+  refetchScope: readonly QueryKey[];
 };
 
 export const useDepositCancel = <DepositQueueToken extends string>({
   depositQueueGetter,
-  txModalStages,
-  refetchTokenBalance,
   onRetry,
   matomoEventStart,
   matomoEventSuccess,
+  refetchScope,
 }: UseDepositCancelArgs<DepositQueueToken>) => {
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
-  const txFlow = useTxFlow();
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
 
   const [isCanceling, setIsCanceling] = useState(false);
 
   const cancel = useCallback(
     async (amount: bigint, token: Token) => {
-      if (matomoEventStart) trackMatomoEvent(matomoEventStart);
+      invariant(tools, 'needs a connected wallet');
+      const { txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
+
+      const stages = depositCancelModalStages<DepositCancelData>({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        retry: onRetry,
+        stepId: STEP.cancel,
+        amount,
+        token,
+      });
 
       try {
         setIsCanceling(true);
-        const { isSuccess } = await txFlow<DepositCancelData>({
-          // built inside the flow, so a failure goes to onFailure
-          prepare: async () => {
-            invariant(address, 'Address is not available');
-            return {
-              depositQueue: depositQueueGetter({
-                publicClient: core.publicClient,
-                walletClient: core.walletClient as WalletClient,
-                token: token as DepositQueueToken,
-              }),
-            };
-          },
-          callsFn: async ({ data: { depositQueue } }) => [
-            {
-              stepId: STEP.cancel,
-              to: depositQueue.address,
-              data: encodeFunctionData({
-                abi: depositQueue.abi,
-                functionName: 'cancelDepositRequest',
-              }),
+        const { isSuccess } = await runGuardedSubmit(
+          {
+            name: 'vault-deposit-cancel',
+            chainId: core.chainId,
+            wagmiConfig,
+            queryClient,
+            startRun: tools.startTransactionRun,
+            analytics: {
+              start: matomoEventStart,
+              finish: matomoEventSuccess,
+              token,
             },
-          ],
-          sendStep: async (_step, txStagesCallback, { data }) => {
-            const { depositQueue } = data;
-            await core.performTransaction({
-              getGasLimit: (opts) =>
-                depositQueue.estimateGas.cancelDepositRequest(opts),
-              sendTransaction: (opts) =>
-                depositQueue.write.cancelDepositRequest(opts as never), // TODO: fix opts type
-              callback: txStagesCallback,
-            });
+            alsoRefetch: refetchScope,
           },
-          onSign: () => {
-            txModalStages.sign(amount, token);
-          },
-          onReceipt: ({ txHashOrCallId, isAA }) => {
-            txModalStages.pending(amount, token, txHashOrCallId, isAA);
-          },
-          onSuccess: async ({ txHash }) => {
-            txModalStages.success(amount, token, txHash);
-            await refetchTokenBalance(token as DepositQueueToken);
-            if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
-          },
-          onFailure: ({ error }) => {
-            console.error(error);
-            txModalStages.failed(error, onRetry);
-          },
-        });
+          () =>
+            txFlow<DepositCancelData>({
+              refetchScope,
+              transaction: {
+                kind: 'vault-deposit-cancel',
+                label: 'Cancel deposit',
+                token,
+                amount,
+              },
+              // built inside the flow, so a failure goes to onFailure
+              prepare: async () => ({
+                depositQueue: depositQueueGetter({
+                  publicClient: core.publicClient,
+                  walletClient: core.walletClient as WalletClient,
+                  token: token as DepositQueueToken,
+                }),
+              }),
+              callsFn: async ({ data: { depositQueue } }) => [
+                {
+                  stepId: STEP.cancel,
+                  to: depositQueue.address,
+                  data: encodeFunctionData({
+                    abi: depositQueue.abi,
+                    functionName: 'cancelDepositRequest',
+                  }),
+                },
+              ],
+              sendStep: async (_step, txStagesCallback, { data }) => {
+                const { depositQueue } = data;
+                await core.performTransaction({
+                  getGasLimit: (opts) =>
+                    depositQueue.estimateGas.cancelDepositRequest(opts),
+                  sendTransaction: (opts) =>
+                    depositQueue.write.cancelDepositRequest(opts as never), // TODO: fix opts type
+                  callback: txStagesCallback,
+                });
+              },
+              ...stages,
+            }),
+        );
 
         return isSuccess;
       } finally {
@@ -102,13 +119,11 @@ export const useDepositCancel = <DepositQueueToken extends string>({
       }
     },
     [
-      address,
-      core,
+      tools,
+      queryClient,
       depositQueueGetter,
       onRetry,
-      refetchTokenBalance,
-      txFlow,
-      txModalStages,
+      refetchScope,
       matomoEventStart,
       matomoEventSuccess,
     ],

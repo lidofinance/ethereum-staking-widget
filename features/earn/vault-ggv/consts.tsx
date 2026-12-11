@@ -1,10 +1,22 @@
 import { maxUint24, parseEther } from 'viem';
+import type { QueryKey } from '@tanstack/react-query';
+
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { ACCOUNT_READ_QUERY_KEYS } from 'modules/web3/consts/query-keys';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
 
 export const GGV_TOKEN_SYMBOL = TOKEN_SYMBOLS.gg;
 
 // The first item of all GGV query keys. Refetch uses it to update all of them.
 export const GGV_QUERY_SCOPE = 'ggv';
+
+// Reads a GGV tx changes: its own and the EarnETH ones, where GG is an
+// upgrade asset. The account reads cover the ERC-20 balances
+export const GGV_REFETCH_SCOPE: readonly QueryKey[] = [
+  [GGV_QUERY_SCOPE],
+  [ETH_VAULT_QUERY_SCOPE],
+  ...ACCOUNT_READ_QUERY_KEYS,
+];
 
 export const MAX_REQUEST_DEADLINE = Number(maxUint24);
 

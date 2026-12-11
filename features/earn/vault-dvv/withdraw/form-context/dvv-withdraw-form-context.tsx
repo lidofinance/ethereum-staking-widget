@@ -1,94 +1,94 @@
-import invariant from 'tiny-invariant';
-import {
-  createContext,
-  FC,
-  PropsWithChildren,
-  useContext,
-  useMemo,
-} from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useMemo, type PropsWithChildren } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 
-import { useFormControllerRetry } from 'shared/hook-form/form-controller/use-form-controller-retry-delegate';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
-  FormControllerContext,
-  FormControllerContextValueType,
+  FormControllerProvider,
+  useFormControllerRetry,
+  type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
-import { useDappStatus } from 'modules/web3';
+import { useVaultFormStatus } from 'features/earn/shared/vault-form-ui';
+import {
+  useRevalidateAmount,
+  type VaultFormValidationContext,
+} from 'features/earn/shared/vault-form-resolver';
 
 import { useDVVAvailable } from '../../hooks/use-dvv-available';
-
+import {
+  dvvPositionQueryOptions,
+  useDVVPosition,
+} from '../../hooks/use-dvv-position';
+import { useDVVWithdrawBlockedMessage } from '../dvv-withdraw-blocked-message';
 import { useDVVWithdraw } from '../hooks/use-dvv-withdraw';
-import { useDVVWithdrawFormData } from './use-dvv-withdraw-form-data';
-import { DVVWithdrawalFormValidationResolver } from './validation';
+import { dvvWithdrawalFormResolver } from './validation';
 
 import type {
+  DVVWithdrawalFormData,
+  DVVWithdrawalFormValidatedValues,
   DVVWithdrawalFormValues,
-  DVVWithdrawalFormContext,
 } from '../types';
 
-const DVVWithdrawFormDataContext =
-  createContext<DVVWithdrawalFormContext | null>(null);
-
-export const useDVVWithdrawForm = () => {
-  const context = useContext(DVVWithdrawFormDataContext);
-  invariant(
-    context,
-    'useDVVWithdrawForm must be used within a DVVWithdrawFormProvider',
-  );
-  return context;
-};
-
-export const DVVWithdrawFormProvider: FC<PropsWithChildren> = ({
-  children,
-}) => {
-  const { isDappActive, isWalletConnected } = useDappStatus();
-  const { validationContext, isLoading, refetchData, isWithdrawalPaused } =
-    useDVVWithdrawFormData();
-  const { isDVVAvailable, isWithdrawEnabled } = useDVVAvailable();
+export const DVVWithdrawFormProvider = ({ children }: PropsWithChildren) => {
+  const queryClient = useQueryClient();
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const { sharesBalance } = useDVVPosition();
+  const { isDVVAvailable } = useDVVAvailable();
+  const blockedMessage = useDVVWithdrawBlockedMessage();
+  const status = useVaultFormStatus({
+    isVaultAvailable: isDVVAvailable,
+    blockedMessage,
+  });
   const { retryEvent } = useFormControllerRetry();
   const { withdrawDVV } = useDVVWithdraw(retryEvent.fire);
 
-  const formObject = useForm<DVVWithdrawalFormValues>({
-    defaultValues: {
-      amount: null,
-    },
-    disabled:
-      (isWalletConnected && !isDappActive) ||
-      isWithdrawalPaused ||
-      (isDVVAvailable && !isWithdrawEnabled),
-    mode: 'onChange',
-    context: validationContext,
-    resolver: DVVWithdrawalFormValidationResolver,
-  });
-
-  const formControllerValue = useMemo(
-    (): FormControllerContextValueType<any> => ({
-      onSubmit: async (values) => {
-        const result = await withdrawDVV(values);
-        if (result) {
-          await refetchData();
-        }
-        return result;
-      },
-      retryEvent,
+  // Reads the cache the form shows. A fetch happens only when it is empty.
+  // A new balance starts a new check, see useRevalidateAmount.
+  const context = useMemo(
+    (): VaultFormValidationContext<DVVWithdrawalFormData> => ({
+      readData:
+        isDappActive && address
+          ? async () => {
+              const { sharesBalance } = await queryClient.query({
+                ...dvvPositionQueryOptions(publicClientMainnet, address),
+                staleTime: 'static',
+              });
+              return { sharesBalance };
+            }
+          : null,
     }),
-    [refetchData, retryEvent, withdrawDVV],
+    [isDappActive, address, queryClient, publicClientMainnet],
   );
 
-  const contextValue = useMemo<DVVWithdrawalFormContext>(
-    () => ({
-      isLoading,
-    }),
-    [isLoading],
+  const form = useForm<
+    DVVWithdrawalFormValues,
+    VaultFormValidationContext<DVVWithdrawalFormData>,
+    DVVWithdrawalFormValidatedValues
+  >({
+    defaultValues: { amount: null },
+    mode: 'onChange',
+    context,
+    resolver: useLatestResolver(dvvWithdrawalFormResolver),
+  });
+  useRevalidateAmount(form, String(sharesBalance));
+
+  const controller = useMemo(
+    (): FormControllerContextValueType<
+      DVVWithdrawalFormValues,
+      DVVWithdrawalFormValidatedValues
+    > => ({ onSubmit: withdrawDVV, retryEvent }),
+    [withdrawDVV, retryEvent],
   );
 
   return (
-    <FormProvider {...formObject}>
-      <DVVWithdrawFormDataContext.Provider value={contextValue}>
-        <FormControllerContext.Provider value={formControllerValue}>
+    <FormProvider {...form}>
+      <FormStatusContext.Provider value={status}>
+        <FormControllerProvider value={controller}>
           {children}
-        </FormControllerContext.Provider>
-      </DVVWithdrawFormDataContext.Provider>
+        </FormControllerProvider>
+      </FormStatusContext.Provider>
     </FormProvider>
   );
 };

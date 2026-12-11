@@ -1,117 +1,113 @@
-/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import invariant from 'tiny-invariant';
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, type WalletClient } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { AACall, useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 
 import { getGGVQueueWritableContract } from '../../contracts';
 import { useGGVPosition } from '../../hooks/use-ggv-position';
-import { useTxModalStagesGGVWithdrawalCancel } from './use-ggv-withdraw-cancel-modal';
+import {
+  GGV_CANCEL_STEP,
+  ggvCancelModalStages,
+  ggvCancelSuccessContent,
+} from './ggv-withdraw-cancel-modal-stages';
+import { GGV_REFETCH_SCOPE } from '../../consts';
 
 import type { GGVWithdrawalRequest } from '../types';
-import { GGV_QUERY_SCOPE } from '../../consts';
 
 export const useGGVCancelWithdraw = () => {
   const [isLoading, setIsLoading] = useState(false);
+  const tools = useTxSubmitTools();
   const queryClient = useQueryClient();
-  const positionQuery = useGGVPosition();
-
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
-  const { txModalStages } = useTxModalStagesGGVWithdrawalCancel();
-  const txFlow = useTxFlow();
+  const { refetch: refetchPosition } = useGGVPosition();
 
   const cancelGGVWithdraw = useCallback(
     async (request: GGVWithdrawalRequest) => {
-      invariant(address, 'needs address');
-      setIsLoading(true);
-      try {
-        const queue = getGGVQueueWritableContract(
+      invariant(tools, 'needs a connected wallet');
+      const { txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
+      const { amountOfAssets } = request.metadata;
+      const cancelArgs = [{ ...request.metadata }] as const;
+      // Build inside the flow steps, so a failure goes to onFailure
+      const getQueue = () =>
+        getGGVQueueWritableContract(
           core.publicClient,
           core.walletClient as WalletClient,
         );
 
-        const { amountOfShares, amountOfAssets } = request.metadata;
+      // the GG balance after the cancel, read once it landed
+      let newBalance: bigint | undefined;
+      const stages = ggvCancelModalStages({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        amount: amountOfAssets,
+        success: () => ggvCancelSuccessContent(newBalance),
+      });
 
-        // used to display in modal
-        const willReceive = amountOfShares;
-
-        const cancelArgs = [{ ...request.metadata }] as const;
-
-        await txFlow({
-          callsFn: async () => {
-            const calls: AACall[] = [];
-            calls.push({
-              to: queue.address,
-              data: encodeFunctionData({
-                abi: queue.abi,
-                functionName: 'cancelOnChainWithdraw',
-                args: cancelArgs,
-              }),
-            });
-
-            return calls;
+      setIsLoading(true);
+      try {
+        const { isSuccess } = await runGuardedSubmit(
+          {
+            name: 'ggv-withdraw-cancel',
+            chainId: core.chainId,
+            wagmiConfig,
+            queryClient,
+            startRun: tools.startTransactionRun,
+            analytics: {},
+            alsoRefetch: GGV_REFETCH_SCOPE,
           },
-          sendTransaction: async (txStagesCallback) => {
-            await core.performTransaction({
-              getGasLimit: (opts) =>
-                queue.estimateGas.cancelOnChainWithdraw(cancelArgs, opts),
-              sendTransaction: (opts) =>
-                queue.write.cancelOnChainWithdraw(cancelArgs, opts),
-              callback: txStagesCallback,
-            });
-          },
-          onSign: async () => {
-            return txModalStages.sign(amountOfAssets, willReceive);
-          },
-          onReceipt: async ({ txHashOrCallId, isAA }) => {
-            return txModalStages.pending(
-              amountOfAssets,
-              willReceive,
-              txHashOrCallId,
-              isAA,
-            );
-          },
-          onSuccess: async ({ txHash }) => {
-            const newBalance = await positionQuery.refetch({
-              cancelRefetch: true,
-              throwOnError: false,
-            });
-            return txModalStages.success(
-              newBalance.data?.sharesBalance,
-              txHash,
-            );
-          },
-          onMultisigDone: () => {
-            txModalStages.successMultisig();
-          },
-        });
-
-        const opts = {
-          cancelRefetch: true,
-          throwOnError: false,
-        };
-
-        await Promise.all([
-          queryClient.refetchQueries({ queryKey: [GGV_QUERY_SCOPE] }, opts),
-          queryClient.refetchQueries(
-            { queryKey: [ETH_VAULT_QUERY_SCOPE] },
-            opts,
-          ),
-          positionQuery.refetch(opts),
-        ]);
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error);
-        return false;
+          () =>
+            txFlow({
+              refetchScope: GGV_REFETCH_SCOPE,
+              transaction: {
+                kind: 'ggv-withdraw-cancel',
+                label: 'Cancel withdrawal',
+              },
+              callsFn: async () => {
+                const queue = getQueue();
+                return [
+                  {
+                    stepId: GGV_CANCEL_STEP,
+                    to: queue.address,
+                    data: encodeFunctionData({
+                      abi: queue.abi,
+                      functionName: 'cancelOnChainWithdraw',
+                      args: cancelArgs,
+                    }),
+                  },
+                ];
+              },
+              sendStep: async (_step, txStagesCallback) => {
+                const queue = getQueue();
+                await core.performTransaction({
+                  getGasLimit: (opts) =>
+                    queue.estimateGas.cancelOnChainWithdraw(cancelArgs, opts),
+                  sendTransaction: (opts) =>
+                    queue.write.cancelOnChainWithdraw(cancelArgs, opts),
+                  callback: txStagesCallback,
+                });
+              },
+              ...stages,
+              onSuccess: async (props) => {
+                const { data } = await refetchPosition({
+                  cancelRefetch: true,
+                  throwOnError: false,
+                });
+                newBalance = data?.sharesBalance;
+                return stages.onSuccess?.(props);
+              },
+            }),
+        );
+        return isSuccess;
       } finally {
         setIsLoading(false);
       }
     },
-    [address, core, positionQuery, queryClient, txFlow, txModalStages],
+    [tools, queryClient, refetchPosition],
   );
 
   return { cancelGGVWithdraw, isLoading };
