@@ -74,13 +74,13 @@ const closeServerAndExit = ({ server, reason, forceExitMs, exit }) => {
 
 /**
  * OpenBao rotation restart. Secrets arrive as an env-export file that the
- * chart's container command sources before exec; the agent sidecar keeps it
+ * chart's Node.js command loads via --env-file; the agent sidecar keeps it
  * fresh via atomic rename but has no signal path into this container (no
  * shared PID namespace), so the app must detect rotation itself: poll the file
  * BY PATH (fs.watchFile — inotify would attach to the old inode and go silent
  * after the first rename) and restart-by-exit on a content change: close the
  * app gracefully and exit 0; `restartPolicy: Always` brings it back up and
- * the startup command re-sources the refreshed file.
+ * the startup command reloads the refreshed file.
  *
  * Path from SECRETS_FILE, default /vault/secrets/app. File absent at the
  * default path = no injector (local dev) → no-op; SECRETS_FILE set but
