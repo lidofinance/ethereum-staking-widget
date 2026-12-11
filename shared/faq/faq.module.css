@@ -1,0 +1,12 @@
+/* the last one's divider is the drawer's edge */
+.item:last-child {
+  border-bottom: none;
+}
+
+.answerList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-8);
+  margin: 0;
+  padding-left: var(--lido-app-ui-space-20);
+}

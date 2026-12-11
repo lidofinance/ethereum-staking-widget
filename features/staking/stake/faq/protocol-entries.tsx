@@ -2,24 +2,24 @@ import { Body, TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
-import { DATA_UNAVAILABLE } from 'consts/text';
-import { useProtocolFee } from 'shared/hooks/use-protocol-fee';
 import { FaqAnswerList, FaqItem } from 'shared/faq';
 
 import { AUDITS_URL, TERMS_URL } from '../../faq';
 
-const LidoFee = () => {
-  const { data, isLoading } = useProtocolFee();
-  const fee =
-    isLoading || !data?.totalFeeString
-      ? DATA_UNAVAILABLE
-      : `${data.totalFeeString}%`;
+// the fee on staking rewards, shown until read from the contract
+const DEFAULT_TOTAL_FEE_PCT = '10';
 
+type LidoFeeFaqProps = {
+  /** as read from the contract */
+  totalFeePct?: string;
+};
+
+const LidoFee = ({ totalFeePct = DEFAULT_TOTAL_FEE_PCT }: LidoFeeFaqProps) => {
   return (
     <Body>
-      The protocol applies a {fee} fee on staking rewards. This fee is split
-      between node operators and the Lido DAO. That means the users receive 90%
-      of the staking rewards returned by the networks.
+      The protocol applies a {totalFeePct}% fee on staking rewards. This fee is
+      split between node operators and the Lido DAO. That means the users
+      receive 90% of the staking rewards returned by the networks.
     </Body>
   );
 };
@@ -136,11 +136,11 @@ export const LidoAprFaq = () => (
   </FaqItem>
 );
 
-export const LidoFeeFaq = () => (
+export const LidoFeeFaq = ({ totalFeePct }: LidoFeeFaqProps) => (
   <FaqItem
     id="lido-fee"
     title="What fee is applied by Lido? What is this used for?"
   >
-    <LidoFee />
+    <LidoFee totalFeePct={totalFeePct} />
   </FaqItem>
 );

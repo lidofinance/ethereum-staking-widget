@@ -1,8 +1,8 @@
-import { Stack } from '@lidofinance/lido-app-ui';
+import { Accordion, Stack } from '@lidofinance/lido-app-ui';
 
 import { faqElementId, useFaqList } from './faq-list';
 import { useIsHiddenFaqText } from './hidden-faq-text';
-import { Item } from './styles';
+import styles from './faq.module.css';
 
 import type { ReactNode } from 'react';
 import type { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
@@ -37,7 +37,8 @@ export const FaqItem = ({
     );
   }
   return (
-    <Item
+    <Accordion
+      className={styles.item}
       id={faqElementId(id)}
       title={title}
       expanded={openId === id}
@@ -45,6 +46,6 @@ export const FaqItem = ({
       dataTestId={dataTestId ? { root: dataTestId } : undefined}
     >
       <Stack gap={12}>{children}</Stack>
-    </Item>
+    </Accordion>
   );
 };

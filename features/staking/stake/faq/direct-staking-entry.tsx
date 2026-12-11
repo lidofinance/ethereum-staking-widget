@@ -1,7 +1,5 @@
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 
-import { useConfig } from 'config';
-import type { CHAIN_ID } from 'consts/chains';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { getPrettyChainName } from 'modules/web3';
 import { FaqItem } from 'shared/faq';
@@ -10,12 +8,11 @@ import { TERMS_URL } from '../../faq';
 
 type DirectStakingProps = {
   chainId: number;
+  /** the pool's liquidity in stETH */
+  liquidityTarget: number;
 };
 
-const DirectStaking = ({ chainId }: DirectStakingProps) => {
-  const l2Stake = useConfig().externalConfig.products.stake.staking.l2;
-  const { liquidityTarget } =
-    l2Stake.perChain[chainId as CHAIN_ID] ?? l2Stake.common;
+const DirectStaking = ({ chainId, liquidityTarget }: DirectStakingProps) => {
   const chain = getPrettyChainName(chainId);
 
   return (
@@ -60,12 +57,15 @@ const DirectStaking = ({ chainId }: DirectStakingProps) => {
   );
 };
 
-export const DirectStakingFaq = ({ chainId }: DirectStakingProps) => (
+export const DirectStakingFaq = ({
+  chainId,
+  liquidityTarget,
+}: DirectStakingProps) => (
   <FaqItem
     id="direct-staking"
     title={`How does direct staking on ${getPrettyChainName(chainId)} work?`}
     openEvent={MATOMO_CLICK_EVENTS_TYPES.faqHowDoesDirectStakingWork}
   >
-    <DirectStaking chainId={chainId} />
+    <DirectStaking chainId={chainId} liquidityTarget={liquidityTarget} />
   </FaqItem>
 );

@@ -1,7 +1,6 @@
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
-import { useDappStatus } from 'modules/web3';
 import { lidoEcosystemPath } from 'utils/lido-ecosystem-path';
 import { FaqAnswerList, FaqItem } from 'shared/faq';
 
@@ -12,9 +11,12 @@ const STETH_DEX_URL = lidoEcosystemPath({
   categories: ['Get'],
 });
 
-const HowToUnstake = () => {
-  const { supportedChainIds } = useDappStatus();
+type HowToUnstakeFaqProps = {
+  /** narrows the L2 integrations link to these chains */
+  supportedChainIds?: number[];
+};
 
+const HowToUnstake = ({ supportedChainIds }: HowToUnstakeFaqProps) => {
   return (
     <Stack gap={12}>
       <Body>
@@ -172,8 +174,10 @@ export const StethCoverFaq = () => (
   </FaqItem>
 );
 
-export const HowToUnstakeFaq = () => (
+export const HowToUnstakeFaq = ({
+  supportedChainIds,
+}: HowToUnstakeFaqProps) => (
   <FaqItem id="how-to-unstake" title="How can I unstake stETH?">
-    <HowToUnstake />
+    <HowToUnstake supportedChainIds={supportedChainIds} />
   </FaqItem>
 );

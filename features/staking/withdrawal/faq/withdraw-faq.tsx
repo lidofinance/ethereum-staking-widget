@@ -1,36 +1,9 @@
-import { FaqDrawer, FaqList } from 'shared/faq';
+import { FaqDrawer } from 'shared/faq';
 
-import { LIDO_RISKS_LEGACY_ANCHORS, LidoRisksFaq } from '../../faq';
-import {
-  ExitOptionsFaq,
-  HowToSwapFaq,
-  RewardsAfterWithdrawalFaq,
-  SwapAssetsFaq,
-  WhatAreWithdrawalsFaq,
-  WithdrawalFeeFaq,
-  WithdrawalVsSwapFaq,
-} from './exit-entries';
+import { LIDO_RISKS_LEGACY_ANCHORS } from '../../faq';
+import { useRequestLimits } from '../withdrawal-request/use-request-limits';
 import { WITHDRAW_FAQ_ID } from './ids';
-import {
-  BunkerAfterRequestFaq,
-  BunkerModeFaq,
-  BunkerModeScenariosFaq,
-  TurboModeFaq,
-  WhatIsSlashingFaq,
-} from './mode-entries';
-import { AddNftFaq, LidoNftFaq, NftNotUpdatedFaq } from './nft-entries';
-import {
-  ClaimableAmountDifferenceFaq,
-  HowToWithdrawFaq,
-  HowWithdrawalsWorkFaq,
-  RequestLimitsFaq,
-  StethToEthFaq,
-  WaitingTimeChangedFaq,
-  WhyStethAmountFaq,
-  WithdrawalTimeFactorsFaq,
-  WithdrawalTimeFaq,
-  WstethToEthFaq,
-} from './process-entries';
+import { WithdrawFaqList } from './withdraw-faq-list';
 
 const LEGACY_ANCHORS = {
   ...LIDO_RISKS_LEGACY_ANCHORS,
@@ -46,35 +19,12 @@ const LEGACY_ANCHORS = {
 };
 
 /** the withdrawal request FAQ */
-export const WithdrawFaq = () => (
-  <FaqDrawer legacyAnchors={LEGACY_ANCHORS}>
-    <FaqList>
-      <LidoRisksFaq />
-      <WhatAreWithdrawalsFaq />
-      <ExitOptionsFaq />
-      <WithdrawalVsSwapFaq />
-      <SwapAssetsFaq />
-      <HowWithdrawalsWorkFaq />
-      <HowToWithdrawFaq />
-      <HowToSwapFaq />
-      <StethToEthFaq />
-      <WstethToEthFaq />
-      <WhyStethAmountFaq />
-      <WithdrawalTimeFaq />
-      <WithdrawalTimeFactorsFaq />
-      <RewardsAfterWithdrawalFaq />
-      <WithdrawalFeeFaq />
-      <WaitingTimeChangedFaq />
-      <ClaimableAmountDifferenceFaq />
-      <TurboModeFaq />
-      <BunkerModeFaq />
-      <BunkerModeScenariosFaq />
-      <WhatIsSlashingFaq />
-      <BunkerAfterRequestFaq />
-      <RequestLimitsFaq />
-      <LidoNftFaq />
-      <AddNftFaq />
-      <NftNotUpdatedFaq />
-    </FaqList>
-  </FaqDrawer>
-);
+export const WithdrawFaq = () => {
+  const { data: requestLimits } = useRequestLimits();
+
+  return (
+    <FaqDrawer legacyAnchors={LEGACY_ANCHORS}>
+      <WithdrawFaqList requestLimits={requestLimits} />
+    </FaqDrawer>
+  );
+};

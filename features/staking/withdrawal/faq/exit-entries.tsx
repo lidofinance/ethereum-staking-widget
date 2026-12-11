@@ -1,6 +1,6 @@
 import { Body } from '@lidofinance/lido-app-ui';
 
-import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap';
+import { PARTNER_FEE_PCT } from 'modules/dexes/cowswap/partner-fee';
 import { FaqAnswerList, FaqItem } from 'shared/faq';
 
 import { WITHDRAW_FAQ_ID } from './ids';

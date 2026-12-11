@@ -1,4 +1,5 @@
 import { pageMeta, ROUTE_META, type MetaTag } from '../shared/seo';
+import { renderFaqHtml } from './prerender-faq';
 
 /**
  * Head-only prerender entry for `vite-prerender-plugin`.
@@ -63,7 +64,9 @@ const toHeadElements = (tags: MetaTag[]): Set<HeadElement> => {
   return elements;
 };
 
-export const prerender = (data: PrerenderData): PrerenderResult => {
+export const prerender = async (
+  data: PrerenderData,
+): Promise<PrerenderResult> => {
   const path = normalizePath(data.url);
   const meta = ROUTE_META[path] ?? {};
   const tags = pageMeta(path, meta);
@@ -74,7 +77,7 @@ export const prerender = (data: PrerenderData): PrerenderResult => {
   // mostly-empty body the plugin cannot crawl links out of it, we must
   // drive the list explicitly.
   return {
-    html: '',
+    html: await renderFaqHtml(path),
     links: new Set(ROUTES),
     head: {
       lang: 'en',

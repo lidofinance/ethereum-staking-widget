@@ -6,7 +6,6 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { createPortal } from 'react-dom';
-import styled from 'styled-components';
 
 type FloatingActionsState = {
   slot: HTMLElement | null;
@@ -31,14 +30,12 @@ export const FloatingActionsProvider = ({ children }: PropsWithChildren) => {
 };
 
 // no box of its own: the sticky FloatingActions uses the full-width page root
-const SlotStyle = styled.div`
-  display: contents;
-`;
+const SLOT_STYLE = { display: 'contents' } as const;
 
 /** right before the footer, so FloatingActions stays at the screen bottom and stops above the footer */
 export const FloatingActionsSlot = () => {
   const state = useContext(FloatingActionsContext);
-  return <SlotStyle ref={state?.setSlot} />;
+  return <div ref={state?.setSlot} style={SLOT_STYLE} />;
 };
 
 /** renders its children in the page's `FloatingActionsSlot` */

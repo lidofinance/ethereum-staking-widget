@@ -8,6 +8,7 @@ import sriPlugin from 'vite-plugin-sri-gen';
 import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 
 import { configManifestEmbedPlugin } from './scripts/vite/config-manifest-embed-plugin';
+import { dropServerRendererPreloadPlugin } from './scripts/vite/drop-server-renderer-preload-plugin';
 import { emitImportMapCspHashPlugin } from './scripts/vite/emit-import-map-csp-hash-plugin';
 import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
 import { injectJsonLdPlugin } from './scripts/vite/inject-json-ld-plugin';
@@ -87,6 +88,7 @@ export default defineConfig({
           }),
           emitSitemapPlugin(),
           injectJsonLdPlugin(root),
+          dropServerRendererPreloadPlugin(root),
           emitImportMapCspHashPlugin(root),
         ]),
     // SVGs:

@@ -1,12 +1,11 @@
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
 
-import { DATA_UNAVAILABLE } from 'consts/text';
 import { FaqAnswerList, FaqItem, FaqLink } from 'shared/faq';
 import { FormatToken } from 'shared/formatters';
 
 import { STAKE_PATH } from '../../routing';
 // the file, not the barrel: the request tab renders this FAQ
-import { useRequestLimits } from '../withdrawal-request/use-request-limits';
+import { DEFAULT_STETH_REQUEST_LIMITS } from '../withdrawal-request/default-request-limits';
 import { WITHDRAW_FAQ_ID } from './ids';
 
 // the claim lives on the withdraw page too: no page of its own
@@ -170,18 +169,22 @@ export const ClaimableAmountDifferenceFaq = () => (
   </FaqItem>
 );
 
-const RequestLimits = () => {
-  const { data } = useRequestLimits();
-  const min = data ? data.min.toString() : DATA_UNAVAILABLE;
-  const max = data ? (
+type RequestLimitsFaqProps = {
+  /** as read from the contract */
+  limits?: typeof DEFAULT_STETH_REQUEST_LIMITS;
+};
+
+const RequestLimits = ({
+  limits = DEFAULT_STETH_REQUEST_LIMITS,
+}: RequestLimitsFaqProps) => {
+  const min = limits.min.toString();
+  const max = (
     <FormatToken
       showAmountTip={false}
       maxDecimalDigits={0}
-      amount={data.max}
+      amount={limits.max}
       symbol="stETH"
     />
-  ) : (
-    DATA_UNAVAILABLE
   );
 
   return (
@@ -198,11 +201,11 @@ const RequestLimits = () => {
   );
 };
 
-export const RequestLimitsFaq = () => (
+export const RequestLimitsFaq = ({ limits }: RequestLimitsFaqProps) => (
   <FaqItem
     id="request-limits"
     title="Is there any minimum or maximum amount of stETH/wstETH I can withdraw via Lido?"
   >
-    <RequestLimits />
+    <RequestLimits limits={limits} />
   </FaqItem>
 );
