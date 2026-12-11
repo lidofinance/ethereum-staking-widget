@@ -17,7 +17,7 @@ import { ETH_VAULT_DEPOSIT_TOKENS_FORM } from '../consts';
 import { ETHDepositFormValues } from './form-context/types';
 import { useETHDepositEthGasLimit } from './hooks/use-deposit-eth-gas-limit';
 import { useEthVaultPreviewDeposit } from './hooks/use-preview-deposit';
-import { useETHDepositForm } from './form-context';
+import { useEthVaultDepositBalance } from './hooks/use-deposit-balance';
 import { EthDepositTokenForm } from '../types';
 import { asEthDepositToken } from '../utils';
 
@@ -50,7 +50,7 @@ export const EthVaultDepositInputGroup = () => {
   const tokenSymbol = useWatch<ETHDepositFormValues, 'token'>({
     name: 'token',
   });
-  const { maxAmount } = useETHDepositForm();
+  const maxAmount = useEthVaultDepositBalance(tokenSymbol);
   const { isWalletConnected } = useDappStatus();
   const { isAA, isLoading: isLoadingAA } = useAA();
   const token = asEthDepositToken(tokenSymbol);

@@ -5,10 +5,15 @@ export {
   TransactionStageModalProvider,
   useTransactionStageModal,
 } from './transaction-stage-modal';
-export { txFlowModalStages } from './tx-flow-modal-stages';
 export {
-  useTxModalStages,
-  type TxRetryHandler,
-  type TxStageKit,
-} from './tx-modal-stages';
-export { AWAITING_BLOCK_CONFIRMATION, type ModalDispatchers } from './types';
+  txFlowModalStages,
+  type TxFlowModalStagesArgs,
+  type TxStepModalTexts,
+} from './tx-flow-modal-stages';
+export { txOutcomeTexts, txStepTexts } from './tx-action-texts';
+export { useTxSubmitTools, type TxSubmitTools } from './use-tx-submit-tools';
+export {
+  AWAITING_BLOCK_CONFIRMATION,
+  type ModalDispatchers,
+  type TransactionModalContent,
+} from './types';

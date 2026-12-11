@@ -1,4 +1,4 @@
-import { FormSubmitButton } from '../../utils';
+import { FormSubmitButton } from 'shared/hook-form';
 
 import { useRequestsWarning } from './requests-info';
 import {

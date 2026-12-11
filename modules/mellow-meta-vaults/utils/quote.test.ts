@@ -8,124 +8,54 @@ import type {
 import { getDepositRoute } from './deposit-route';
 import {
   applySyncDepositPenalty,
-  isQuoteWorse,
   readDepositQuote,
+  verifyShownQuote,
   type VaultQuote,
 } from './quote';
 
-describe('isQuoteWorse', () => {
-  it('flags a quote that gives less for the same amount', () => {
-    expect(
-      isQuoteWorse(
-        { amountIn: 100n, amountOut: 89n },
-        { amountIn: 100n, amountOut: 90n },
-      ),
-    ).toBe(true);
+describe('verifyShownQuote', () => {
+  const AMOUNT = 10n ** 18n;
+  const SHOWN: VaultQuote = { amountIn: AMOUNT, amountOut: 9n * 10n ** 17n };
+  const fresh = (amountOut: bigint) => async (): Promise<VaultQuote> => ({
+    amountIn: AMOUNT,
+    amountOut,
   });
 
-  it('passes an equal or better quote for the same amount', () => {
-    expect(
-      isQuoteWorse(
-        { amountIn: 100n, amountOut: 90n },
-        { amountIn: 100n, amountOut: 90n },
-      ),
-    ).toBe(false);
-    expect(
-      isQuoteWorse(
-        { amountIn: 100n, amountOut: 91n },
-        { amountIn: 100n, amountOut: 90n },
-      ),
-    ).toBe(false);
+  it('stops a fresh quote worse by one unit for the shown amount', async () => {
+    await expect(
+      verifyShownQuote({
+        shownQuote: SHOWN,
+        amountIn: AMOUNT,
+        refreshQuote: fresh(SHOWN.amountOut - 1n),
+      }),
+    ).rejects.toMatchObject({ name: 'QuoteMismatchError' });
   });
 
-  it('passes quotes when amounts differ (simplified logic accepts risk)', () => {
-    // The simplified isQuoteWorse only compares when amountIn is exactly equal.
-    // When amounts differ, it returns false (not worse) even if rates differ.
-    // This accepts the risk of false negatives but avoids false positives from
-    // penalty rounding creating small input differences.
-    expect(
-      isQuoteWorse(
-        { amountIn: 2n * 10n ** 18n, amountOut: 18n * 10n ** 17n - 2n },
-        { amountIn: 10n ** 18n, amountOut: 9n * 10n ** 17n },
-      ),
-    ).toBe(false);
-    expect(
-      isQuoteWorse(
-        { amountIn: 2n * 10n ** 18n, amountOut: 1n },
-        { amountIn: 10n ** 18n, amountOut: 9n * 10n ** 17n },
-      ),
-    ).toBe(false);
+  it('passes an equal or better fresh quote', async () => {
+    for (const amountOut of [SHOWN.amountOut, SHOWN.amountOut + 1n]) {
+      await expect(
+        verifyShownQuote({
+          shownQuote: SHOWN,
+          amountIn: AMOUNT,
+          refreshQuote: fresh(amountOut),
+        }),
+      ).resolves.toBeUndefined();
+    }
   });
 
-  it('passes anything when nothing was displayed', () => {
-    expect(
-      isQuoteWorse(
-        { amountIn: 100n, amountOut: 1n },
-        { amountIn: 0n, amountOut: 0n },
-      ),
-    ).toBe(false);
-  });
-
-  describe('against the Collector arithmetic', () => {
-    // Collector: output = amount * priceD18 / 1e18 rounded down, less a fee
-    // of output * feeD6 / 1e6 rounded down
-    const quoteAt =
-      (priceD18: bigint, feeD6 = 0n) =>
-      (amount: bigint): VaultQuote => {
-        const gross = (amount * priceD18) / 10n ** 18n;
-        return {
-          amountIn: amount,
-          amountOut: gross - (gross * feeD6) / 10n ** 6n,
-        };
-      };
-    // a live EarnETH redemption price and one 1 ppm lower
-    const PRICE = 819_445_932_074_367_174n;
-    const LOWER_PRICE = PRICE - PRICE / 10n ** 6n;
-    // amounts a preview and a send can disagree on: a debounced input, or a
-    // stETH amount converted at a cached and at a fresh rate
-    const amountPairs = Array.from({ length: 500 }, (_, i) => {
-      const base = 10n ** 15n + BigInt(i) * 7_919_000_000_013n;
-      return [base, base + 1n + BigInt(i) * 104_729n] as const;
+  it('passes without reading when no quote or another amount was shown', async () => {
+    const refreshQuote = vi.fn(fresh(1n));
+    await verifyShownQuote({
+      shownQuote: undefined,
+      amountIn: AMOUNT,
+      refreshQuote,
     });
-
-    it.each([
-      ['without a fee', 0n],
-      ['with a fee', 2_500n],
-    ])('passes an unchanged rate at another amount %s', (_, feeD6) => {
-      const quote = quoteAt(PRICE, feeD6);
-      for (const [shownAmount, freshAmount] of amountPairs) {
-        expect(isQuoteWorse(quote(freshAmount), quote(shownAmount))).toBe(
-          false,
-        );
-        expect(isQuoteWorse(quote(shownAmount), quote(freshAmount))).toBe(
-          false,
-        );
-      }
+    await verifyShownQuote({
+      shownQuote: SHOWN,
+      amountIn: AMOUNT + 1n,
+      refreshQuote,
     });
-
-    it('flags a lower rate at another amount', () => {
-      // With simplified logic, different amounts always pass (not worse)
-      // so this test now verifies that behavior instead
-      for (const [shownAmount, freshAmount] of amountPairs) {
-        expect(
-          isQuoteWorse(
-            quoteAt(LOWER_PRICE)(freshAmount),
-            quoteAt(PRICE)(shownAmount),
-          ),
-        ).toBe(false);
-      }
-    });
-
-    it('flags a lower rate at the same amount down to one unit of output', () => {
-      const amount = 10n ** 18n;
-      const shownQuote = quoteAt(PRICE)(amount);
-      expect(
-        isQuoteWorse(
-          { amountIn: amount, amountOut: shownQuote.amountOut - 1n },
-          shownQuote,
-        ),
-      ).toBe(true);
-    });
+    expect(refreshQuote).not.toHaveBeenCalled();
   });
 });
 

@@ -1,16 +1,10 @@
 import styled from 'styled-components';
-import { Tooltip } from '@lidofinance/lido-app-ui';
 
 export const SubmitSection = styled.div`
   display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: var(--lido-app-ui-space-12);
-`;
-
-export const TooltipAnchor = styled(Tooltip)`
-  display: block;
-  width: 100%;
 `;
 
 export const Note = styled.span`

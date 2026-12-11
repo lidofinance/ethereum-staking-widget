@@ -1,4 +1,4 @@
-// Texts for VaultFormSubmit `blockedMessage`. They replace the old warnings.
+// Why a vault action is off. The form status shows it on the submit.
 
 const DEPOSIT_PAUSED_TEXT =
   'Deposits are currently paused. Please try again later.';

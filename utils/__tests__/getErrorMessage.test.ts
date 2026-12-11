@@ -22,7 +22,6 @@ import {
   ErrorMessage,
   extractCodeFromError,
   isRetryableTxError,
-  isSettledTxError,
 } from '../getErrorMessage';
 
 console.error = vi.fn();
@@ -52,16 +51,6 @@ describe('isRetryableTxError', () => {
 
   it('refuses a retry after the quote changed: the form shows the new one first', () => {
     expect(isRetryableTxError(new QuoteMismatchError())).toBe(false);
-  });
-});
-
-describe('isSettledTxError', () => {
-  it('is true only for a settled transaction', () => {
-    expect(isSettledTxError(new TxSettledError(new Error('read')))).toBe(true);
-    expect(
-      isSettledTxError(new TxSentDataUnavailableError(new Error('timeout'))),
-    ).toBe(false);
-    expect(isSettledTxError(new Error('boom'))).toBe(false);
   });
 });
 

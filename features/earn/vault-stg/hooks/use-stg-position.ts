@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
@@ -11,6 +11,28 @@ import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { getMellowUserPointsWei } from 'features/earn/shared/api/mellow-points';
 import { STG_STATS_ORIGIN, STG_QUERY_SCOPE } from '../consts';
 
+import type { Address, PublicClient } from 'viem';
+
+/** the account's strETH shares; the withdraw form validates against the same cache */
+export const stgPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: [STG_QUERY_SCOPE, 'position', { address }] as const,
+    queryFn: async () => {
+      invariant(address, 'needs an account');
+      const shareManager = getSTGShareManagerSTRETH(publicClient);
+
+      const strethSharesBalance = await shareManager.read.balanceOf([address]);
+
+      return {
+        strethSharesBalance,
+        strethTokenAddress: shareManager.address,
+      };
+    },
+  });
+
 export const useSTGPosition = () => {
   const { address, isDappActive } = useDappStatus();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
@@ -20,21 +42,8 @@ export const useSTGPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const strethBalanceQuery = useQuery({
-    queryKey: [STG_QUERY_SCOPE, 'position', { address }] as const,
+    ...stgPositionQueryOptions(publicClientMainnet, address),
     enabled: isEnabled,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const shareManager = getSTGShareManagerSTRETH(publicClientMainnet);
-
-      const strethSharesBalance = await shareManager.read.balanceOf([address]);
-
-      return {
-        strethSharesBalance,
-        strethTokenAddress: shareManager.address,
-      };
-    },
   });
 
   const strethShares = strethBalanceQuery.data?.strethSharesBalance ?? 0n;

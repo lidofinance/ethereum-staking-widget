@@ -1,18 +1,11 @@
 import invariant from 'tiny-invariant';
-import { toast } from '@lidofinance/lido-app-ui';
 
+import { walletNotConnectedResult, parseOrThrow } from 'shared/validation';
 import {
-  walletNotConnectedResult,
-  type ResolverErrorResult,
-  parseOrThrow,
-} from 'shared/validation';
-import {
-  DATA_UNAVAILABLE_ERROR,
   buildFormValidationResolver,
+  dataUnavailableResult,
   type BuildFormValidationResolverArgs,
 } from 'shared/hook-form';
-
-import { errorTexts } from '../error-texts';
 
 import type { FieldValues } from 'react-hook-form';
 import type { FormRouting, FormRoutingConfig } from './routing';
@@ -22,26 +15,6 @@ export type RoutedValidationContext<
   S extends FormRouteSpec,
   TExtra extends object = object,
 > = TExtra & { routing: FormRouting<S> };
-
-/**
- * The route context could not be read: one toast per form. The error sits
- * on the hidden fallback field, so it blocks this submit but not the
- * button: submitting again reads again.
- */
-const dataUnavailableResult = (
-  formName: string,
-  field: string,
-): ResolverErrorResult => {
-  const message = errorTexts.general.form.networkDataUnavailable();
-  toast(
-    { title: message, status: 'error' },
-    { id: `${formName}-network-data`, assertive: true },
-  );
-  return {
-    values: {},
-    errors: { [field]: { type: DATA_UNAVAILABLE_ERROR, message } },
-  };
-};
 
 /** the form's schema, then the picked route's context read and schema */
 export const buildRoutedFormResolver = <

@@ -1,5 +1,7 @@
 import type { Address } from 'viem';
 
+import { verifyQuote } from 'modules/web3';
+
 import { COLLECTOR_CONFIG } from '../consts';
 import type {
   AsyncRedeemQueueContract,
@@ -37,20 +39,27 @@ export type VaultQuote = {
   amountOut: bigint;
 };
 
+type VerifyShownQuoteArgs = {
+  /** what the form shows; undefined where it shows none */
+  shownQuote: VaultQuote | undefined;
+  /** what the send puts in */
+  amountIn: bigint;
+  /** a fresh read for `amountIn` */
+  refreshQuote: () => Promise<VaultQuote>;
+};
+
 /**
- * Compares two quotes TX-time and UI-shown
- * Due to changes in blockchain state, the fresh quote may differ from the displayed one.
- * Returns true if the fresh quote is worse than the displayed one.
+ * Holds a send to the quote the form shows, see verifyQuote. A quote for
+ * another amount passes: the user saw no price for this one. This happens
+ * with a debounced input, or a stETH amount converted at another rate.
  */
-export const isQuoteWorse = (fresh: VaultQuote, old: VaultQuote): boolean => {
-  // old quote is not present or not actual, fail-open but just means users did not see a quote before
-  if (old.amountIn === 0n || fresh.amountIn !== old.amountIn) return false;
-  // if we shown quote for the same input amount, compare out directly
-  if (fresh.amountIn === old.amountIn) return fresh.amountOut < old.amountOut;
-  // comparing for different input amounts brings in complexity around precision esp for lower decimal tokens
-  // generally it should be
-  // return (fresh.amountOut + PRECISION_OFFSET) * old.amountIn <= (old.amountOut - PRECISION_OFFSET) * fresh.amountIn
-  return false;
+export const verifyShownQuote = async ({
+  shownQuote,
+  amountIn,
+  refreshQuote,
+}: VerifyShownQuoteArgs): Promise<void> => {
+  if (!shownQuote || shownQuote.amountIn !== amountIn) return;
+  await verifyQuote({ quote: shownQuote, refreshQuote });
 };
 
 const PENALTY_DENOMINATOR = 1_000_000n;

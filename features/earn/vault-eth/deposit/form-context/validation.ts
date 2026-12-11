@@ -1,54 +1,29 @@
-import invariant from 'tiny-invariant';
+import { z } from 'zod';
 
+import { requiredAmount, validAmount } from 'shared/validation';
 import {
-  VALIDATION_CONTEXT_TIMEOUT,
-  validateEtherAmount,
-  validateBigintMin,
-} from 'features/earn/shared/validation';
-import { handleResolverValidationError } from 'shared/validation';
-import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
-import { awaitWithTimeout } from 'utils/await-with-timeout';
+  buildVaultFormResolver,
+  vaultBalance,
+  vaultDust,
+} from 'features/earn/shared/vault-form-resolver';
 
-import type { Resolver } from 'react-hook-form';
-import type {
-  ETHDepositFormValidationContext,
-  ETHDepositFormValues,
-} from './types';
+import { ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM } from '../../consts';
 
-export const EthVaultDepositFormValidationResolver: Resolver<
-  ETHDepositFormValues,
-  ETHDepositFormValidationContext
-> = async (values, context) => {
-  const { amount, token } = values;
-  try {
-    invariant(context, 'must have context promise');
+import type { ETHDepositFormData } from './types';
 
-    // this check does not require async context and can be placed first
-    // also limits async context missing edge cases on page start
-    validateEtherAmount('amount', amount, token);
+const { eth, weth, wsteth, steth } = ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM;
 
-    if (!context.isWalletActive) return { values, errors: {} };
-
-    // the context data, or a failed validation after the timeout
-    const awaitedContext = await awaitWithTimeout(
-      context.asyncContext,
-      VALIDATION_CONTEXT_TIMEOUT,
-    );
-
-    // prevents problems with eth/stETH/wstETH onchain conversion
-    validateBigintMin('amount', amount, 100n, `Amount too small`);
-
-    const { balance } = awaitedContext[token];
-
-    validateVaultBalance(amount, balance, token);
-
-    return {
-      values: { ...values },
-      errors: {},
-    };
-  } catch (error) {
-    return handleResolverValidationError(error, 'ETHDepositForm', 'amount', {
-      silent: true,
-    });
-  }
-};
+export const ethVaultDepositFormResolver = buildVaultFormResolver({
+  formName: 'ETHDepositForm',
+  schema: z.object({
+    amount: requiredAmount(),
+    token: z.enum([eth, weth, wsteth, steth]),
+    referral: z.string().nullable(),
+  }),
+  amountChecks: ({ balances }: ETHDepositFormData, { token }) => [
+    validAmount(token),
+    // eth/stETH/wstETH conversion on chain rounds dust to zero
+    vaultDust(),
+    vaultBalance(balances[token], token),
+  ],
+});

@@ -1,3 +1,4 @@
+import { type ReactElement } from 'react';
 import { decodeFunctionData, getAddress, type Hash } from 'viem';
 
 import {
@@ -10,6 +11,7 @@ import {
 import { GGV_TELLER_ABI } from '../../../contracts/abi/teller-abi';
 
 import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
+import type { TransactionModalContent } from 'shared/transaction-stage-modal';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT, TELLER, WETH } = vi.hoisted(() => ({
@@ -39,27 +41,25 @@ const state = vi.hoisted(() => ({
     estimateGas: { bulkWithdraw: vi.fn() },
     write: { bulkWithdraw: vi.fn() },
   },
-  txModalStages: {
-    sign: vi.fn(),
-    pending: vi.fn(),
-    success: vi.fn(),
-    successMultisig: vi.fn(),
-    failed: vi.fn(),
-  },
+  dispatch: vi.fn(),
+  successContent: vi.fn(),
 }));
 
-vi.mock('modules/web3', async () => {
-  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
+vi.mock('modules/web3', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('modules/web3')>();
   const errors = await import('modules/web3/utils');
   const context = await import('modules/web3/tx-flow/context');
+  return { ...actual, ...errors, ...context };
+});
+vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('shared/transaction-stage-modal')>();
+  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
   return {
-    ...errors,
-    ...context,
-    useDappStatus: () => ({ address: ACCOUNT }),
-    useLidoSDK: () => state.sdk,
-    useTxFlow:
-      () =>
-      <TData,>(args: TxFlowArgs<TData>) => {
+    ...actual,
+    useTxSubmitTools: () => ({
+      account: ACCOUNT,
+      txFlow: <TData,>(args: TxFlowArgs<TData>) => {
         const operation = ++state.operation;
         return runTxFlow(args, {
           isAA: state.isAA,
@@ -69,8 +69,19 @@ vi.mock('modules/web3', async () => {
           isCurrent: () => state.operation === operation,
         });
       },
+      lidoSDK: state.sdk,
+      wagmiConfig: {},
+      dispatchTransactionModal: state.dispatch,
+      dispatchAsyncModal: vi.fn(),
+      startTransactionRun: () => () => undefined,
+    }),
   };
 });
+vi.mock('wagmi/actions', () => ({ getConnection: () => ({ chainId: 1 }) }));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock('config/networks/token-address', () => ({
   getTokenAddress: () => WETH,
 }));
@@ -89,11 +100,18 @@ vi.mock('../../../contracts', async () => {
     getGGVVaultContract: () => ({ read: { decimals: async () => 18 } }),
   };
 });
-vi.mock('../use-ggv-bulk-withdraw-modal', () => ({
-  useTxModalStagesGGVBulkWithdraw: () => ({
-    txModalStages: state.txModalStages,
-  }),
-}));
+// Records the amounts the success screen gets
+vi.mock('../ggv-bulk-withdraw-modal-stages', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../ggv-bulk-withdraw-modal-stages')>();
+  return {
+    ...actual,
+    ggvWithdrawSuccessContent: (amount: bigint, received?: bigint) => {
+      state.successContent(amount, received);
+      return actual.ggvWithdrawSuccessContent(amount, received);
+    },
+  };
+});
 
 import { useGGVBulkWithdraw } from '../use-ggv-bulk-withdraw';
 
@@ -111,6 +129,31 @@ const createSdk = (
     },
   };
 };
+
+type DispatchedAction = TransactionModalContent & { type: string };
+
+const actions = () =>
+  state.dispatch.mock.calls.map(([action]) => action as DispatchedAction);
+// [type, title] of every modal stage, in order
+const stages = () =>
+  actions().map((action) => [action.type, action.title as string]);
+const errorAction = () => actions().find(({ type }) => type === 'error');
+const isShown = (type: string, title: string) =>
+  stages().some(([t, s]) => t === type && s === title);
+// the onClick of the Try again button, undefined without one
+const retryOf = (action: DispatchedAction | undefined) =>
+  (action?.bottomCTA as ReactElement<{ onClick?: () => void }> | undefined)
+    ?.props?.onClick;
+// the tx link of the pending stage
+const pendingLink = () =>
+  (
+    actions().find(({ title }) => title === 'Withdrawal in progress')
+      ?.bottomCTA as ReactElement<{ txId: string; isAA: boolean }>
+  ).props;
+
+const SIGN = ['loading', 'You are withdrawing'];
+const PENDING = ['loading', 'Withdrawal in progress'];
+const SUCCESS = ['success', 'Withdrawal was successful'];
 
 const decodeBulkWithdraw = (data: Hash) => {
   const decoded = decodeFunctionData({ abi: GGV_TELLER_ABI, data });
@@ -181,22 +224,9 @@ describe('useGGVBulkWithdraw', () => {
         EXPECTED_ARGS,
         expect.anything(),
       );
-      expect(state.txModalStages.sign).toHaveBeenCalledWith(
-        AMOUNT,
-        WILL_RECEIVE,
-      );
-      expect(state.txModalStages.pending).toHaveBeenCalledWith(
-        AMOUNT,
-        WILL_RECEIVE,
-        TX_HASH,
-        false,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        RECEIVED,
-        TX_HASH,
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(stages()).toEqual([SIGN, PENDING, SUCCESS]);
+      expect(pendingLink()).toMatchObject({ txId: TX_HASH, isAA: false });
+      expect(state.successContent).toHaveBeenCalledWith(AMOUNT, RECEIVED);
     });
 
     it('uses the fresh rate for minimumAssets', async () => {
@@ -218,11 +248,9 @@ describe('useGGVBulkWithdraw', () => {
       await expect(withdraw()).resolves.toBe(false);
 
       expect(state.teller.write.bulkWithdraw).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'User rejected the request' }),
-        onRetry,
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(errorAction()?.title).toBe('Withdrawal rejected');
+      expect(retryOf(errorAction())).toBe(onRetry);
+      expect(isShown(...(SUCCESS as [string, string]))).toBe(false);
     });
 
     it('reports a reverted transaction without a retry', async () => {
@@ -231,11 +259,9 @@ describe('useGGVBulkWithdraw', () => {
       await expect(withdraw()).resolves.toBe(false);
 
       // The vault state changed, e.g. no WETH left: a retry fails again
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'TransactionRevertedError' }),
-        undefined,
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(errorAction()?.title).toBe('Withdrawal failed');
+      expect(retryOf(errorAction())).toBeUndefined();
+      expect(isShown(...(SUCCESS as [string, string]))).toBe(false);
     });
 
     it('reports a gas estimate failure, e.g. UNAUTHORIZED, before signing', async () => {
@@ -246,12 +272,10 @@ describe('useGGVBulkWithdraw', () => {
 
       await expect(withdraw()).resolves.toBe(false);
 
-      expect(state.txModalStages.sign).not.toHaveBeenCalled();
+      expect(isShown(...(SIGN as [string, string]))).toBe(false);
       expect(state.teller.write.bulkWithdraw).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'UNAUTHORIZED' }),
-        onRetry,
-      );
+      expect(errorAction()?.title).toBe('Withdrawal failed');
+      expect(retryOf(errorAction())).toBe(onRetry);
     });
 
     it('sends nothing when the rate cannot be read (accountant paused)', async () => {
@@ -262,11 +286,9 @@ describe('useGGVBulkWithdraw', () => {
       await expect(withdraw()).resolves.toBe(false);
 
       expect(performTransaction).not.toHaveBeenCalled();
-      expect(state.txModalStages.sign).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({ message: 'Paused' }),
-        onRetry,
-      );
+      expect(isShown(...(SIGN as [string, string]))).toBe(false);
+      expect(errorAction()?.title).toBe('Withdrawal failed');
+      expect(retryOf(errorAction())).toBe(onRetry);
     });
 
     it('reads the WETH balance of the account for the received amount', async () => {
@@ -294,11 +316,7 @@ describe('useGGVBulkWithdraw', () => {
       await expect(withdraw()).resolves.toBe(true);
 
       expect(state.teller.write.bulkWithdraw).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        undefined,
-        TX_HASH,
-      );
+      expect(state.successContent).toHaveBeenCalledWith(AMOUNT, undefined);
     });
 
     it('shows no amount when the balance after the tx is not updated yet', async () => {
@@ -307,12 +325,8 @@ describe('useGGVBulkWithdraw', () => {
 
       await expect(withdraw()).resolves.toBe(true);
 
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        undefined,
-        TX_HASH,
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(state.successContent).toHaveBeenCalledWith(AMOUNT, undefined);
+      expect(errorAction()).toBeUndefined();
     });
 
     it('reports a multisig proposal without waiting for a receipt', async () => {
@@ -320,8 +334,8 @@ describe('useGGVBulkWithdraw', () => {
 
       await expect(withdraw()).resolves.toBe(true);
 
-      expect(state.txModalStages.successMultisig).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(stages().at(-1)).toEqual(['success', 'Withdrawal proposed']);
+      expect(isShown(...(SUCCESS as [string, string]))).toBe(false);
     });
   });
 
@@ -351,17 +365,9 @@ describe('useGGVBulkWithdraw', () => {
         MIN_ASSETS,
         getAddress(ACCOUNT),
       ]);
-      expect(state.txModalStages.pending).toHaveBeenCalledWith(
-        AMOUNT,
-        WILL_RECEIVE,
-        CALL_ID,
-        true,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        RECEIVED,
-        TX_HASH,
-      );
+      expect(pendingLink()).toMatchObject({ txId: CALL_ID, isAA: true });
+      expect(state.successContent).toHaveBeenCalledWith(AMOUNT, RECEIVED);
+      expect(stages().at(-1)).toEqual(SUCCESS);
     });
 
     it('reports a rejected batch and offers a retry', async () => {
@@ -376,11 +382,8 @@ describe('useGGVBulkWithdraw', () => {
 
       await expect(withdraw()).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.anything(),
-        onRetry,
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(retryOf(errorAction())).toBe(onRetry);
+      expect(isShown(...(SUCCESS as [string, string]))).toBe(false);
     });
   });
   describe('form unmount', () => {
@@ -398,8 +401,7 @@ describe('useGGVBulkWithdraw', () => {
       expect(state.teller.estimateGas.bulkWithdraw).not.toHaveBeenCalled();
       expect(state.teller.write.bulkWithdraw).not.toHaveBeenCalled();
       // No UI is left to show a failure
-      expect(state.txModalStages.sign).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(state.dispatch).not.toHaveBeenCalled();
     });
 
     it('does not send the AA batch when the form unmounts during the rate read', async () => {
@@ -415,7 +417,7 @@ describe('useGGVBulkWithdraw', () => {
 
       await expect(result).resolves.toBe(false);
       expect(sendCalls).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(state.dispatch).not.toHaveBeenCalled();
     });
 
     it('sends the withdraw when the form stays mounted during a slow read', async () => {

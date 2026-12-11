@@ -1,12 +1,9 @@
+import { isValidElement, type ReactElement } from 'react';
 import { decodeFunctionData, getAddress, type Address, type Hash } from 'viem';
 
-import {
-  QuoteMismatchError,
-  TransactionRevertedError,
-  TxSentDataUnavailableError,
-  TxSettledError,
-} from 'modules/web3';
 import { ErrorMessage } from 'utils/getErrorMessage';
+import { generalErrorTexts } from 'shared/error-texts';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKENS } from 'consts/tokens';
 import {
   aaSendCalls,
@@ -25,6 +22,7 @@ import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
 import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import type { CollectorContract } from 'modules/mellow-meta-vaults/types/contracts';
 import type { VaultQuote } from 'modules/mellow-meta-vaults/utils/quote';
+import type { TransactionModalContent } from 'shared/transaction-stage-modal';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT, REFERRAL, WSTETH, ERC20_ABI } = vi.hoisted(() => ({
@@ -77,17 +75,8 @@ const state = vi.hoisted(() => ({
   performTransaction: vi.fn(),
   sendAACalls: vi.fn(),
   walletClient: { writeContract: vi.fn() },
-  txModalStages: {
-    signApproval: vi.fn(),
-    pendingApproval: vi.fn(),
-    signWrap: vi.fn(),
-    pendingWrap: vi.fn(),
-    sign: vi.fn(),
-    pending: vi.fn(),
-    success: vi.fn(),
-    successMultisig: vi.fn(),
-    failed: vi.fn(),
-  },
+  dispatch: vi.fn(),
+  trackMatomoEvent: vi.fn(),
   queues: {} as Record<'sync' | 'async', ReturnType<typeof createQueue>>,
 }));
 
@@ -130,9 +119,21 @@ const wrap = {
 
 vi.mock('modules/web3', async (importOriginal) => {
   const actual = await importOriginal<typeof import('modules/web3')>();
-  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
   const errors = await import('modules/web3/utils');
   const context = await import('modules/web3/tx-flow/context');
+  return {
+    ...actual,
+    ...errors,
+    ...context,
+    Erc20AllowanceAbi: ERC20_ABI,
+    SendCallsError: class SendCallsError extends Error {},
+    applyRoundUpTxParameter: (value: bigint) => value,
+  };
+});
+vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('shared/transaction-stage-modal')>();
+  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
   const publicClient = {
     readContract: async ({ functionName }: { functionName: string }) => {
       if (functionName === 'allowance') return state.wstethAllowance;
@@ -141,23 +142,10 @@ vi.mock('modules/web3', async (importOriginal) => {
     estimateContractGas: async () => 60_000n,
     getTransactionReceipt: async () => ({ logs: [] }),
   };
-  return {
-    ...actual,
-    ...errors,
-    ...context,
-    Erc20AllowanceAbi: ERC20_ABI,
-    SendCallsError: class SendCallsError extends Error {},
-    useDappStatus: () => ({ address: ACCOUNT }),
-    useLidoSDK: () => ({
-      core: {
-        chainId: 1,
-        publicClient,
-        walletClient: state.walletClient,
-        performTransaction: state.performTransaction,
-      },
-      wrap,
-    }),
-    useTxFlow: () => (args: TxFlowArgs) =>
+  // built per call: `wrap` is defined after the mock factories run
+  const tools = () => ({
+    account: ACCOUNT,
+    txFlow: (args: TxFlowArgs) =>
       runTxFlow(args, {
         isAA: state.isAA,
         address: ACCOUNT,
@@ -165,13 +153,33 @@ vi.mock('modules/web3', async (importOriginal) => {
         sendAACalls: state.sendAACalls,
         isCurrent: () => true,
       }),
-    applyRoundUpTxParameter: (value: bigint) => value,
-  };
+    lidoSDK: {
+      core: {
+        chainId: 1,
+        publicClient,
+        walletClient: state.walletClient,
+        performTransaction: state.performTransaction,
+      },
+      wrap,
+    },
+    wagmiConfig: {},
+    dispatchTransactionModal: state.dispatch,
+    dispatchAsyncModal: vi.fn(),
+    startTransactionRun: () => () => undefined,
+  });
+  return { ...actual, useTxSubmitTools: tools };
 });
+vi.mock('wagmi/actions', () => ({ getConnection: () => ({ chainId: 1 }) }));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 // The module's pure parts, without the hooks barrel and what it pulls in
 vi.mock('modules/mellow-meta-vaults', async () => ({
   ...(await import('modules/mellow-meta-vaults/utils/quote')),
   ...(await import('modules/mellow-meta-vaults/utils/deposit-route')),
+  ...(await import('modules/mellow-meta-vaults/utils/read-deposited-shares')),
+  ...(await import('modules/mellow-meta-vaults/hooks/deposit-modal-stages')),
   getVaultRefetchScope: () => [],
 }));
 vi.mock('features/earn/vault-eth/contracts', () => ({
@@ -180,6 +188,7 @@ vi.mock('features/earn/vault-eth/contracts', () => ({
 }));
 vi.mock('features/earn/vault-eth/consts', () => ({
   ETH_VAULT_QUERY_SCOPE: 'eth-vault',
+  ETH_VAULT_TOKEN_SYMBOL: 'strETH',
 }));
 vi.mock('config/networks/token-address', () => ({
   getTokenAddress: () => WSTETH,
@@ -187,7 +196,9 @@ vi.mock('config/networks/token-address', () => ({
 vi.mock('utils/get-referral-address', () => ({
   getReferralAddress: async () => REFERRAL,
 }));
-vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
+vi.mock('utils/track-matomo-event', () => ({
+  trackMatomoEvent: state.trackMatomoEvent,
+}));
 
 import { useEthVaultDepositSteth } from '../use-deposit-steth';
 
@@ -213,10 +224,36 @@ const deposit = ({ shownQuote }: DepositOptions = {}) =>
       collector: collector as unknown as CollectorContract,
       shownQuote,
       refetchQuote,
-      txModalStages: state.txModalStages,
       onRetry,
     }),
   ).deposit({ amount: AMOUNT, referral: REFERRAL });
+
+type DispatchedAction = TransactionModalContent & { type: string };
+
+const actions = () =>
+  state.dispatch.mock.calls.map(([action]) => action as DispatchedAction);
+// [type, title] of every modal stage, in order
+const stages = () =>
+  actions().map((action) => [action.type, action.title as string]);
+const lastAction = () => actions().at(-1);
+const errorActions = () => actions().filter(({ type }) => type === 'error');
+const types = () => actions().map(({ type }) => type);
+// the amount line of a stage
+const amountLine = (action: DispatchedAction | undefined) =>
+  (action?.subTitle as ReactElement<{ amount: bigint; symbol: string }>).props;
+// the onClick of the Try again button, undefined without one
+const retryOf = (action: DispatchedAction | undefined) =>
+  isValidElement(action?.bottomCTA)
+    ? (action.bottomCTA as ReactElement<{ onClick: () => void }>).props.onClick
+    : undefined;
+
+const SIGN_STETH_APPROVE = ['loading', 'Confirm unlocking'];
+const PENDING_STETH_APPROVE = ['loading', 'Unlocking in progress'];
+const SIGN_WRAP = ['loading', 'Confirm wrapping'];
+const PENDING_WRAP = ['loading', 'Wrapping in progress'];
+const SIGN_DEPOSIT = ['loading', 'Confirm deposit'];
+const PENDING_DEPOSIT = ['loading', 'Deposit in progress'];
+const SUCCESS = ['success', 'Deposit successful'];
 
 const wstethApproveWrite = (spender: Address = SYNC_QUEUE) =>
   expect.objectContaining({
@@ -286,20 +323,26 @@ describe('useEthVaultDepositSteth', () => {
         ACCOUNT,
         COLLECTOR_CONFIG,
       ]);
-      expectOrdered(
-        state.txModalStages.signApproval,
-        state.txModalStages.signWrap,
-        state.txModalStages.sign,
-        state.txModalStages.success,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        WSTETH_AMOUNT,
-        TOKENS.wsteth,
-        TX_HASH,
-        undefined,
-        false,
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(stages()).toEqual([
+        SIGN_STETH_APPROVE,
+        PENDING_STETH_APPROVE,
+        SIGN_WRAP,
+        PENDING_WRAP,
+        ['loading', 'Confirm unlocking'],
+        ['loading', 'Unlocking in progress'],
+        SIGN_DEPOSIT,
+        PENDING_DEPOSIT,
+        SUCCESS,
+      ]);
+      // the stETH steps show the stETH amount, the later ones the wstETH
+      expect(amountLine(actions()[2])).toMatchObject({ amount: AMOUNT });
+      expect(amountLine(actions()[4])).toMatchObject({
+        amount: WSTETH_AMOUNT,
+      });
+      expect(amountLine(actions()[6])).toMatchObject({
+        amount: WSTETH_AMOUNT,
+      });
+      expect(errorActions()).toHaveLength(0);
     });
 
     it('skips the approvals when the allowances cover the amounts', async () => {
@@ -312,6 +355,13 @@ describe('useEthVaultDepositSteth', () => {
       expect(state.walletClient.writeContract).not.toHaveBeenCalled();
       expect(wrap.wrapSteth).toHaveBeenCalledTimes(1);
       expect(state.queues.sync.write.deposit).toHaveBeenCalledTimes(1);
+      expect(stages()).toEqual([
+        SIGN_WRAP,
+        PENDING_WRAP,
+        SIGN_DEPOSIT,
+        PENDING_DEPOSIT,
+        SUCCESS,
+      ]);
     });
 
     it('deposits through the sync queue while it charges a penalty: no async fallback', async () => {
@@ -333,6 +383,10 @@ describe('useEthVaultDepositSteth', () => {
       expect(collector.read.getDepositParams).toHaveBeenCalledWith(
         expect.arrayContaining([(WSTETH_AMOUNT * 999_000n) / 1_000_000n]),
       );
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        description: generalErrorTexts.modal.quoteChanged(),
+      });
     });
 
     it('reports the funds as wrapped when the wrap settles but its confirmation read fails', async () => {
@@ -344,18 +398,15 @@ describe('useEthVaultDepositSteth', () => {
       await expect(deposit()).resolves.toBe(false);
 
       expect(state.queues.sync.write.deposit).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
+      expect(errorActions()).toHaveLength(1);
       // a retry of a stETH deposit would wrap again
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'TxFlowInterruptedError',
-          message: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
-        }),
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalledWith(
-        expect.any(TxSettledError),
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit failed',
+        description: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
+      });
+      expect(retryOf(lastAction())).toBeUndefined();
+      expect(types()).not.toContain('success');
     });
 
     it('reports an unfinished deposit when only the stETH approval settles', async () => {
@@ -366,14 +417,13 @@ describe('useEthVaultDepositSteth', () => {
       await expect(deposit()).resolves.toBe(false);
 
       expect(wrap.wrapSteth).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'TxFlowInterruptedError',
-          message: ErrorMessage.DEPOSIT_INTERRUPTED,
-        }),
-        onRetry,
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit failed',
+        description: ErrorMessage.DEPOSIT_INTERRUPTED,
+      });
+      expect(retryOf(lastAction())).toBe(onRetry);
+      expect(types()).not.toContain('success');
     });
 
     it('reports the funds as wrapped when the wstETH approval is rejected', async () => {
@@ -385,11 +435,11 @@ describe('useEthVaultDepositSteth', () => {
       await expect(deposit()).resolves.toBe(false);
 
       expect(state.queues.sync.write.deposit).not.toHaveBeenCalled();
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
-        }),
-      );
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        description: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
+      });
+      expect(retryOf(lastAction())).toBeUndefined();
     });
 
     it('stops at a rejected wrap and offers a retry', async () => {
@@ -400,14 +450,12 @@ describe('useEthVaultDepositSteth', () => {
 
       await expect(deposit()).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(Error),
-        onRetry,
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalledWith(
-        expect.objectContaining({ name: 'TxFlowInterruptedError' }),
-        expect.anything(),
-      );
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit rejected',
+        description: generalErrorTexts.modal.txRejected(),
+      });
+      expect(retryOf(lastAction())).toBe(onRetry);
     });
 
     it('stops before any step when the quote is already worse than the displayed one', async () => {
@@ -420,10 +468,14 @@ describe('useEthVaultDepositSteth', () => {
       expect(state.performTransaction).not.toHaveBeenCalled();
       expect(collector.read.getDepositParams).toHaveBeenCalledTimes(1);
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(QuoteMismatchError),
-        onRetry,
-      );
+      expect(errorActions()).toHaveLength(1);
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit failed',
+        description: generalErrorTexts.modal.quoteChanged(),
+      });
+      // the form shows the new quote first: no retry from the modal
+      expect(retryOf(lastAction())).toBeUndefined();
     });
 
     it('stops before the deposit when the quote turns worse after the wrap', async () => {
@@ -441,12 +493,13 @@ describe('useEthVaultDepositSteth', () => {
       expect(collector.read.getDepositParams).toHaveBeenCalledTimes(2);
       expect(state.queues.sync.write.deposit).not.toHaveBeenCalled();
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          message: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
-          cause: expect.any(QuoteMismatchError),
-        }),
-      );
+      // the wrap landed: the user learns where the funds are
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit failed',
+        description: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
+      });
+      expect(retryOf(lastAction())).toBeUndefined();
     });
 
     it('reports the funds as wrapped, with no retry, when the deposit reverts after the wrap', async () => {
@@ -455,19 +508,17 @@ describe('useEthVaultDepositSteth', () => {
       state.performTransaction.mockImplementation(
         legacyPerformTransaction('success', 'reverted'),
       );
-
       await expect(deposit({ shownQuote: SHOWN_QUOTE })).resolves.toBe(false);
 
       expect(state.queues.sync.write.deposit).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'TxFlowInterruptedError',
-          message: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
-          cause: expect.any(TransactionRevertedError),
-        }),
-      );
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(errorActions()).toHaveLength(1);
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        title: 'Deposit failed',
+        description: ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
+      });
+      expect(retryOf(lastAction())).toBeUndefined();
+      expect(types()).not.toContain('success');
     });
 
     it('keeps the unread outcome of a sent deposit, which may have landed', async () => {
@@ -479,11 +530,12 @@ describe('useEthVaultDepositSteth', () => {
 
       await expect(deposit({ shownQuote: SHOWN_QUOTE })).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(TxSentDataUnavailableError),
-        onRetry,
+      expect(errorActions()).toHaveLength(1);
+      // not the wrapped-funds copy: the deposit may have landed
+      expect(lastAction()?.description).not.toBe(
+        ErrorMessage.DEPOSIT_WRAPPED_INTERRUPTED,
       );
+      expect(types()).not.toContain('success');
     });
 
     it('keeps the settled outcome of a deposit whose follow-up read fails', async () => {
@@ -495,10 +547,37 @@ describe('useEthVaultDepositSteth', () => {
 
       await expect(deposit({ shownQuote: SHOWN_QUOTE })).resolves.toBe(true);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(TxSettledError),
-        onRetry,
+      // the deposit landed: a success stage that carries the read error
+      expect(lastAction()).toMatchObject({ type: 'success' });
+      expect(errorActions()).toHaveLength(0);
+    });
+  });
+
+  describe('analytics', () => {
+    it('tracks the start and, on success, the finish of a deposit', async () => {
+      await deposit();
+
+      expect(state.trackMatomoEvent).toHaveBeenNthCalledWith(
+        1,
+        MATOMO_EARN_EVENTS_TYPES.earnEthDepositingStart,
+        { chainId: 1, token: TOKENS.steth },
+      );
+      expect(state.trackMatomoEvent).toHaveBeenCalledWith(
+        MATOMO_EARN_EVENTS_TYPES.earnEthDepositingFinish,
+        expect.objectContaining({ chainId: 1, token: TOKENS.steth }),
+      );
+    });
+
+    it('tracks no finish for a failed deposit', async () => {
+      state.performTransaction.mockImplementation(
+        legacyPerformTransaction('rejected'),
+      );
+
+      await deposit();
+
+      expect(state.trackMatomoEvent).not.toHaveBeenCalledWith(
+        MATOMO_EARN_EVENTS_TYPES.earnEthDepositingFinish,
+        expect.anything(),
       );
     });
   });
@@ -527,12 +606,11 @@ describe('useEthVaultDepositSteth', () => {
         data: calls[3]?.data as Hash,
       });
       expect(decoded.args).toEqual([WSTETH_AMOUNT, getAddress(REFERRAL), []]);
-      expect(state.txModalStages.signWrap).not.toHaveBeenCalled();
-      expect(state.txModalStages.sign).toHaveBeenCalledWith(
-        WSTETH_AMOUNT,
-        TOKENS.wsteth,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledTimes(1);
+      // one batch, one signature: shown as the deposit, no wrap stage
+      expect(stages()).toEqual([SIGN_DEPOSIT, PENDING_DEPOSIT, SUCCESS]);
+      expect(amountLine(actions()[0])).toMatchObject({
+        amount: WSTETH_AMOUNT,
+      });
     });
 
     it('sends no batch when the fresh quote is worse than the displayed one', async () => {
@@ -545,10 +623,10 @@ describe('useEthVaultDepositSteth', () => {
 
       expect(state.sendAACalls).not.toHaveBeenCalled();
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(QuoteMismatchError),
-        onRetry,
-      );
+      expect(lastAction()).toMatchObject({
+        type: 'error',
+        description: generalErrorTexts.modal.quoteChanged(),
+      });
     });
   });
 });
