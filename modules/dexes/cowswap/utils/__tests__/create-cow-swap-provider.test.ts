@@ -15,6 +15,7 @@ vi.mock('utils/getErrorMessage', () => ({
 vi.mock('../../guards/tx', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../guards/tx')>()),
   validateRpcRequest: vi.fn(),
+  verifySignedTypedData: vi.fn(),
 }));
 
 import type { JsonRpcRequest } from '@cowprotocol/widget-react';
@@ -33,10 +34,13 @@ import {
   validateRpcRequest,
   SIGN_DECLINED_MESSAGE,
   SIGN_DECLINED_HELP_TIP,
+  SIGNED_DATA_MISMATCH_MESSAGE,
+  verifySignedTypedData,
   type OrderData,
 } from '../../guards/tx';
 import { MAINNET_TX_CONFIG } from '../../guards/tx/__tests__/fixtures';
 import {
+  SIGNED_ORDER_DISCARDED_ERROR,
   createCowSwapProvider,
   hideAtomicUpgrade,
   SIGNER_NOT_ALLOWED_ERROR,
@@ -44,6 +48,7 @@ import {
 } from '../create-cow-swap-provider';
 
 const SIGNER = '0x2222222222222222222222222222222222222222';
+const PUBLIC_CLIENT = { id: 'public-client' };
 const ORDER = { sellToken: '0x01' } as unknown as OrderData;
 
 type EmitterHandler = (args: unknown) => void;
@@ -102,6 +107,7 @@ const setup = ({
   const cleanups: (() => void)[] = [];
   const params = {
     walletClient,
+    publicClient: PUBLIC_CLIENT,
     connector,
     chainId: 1,
     isLedgerLive: false,
@@ -115,6 +121,13 @@ const setup = ({
     validateAddress: vi.fn().mockResolvedValue(true),
     openTransactionGuardModal: vi.fn().mockResolvedValue(undefined),
     openSigningErrorModal: vi.fn().mockResolvedValue(undefined),
+    signedOrderModal: {
+      askToRetry: vi.fn().mockResolvedValue(false),
+      // stays open until the test closes it
+      showVerifying: vi.fn(() => new Promise(() => {})),
+      askToSubmitAnyway: vi.fn().mockResolvedValue(false),
+      close: vi.fn(),
+    },
     addCleanup: (fn: () => void) => cleanups.push(fn),
     ...overrides,
   } as unknown as CreateCowSwapProviderParams;
@@ -143,6 +156,7 @@ beforeEach(() => {
       ({ order: undefined, approvals: [], sanitizedRequest: payload }) as never,
   );
   vi.mocked(extractCodeFromError).mockReturnValue(0);
+  vi.mocked(verifySignedTypedData).mockResolvedValue('valid');
 });
 
 afterEach(() => {
@@ -444,6 +458,253 @@ describe('request — session', () => {
 
     expect(connector.emitter.on).not.toHaveBeenCalled();
     expect(cleanups).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// request — signed data check
+// ---------------------------------------------------------------------------
+describe('request — signed data check', () => {
+  it('returns a signature made over the validated typed data', async () => {
+    const { provider, params } = setup();
+
+    await expect(provider.request(SIGN_REQUEST)).resolves.toBe('0xresult');
+
+    expect(verifySignedTypedData).toHaveBeenCalledWith(
+      SIGN_REQUEST.params,
+      '0xresult',
+      PUBLIC_CLIENT,
+    );
+    expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
+    expect(params.signedOrderModal.askToRetry).not.toHaveBeenCalled();
+    expect(params.signedOrderModal.askToSubmitAnyway).not.toHaveBeenCalled();
+    expect(params.signedOrderModal.close).toHaveBeenCalled();
+  });
+
+  it('checks the sanitized request the wallet received', async () => {
+    const sanitized = rpc('eth_signTypedData_v4', [SIGNER, '{"clean":1}']);
+    vi.mocked(validateRpcRequest).mockResolvedValue({
+      order: undefined,
+      approvals: [],
+      sanitizedRequest: sanitized,
+    });
+    const { provider } = setup();
+
+    await provider.request(SIGN_REQUEST);
+
+    expect(verifySignedTypedData).toHaveBeenCalledWith(
+      sanitized.params,
+      '0xresult',
+      PUBLIC_CLIENT,
+    );
+  });
+
+  const ORDER_SIGN_REQUEST = rpc('eth_signTypedData_v4', [SIGNER, '{}']);
+  const validatedOrder = () =>
+    vi.mocked(validateRpcRequest).mockResolvedValue({
+      order: ORDER,
+      approvals: [],
+      sanitizedRequest: ORDER_SIGN_REQUEST,
+    });
+
+  it('drops a mismatched order signature when the user closes the modal', async () => {
+    validatedOrder();
+    vi.mocked(verifySignedTypedData).mockResolvedValue('mismatch');
+    const { provider, params } = setup();
+
+    await expect(provider.request(ORDER_SIGN_REQUEST)).rejects.toBe(
+      SIGNED_ORDER_DISCARDED_ERROR,
+    );
+
+    expect(params.signedOrderModal.askToSubmitAnyway).toHaveBeenCalledTimes(1);
+    expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
+  });
+
+  it('returns a mismatched order signature the user chose to submit', async () => {
+    validatedOrder();
+    vi.mocked(verifySignedTypedData).mockResolvedValue('mismatch');
+    const { provider, params } = setup();
+    vi.mocked(params.signedOrderModal.askToSubmitAnyway).mockResolvedValue(
+      true,
+    );
+
+    await expect(provider.request(ORDER_SIGN_REQUEST)).resolves.toBe(
+      '0xresult',
+    );
+  });
+
+  it('blocks a mismatched cancellation without the option to submit it', async () => {
+    vi.mocked(verifySignedTypedData).mockResolvedValue('mismatch');
+    const { provider, params } = setup();
+
+    await expect(provider.request(SIGN_REQUEST)).rejects.toMatchObject({
+      code: InvalidRequestRpcError.code,
+    });
+
+    expect(params.signedOrderModal.askToSubmitAnyway).not.toHaveBeenCalled();
+    expect(params.signedOrderModal.close).toHaveBeenCalled();
+    expect(params.openTransactionGuardModal).toHaveBeenCalledWith(
+      SIGNED_DATA_MISMATCH_MESSAGE,
+    );
+  });
+
+  it('blocks a malformed order signature without the option to submit it', async () => {
+    validatedOrder();
+    vi.mocked(verifySignedTypedData).mockResolvedValue('invalid');
+    const { provider, params } = setup();
+
+    await expect(provider.request(ORDER_SIGN_REQUEST)).rejects.toMatchObject({
+      code: InvalidRequestRpcError.code,
+    });
+
+    expect(params.signedOrderModal.askToSubmitAnyway).not.toHaveBeenCalled();
+    expect(params.openTransactionGuardModal).toHaveBeenCalledWith(
+      SIGNED_DATA_MISMATCH_MESSAGE,
+    );
+  });
+
+  it('drops an unverified signature when the user closes the modal', async () => {
+    vi.mocked(verifySignedTypedData).mockResolvedValue('unverified');
+    const { provider, params } = setup();
+
+    await expect(provider.request(SIGN_REQUEST)).rejects.toBe(
+      SIGNED_ORDER_DISCARDED_ERROR,
+    );
+
+    expect(params.signedOrderModal.askToRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('checks the same signature again on retry, without asking the wallet', async () => {
+    vi.mocked(verifySignedTypedData)
+      .mockResolvedValueOnce('unverified')
+      .mockResolvedValueOnce('valid');
+    const { provider, params, walletClient } = setup();
+    vi.mocked(params.signedOrderModal.askToRetry).mockResolvedValue(true);
+
+    await expect(provider.request(SIGN_REQUEST)).resolves.toBe('0xresult');
+
+    expect(verifySignedTypedData).toHaveBeenCalledTimes(2);
+    expect(walletClient.request).toHaveBeenCalledTimes(1);
+    expect(params.signedOrderModal.showVerifying).toHaveBeenCalledTimes(1);
+    expect(params.signedOrderModal.close).toHaveBeenCalled();
+  });
+
+  it('drops the signature when the user closes the modal during a retry', async () => {
+    const retry = deferred<'valid'>();
+    vi.mocked(verifySignedTypedData)
+      .mockResolvedValueOnce('unverified')
+      .mockReturnValueOnce(retry.promise);
+    const { provider, params } = setup();
+    vi.mocked(params.signedOrderModal.askToRetry).mockResolvedValue(true);
+    vi.mocked(params.signedOrderModal.showVerifying).mockResolvedValue(false);
+
+    await expect(provider.request(SIGN_REQUEST)).rejects.toBe(
+      SIGNED_ORDER_DISCARDED_ERROR,
+    );
+    retry.resolve('valid');
+  });
+
+  it('a session ending while the user decides withholds the signature', async () => {
+    validatedOrder();
+    vi.mocked(verifySignedTypedData).mockResolvedValue('mismatch');
+    const decision = deferred<boolean>();
+    const { provider, params, session } = setup();
+    vi.mocked(params.signedOrderModal.askToSubmitAnyway).mockReturnValue(
+      decision.promise,
+    );
+
+    const pending = provider.request(ORDER_SIGN_REQUEST);
+    await vi.waitFor(() =>
+      expect(params.signedOrderModal.askToSubmitAnyway).toHaveBeenCalled(),
+    );
+    session.end();
+    decision.resolve(true);
+
+    await expect(pending).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+  });
+
+  it('a dropped signature is not reported as a Ledger Live decline', async () => {
+    vi.mocked(verifySignedTypedData).mockResolvedValue('unverified');
+    vi.mocked(extractCodeFromError).mockReturnValue('ACTION_REJECTED');
+    const { provider, params } = setup({ isLedgerLive: true });
+
+    await expect(provider.request(SIGN_REQUEST)).rejects.toBe(
+      SIGNED_ORDER_DISCARDED_ERROR,
+    );
+    expect(params.openSigningErrorModal).not.toHaveBeenCalled();
+  });
+
+  it('a session ending during the check withholds the signature without a modal', async () => {
+    const check = deferred<'valid'>();
+    vi.mocked(verifySignedTypedData).mockReturnValue(check.promise);
+    const { provider, params, session } = setup();
+
+    const pending = provider.request(SIGN_REQUEST);
+    await vi.waitFor(() => expect(verifySignedTypedData).toHaveBeenCalled());
+    session.end();
+    check.resolve('valid');
+
+    await expect(pending).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+    expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
+  });
+
+  it('a session ending during a failed check asks nothing', async () => {
+    const check = deferred<'unverified'>();
+    vi.mocked(verifySignedTypedData).mockReturnValue(check.promise);
+    const { provider, params, session } = setup();
+
+    const pending = provider.request(SIGN_REQUEST);
+    await vi.waitFor(() => expect(verifySignedTypedData).toHaveBeenCalled());
+    session.end();
+    check.resolve('unverified');
+
+    await expect(pending).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+    expect(params.signedOrderModal.askToRetry).not.toHaveBeenCalled();
+  });
+
+  it('a session ending while the wallet signs skips the check', async () => {
+    const signature = deferred<string>();
+    const { provider, walletClient, session } = setup();
+    walletClient.request.mockReturnValue(signature.promise);
+
+    const pending = provider.request(SIGN_REQUEST);
+    await vi.waitFor(() => expect(walletClient.request).toHaveBeenCalled());
+    session.end();
+    signature.resolve('0xresult');
+
+    await expect(pending).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+    expect(verifySignedTypedData).not.toHaveBeenCalled();
+  });
+
+  it('returns a sent transaction even when the session ended meanwhile', async () => {
+    const txHash = deferred<string>();
+    const { provider, walletClient, session } = setup();
+    walletClient.request.mockReturnValue(txHash.promise);
+
+    const pending = provider.request(
+      rpc('eth_sendTransaction', [{ to: SIGNER }]),
+    );
+    await vi.waitFor(() => expect(walletClient.request).toHaveBeenCalled());
+    session.end();
+    txHash.resolve('0xhash');
+
+    await expect(pending).resolves.toBe('0xhash');
+  });
+
+  it('does not check transactions', async () => {
+    const { provider } = setup();
+
+    await provider.request(rpc('eth_sendTransaction', [{ to: SIGNER }]));
+
+    expect(verifySignedTypedData).not.toHaveBeenCalled();
   });
 });
 

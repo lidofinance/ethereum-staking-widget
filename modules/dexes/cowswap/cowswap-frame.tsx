@@ -30,6 +30,7 @@ import {
   useLoadingStates,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
+import { SignedOrderModal, useSignedOrderModal } from './guards/signed-order';
 import type { CowswapProfile } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
 import { LoaderStyled, DexWrapper } from './styles';
@@ -124,10 +125,13 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     [analytics.quoteViewed, tokenPairs],
   );
 
+  const signedOrderModal = useSignedOrderModal(analytics);
+
   const { provider, isProviderPending } = useCowSwapEthereumProvider({
     startSession,
     openTransactionGuardModal,
     openSigningErrorModal,
+    signedOrderModal: signedOrderModal.controls,
     getNetworkTxConfig,
     appCode,
   });
@@ -352,6 +356,12 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         <LoaderStyled $isVisible={isLoading} $maxWidth={loaderMaxWidth} />
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
+      <SignedOrderModal
+        state={signedOrderModal.state}
+        onClose={signedOrderModal.close}
+        onRetry={signedOrderModal.retry}
+        onSubmitAnyway={signedOrderModal.submitAnyway}
+      />
     </>
   );
 };

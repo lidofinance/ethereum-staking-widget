@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ProviderDisconnectedError, type Address } from 'viem';
+import { mainnet } from 'viem/chains';
 
 import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
 
@@ -47,12 +48,13 @@ vi.mock('providers/address-validation-provider', () => ({
 vi.mock('../../guards/tx', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../guards/tx')>()),
   validateRpcRequest: vi.fn(),
+  verifySignedTypedData: vi.fn().mockResolvedValue('valid'),
 }));
 
 import { useConnection, useWalletClient } from 'wagmi';
 import { useDappStatus } from 'modules/web3';
 
-import { validateRpcRequest } from '../../guards/tx';
+import { validateRpcRequest, verifySignedTypedData } from '../../guards/tx';
 import { MAINNET_TX_CONFIG } from '../../guards/tx/__tests__/fixtures';
 import type { CowSwapSession } from '../../guards/trade';
 import { createCowSwapSession } from '../../guards/trade/utils';
@@ -63,7 +65,7 @@ const ACCOUNT_B = '0x00000000000000000000000000000000000000b2' as Address;
 
 const makeWalletClient = (address: Address) => ({
   account: { address },
-  chain: { id: 1 },
+  chain: mainnet,
   request: vi.fn().mockResolvedValue('0xsigned'),
   getChainId: vi.fn().mockResolvedValue(1),
   getAddresses: vi.fn().mockResolvedValue([address]),
@@ -79,10 +81,18 @@ const startSession = vi.fn((): CowSwapSession => {
   return currentSession;
 });
 
+const signedOrderModal = {
+  askToRetry: vi.fn(),
+  showVerifying: vi.fn(),
+  askToSubmitAnyway: vi.fn(),
+  close: vi.fn(),
+};
+
 const OPTIONS = {
   startSession,
   openTransactionGuardModal: () => Promise.resolve(),
   openSigningErrorModal: () => Promise.resolve(),
+  signedOrderModal,
   getNetworkTxConfig: () => MAINNET_TX_CONFIG,
   appCode: 'Test App',
 };
@@ -172,6 +182,40 @@ describe('useCowSwapEthereumProvider: wallet client account', () => {
       providerB?.request({ ...SIGN_REQUEST, params: [ACCOUNT_B, '{}'] }),
     ).resolves.toBe('0xsigned');
     expect(clientB.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useCowSwapEthereumProvider: signature check', () => {
+  it('checks signatures over the chain public RPC, not the wallet transport', async () => {
+    const client = makeWalletClient(ACCOUNT_A);
+    const { provider } = render({ address: ACCOUNT_A, walletClient: client });
+
+    await expect(provider?.request(SIGN_REQUEST)).resolves.toBe('0xsigned');
+
+    const publicClient = vi.mocked(verifySignedTypedData).mock.calls[0][2];
+    expect(publicClient.transport.url).toBe(mainnet.rpcUrls.default.http[0]);
+    expect(publicClient.chain?.id).toBe(mainnet.id);
+  });
+
+  it('gives the RPC 5 seconds and one retry before the user is asked', async () => {
+    const client = makeWalletClient(ACCOUNT_A);
+    const { provider } = render({ address: ACCOUNT_A, walletClient: client });
+
+    await provider?.request(SIGN_REQUEST);
+
+    const publicClient = vi.mocked(verifySignedTypedData).mock.calls[0][2];
+    expect(publicClient.transport.timeout).toBe(5_000);
+    expect(publicClient.transport.retryCount).toBe(1);
+  });
+
+  it('closes the signed order modal of a dropped provider', () => {
+    const client = makeWalletClient(ACCOUNT_A);
+    render({ address: ACCOUNT_A, walletClient: client });
+    expect(signedOrderModal.close).not.toHaveBeenCalled();
+
+    render({ address: ACCOUNT_B, walletClient: makeWalletClient(ACCOUNT_B) });
+
+    expect(signedOrderModal.close).toHaveBeenCalledTimes(1);
   });
 });
 
