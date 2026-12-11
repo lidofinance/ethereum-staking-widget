@@ -135,7 +135,9 @@
     "cross-spawn": "7.1.1",
     "shell-quote@1.9.0": "1.11.0",
     "es-toolkit@1.44.0": "1.53.2",
-    "ws@8.21.0": "8.23.0"
+    "ws@8.21.0": "8.23.0",
+    "zod@3.22.4": "4.6.7",
+    "zod@^3.24.4": "4.6.7"
   },
   "packageManager": "yarn@4.17.1+sha512.ccbfabf7d7b6b32075088be9386fb9a2e00bb6887ef07fa56effabc890a56d53da1ccc4128d62db245fcbd3961b236d75335bdf7d5320ed6eafb7588b7ad4697"
 }
