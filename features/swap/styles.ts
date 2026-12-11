@@ -1,8 +1,6 @@
 import styled, { css } from 'styled-components';
 import { H2, MessageBox } from '@lidofinance/lido-app-ui';
 
-import { COWSWAP_WIDGET_BOTTOM_SPACE_PX } from 'modules/dexes/cowswap';
-
 // the CoW card is capped at this width and centered in its iframe
 export const SWAP_CARD_MAX_WIDTH = 470;
 // the design shadow of the card; the host block is transparent
@@ -40,10 +38,4 @@ export const SwapCard = styled.div<{ $hasBanner: boolean }>`
       border-color: var(--lido-app-ui-color-background-surface);
       background-color: var(--lido-app-ui-color-tint-active);
     `}
-`;
-
-// under the banner the card meets the border: the space under it is cut off
-export const SwapWidgetSlot = styled.div<{ $trimBottom: boolean }>`
-  margin-bottom: ${({ $trimBottom }) =>
-    $trimBottom ? -COWSWAP_WIDGET_BOTTOM_SPACE_PX : 0}px;
 `;

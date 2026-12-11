@@ -12,7 +12,6 @@ import {
   SWAP_CARD_SHADOW,
   SwapCard,
   SwapTitle,
-  SwapWidgetSlot,
 } from './styles';
 import { SwapWalletError } from './swap-wallet-error';
 
@@ -42,15 +41,14 @@ export const SwapDex = () => {
           <Collapse open={!!convertOffer}>
             {convertOffer && <ConvertBanner {...convertOffer} />}
           </Collapse>
-          <SwapWidgetSlot $trimBottom={!!convertOffer}>
-            <CowswapDex
-              profile={SWAP_COWSWAP_PROFILE}
-              chainIds={chainIds}
-              loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
-              cardShadow={SWAP_CARD_SHADOW}
-              onTokenPairChange={handleTokenPairChange}
-            />
-          </SwapWidgetSlot>
+          <CowswapDex
+            profile={SWAP_COWSWAP_PROFILE}
+            chainIds={chainIds}
+            loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
+            cardShadow={SWAP_CARD_SHADOW}
+            onTokenPairChange={handleTokenPairChange}
+            canSwitchNetwork
+          />
         </SwapCard>
       </Stack>
     </Stack>
