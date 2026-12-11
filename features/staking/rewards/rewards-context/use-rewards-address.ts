@@ -39,7 +39,10 @@ type RewardsAddress = {
  */
 export const useRewardsAddress = (): RewardsAddress => {
   const [input, setInput] = useState('');
-  const settled = useDebouncedValue(input, RESOLVE_DELAY_MS);
+  const [isTyped, setIsTyped] = useState(false);
+  const debounced = useDebouncedValue(input, RESOLVE_DELAY_MS);
+  // a filled-in address counts at once, a typed one once typing pauses
+  const settled = isTyped ? debounced : input;
   const ensName = ENS_NAME.test(settled) ? settled : null;
   const wagmiConfig = useWagmiConfig();
   // rewards off remotely: no reads
@@ -57,8 +60,10 @@ export const useRewardsAddress = (): RewardsAddress => {
   useEffect(() => {
     if (queryAddress) {
       setInput(queryAddress.trim());
+      setIsTyped(false);
     } else if (account) {
       setInput(account);
+      setIsTyped(false);
       trackMatomoEvent(MATOMO_INPUT_EVENTS_TYPES.ethRewardsEnterAddressAuto);
     }
   }, [queryAddress, account]);
@@ -66,6 +71,7 @@ export const useRewardsAddress = (): RewardsAddress => {
   const enterAddress = useCallback((value: string) => {
     const trimmed = value.trim();
     setInput(trimmed);
+    setIsTyped(true);
     if (isAddress(trimmed))
       trackMatomoEvent(
         MATOMO_INPUT_EVENTS_TYPES.ethRewardsEnterAddressManually,

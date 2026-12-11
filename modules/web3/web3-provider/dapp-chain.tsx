@@ -32,13 +32,14 @@ type DappChainContextValue = {
   // Current DApp chain ID (may not match with wallet chain)
   chainId: number;
   setChainId: React.Dispatch<React.SetStateAction<number>>;
-  requestChangeChain: (newChainId: number) => void;
+  requestChangeChain: (newChainId: number) => Promise<void>;
   isSwitchChainPending: boolean;
   canSwitchChain: boolean;
   chainType: DAPP_CHAIN_TYPE;
 
+  // the configured default chain when this page supports it, else the page's first chain
+  defaultChainId: number;
   wagmiChain: Chain;
-  wagmiDefaultChain: Chain;
   wagmiWalletChain: Chain | undefined;
 
   isChainIdOnL2: boolean;
@@ -108,10 +109,6 @@ export const useDappChain = (): UseDappChainValue => {
 const useSupportedChainLogic = (
   isChainSupported: (chainId: number) => boolean,
 ): DappChainContextValue => {
-  // State for current chain ID as source of truth over wagmi state
-  // wagmi state will enable all supported chains but our local state will override it
-  const [chainId, setChainId] = useState<number>(config.defaultChain);
-
   // wagmi state for the connected wallet
   const { chainId: walletChainId, isConnected } = useConnection();
 
@@ -121,6 +118,24 @@ const useSupportedChainLogic = (
     isPending: isSwitchChainPending,
     canSwitchChain,
   } = useSwitchChain();
+
+  // Guards Ledger Live and Safe, that cannot switch chains from dapp from having access to non-target tokens/chains
+  const supportedChainIds = useMemo(() => {
+    const chainIds = config.supportedChains.filter(isChainSupported);
+    // a wallet that cannot switch acts only on its own chain
+    return !canSwitchChain && walletChainId && chainIds.includes(walletChainId)
+      ? [walletChainId]
+      : chainIds;
+  }, [isChainSupported, canSwitchChain, walletChainId]);
+
+  // one of the page's chains, whatever the env configures
+  const defaultChainId = supportedChainIds.includes(config.defaultChain)
+    ? config.defaultChain
+    : (supportedChainIds[0] ?? config.defaultChain);
+
+  // State for current chain ID as source of truth over wagmi state
+  // wagmi state will enable all supported chains but our local state will override it
+  const [chainId, setChainId] = useState<number>(defaultChainId);
 
   // callback that requests a chain change, soft syncing on edge-cases
   const requestChangeChain = useCallback(
@@ -154,26 +169,17 @@ const useSupportedChainLogic = (
       !config.supportedChains.includes(walletChainId) ||
       !isChainSupported(walletChainId)
     ) {
-      // Resets 'chainId' to 'config.defaultChain' when the wallet is disconnected or on an unsupported chain
-      setChainId(config.defaultChain);
+      // Resets 'chainId' to the default when the wallet is disconnected or on an unsupported chain
+      setChainId(defaultChainId);
     } else if (isConnected) {
       setChainId(walletChainId);
     }
   }
 
   // manifest refetch can drop the current chain at runtime
-  if (!isChainSupported(chainId) && isChainSupported(config.defaultChain)) {
-    setChainId(config.defaultChain);
+  if (!isChainSupported(chainId) && isChainSupported(defaultChainId)) {
+    setChainId(defaultChainId);
   }
-
-  // Guards Ledger Live and Safe, that cannot switch chains from dapp from having access to non-target tokens/chains
-  const supportedChainIds = useMemo(() => {
-    const chainIds = config.supportedChains.filter(isChainSupported);
-    // a wallet that cannot switch acts only on its own chain
-    return !canSwitchChain && walletChainId && chainIds.includes(walletChainId)
-      ? [walletChainId]
-      : chainIds;
-  }, [isChainSupported, canSwitchChain, walletChainId]);
 
   return useMemo(
     () => ({
@@ -184,8 +190,8 @@ const useSupportedChainLogic = (
       isSwitchChainPending,
       canSwitchChain,
 
+      defaultChainId,
       wagmiChain: wagmiChainMap[chainId],
-      wagmiDefaultChain: wagmiChainMap[config.defaultChain],
       wagmiWalletChain: walletChainId
         ? wagmiChainMap[walletChainId]
         : undefined,
@@ -196,6 +202,7 @@ const useSupportedChainLogic = (
     [
       canSwitchChain,
       chainId,
+      defaultChainId,
       isSwitchChainPending,
       requestChangeChain,
       supportedChainIds,

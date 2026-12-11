@@ -20,6 +20,8 @@ type UseCowSwapEthereumProviderArgs = {
   ) => Promise<void>;
   getNetworkTxConfig: (chainId: number) => NetworkTxConfig | undefined;
   appCode: string;
+  // the widget's network selector; without it the widget stays on the app's chain
+  switchChain?: (chainId: number) => Promise<void>;
 };
 
 export const useCowSwapEthereumProvider = ({
@@ -28,6 +30,7 @@ export const useCowSwapEthereumProvider = ({
   openSigningErrorModal,
   getNetworkTxConfig,
   appCode,
+  switchChain,
 }: UseCowSwapEthereumProviderArgs): {
   provider: EthereumProvider | undefined;
   // wallet is on the dapp chain but its client is not ready yet
@@ -100,6 +103,7 @@ export const useCowSwapEthereumProvider = ({
       validateAddress,
       openTransactionGuardModal,
       openSigningErrorModal,
+      switchChain,
       addCleanup: addFrameCleanup,
     });
     return { provider, isProviderPending: false };
@@ -117,5 +121,6 @@ export const useCowSwapEthereumProvider = ({
     validateAddress,
     openTransactionGuardModal,
     openSigningErrorModal,
+    switchChain,
   ]);
 };

@@ -1,5 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
+import { COWSWAP_CARD_RADIUS_PX } from './consts';
+
 export const FallbackContainer = styled.div`
   display: flex;
   align-self: stretch;
@@ -11,10 +13,11 @@ export const FallbackContainer = styled.div`
   background-color: var(--lido-app-ui-color-background-default);
 `;
 
-export const DexWrapper = styled.div`
+export const DexWrapper = styled.div<{ $minHeight: number }>`
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: ${({ $minHeight }) => $minHeight}px;
 `;
 
 const fadeOut = keyframes`
@@ -39,7 +42,7 @@ export const LoaderCover = styled.div<{
   max-width: ${({ $maxWidth }) => ($maxWidth ? `${$maxWidth}px` : 'none')};
   height: 100%;
   margin: 0 auto;
-  border-radius: 24px;
+  border-radius: ${COWSWAP_CARD_RADIUS_PX}px;
   background-color: var(--lido-app-ui-color-background-default);
 
   ${({ $isVisible }) =>

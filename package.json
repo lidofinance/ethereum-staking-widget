@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@coinbase/wallet-sdk": "4.4.0",
-    "@cowprotocol/widget-react": "3.3.5",
+    "@cowprotocol/widget-react": "3.3.11",
     "@inline-svg-unique-id/react": "1.2.3",
     "@lidofinance/analytics-matomo": "0.65.1",
     "@lidofinance/lido-app-ui": "2.4.0",

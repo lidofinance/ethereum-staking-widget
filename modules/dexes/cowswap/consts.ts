@@ -34,6 +34,10 @@ export const MAX_SLIPPAGE = 300; // 3% (bps)
 export const MAX_PRICE_IMPACT_PERCENT = 3; // 3%
 // just above the widget-lib 30s load timeout: a backup when its error callback is lost
 export const COWSWAP_WIDGET_LOADING_TIMEOUT_MS = 1_000 * 35; // 35 seconds
+// the widget's height until it measures its own content
+export const COWSWAP_WIDGET_DEFAULT_HEIGHT_PX = 432;
+// the widget card's corners; the iframe is clipped to them, so its token and network lists match the card
+export const COWSWAP_CARD_RADIUS_PX = 24;
 // the widget applies its palette and card style shortly after READY
 export const COWSWAP_WIDGET_STYLES_DELAY_MS = 300;
 export const MAX_ORDER_AGE_SECONDS = 60 * 30; // 30 minutes

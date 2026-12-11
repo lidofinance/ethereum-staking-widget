@@ -5,12 +5,13 @@ import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
 import { useSwapPromo } from 'features/swap/promo';
+import { useCowswapRate } from 'modules/dexes/cowswap';
+import { StripLink } from 'shared/components/strip-link';
 import { FormatPercent } from 'shared/formatters';
 import { overrideWithQAMockNumber } from 'utils/qa';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { useCowswapRate } from 'modules/dexes/cowswap';
 
-import { BANNER_PENDING, StripLink, defineBanner } from '../core';
+import { BANNER_PENDING, defineBanner } from '../core';
 import { useDualGovernanceWarning } from '../dual-governance';
 import { SWAP_BANNER_MIN_GAIN_PERCENT, getSwapGainPercent } from './swap-gain';
 

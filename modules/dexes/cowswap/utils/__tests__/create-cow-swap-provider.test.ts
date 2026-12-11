@@ -153,7 +153,7 @@ afterEach(() => {
 // request — network switch
 // ---------------------------------------------------------------------------
 describe('request — network switch', () => {
-  it('declines wallet_switchEthereumChain quietly', async () => {
+  it('declines a switch when the host offers none', async () => {
     const { provider, params, walletClient } = setup();
 
     await expect(
@@ -163,6 +163,71 @@ describe('request — network switch', () => {
     expect(validateRpcRequest).not.toHaveBeenCalled();
     expect(params.openTransactionGuardModal).not.toHaveBeenCalled();
     expect(walletClient.request).not.toHaveBeenCalled();
+  });
+
+  const switchTo = (chainId: string) =>
+    rpc('wallet_switchEthereumChain', [{ chainId }]);
+
+  it('switches the app to another chain through the host', async () => {
+    const switchChain = vi.fn().mockResolvedValue(undefined);
+    const { provider, walletClient } = setup({ switchChain });
+
+    await expect(provider.request(switchTo('0x2105'))).resolves.toBeNull();
+
+    expect(switchChain).toHaveBeenCalledWith(8453);
+    expect(walletClient.request).not.toHaveBeenCalled();
+    expect(validateRpcRequest).not.toHaveBeenCalled();
+  });
+
+  it('declines a switch back to its own chain', async () => {
+    const switchChain = vi.fn();
+    const { provider } = setup({ switchChain });
+
+    await expect(provider.request(switchTo('0x1'))).rejects.toMatchObject({
+      code: UserRejectedRequestError.code,
+    });
+    expect(switchChain).not.toHaveBeenCalled();
+  });
+
+  it('declines a switch once the wallet has left its chain', async () => {
+    const switchChain = vi.fn();
+    const { provider, walletClient } = setup({ switchChain });
+    walletClient.getChainId.mockResolvedValue(8453);
+
+    await expect(provider.request(switchTo('0xa4b1'))).rejects.toMatchObject({
+      code: UserRejectedRequestError.code,
+    });
+    expect(switchChain).not.toHaveBeenCalled();
+  });
+
+  it('declines a chain the host refuses', async () => {
+    const switchChain = vi.fn().mockRejectedValue(new Error('not offered'));
+    const { provider } = setup({ switchChain });
+
+    await expect(provider.request(switchTo('0x64'))).rejects.toMatchObject({
+      code: UserRejectedRequestError.code,
+    });
+  });
+
+  it('declines a malformed chain id', async () => {
+    const switchChain = vi.fn();
+    const { provider } = setup({ switchChain });
+
+    await expect(provider.request(switchTo('base'))).rejects.toMatchObject({
+      code: UserRejectedRequestError.code,
+    });
+    expect(switchChain).not.toHaveBeenCalled();
+  });
+
+  it('declines a switch after the session ended', async () => {
+    const switchChain = vi.fn();
+    const { provider, session } = setup({ switchChain });
+    session.end();
+
+    await expect(provider.request(switchTo('0x2105'))).rejects.toMatchObject({
+      code: ProviderDisconnectedError.code,
+    });
+    expect(switchChain).not.toHaveBeenCalled();
   });
 });
 

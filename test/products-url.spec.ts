@@ -10,19 +10,13 @@ const expectNav = async (page: Page, visible: NavItem[], hidden: NavItem[]) => {
   for (const item of hidden) await expect(nav(page, item)).toHaveCount(0);
 };
 
-const STAKE_SUB_PAGES = ['navWrap', 'navWithdrawals', 'navRewards'] as const;
-
-// products and stake pages can be disabled by the stand manifest; tests adapt or skip
+// products can be disabled by the stand manifest; tests adapt or skip
 const getBaseline = async (page: Page) => {
   await page.goto('/');
   await expect(nav(page, 'navStake').first()).toBeAttached();
-  const stakeSubPages: string[] = [];
-  for (const item of STAKE_SUB_PAGES)
-    if ((await page.getByTestId(item).count()) > 0) stakeSubPages.push(item);
   return {
     earn: (await nav(page, 'navEarn').count()) > 0,
     swap: (await nav(page, 'navSwap').count()) > 0,
-    stakePages: ['navStake', ...stakeSubPages],
   };
 };
 
@@ -57,7 +51,12 @@ test.describe('products via URL params', () => {
     page,
   }) => {
     test.skip(!baseline.earn, 'earn is disabled on this stand');
-    for (const path of ['/', '/wrap', '/withdrawals/request', '/rewards']) {
+    for (const path of [
+      '/',
+      '/stake/withdraw',
+      '/stake/wrap',
+      '/stake/rewards',
+    ]) {
       await page.goto(`${path}?product=earn`);
       await expect.poll(() => pathOf(page)).toBe('/earn');
     }
@@ -116,42 +115,27 @@ test.describe('products via URL params', () => {
     }
   });
 
-  test('stake only: flat desktop navigation without the dropdown', async ({
-    page,
-  }) => {
-    // beforeEach is already on `/`; with Earn or Swap on the stand the stake pages
-    // are links in the closed dropdown, without them the navigation is flat already
-    if (baseline.earn || baseline.swap) {
-      await expect(nav(page, 'navStake').first()).toBeVisible();
-      for (const item of baseline.stakePages.slice(1))
-        await expect(page.getByTestId(item).first()).toBeHidden();
-    }
-
-    for (const query of ['product=stake', 'app=ledger-live']) {
-      await page.goto(`/?${query}`);
-      for (const item of baseline.stakePages)
-        await expect(page.getByTestId(item).first()).toBeVisible();
-      await expectNav(page, ['navStake'], ['navEarn', 'navSwap']);
-    }
-  });
-
-  test('stake only: mobile tab bar keeps only the Stake tab', async ({
-    page,
-  }) => {
+  test('stake only: the mobile menu keeps only Stake', async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 800 });
-    const mobileNav = page.locator('nav[aria-label="Main"]');
-    const tab = (item: NavItem) => mobileNav.getByTestId(item);
+    const openMenu = async () => {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      const menu = page.getByRole('dialog', { name: 'Main navigation' });
+      await expect(menu).toBeVisible();
+      return menu;
+    };
 
     await page.goto('/');
-    await expect(tab('navStake')).toBeVisible();
-    if (baseline.earn) await expect(tab('navEarn')).toBeVisible();
-    if (baseline.swap) await expect(tab('navSwap')).toBeVisible();
+    let menu = await openMenu();
+    await expect(menu.getByTestId('navStake')).toBeVisible();
+    if (baseline.earn) await expect(menu.getByTestId('navEarn')).toBeVisible();
+    if (baseline.swap) await expect(menu.getByTestId('navSwap')).toBeVisible();
 
     for (const query of ['product=stake', 'app=ledger-live']) {
       await page.goto(`/?${query}`);
-      await expect(tab('navStake')).toBeVisible();
-      await expect(tab('navEarn')).toHaveCount(0);
-      await expect(tab('navSwap')).toHaveCount(0);
+      menu = await openMenu();
+      await expect(menu.getByTestId('navStake')).toBeVisible();
+      await expect(menu.getByTestId('navEarn')).toHaveCount(0);
+      await expect(menu.getByTestId('navSwap')).toHaveCount(0);
     }
   });
 

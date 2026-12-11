@@ -40,3 +40,6 @@ export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
     hasAprFootnote: true,
   },
 };
+
+export const isStakePath = (path: string): path is StakePath =>
+  (STAKE_PATHS as readonly string[]).includes(path);

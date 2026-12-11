@@ -2,10 +2,11 @@ import styled from 'styled-components';
 
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useEthVaultPromo, useEthVaultPromoApy } from 'features/earn/promo';
+import { StripLink } from 'shared/components/strip-link';
 import { FormatPercent } from 'shared/formatters';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
-import { StripLink, defineBanner } from '../core';
+import { defineBanner } from '../core';
 
 // across the modal's bottom edge: out through its padding (lido-app-ui's own)
 const ModalEdgeStrip = styled(StripLink)`
