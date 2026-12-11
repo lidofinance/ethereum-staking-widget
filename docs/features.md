@@ -2,67 +2,72 @@
 
 ## Pages (routes)
 
-| Route          | File                 | Description                          |
-| -------------- | -------------------- | ------------------------------------ |
-| `/`            | `pages/index.tsx`    | Home page (staking or IPFS redirect) |
-| `/earn`        | `pages/earn/`        | Earn vaults                          |
-| `/withdrawals` | `pages/withdrawals/` | Request/claim ETH withdrawal         |
-| `/wrap`        | `pages/wrap/`        | Wrap/Unwrap stETH ↔ wstETH           |
-| `/rewards`     | `pages/rewards.tsx`  | Staking rewards history by address   |
-| `/settings`    | `pages/settings.tsx` | User settings                        |
+Routes are declared in `app/router.tsx`.
+
+| Route                                           | Component                         | Description                             |
+| ----------------------------------------------- | --------------------------------- | --------------------------------------- |
+| `/`                                             | `features/staking` (StakingRoute) | Stake form                              |
+| `/stake/withdraw`                               | `features/staking` (StakingRoute) | Request and claim ETH withdrawals       |
+| `/stake/wrap`                                   | `features/staking` (StakingRoute) | Wrap/Unwrap stETH ↔ wstETH              |
+| `/stake/rewards`                                | `features/staking` (StakingRoute) | Staking rewards history by address      |
+| `/swap`                                         | `app/routes/swap.tsx`             | Swap (CoW widget)                       |
+| `/earn`                                         | `app/routes/earn.tsx`             | Earn vaults list                        |
+| `/earn/:vault`                                  | `app/routes/earn-vault-redirect`  | Redirect to the vault's default action  |
+| `/earn/:vault/:action`                          | `app/routes/earn-vault-action`    | Vault deposit / withdraw                |
+| `/portfolio`, `/portfolio/activity`             | `app/routes/portfolio.tsx`        | Positions and activity of the wallet    |
+| `/portfolio/token/:id`                          | `app/routes/portfolio.tsx`        | Portfolio with a token's details open   |
+| `/settings`                                     | `app/routes/settings.tsx`         | RPC settings (IPFS build, or a QA flag) |
+| `/wrap`, `/withdrawals/*`, `/rewards`, `/stake` | redirect loaders                  | Old URLs: redirect to the page above    |
+
+Legacy vaults (GGV, DVV, STG) are closed for deposits: their deposit URL redirects to withdraw.
 
 ## Features (features/)
 
-### stake/
+### staking/
 
-Core staking flow:
+The stake section, one layout for four pages:
 
-- Input ETH amount
-- Display staking rewards APR
-- Submit transaction to the Lido pool
-- Receive stETH
-
-### withdrawals/
-
-- `request/` — create an ETH withdrawal request (queued)
-- `claim/` — claim withdrawn funds after finalization
-- Displays queue position and estimated wait time
+- `stake/` — submit ETH to the Lido pool, receive stETH or wstETH (L1 and supported L2)
+- `withdrawal/` — withdrawal request (queue or DEX) and claim; queue position and wait time
+- `wrap/` — wrap stETH → wstETH and unwrap
+- `rewards/` — rewards history by wallet address, export
+- `banners/`, `stats/`, `position/`, `faq/` — parts of the page shared by the four forms
+- `routing/` — the stake paths and the redirects from old URLs
 
 ### earn/
 
-Earn vault:
+Earn vaults:
 
-- GGV
-- DVV
-- STG
-- Vault details: APY, TVL, deposit/withdraw
+- ETH and USD vaults: deposit and withdraw
+- GGV, DVV, STG: legacy, withdraw only
+- Vault details: APY, TVL, position
 
-### wsteth/
+### swap/
 
-- Wrap stETH → wstETH (prevents rebase exposure)
-- Unwrap wstETH → stETH
+Token swap through the CoW widget in an iframe; guards live in `modules/dexes`.
 
-### rewards/
+### portfolio/
 
-- Staking rewards history by wallet address
-- Real-time calculations
-- Data export
+Wallet positions (Lido and other tokens), rewards and transaction history. Data comes from `/api/portfolio/*`.
 
 ### settings/
 
-- Theme toggle (light/dark)
-- Network settings
-- User preferences
+RPC settings form.
 
 ### ipfs/
 
-- IPFS-specific components and overrides
+IPFS info box, RPC and CSP checks, and the security status banner (also shown in the web build: an unsafe app version or a blocked address).
+
+### qa-debug/
+
+QA debug drawer: feature flags, localStorage mocks, config snapshot. Active only with `ENABLE_QA_HELPERS=true` (see testing.md).
 
 ## Shared
 
-- `shared/components/` — reusable UI components (banners, buttons, etc.)
+- `shared/components/` — reusable UI components (layout, links, error boundary)
 - `shared/hooks/` — common React hooks
 - `shared/wallet/` — wallet connection UI
-- `shared/transaction-modal/` — transaction status modal
+- `shared/transaction-stage-modal/` — transaction status modal
 - `shared/hook-form/` — form utilities
 - `shared/formatters/` — data formatting utilities
+- `shared/faq/` — FAQ drawer and links

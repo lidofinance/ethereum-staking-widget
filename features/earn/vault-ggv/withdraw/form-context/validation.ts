@@ -1,31 +1,23 @@
-import type { Resolver } from 'react-hook-form';
-import { formatEther } from 'viem';
 import invariant from 'tiny-invariant';
+
+import {
+  VALIDATION_CONTEXT_TIMEOUT,
+  validateEtherAmount,
+} from 'features/earn/shared/validation';
+import { handleResolverValidationError } from 'shared/validation';
+import {
+  validateVaultBalance,
+  validateVaultCapacity,
+  validateVaultMin,
+} from 'features/earn/shared/vault-form-ui/validation';
+import { awaitWithTimeout } from 'utils/await-with-timeout';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+
+import type { Resolver } from 'react-hook-form';
 import type {
   GGVWithdrawalFormValidationContext,
   GGVWithdrawalFormValues,
 } from '../types';
-
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
-
-import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
-import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
-import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
-
-import { awaitWithTimeout } from 'utils/await-with-timeout';
-import { TokenSymbol, getTokenSymbol } from 'utils/get-token-symbol';
-import { TOKEN_SYMBOLS } from 'consts/tokens';
-
-const messageMaxBalance = (max: bigint, token: TokenSymbol) =>
-  `Entered ${getTokenSymbol(
-    token,
-  )} amount exceeds your available balance of ${formatEther(max)}`;
-
-const messageMaxCapacity = (max: bigint, token: TokenSymbol) =>
-  `Entered ${getTokenSymbol(
-    token,
-  )} amount exceeds available withdrawal capacity of ${formatEther(max)}`;
 
 export const GGVWithdrawalFormValidationResolver: Resolver<
   GGVWithdrawalFormValues,
@@ -39,44 +31,34 @@ export const GGVWithdrawalFormValidationResolver: Resolver<
     // also limits async context missing edge cases on page start
     validateEtherAmount('amount', amount, TOKEN_SYMBOLS.gg);
 
-    // early return
     if (!context.isWalletActive) return { values, errors: {} };
 
-    // wait for context promise with timeout and extract relevant data
-    // validation function only waits limited time for data and fails validation otherwise
-    // most of the time data will already be available
+    // the context data, or a failed validation after the timeout
     const { balance, maxWithdrawal, minWithdrawal } = await awaitWithTimeout(
       context.asyncContext,
       VALIDATION_CONTEXT_TIMEOUT,
     );
 
-    validateBigintMin(
-      'amount',
-      amount,
-      minWithdrawal,
-      `Enter amount larger than ${formatEther(minWithdrawal)}`,
-    );
+    validateVaultMin(amount, minWithdrawal, TOKEN_SYMBOLS.gg);
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, TOKEN_SYMBOLS.gg),
-    );
+    validateVaultBalance(amount, balance, TOKEN_SYMBOLS.gg);
 
-    maxWithdrawal &&
-      validateBigintMax(
-        'amount',
+    if (maxWithdrawal) {
+      validateVaultCapacity(
         amount,
         maxWithdrawal,
-        messageMaxCapacity(maxWithdrawal, TOKEN_SYMBOLS.gg),
+        TOKEN_SYMBOLS.gg,
+        'withdraw',
       );
+    }
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'GGVWithdrawalForm', 'amount');
+    return handleResolverValidationError(error, 'GGVWithdrawalForm', 'amount', {
+      silent: true,
+    });
   }
 };

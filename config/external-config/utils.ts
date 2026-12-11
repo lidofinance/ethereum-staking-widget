@@ -1,4 +1,5 @@
 import invariant from 'tiny-invariant';
+
 import { config } from 'config';
 
 import { ManifestSchema, type ManifestKey } from './validate';
@@ -28,7 +29,3 @@ export const getLocalFallbackManifest = () => {
   );
   return fallbackParsing.data;
 };
-
-// `shouldRedirectToRoot` was removed with getStaticProps: manifest-driven
-// page disabling is runtime-only now (Navigation + ExternalForbiddenRoute
-// providers read the same external config on the client).

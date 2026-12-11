@@ -1,80 +1,53 @@
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { FormatToken } from 'shared/formatters';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
+import { GGV_TOKEN_SYMBOL } from '../../consts';
+
 import type { Hash } from 'viem';
 
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
+const getTxModalStagesBulkWithdraw = (stage: TxStageKit) => ({
+  ...stage.general,
 
-import { getTokenSymbol } from 'utils/get-token-symbol';
-import { VaultCustomTxStageSuccess } from 'features/earn/shared/vault-custom-tx-stage-success';
-import { FormatToken } from 'shared/formatters';
-
-const STAGE_OPERATION_ARGS = {
-  willReceiveToken: getTokenSymbol('WETH'),
-  token: getTokenSymbol('gg'),
-  operationText: 'Withdrawing',
-};
-
-const getTxModalStagesBulkWithdraw = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
-
-  sign: (amount: bigint, willReceive: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        willReceive={willReceive}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+  sign: (amount: bigint, _willReceive: bigint) =>
+    stage.sign({
+      title: 'You are withdrawing',
+      amount,
+      symbol: GGV_TOKEN_SYMBOL,
+    }),
 
   pending: (
     amount: bigint,
-    willReceive: bigint,
+    _willReceive: bigint,
     txHash?: Hash,
     isAA?: boolean,
   ) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        willReceive={willReceive}
-        showOperationInDescription={false}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Withdrawal in progress',
+      amount,
+      symbol: GGV_TOKEN_SYMBOL,
+      txHash,
+      isAA,
+    }),
 
-  // The WETH amount is the balance change. Without it, show only the burned GG.
+  // the WETH amount is the balance change; without it, only the burned GG
   success: (amount: bigint, received?: bigint, txHash?: Hash) =>
-    transitStage(
-      <VaultCustomTxStageSuccess
-        txHash={txHash}
-        title="Withdrawal was successful"
-        description={
-          <>
-            You exchanged{' '}
-            <FormatToken amount={amount} symbol={getTokenSymbol('gg')} /> for{' '}
-            {received != null ? (
-              <FormatToken amount={received} symbol={getTokenSymbol('WETH')} />
-            ) : (
-              getTokenSymbol('WETH')
-            )}
-            .
-          </>
-        }
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Withdrawal was successful',
+      ...(received != null && { amount: received, symbol: TOKEN_SYMBOLS.weth }),
+      description: (
+        <>
+          You exchanged{' '}
+          <FormatToken amount={amount} symbol={GGV_TOKEN_SYMBOL} /> for{' '}
+          {TOKEN_SYMBOLS.weth}
+        </>
+      ),
+      txHash,
+    }),
 });
 
-export const useTxModalStagesGGVBulkWithdraw = () => {
-  return useTransactionModalStage(getTxModalStagesBulkWithdraw);
-};
+export const useTxModalStagesGGVBulkWithdraw = () =>
+  useTxModalStages(getTxModalStagesBulkWithdraw);

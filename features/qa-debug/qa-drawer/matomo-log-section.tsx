@@ -1,5 +1,12 @@
 import { FC, useState, useSyncExternalStore } from 'react';
-import { Accordion, Button, Checkbox } from '@lidofinance/lido-ui';
+import {
+  Accordion,
+  Button,
+  Checkbox,
+  Description,
+  Stack,
+  Typography,
+} from '@lidofinance/lido-app-ui';
 
 import { QA_KEYS } from 'consts/qa-keys';
 
@@ -9,16 +16,7 @@ import {
   getMatomoEventLogServerSnapshot,
   subscribeToMatomoEventLog,
 } from '../matomo-log';
-
-import {
-  SectionStack,
-  SnapshotActions,
-  MockHint,
-  LogList,
-  LogEntry,
-  LogTime,
-  LogEventName,
-} from './styles';
+import { LogList } from './styles';
 
 const formatTime = (time: number): string => {
   const date = new Date(time);
@@ -56,35 +54,39 @@ export const MatomoLogSection: FC = () => {
   );
 
   return (
-    <Accordion summary={`Matomo event log (${entries.length})`}>
-      <SectionStack>
+    <Accordion title={`Matomo event log (${entries.length})`}>
+      <Stack gap={12}>
         <LoggingToggle />
-        <MockHint>
+        <Description color="secondary">
           Events sent via trackMatomoEvent while logging is on, newest first.
           The last 200 are kept.
-        </MockHint>
-        <SnapshotActions>
+        </Description>
+        <Stack direction="row" gap={8}>
           <Button
-            size="xs"
-            variant="outlined"
+            size="small"
+            variant="outline"
             onClick={clearMatomoEventLog}
             disabled={entries.length === 0}
           >
             Clear log
           </Button>
-        </SnapshotActions>
+        </Stack>
         {entries.length > 0 && (
           <LogList data-testid="matomo-event-log">
             {entries.map(({ id, time, label, event }) => (
-              <LogEntry key={id}>
-                <LogTime>{formatTime(time)}</LogTime>
-                <LogEventName>{label}</LogEventName>
+              <li key={id}>
+                <Typography variant="inherit" as="span" color="secondary">
+                  {formatTime(time)}
+                </Typography>{' '}
+                <Typography variant="inherit" as="span" weight="bold">
+                  {label}
+                </Typography>
                 {` — ${event.join(' · ')}`}
-              </LogEntry>
+              </li>
             ))}
           </LogList>
         )}
-      </SectionStack>
+      </Stack>
     </Accordion>
   );
 };

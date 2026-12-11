@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { enforceChainEnvs } from '../scripts/supported-chains.mjs';
+
 import { CHAIN_LIST, type CHAIN_ID } from './chains';
 
 /**
@@ -21,25 +23,6 @@ const toBoolean = (val: unknown): boolean => {
   const s = asString(val);
   return !!s && (s.toLowerCase() === 'true' || parseInt(s, 10) === 1);
 };
-
-const toNumber =
-  (fallback: number) =>
-  (val: unknown): number => {
-    const s = asString(val);
-    const n = s === undefined ? NaN : parseInt(s, 10);
-    return Number.isFinite(n) ? n : fallback;
-  };
-
-const toNumberList =
-  (fallback: readonly number[]) =>
-  (val: unknown): number[] => {
-    const s = asString(val);
-    if (!s) return [...fallback];
-    return s
-      .split(',')
-      .map((part) => parseInt(part.trim(), 10))
-      .filter((n) => Number.isFinite(n));
-  };
 
 const toStringList = (val: unknown): string[] => {
   const s = asString(val);
@@ -106,11 +89,15 @@ const MANIFEST = {
     withFallback('https://blog.lido.fi'),
     z.string(),
   ),
-  // Keep fallbacks as in 'config/get-secret-config.ts'
-  defaultChain: entry('DEFAULT_CHAIN', toNumber(560048), z.number().int()),
+  // normalized the same way as the api config
+  defaultChain: entry(
+    (env) => enforceChainEnvs(env).defaultChain,
+    (raw) => raw as number,
+    z.number().int(),
+  ),
   supportedChains: entry(
-    'SUPPORTED_CHAINS',
-    toNumberList([560048]),
+    (env) => enforceChainEnvs(env).supportedChains,
+    (raw) => raw as number[],
     z.array(z.number().int()),
   ),
   manifestOverride: entry(

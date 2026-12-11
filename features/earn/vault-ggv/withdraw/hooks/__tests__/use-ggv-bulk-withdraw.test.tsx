@@ -1,14 +1,15 @@
 import { decodeFunctionData, getAddress, type Hash } from 'viem';
 
-import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import {
   aaSendCalls,
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/test-utils/tx-test-utils';
 
 import { GGV_TELLER_ABI } from '../../../contracts/abi/teller-abi';
+
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT, TELLER, WETH } = vi.hoisted(() => ({
@@ -73,8 +74,6 @@ vi.mock('modules/web3', async () => {
 vi.mock('config/networks/token-address', () => ({
   getTokenAddress: () => WETH,
 }));
-// GGV consts import SVG icons, which do not load in the test environment
-vi.mock('assets/earn', () => ({ PartnerVedaIcon: () => null }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 vi.mock('../../../contracts', async () => {
   const abi = await import('../../../contracts/abi/teller-abi');

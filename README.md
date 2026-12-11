@@ -7,7 +7,7 @@ A widget for submitting Ether to the pool based on [Lido Frontend Template](http
 ### Prerequisites
 
 - Node.js v20+ (CI builds on Node 24)
-- Yarn package manager v1
+- Yarn package manager v4 (pinned in `packageManager`)
 
 This project requires an .env file which is distributed via private communication channels. A sample can be found in .env.example
 
@@ -69,21 +69,14 @@ docker compose up --build
 Local-only overrides live in `compose.yaml`; env delivery details in
 `docs/config.md`. Static IPFS bundle: `yarn build:ipfs` (emits `dist/`).
 
-## Adding a new route API
+## Adding a new API route
 
-**Deprecated: do not add new endpoints to next api**
+The api is the Fastify app in `server/` (workspace `api`).
 
-- create a new file in `pages/api/` folder
-- use `wrapRequest` function from `@lidofinance/next-api-wrapper` package.
-- use default wrappers from `utilsApi/nextApiWrappers.ts` if needed (e.g. `defaultErrorHandler` for handle errors)
-
-**Example:**
-
-```ts
-const someRequest: API = async (req, res) => await fetch();
-
-export default wrapRequest([defaultErrorHandler])(someRequest);
-```
+- add the path to `ROUTES.api` in `server/src/consts.ts`
+- create a plugin in `server/src/routes/` and register it in `server/src/index.ts`
+- server-only env goes to `server/src/config.ts`
+- add the browser-side path to `consts/api.ts`
 
 ## Release flow
 

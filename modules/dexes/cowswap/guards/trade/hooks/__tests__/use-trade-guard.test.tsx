@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   ethAddress,
   InvalidRequestRpcError,
   UnauthorizedProviderError,
   type Address,
 } from 'viem';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 
@@ -69,7 +69,7 @@ const setup = () => {
       chainId: 1,
       tokenDecimals: TOKEN_DECIMALS,
       oracleFeeds: { sell: {}, buy: {} },
-      quoteErrorEvent: 'swapQuoteError' as never,
+      quoteErrorEvent: 'swapQuoteError',
       weth: WETH,
     }),
   );

@@ -1,13 +1,3 @@
 export { Layout } from './layout/layout';
-export { BackgroundGradient } from './background-gradient/background-gradient';
-export { Section } from './section/section';
-export { TokenToWallet } from './token-to-wallet/token-to-wallet';
-export { TooltipHoverable } from './tooltip-hoverable/tooltip-hoverable';
-export { MatomoLink } from './matomo-link/matomo-link';
-export { InfoBox } from './info-box/info-box';
-export { Switch } from './switch/switch';
-export { Banner } from './banner/banner';
 export { AprDisclaimer } from './apr-disclaimer/apr-disclaimer';
 export { LegalDisclaimer } from './legal-disclaimer/legal-disclaimer';
-export { DisclaimerSection } from './disclaimer-section/disclaimer-section';
-export { ButtonInline } from './button-inline/button-inline';

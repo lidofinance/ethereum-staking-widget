@@ -60,17 +60,3 @@ export const overrideWithQAMockEther = (value: bigint, key: string): bigint => {
   }
   return value;
 };
-
-export const overrideWithQAMockArray = <TArrayElement>(
-  value: TArrayElement[],
-  key: string,
-): TArrayElement[] => {
-  if (config.enableQaHelpers && typeof window !== 'undefined') {
-    const mock = localStorage.getItem(key);
-    if (mock) {
-      const array = JSON.parse(mock);
-      if (Array.isArray(array)) return array;
-    }
-  }
-  return value;
-};

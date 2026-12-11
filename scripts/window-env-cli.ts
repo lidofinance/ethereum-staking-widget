@@ -5,6 +5,10 @@
  */
 import { buildAndSerializeClientEnv } from '../config/client-env-manifest';
 
+import { logChainEnvsWarning } from './supported-chains.mjs';
+
+logChainEnvsWarning(process.env);
+
 try {
   process.stdout.write(buildAndSerializeClientEnv(process.env));
 } catch (err) {

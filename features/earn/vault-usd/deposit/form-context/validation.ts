@@ -1,19 +1,22 @@
-import type { Resolver } from 'react-hook-form';
 import { maxUint256 } from 'viem';
 import invariant from 'tiny-invariant';
+
+import {
+  VALIDATION_CONTEXT_TIMEOUT,
+  validateBigintMin,
+} from 'features/earn/shared/validation';
+import {
+  handleResolverValidationError,
+  ValidationError,
+} from 'shared/validation';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
+import { awaitWithTimeout } from 'utils/await-with-timeout';
+
+import type { Resolver } from 'react-hook-form';
 import type {
   USDDepositFormValidationContext,
   USDDepositFormValues,
 } from './types';
-
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
-
-import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
-import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
-import { ValidationError } from 'shared/hook-form/validation/validation-error';
-
-import { awaitWithTimeout } from 'utils/await-with-timeout';
 
 const validateUsdAmount: (
   field: string,
@@ -29,9 +32,6 @@ const validateUsdAmount: (
     throw new ValidationError(field, `${token} ${field} is not valid`);
 };
 
-const messageMaxBalance = (_max: bigint, token: string) =>
-  `Insufficient ${token} balance`;
-
 export const UsdVaultDepositFormValidationResolver: Resolver<
   USDDepositFormValues,
   USDDepositFormValidationContext
@@ -44,12 +44,9 @@ export const UsdVaultDepositFormValidationResolver: Resolver<
     // also limits async context missing edge cases on page start
     validateUsdAmount('amount', amount, token);
 
-    // early return
     if (!context.isWalletActive) return { values, errors: {} };
 
-    // wait for context promise with timeout and extract relevant data
-    // validation function only waits limited time for data and fails validation otherwise
-    // most of the time data will already be available
+    // the context data, or a failed validation after the timeout
     const awaitedContext = await awaitWithTimeout(
       context.asyncContext,
       VALIDATION_CONTEXT_TIMEOUT,
@@ -60,18 +57,15 @@ export const UsdVaultDepositFormValidationResolver: Resolver<
 
     const { balance } = awaitedContext[token];
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, token),
-    );
+    validateVaultBalance(amount, balance, token);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'USDDepositForm', 'token');
+    return handleResolverValidationError(error, 'USDDepositForm', 'amount', {
+      silent: true,
+    });
   }
 };

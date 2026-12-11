@@ -13,7 +13,6 @@ import {
   overrideWithQAMockString,
   overrideWithQAMockBigInt,
   overrideWithQAMockEther,
-  overrideWithQAMockArray,
 } from 'utils/qa';
 
 const KEY = 'mock-qa-helpers-test-key';
@@ -45,7 +44,6 @@ describe('utils/qa overrides', () => {
     expect(overrideWithQAMockString('base', KEY)).toBe('base');
     expect(overrideWithQAMockBigInt(1n, KEY)).toBe(1n);
     expect(overrideWithQAMockEther(1n, KEY)).toBe(1n);
-    expect(overrideWithQAMockArray([1], KEY)).toEqual([1]);
   });
 
   it('returns the base value when no mock is set', () => {
@@ -80,12 +78,5 @@ describe('utils/qa overrides', () => {
     expect(overrideWithQAMockEther(1n, KEY)).toBe(parseEther('200'));
     storage.set(KEY, 'garbage');
     expect(() => overrideWithQAMockEther(1n, KEY)).toThrow();
-  });
-
-  it('applies array mock only for valid JSON arrays', () => {
-    storage.set(KEY, '[1,2]');
-    expect(overrideWithQAMockArray([0], KEY)).toEqual([1, 2]);
-    storage.set(KEY, '{"not":"array"}');
-    expect(overrideWithQAMockArray([0], KEY)).toEqual([0]);
   });
 });

@@ -53,7 +53,7 @@ describe('getQaMockManifestEntry', () => {
     const entry = getQaMockManifestEntry();
     expect(entry?.leastSafeVersion).toBe('0.0.0');
     // config defaults come from the same schema the real fetch uses
-    expect(entry?.config.pages).toEqual({});
+    expect(entry?.config.featureFlags).toEqual({});
   });
 
   it('falls back to undefined on invalid JSON', () => {

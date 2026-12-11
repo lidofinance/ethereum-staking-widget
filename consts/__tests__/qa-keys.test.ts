@@ -58,8 +58,9 @@ describe('QA keys registry', () => {
 
   it('has no QA key literals outside the registry', () => {
     // New keys must land in consts/qa-keys.ts, not as inline literals.
+    // `functionName: 'getStakeLimitFullInfo'` is the contract method, not a key
     const literalPattern =
-      /['"`](mock-qa-helpers-[\w-]*|mockAmountBanner\w*|mockLimitReached|getStakeLimitFullInfo)['"`]/;
+      /(?<!functionName: )['"`](mock-qa-helpers-[\w-]*|mockAmountBanner\w*|mockLimitReached|getStakeLimitFullInfo)['"`]/;
 
     const offenders = SCANNED_DIRS.flatMap((dir) =>
       listSourceFiles(join(PROJECT_ROOT, dir)),

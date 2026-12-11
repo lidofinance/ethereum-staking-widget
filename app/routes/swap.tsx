@@ -1,18 +1,18 @@
 import { Helmet } from 'react-helmet-async';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { SwapDex, SupportL1AndSwapL2Chains } from 'features/swap';
-import { Layout } from 'shared/components';
 
-/** `/swap` — ported from `pages/swap.tsx`. */
+/** `/swap` */
 export default function SwapPage() {
   return (
     <SupportL1AndSwapL2Chains>
-      <Layout title="Swap">
+      <PageContent variant="narrow">
         <Helmet>
           <title>Swap | Lido</title>
         </Helmet>
         <SwapDex />
-      </Layout>
+      </PageContent>
     </SupportL1AndSwapL2Chains>
   );
 }

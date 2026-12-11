@@ -12,7 +12,7 @@ export const jsonRpcRequestSchema = z.object({
 export const addressSchema = z
   .string()
   .refine((address) => isAddress(address, { strict: false }), {
-    message: 'Invalid Ethereum address',
+    error: 'Invalid Ethereum address',
   })
   .transform((address) => address.toLowerCase() as Address);
 
@@ -27,15 +27,15 @@ export const bigintStringSchema = z
         return false;
       }
     },
-    { message: 'Invalid bigint string' },
+    { error: 'Invalid bigint string' },
   )
   .transform((str) => BigInt(str)) as z.ZodType<bigint>;
 
 export const hexSchema = z.string().refine((hash) => isHex(hash), {
-  message: 'Invalid hex string',
+  error: 'Invalid hex string',
 }) as z.ZodType<Hex>;
 
-export const jsonStringSchema = <T extends z.ZodTypeAny>(schema: T) =>
+export const jsonStringSchema = <T extends z.ZodType>(schema: T) =>
   z
     .string()
     .transform((str, ctx) => {
@@ -121,7 +121,7 @@ export const cowSwapCancelOrderSchema = z.object({
   message: z.object({
     orderUids: z
       .array(hexSchema)
-      .length(1, { message: 'only single order UID is allowed' }),
+      .length(1, { error: 'only single order UID is allowed' }),
   }),
   primaryType: z.literal('OrderCancellations'),
   types: z.object({
@@ -194,8 +194,8 @@ export const sendCallsParamsSchema = z.tuple([
           value: hexSchema.optional(),
         }),
       )
-      .min(1, { message: 'calls array cannot be empty' })
-      .max(10, { message: 'calls array cannot have more than 10 items' }),
+      .min(1, { error: 'calls array cannot be empty' })
+      .max(10, { error: 'calls array cannot have more than 10 items' }),
   }),
 ]);
 

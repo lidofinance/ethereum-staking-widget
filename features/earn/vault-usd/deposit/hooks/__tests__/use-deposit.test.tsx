@@ -1,7 +1,8 @@
 import { TOKENS } from 'consts/tokens';
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 import { useUsdVaultDeposit } from '../use-deposit';
+
 import type { UsdDepositToken } from '../../../types';
 
 type SyncQueueGetter = (args: {

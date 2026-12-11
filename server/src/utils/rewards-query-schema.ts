@@ -1,16 +1,9 @@
 import { z } from 'zod';
 import { isAddress } from 'viem';
 
-/**
- * Verbatim port of `utilsApi/rewards-query-schema.ts` (incl. viem
- * `isAddress` — the checksum-aware check; the previous PoC port relaxed
- * this to a bare regex).
- *
- * MAX_LIMIT: 10× UI page size (PAGE_ITEMS=10 in features/rewards/constants.ts).
- * MAX_SKIP:  ~10k pages — well above any realistic UI deep-paging.
- * .strict() rejects unknown keys (keeps the cache keyspace bounded —
- * defense-in-depth on top of the proxy's allowedQueryParams whitelist).
- */
+// MAX_LIMIT: above the largest UI page size (rewards PAGE_SIZES).
+// MAX_SKIP:  ~10k pages — well above any realistic UI deep-paging.
+// .strict() below rejects unknown keys (keeps the cache keyspace bounded).
 export const MAX_LIMIT = 100;
 export const MAX_SKIP = 100_000;
 
@@ -22,6 +15,7 @@ export const rewardsQuerySchema = z
     limit: z.coerce.number().int().min(1).max(MAX_LIMIT).optional(),
     archiveRate: z.coerce.boolean().optional(),
     onlyRewards: z.coerce.boolean().optional(),
+    sort: z.enum(['asc', 'desc']).optional(),
   })
   .strict();
 
@@ -32,4 +26,5 @@ export const REWARDS_ALLOWED_QUERY_PARAMS = [
   'limit',
   'archiveRate',
   'onlyRewards',
+  'sort',
 ];

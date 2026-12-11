@@ -1,8 +1,21 @@
+import {
+  TextLink,
+  TokenDvstEth,
+  TokenMellowPoints,
+  TokenObol,
+  TokenSsv,
+} from '@lidofinance/lido-app-ui';
+
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { useDappStatus } from 'modules/web3';
 
-import { VaultPosition } from '../../../shared/vault-position';
-
+import {
+  LegacyVaultClaimTag,
+  LegacyVaultPosition,
+  LegacyVaultUpgradeTag,
+} from '../../../shared/vault-page';
 import { useDVVPosition } from '../../hooks/use-dvv-position';
+import { useDVVPoints } from '../../hooks/use-dvv-points';
 import {
   DVV_TOKEN_SYMBOL,
   MELLOW_POINT_SYMBOL,
@@ -11,65 +24,33 @@ import {
   SSV_CLAIM_URL,
   SSV_TOKEN_SYMBOL,
 } from '../../consts';
-import {
-  TokenDvstethIcon,
-  TokenMellowIcon,
-  TokenObolIcon,
-  TokenSsvIcon,
-} from 'assets/earn';
-import ExternalLinkIcon from 'assets/icons/external-link-icon.svg?react';
 
-import { useDVVPoints } from '../../hooks/use-dvv-points';
-import { ClaimButton } from './styles';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { Link } from '@lidofinance/lido-ui';
+const MELLOW_POINTS_DOCS_URL = 'https://docs.mellow.finance/points/overview';
 
 const DvvRewardsTip = () => (
   <>
-    <p>Obol rewards must be claimed manually.</p>
-    <p>SSV rewards must be claimed manually.</p>
-    <Link href="https://docs.mellow.finance/points/overview">Learn more</Link>
+    Obol rewards must be claimed manually.
+    <br />
+    SSV rewards must be claimed manually.
+    <br />
+    <TextLink href={MELLOW_POINTS_DOCS_URL} size="inherit">
+      Learn more
+    </TextLink>
   </>
 );
 
 const DvvPointsTip = () => (
-  <p>
+  <>
     For more information about how Mellow points work, please visit{' '}
-    <Link href="https://docs.mellow.finance/points/overview">
+    <TextLink href={MELLOW_POINTS_DOCS_URL} size="inherit">
       the Mellow website
-    </Link>
-  </p>
+    </TextLink>
+  </>
 );
-
-type ClaimDecoratorProps = {
-  claimUrl?: string;
-  matomoEvent?: MATOMO_EARN_EVENTS_TYPES;
-};
-
-const ClaimDecorator = ({ claimUrl, matomoEvent }: ClaimDecoratorProps) => {
-  if (!claimUrl) return null;
-
-  return (
-    <a href={claimUrl} target="_blank" rel="noopener noreferrer">
-      <ClaimButton
-        variant="translucent"
-        size="sm"
-        onClick={() => {
-          if (matomoEvent) trackMatomoEvent(matomoEvent);
-        }}
-        data-testid="claim-btn"
-      >
-        Claim <ExternalLinkIcon />
-      </ClaimButton>
-    </a>
-  );
-};
 
 export const DVVPosition = () => {
   const {
     sharesBalance,
-    dvvTokenAddress,
     usdBalance,
     isLoading: isLoadingPosition,
   } = useDVVPosition();
@@ -79,56 +60,66 @@ export const DVVPosition = () => {
   if (!isDappActive || !address) return null;
 
   return (
-    <VaultPosition
-      position={{
-        symbol: DVV_TOKEN_SYMBOL,
-        token: dvvTokenAddress,
-        balance: sharesBalance,
-        icon: <TokenDvstethIcon />,
-        isLoading: isLoadingPosition,
-        usdAmount: usdBalance,
-      }}
-      rewardsTip={<DvvRewardsTip />}
-      rewards={[
+    <LegacyVaultPosition
+      groups={[
         {
-          symbol: SSV_TOKEN_SYMBOL,
-          balance: data?.ssv.claimable,
-          token: data?.ssv.token?.address,
-          usdAmount: data?.ssv.usdAmount,
-          decimals: data?.ssv.token?.decimals,
-          isLoading: isLoadingPoints,
-          icon: <TokenSsvIcon />,
-          rightDecorator: data?.ssv.claimable ? (
-            <ClaimDecorator
-              claimUrl={SSV_CLAIM_URL(address)}
-              matomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvRewardsClaimSsv}
-            />
-          ) : undefined,
+          caption: 'Your position',
+          tokens: [
+            {
+              symbol: DVV_TOKEN_SYMBOL,
+              icon: <TokenDvstEth />,
+              amount: sharesBalance,
+              usdAmount: usdBalance,
+              isLoading: isLoadingPosition,
+              action: !!sharesBalance && <LegacyVaultUpgradeTag />,
+            },
+          ],
         },
         {
-          symbol: OBOL_TOKEN_SYMBOL,
-          balance: data?.obol.claimable,
-          token: data?.obol.token?.address,
-          decimals: data?.obol.token?.decimals,
-          usdAmount: data?.obol.usdAmount,
-          isLoading: isLoadingPoints,
-          icon: <TokenObolIcon />,
-          rightDecorator: data?.obol.claimable ? (
-            <ClaimDecorator
-              claimUrl={OBOL_CLAIM_URL(address)}
-              matomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvRewardsClaimObol}
-            />
-          ) : undefined,
+          caption: 'Rewards',
+          tooltip: <DvvRewardsTip />,
+          tokens: [
+            {
+              symbol: SSV_TOKEN_SYMBOL,
+              icon: <TokenSsv />,
+              amount: data?.ssv.claimable,
+              decimals: data?.ssv.token?.decimals,
+              usdAmount: data?.ssv.usdAmount,
+              isLoading: isLoadingPoints,
+              action: !!data?.ssv.claimable && (
+                <LegacyVaultClaimTag
+                  href={SSV_CLAIM_URL(address)}
+                  matomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvRewardsClaimSsv}
+                />
+              ),
+            },
+            {
+              symbol: OBOL_TOKEN_SYMBOL,
+              icon: <TokenObol />,
+              amount: data?.obol.claimable,
+              decimals: data?.obol.token?.decimals,
+              usdAmount: data?.obol.usdAmount,
+              isLoading: isLoadingPoints,
+              action: !!data?.obol.claimable && (
+                <LegacyVaultClaimTag
+                  href={OBOL_CLAIM_URL(address)}
+                  matomoEvent={MATOMO_EARN_EVENTS_TYPES.dvvRewardsClaimObol}
+                />
+              ),
+            },
+          ],
         },
-      ]}
-      pointsTip={<DvvPointsTip />}
-      points={[
         {
-          symbol: MELLOW_POINT_SYMBOL,
-          balance: data?.mellowPoints,
-          usdAmount: null,
-          isLoading: isLoadingPoints,
-          icon: <TokenMellowIcon />,
+          caption: 'Points',
+          tooltip: <DvvPointsTip />,
+          tokens: [
+            {
+              symbol: MELLOW_POINT_SYMBOL,
+              icon: <TokenMellowPoints />,
+              amount: data?.mellowPoints,
+              isLoading: isLoadingPoints,
+            },
+          ],
         },
       ]}
     />

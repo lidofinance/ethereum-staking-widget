@@ -40,6 +40,11 @@ const enum METRIC_NAMES {
   ETH_CALL_ADDRESS_TO = 'eth_call_address_to',
   VALIDATION_FILE_LOAD_ERROR = 'validation_file_load_error',
   CONFIG_MANIFEST_LOAD_ERROR = 'config_manifest_load_error',
+  PORTFOLIO_UPSTREAM_CALLS = 'portfolio_upstream_calls_total',
+  PORTFOLIO_UPSTREAM_REJECTED = 'portfolio_upstream_rejected_total',
+  PORTFOLIO_CLIENT_LIMITED = 'portfolio_client_limited_total',
+  PORTFOLIO_STALE_SERVED = 'portfolio_stale_served_total',
+  PORTFOLIO_REQUESTS = 'portfolio_requests_total',
 }
 
 export class RequestMetrics {
@@ -51,6 +56,11 @@ export class RequestMetrics {
   >;
   validationFileLoadError: Counter<'error'>;
   configManifestLoadError: Counter<'source'>;
+  portfolioUpstreamCalls: Counter<'scope' | 'result'>;
+  portfolioUpstreamRejected: Counter<'scope' | 'reason'>;
+  portfolioClientLimited: Counter<'limit'>;
+  portfolioStaleServed: Counter<'scope'>;
+  portfolioRequests: Counter<'scope' | 'client_ip'>;
 
   constructor(public registry: Registry) {
     this.apiTimings = this.apiTimingsInit('internal');
@@ -82,6 +92,45 @@ export class RequestMetrics {
       help: 'Counts of config manifest load errors by source (file | remote)',
       labelNames: ['source'],
       registers: [registry],
+    });
+
+    this.portfolioUpstreamCalls = this.counterInit(
+      METRIC_NAMES.PORTFOLIO_UPSTREAM_CALLS,
+      'P2P Lambda calls by scope and result (ok | error | quota)',
+      ['scope', 'result'],
+    );
+    this.portfolioUpstreamRejected = this.counterInit(
+      METRIC_NAMES.PORTFOLIO_UPSTREAM_REJECTED,
+      'P2P Lambda calls not made: budget window, pause or kill switch',
+      ['scope', 'reason'],
+    );
+    this.portfolioClientLimited = this.counterInit(
+      METRIC_NAMES.PORTFOLIO_CLIENT_LIMITED,
+      'Portfolio requests rejected by a per-client limit',
+      ['limit'],
+    );
+    this.portfolioStaleServed = this.counterInit(
+      METRIC_NAMES.PORTFOLIO_STALE_SERVED,
+      'Portfolio answers served from an older snapshot',
+      ['scope'],
+    );
+    this.portfolioRequests = this.counterInit(
+      METRIC_NAMES.PORTFOLIO_REQUESTS,
+      'Valid portfolio requests by scope and client IP (present | absent)',
+      ['scope', 'client_ip'],
+    );
+  }
+
+  private counterInit<T extends string>(
+    name: METRIC_NAMES,
+    help: string,
+    labelNames: T[],
+  ) {
+    return new Counter<T>({
+      name: METRICS_PREFIX + name,
+      help,
+      labelNames,
+      registers: [this.registry],
     });
   }
 

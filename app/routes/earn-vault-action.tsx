@@ -1,9 +1,11 @@
-import { useParams } from 'react-router';
+import { Navigate, useLocation, useParams } from 'react-router';
 import { Helmet } from 'react-helmet-async';
+import { PageContent } from '@lidofinance/lido-app-ui';
 
-import { Layout } from 'shared/components';
+import { EARN_PATH } from 'consts/urls';
 import { VaultPageDVV, VaultPageGGV, VaultPageSTG } from 'features/earn';
 import {
+  type EarnLegacyVaultKey,
   type EarnVaultKey,
   EARN_VAULTS,
   EARN_VAULT_DEPOSIT_SLUG,
@@ -11,43 +13,61 @@ import {
 } from 'features/earn/consts';
 import { EthVaultPage } from 'features/earn/vault-eth';
 import { VaultPageUSD } from 'features/earn/vault-usd';
-import { isV1DesignVault } from 'features/earn/shared/utils/isV1DesignVault';
 import { useEarnVaultGuard } from 'features/earn/shared/hooks/use-earn-vault-guard';
+import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 import NotFoundPage from './not-found';
 
-const VAULT_PAGES = {
-  eth: EthVaultPage,
-  usd: VaultPageUSD,
-  ggv: VaultPageGGV,
-  dvv: VaultPageDVV,
-  strategy: VaultPageSTG,
-} as const;
+import type { ComponentType } from 'react';
 
 type EarnVaultAction =
   typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
 
-/**
- * `/earn/:vault/:action` — ported from `pages/earn/[vault]/[action].tsx`.
- * Unknown vault/action render the 404 page (was a `getStaticPaths`
- * whitelist); manifest-driven vault gating stays in `useEarnVaultGuard`.
- */
-const VaultActionPage = ({
-  vault,
-  action,
-}: {
+// EARN_LEGACY_VAULTS splits the vaults; the map types fail on a missing or extra key
+const VAULT_PAGES = {
+  eth: EthVaultPage,
+  usd: VaultPageUSD,
+} satisfies Record<
+  Exclude<EarnVaultKey, EarnLegacyVaultKey>,
+  ComponentType<{ action: EarnVaultAction }>
+>;
+
+// legacy vaults are closed for deposits and have only the withdraw page
+const LEGACY_VAULT_PAGES = {
+  ggv: VaultPageGGV,
+  dvv: VaultPageDVV,
+  strategy: VaultPageSTG,
+} satisfies Record<EarnLegacyVaultKey, ComponentType>;
+
+type VaultActionPageProps = {
   vault: EarnVaultKey;
   action: EarnVaultAction;
-}) => {
+};
+
+const VaultPage = ({ vault, action }: VaultActionPageProps) => {
+  const { search } = useLocation();
+  if (!isLegacyVault(vault)) {
+    const Page = VAULT_PAGES[vault];
+    return <Page action={action} />;
+  }
+  if (action === EARN_VAULT_DEPOSIT_SLUG) {
+    return (
+      <Navigate
+        replace
+        to={`${EARN_PATH}/${vault}/${EARN_VAULT_WITHDRAW_SLUG}${search}`}
+      />
+    );
+  }
+  const LegacyPage = LEGACY_VAULT_PAGES[vault];
+  return <LegacyPage />;
+};
+
+const VaultActionPage = ({ vault, action }: VaultActionPageProps) => {
   useEarnVaultGuard(vault);
-  const VaultPage = VAULT_PAGES[vault];
   const vaultTitle = vault.toUpperCase();
 
-  // undefined means default container size ('tight' at the moment)
-  const containerSize = isV1DesignVault(vault) ? undefined : 'full';
-
   return (
-    <Layout containerSize={containerSize}>
+    <PageContent>
       <Helmet>
         <title>{`${vaultTitle} ${action} | Earn | Lido`}</title>
         <meta
@@ -55,12 +75,12 @@ const VaultActionPage = ({
           content={`${vaultTitle} vault ${action} on Lido`}
         />
       </Helmet>
-
-      <VaultPage action={action} />
-    </Layout>
+      <VaultPage vault={vault} action={action} />
+    </PageContent>
   );
 };
 
+/** `/earn/:vault/:action`; unknown vault or action is a 404 */
 export default function EarnVaultActionRoute() {
   const { vault, action } = useParams<{ vault: string; action: string }>();
 

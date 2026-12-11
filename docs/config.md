@@ -40,7 +40,7 @@ locally").
 ## Config system
 
 - `config/get-config.ts` — main configuration object
-- `config/get-secret-config.ts` — sensitive data (server-only, never sent to browser)
+- `server/src/config.ts` — server-only env and secrets (never sent to browser)
 - `config/get-preconfig.ts` — pre-initialization config
 - `config/provider.tsx` — ConfigProvider (React Context)
 - `config/groups/` — config sections (web3, cache, ipfs, etc.)
@@ -65,7 +65,8 @@ PREFILL_UNSAFE_EL_RPC_URLS_*  # For IPFS mode (exposed to client)
 
 ```
 SUPPORTED_CHAINS=1,11155111   # Supported chain IDs
-DEFAULT_CHAIN=1               # Default network
+DEFAULT_CHAIN=1               # Default network; put first in SUPPORTED_CHAINS,
+                              # a wrong order or duplicates are fixed and logged
 DEVNET_OVERRIDES=...          # Overrides for devnet
 ```
 
@@ -73,7 +74,10 @@ DEVNET_OVERRIDES=...          # Overrides for devnet
 
 ```
 WALLETCONNECT_PROJECT_ID=...  # WalletConnect v2
-REWARDS_BACKEND=...           # Rewards data API
+REWARDS_BACKEND=...           # Rewards data API, proxied by /api/rewards
+REWARDS_BACKEND_BASE_PATH=... # Public rewards API, called by the browser in IPFS mode
+P2P_LAMBDA_API_KEY=...        # P2P Lambda key for /api/portfolio/* (unset: routes answer 404)
+P2P_LAMBDA_DISABLED=...       # Kill switch: "all" or a list of positions, rewards, history
 MATOMO_URL=...                # Analytics
 ETH_API_BASE_PATH=...         # Lido eth-api
 WQ_API_BASE_PATH=...          # Withdrawals queue API
@@ -112,18 +116,18 @@ RATE_LIMIT_TIME_FRAME=60      # Time window in seconds
 ### Deployment
 
 ```
-BASE_PATH=...                 # Next.js basePath
+BASE_PATH=...                 # Vite `base`: the path prefix of the app
 NODE_ENV=development|production
-PORT=3000                     # Server port
+PORT=3001                     # api port (default 3001); `vite dev` reads it too (default 3000)
 CONFIG_MANIFEST_PATH=...      # Path to a mounted config manifest file (e.g. k8s configmap);
-                              # when set, it replaces the remote GitHub manifest for SSR and
+                              # when set, it replaces the remote GitHub manifest and
                               # is served to the browser via /api/config-manifest.
                               # The file is public: never put deployment-private data in it.
 ```
 
 ## REMOTE_CONFIG_MANIFEST.json
 
-Static config for IPFS deployment:
+Remote config, read from GitHub main by the api (and by the IPFS build directly); the bundled copy is the fallback:
 
 - Feature flags per chain
 - Earn vault configuration

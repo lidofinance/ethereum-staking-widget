@@ -18,48 +18,28 @@ const BULK_STATE = {
 };
 
 type MockState = {
-  featureFlags: Record<string, unknown>;
-  queueWithdraw: ReturnType<typeof vi.fn>;
   bulkWithdraw: ReturnType<typeof vi.fn>;
   refetchBalance: ReturnType<typeof vi.fn>;
-  isQueueStateEnabled?: boolean;
-  isBulkStateEnabled?: boolean;
-  // The state query of the selected mode
   stateQuery: StateQuery;
 };
 
 const state = vi.hoisted((): MockState => ({
-  featureFlags: {},
-  queueWithdraw: vi.fn(async () => false),
   bulkWithdraw: vi.fn(async () => false),
   refetchBalance: vi.fn(),
   stateQuery: { isLoading: false, isError: false },
 }));
 
-vi.mock('config', () => ({
-  useConfig: () => ({ externalConfig: { featureFlags: state.featureFlags } }),
-}));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ refetchQueries: vi.fn() }),
-  // The queue preview query; the bulk preview does not use it
-  useQuery: () => ({ isLoading: false, data: undefined }),
 }));
 vi.mock('modules/web3', () => ({
   useDappStatus: () => ({ isDappActive: true, isWalletConnected: true }),
-  useLidoSDK: () => ({ wrap: {} }),
 }));
 // Mocks for the preview hook
-vi.mock('wagmi', () => ({ usePublicClient: () => ({}) }));
 vi.mock('shared/hooks', () => ({ useDebouncedValue: <T,>(value: T) => value }));
-vi.mock('shared/hooks/use-wsteth-usd', () => ({
-  useWstethUsd: () => ({ isLoading: false }),
-}));
 vi.mock('shared/hooks/use-eth-usd', () => ({
   useEthUsd: () => ({ isLoading: false }),
 }));
-// GGV consts import SVG icons, which do not load in the test environment
-vi.mock('assets/earn', () => ({ PartnerVedaIcon: () => null }));
-vi.mock('../../../contracts', () => ({ getGGVQueueContract: vi.fn() }));
 vi.mock('features/earn/vault-eth/consts', () => ({
   ETH_VAULT_QUERY_SCOPE: 'earn-vault-eth',
 }));
@@ -72,28 +52,12 @@ vi.mock('../../../hooks/use-ggv-position', () => ({
     refetch: state.refetchBalance,
   }),
 }));
-vi.mock('../../hooks/use-ggv-withdrawal-requests', () => ({
-  useGGVWithdrawalRequests: () => ({ isLoading: false, data: undefined }),
-}));
 vi.mock('../../hooks/use-ggv-shares-state', () => ({
   useGGVUserShareState: () => ({ isLoading: false, data: undefined }),
 }));
 vi.mock('../../hooks/use-is-unlocked', () => ({ useIsUnlocked: () => false }));
-// Record which state query each mode turns on
-vi.mock('../../hooks/use-ggv-withdrawal-state', () => ({
-  useGGVWithdrawalState: (enabled: boolean) => {
-    state.isQueueStateEnabled = enabled;
-    return state.stateQuery;
-  },
-}));
 vi.mock('../../hooks/use-ggv-bulk-withdrawal-state', () => ({
-  useGGVBulkWithdrawalState: (enabled: boolean) => {
-    state.isBulkStateEnabled = enabled;
-    return state.stateQuery;
-  },
-}));
-vi.mock('../../hooks/use-ggv-withdraw', () => ({
-  useGGVWithdraw: () => ({ withdrawGGV: state.queueWithdraw }),
+  useGGVBulkWithdrawalState: () => state.stateQuery,
 }));
 vi.mock('../../hooks/use-ggv-bulk-withdraw', () => ({
   useGGVBulkWithdraw: () => ({ withdrawGGV: state.bulkWithdraw }),
@@ -130,7 +94,6 @@ const render = () => {
 const renderAndSubmit = async () => {
   const result = render();
   await result.onSubmit?.({ amount: AMOUNT });
-  return { isBulkWithdraw: result.form.isBulkWithdraw };
 };
 
 beforeEach(() => {
@@ -138,37 +101,14 @@ beforeEach(() => {
   state.stateQuery = { isLoading: false, isError: false };
 });
 
-describe('GGVWithdrawFormProvider mode selection', () => {
-  it.each([
-    ['omitted', {}],
-    ['false', { ggvBulkWithdrawEnabled: false }],
-  ])('uses the wstETH queue when the flag is %s', async (_, featureFlags) => {
-    state.featureFlags = featureFlags;
+describe('GGVWithdrawFormProvider submit', () => {
+  it('sends the instant WETH withdraw', async () => {
+    await renderAndSubmit();
 
-    const { isBulkWithdraw } = await renderAndSubmit();
-
-    // The preview and texts read this value
-    expect(isBulkWithdraw).toBe(false);
-    expect(state.isQueueStateEnabled).toBe(true);
-    expect(state.isBulkStateEnabled).toBe(false);
-    expect(state.queueWithdraw).toHaveBeenCalledWith({ amount: AMOUNT });
-    expect(state.bulkWithdraw).not.toHaveBeenCalled();
-  });
-
-  it('uses the instant WETH withdraw when the flag is true', async () => {
-    state.featureFlags = { ggvBulkWithdrawEnabled: true };
-
-    const { isBulkWithdraw } = await renderAndSubmit();
-
-    expect(isBulkWithdraw).toBe(true);
-    expect(state.isQueueStateEnabled).toBe(false);
-    expect(state.isBulkStateEnabled).toBe(true);
     expect(state.bulkWithdraw).toHaveBeenCalledWith({ amount: AMOUNT });
-    expect(state.queueWithdraw).not.toHaveBeenCalled();
   });
 
   it('refetches the form data after a failed withdraw', async () => {
-    state.featureFlags = { ggvBulkWithdrawEnabled: true };
     state.bulkWithdraw.mockResolvedValue(false);
 
     await renderAndSubmit();
@@ -179,10 +119,6 @@ describe('GGVWithdrawFormProvider mode selection', () => {
 });
 
 describe('GGVWithdrawFormProvider state read failure', () => {
-  beforeEach(() => {
-    state.featureFlags = { ggvBulkWithdrawEnabled: true };
-  });
-
   it('disables the form and stops the preview after an initial read failure', () => {
     state.stateQuery = { isLoading: false, isError: true };
 
@@ -208,6 +144,11 @@ describe('GGVWithdrawFormProvider state read failure', () => {
     const { form, isFormDisabled, preview } = render();
 
     expect(form).toMatchObject({ canWithdraw: true, reason: null });
+    // The amount input checks the amount again when these change
+    expect(form).toMatchObject({
+      withdrawCapacity: BULK_STATE.withdrawCapacity,
+      minimumShares: BULK_STATE.minimumShares,
+    });
     expect(isFormDisabled).toBe(false);
     // 1 GG at 2 WETH per share
     expect(preview).toMatchObject({

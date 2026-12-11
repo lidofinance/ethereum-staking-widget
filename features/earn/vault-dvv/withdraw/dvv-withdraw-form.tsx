@@ -1,30 +1,18 @@
-import { FC } from 'react';
-
 import { VaultForm } from 'features/earn/shared/vault-form';
-import { VaultFormSection } from 'features/earn/shared/vault-form-section';
-import { VaultTxInfo } from 'features/earn/shared/vault-tx-info';
+import { VaultFormSummary } from 'features/earn/shared/vault-form-ui';
 
 import { DVVWithdrawFormProvider } from './form-context';
-import { DVVWithdrawAvailable } from './dvv-withdraw-available';
 import { DVVWithdrawInput } from './dvv-withdraw-input';
 import { DVVWithdrawWillReceive } from './dvv-withdraw-will-receive';
 import { DVVWithdrawSubmitButton } from './dvv-withdraw-submit';
-import { DVVWithdrawWarning } from './dvv-withdraw-warning';
 
-export const DVVWithdrawForm: FC = () => {
-  return (
-    <DVVWithdrawFormProvider>
-      <VaultForm $gap={12}>
-        <DVVWithdrawWarning />
-        <VaultFormSection>
-          <DVVWithdrawAvailable />
-          <DVVWithdrawInput />
-        </VaultFormSection>
-        <VaultTxInfo>
-          <DVVWithdrawWillReceive />
-        </VaultTxInfo>
-        <DVVWithdrawSubmitButton />
-      </VaultForm>
-    </DVVWithdrawFormProvider>
-  );
-};
+export const DVVWithdrawForm = () => (
+  <DVVWithdrawFormProvider>
+    <VaultForm $gap={20} data-testid="withdraw-form">
+      <VaultFormSummary input={<DVVWithdrawInput />}>
+        <DVVWithdrawWillReceive />
+      </VaultFormSummary>
+      <DVVWithdrawSubmitButton />
+    </VaultForm>
+  </DVVWithdrawFormProvider>
+);

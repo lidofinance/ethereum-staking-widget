@@ -14,6 +14,7 @@ import { injectJsonLdPlugin } from './scripts/vite/inject-json-ld-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
 import { rawMarkdownPlugin } from './scripts/vite/raw-markdown-plugin';
 import { shimUsageReporterPlugin } from './scripts/vite/shim-usage-reporter-plugin';
+import { themeScriptPlugin } from './scripts/vite/theme-script-plugin';
 import { windowEnvPlugin } from './scripts/vite/window-env-plugin';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -69,6 +70,7 @@ export default defineConfig({
     // Runtime env: inlines window.__env__ in dev/IPFS; web builds keep the
     // index.html placeholder for the nginx entrypoint (see the plugin for
     // the full contract).
+    themeScriptPlugin(),
     windowEnvPlugin(root, isIpfs),
     // Live config manifest: nginx SSI in web builds, emptied in dev/IPFS
     configManifestEmbedPlugin(root, isIpfs),

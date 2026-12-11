@@ -11,7 +11,7 @@ import {
   getMellowUserPointsWei,
   type MellowClaimReward,
 } from 'features/earn/shared/api/mellow-points';
-import { DVV_STATS_ORIGIN } from '../consts';
+import { DVV_QUERY_SCOPE, DVV_STATS_ORIGIN } from '../consts';
 
 const transformPoints = (reward?: MellowClaimReward) => {
   const claimable = maxBN(
@@ -31,7 +31,7 @@ export const useDVVPoints = () => {
   const { address } = useDappStatus();
 
   return useQuery({
-    queryKey: ['dvv', 'points', { address }] as const,
+    queryKey: [DVV_QUERY_SCOPE, 'points', { address }] as const,
     enabled: !!address,
     queryFn: async ({ queryKey }) => {
       const { address } = queryKey[2];

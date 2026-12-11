@@ -1,28 +1,18 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { Body } from '@lidofinance/lido-app-ui';
 
-type HowDoesWithdrawalWorkProps = {
-  isBulkWithdraw?: boolean;
-};
+import { FaqItem } from 'shared/faq';
 
-export const HowDoesWithdrawalWork: FC<HowDoesWithdrawalWorkProps> = ({
-  isBulkWithdraw,
-}) => {
+export const HowDoesWithdrawalWork: FC = () => {
   return (
-    <Accordion summary="How does the withdrawal work?">
-      {isBulkWithdraw ? (
-        <p>
-          You can withdraw your GG tokens into WETH instantly in a single
-          transaction.
-        </p>
-      ) : (
-        <p>
-          You can withdraw your GG tokens back into wstETH in a single
-          transaction (withdraw + claim). Once requested, your withdrawal will
-          show as pending on Lido UI. Withdrawals are typically fulfilled within
-          3 days under normal conditions.
-        </p>
-      )}
-    </Accordion>
+    <FaqItem
+      id="how-does-withdrawal-work"
+      title="How does the withdrawal work?"
+    >
+      <Body>
+        You can withdraw your GG tokens into WETH instantly in a single
+        transaction.
+      </Body>
+    </FaqItem>
   );
 };

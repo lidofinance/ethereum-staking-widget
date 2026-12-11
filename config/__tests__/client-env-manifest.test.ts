@@ -23,7 +23,7 @@ const WINDOW_ENV_LOADER =
  * Tests the runtime-env DELIVERY MECHANISM, deliberately env-independent:
  * no test names a manifest entry, so adding or removing an env var never
  * touches this suite. Chain env vars (SUPPORTED_CHAINS/DEFAULT_CHAIN)
- * appear by name only for the invariant tests — core semantics, not "an
+ * appear by name only for the normalization and invariant tests — core semantics, not "an
  * env".
  */
 
@@ -88,21 +88,27 @@ describe('buildAndSerializeClientEnv / parseClientEnv', () => {
     ).toThrow(/duplicates/);
   });
 
-  it('rejects duplicated supportedChains at the producer', () => {
-    expect(() =>
-      buildAndSerializeClientEnv({
-        DEFAULT_CHAIN: '1',
-        SUPPORTED_CHAINS: '1,1',
-      }),
-    ).toThrow(/duplicates/);
+  it('normalizes the chain env at the producer', () => {
+    const chains = (env: Record<string, string>) => {
+      const { defaultChain, supportedChains } = JSON.parse(
+        buildAndSerializeClientEnv(env),
+      );
+      return { defaultChain, supportedChains };
+    };
+    expect(chains({ DEFAULT_CHAIN: '1', SUPPORTED_CHAINS: '1,1' })).toEqual({
+      defaultChain: 1,
+      supportedChains: [1],
+    });
+    expect(chains({ DEFAULT_CHAIN: '5', SUPPORTED_CHAINS: '1,5' })).toEqual({
+      defaultChain: 5,
+      supportedChains: [5, 1],
+    });
   });
 
-  it('rejects a defaultChain that is not the first supported chain', () => {
+  it('rejects a defaultChain that is not the first chain on the consumer side', () => {
+    const valid = JSON.parse(buildAndSerializeClientEnv({}));
     expect(() =>
-      buildAndSerializeClientEnv({
-        DEFAULT_CHAIN: '5',
-        SUPPORTED_CHAINS: '1,5',
-      }),
+      parseClientEnv({ ...valid, defaultChain: 5, supportedChains: [1, 5] }),
     ).toThrow(/first element/);
   });
 });

@@ -1,15 +1,23 @@
 import { FC } from 'react';
-import { Accordion, Link } from '@lidofinance/lido-ui';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const WhatAreMellowPoints: FC = () => {
   const MELLOW_POINTS_DOCS_PATH =
     'https://docs.mellow.finance/strategy-vault/rewards#points';
   return (
-    <Accordion summary="What are Mellow points, and how are they calculated?">
-      <p>
+    <FaqItem
+      id="what-are-mellow-points"
+      title="What are Mellow points, and how are they calculated?"
+    >
+      <Body>
         You can find full details about loyalty points{' '}
-        <Link href={MELLOW_POINTS_DOCS_PATH}>here</Link>.
-      </p>
-    </Accordion>
+        <TextLink size="inherit" href={MELLOW_POINTS_DOCS_PATH}>
+          here
+        </TextLink>
+        .
+      </Body>
+    </FaqItem>
   );
 };

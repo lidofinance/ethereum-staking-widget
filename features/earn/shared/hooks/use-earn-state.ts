@@ -1,9 +1,9 @@
 import { useSearchParams } from 'react-router';
 
 import { useIsLedgerLive } from 'modules/web3';
+import { getSingleQueryParam } from 'utils/get-single-query-param';
 import { useConfig } from 'config/use-config';
 import { useProductsUrlState } from 'config/external-config/use-products-url-state';
-import { EARN_PATH } from 'consts/urls';
 
 import {
   type EarnStateValue,
@@ -15,7 +15,7 @@ import {
  * Determines the overall earn state based on runtime context and external configuration.
  *
  * Combines runtime state (URL parameters, Ledger Live detection) with external config to determine
- * whether earn features are enabled, disabled, or partially enabled.
+ * whether earn products are enabled, disabled, or partially enabled.
  *
  * State rules (opt-out):
  * - **disabled**: Earn is disabled by config, by Ledger Live, or when `?earn=disabled` is set
@@ -23,7 +23,7 @@ import {
  * - **enabled**: Earn is fully enabled (default for all integrations except Ledger Live)
  */
 export const useEarnState = () => {
-  const { pages, earnVaults } = useConfig().externalConfig;
+  const { products, earnVaults } = useConfig().externalConfig;
 
   // useIsLedgerLive adds the Wagmi connector check on top of the appFlag-based check in
   // useEarnRuntimeState. Both are needed: the flag persists across iframe rerenders,
@@ -34,7 +34,7 @@ export const useEarnState = () => {
   const isEarnDisabledByRuntimeContext =
     earnRuntimeState.isEarnDisabledByRuntimeContext || isLedgerLive;
 
-  const isEarnDisabledByConfig = pages[EARN_PATH]?.shouldDisable ?? false;
+  const isEarnDisabledByConfig = products.earn.disabled;
 
   const isEarnDisabled =
     isEarnDisabledByRuntimeContext || isEarnDisabledByConfig;
@@ -98,7 +98,8 @@ export const useEarnRuntimeState = () => {
   // ?app= is read directly from search params (not useAppFlag/useIsLedgerLive) because this
   // hook is called from useExternalConfigContext inside ConfigProvider, before Web3Provider
   // (Wagmi) is mounted. The full connector-based check is applied separately in useEarnState.
-  const isLedgerLiveByFlag = searchParams.get('app') === 'ledger-live';
+  const isLedgerLiveByFlag =
+    getSingleQueryParam(searchParams, 'app') === 'ledger-live';
 
   // `?product=` without earn disables it like `?earn=disabled`
   const earnParam = products.earn.enabled

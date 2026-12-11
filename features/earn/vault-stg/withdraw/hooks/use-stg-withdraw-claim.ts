@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import invariant from 'tiny-invariant';
 import { encodeFunctionData, WalletClient } from 'viem';
@@ -9,17 +10,18 @@ import {
   useTxFlow,
 } from 'modules/web3';
 import { getSTGRedeemQueueWritableContractWSTETH } from '../../contracts';
-import { useSTGDepositFormData } from '../../deposit/hooks';
+import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
 import { useTxModalStagesSTGWithdrawClaim } from './use-stg-withdraw-claim-tx-modal';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useSTGWithdrawClaim = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();
   const { address } = useDappStatus();
   const { txModalStages } = useTxModalStagesSTGWithdrawClaim();
-  const { refetchData } = useSTGDepositFormData();
+  const { refetchData } = useSTGRefetchData();
   const txFlow = useTxFlow();
 
   const [isClaiming, setIsClaiming] = useState(false);
@@ -73,7 +75,7 @@ export const useSTGWithdrawClaim = (onRetry?: TxRetryHandler) => {
           onSuccess: async ({ txHash }) => {
             txModalStages.success(amount, txHash);
             trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalClaim);
-            await refetchData('wstETH');
+            await refetchData(TOKEN_SYMBOLS.wsteth);
           },
         });
         return true;

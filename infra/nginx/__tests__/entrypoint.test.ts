@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
   StartupError,
+  THEME_SCRIPT_HASH,
   WINDOW_ENV_LOADER_HASH,
   buildRuntimeConfig,
   readCowswapBaseUrl,
@@ -33,7 +34,7 @@ describe('web entrypoint runtime config', () => {
         "style-src 'self' 'unsafe-inline'",
         "font-src 'self' data: https://fonts.reown.com",
         "img-src 'self' data: blob: https://*.walletconnect.org https://*.walletconnect.com",
-        `script-src 'self' https://a.example https://*.b.example '${WINDOW_ENV_LOADER_HASH}' '${IMPORT_MAP_HASH}'`,
+        `script-src 'self' https://a.example https://*.b.example '${WINDOW_ENV_LOADER_HASH}' '${THEME_SCRIPT_HASH}' '${IMPORT_MAP_HASH}'`,
         "connect-src 'self' https: wss:",
         'frame-ancestors *',
         "frame-src 'self' https://cow-ipfs.testnet.fi/ https://*.walletconnect.org https://*.walletconnect.com",

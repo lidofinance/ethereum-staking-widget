@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ProviderDisconnectedError, type Address } from 'viem';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 // the server render runs no effects: each instance's unmount cleanup is kept
 // here, so a test can unmount a frame at the point React would

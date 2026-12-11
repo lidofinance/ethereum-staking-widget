@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, WalletClient } from 'viem';
 import { useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
@@ -6,15 +7,15 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { getSTGDepositQueueWritableContract } from '../../contracts';
 import { useTxModalStagesSTGDepositCancel } from './use-stg-deposit-cancel-tx-modal';
-import type { STGDepositTokens } from '../form-context/types';
-import { useSTGDepositFormData } from './use-stg-deposit-form-data';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { STGDepositTokens } from '../../consts';
+import { useSTGRefetchData } from '../../hooks/use-stg-refetch-data';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useSTGDepositCancel = (onRetry?: TxRetryHandler) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const { txModalStages } = useTxModalStagesSTGDepositCancel();
-  const { refetchData } = useSTGDepositFormData();
+  const { refetchData } = useSTGRefetchData();
   const txFlow = useTxFlow();
 
   const [isCanceling, setIsCanceling] = useState(false);

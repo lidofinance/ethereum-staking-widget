@@ -9,7 +9,7 @@ import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
 import { useEthVaultWithdrawFormData } from './use-withdraw-form-data';
 import { useEthVaultWithdrawRequests } from './use-withdraw-requests';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 export const useEthVaultWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
   const { core } = useLidoSDK();

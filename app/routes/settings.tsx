@@ -1,30 +1,27 @@
-import { config } from 'config';
-import {
-  RPC_SETTINGS_PAGE_ON_INFRA_IS_ENABLED,
-  useFeatureFlag,
-} from 'config/feature-flags';
-import { Layout } from 'shared/components';
+import { Helmet } from 'react-helmet-async';
+import { PageContent } from '@lidofinance/lido-app-ui';
+
+import { config, useConfig } from 'config';
+import { IPFSInfoBox } from 'features/ipfs';
 import { SettingsForm } from 'features/settings/settings-form';
 
 import NotFoundPage from './not-found';
 
-/**
- * `/settings` — IPFS build only. The Next.js variant returned `notFound`
- * from `getStaticProps` unless `config.ipfsMode`; here the non-IPFS build
- * renders the 404 page. On infra builds the page can be enabled with the
- * `rpcSettingsPageOnInfraIsEnabled` feature flag (QA debug drawer).
- */
+/** `/settings`: the RPC settings of the IPFS build; elsewhere behind a QA feature flag */
 export default function SettingsPage() {
-  const { rpcSettingsPageOnInfraIsEnabled } = useFeatureFlag(
-    RPC_SETTINGS_PAGE_ON_INFRA_IS_ENABLED,
-  );
+  const { rpcSettingsPageOnInfraIsEnabled } = useConfig().featureFlags;
 
-  if (!config.ipfsMode && !rpcSettingsPageOnInfraIsEnabled)
+  if (!config.ipfsMode && !rpcSettingsPageOnInfraIsEnabled) {
     return <NotFoundPage />;
+  }
 
   return (
-    <Layout title="Settings">
+    <PageContent variant="narrow">
+      <Helmet>
+        <title>Settings | Lido</title>
+      </Helmet>
+      {config.ipfsMode && <IPFSInfoBox />}
       <SettingsForm />
-    </Layout>
+    </PageContent>
   );
 }

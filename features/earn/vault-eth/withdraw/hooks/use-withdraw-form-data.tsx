@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useDappStatus } from 'modules/web3';
@@ -17,8 +17,7 @@ export const useEthVaultWithdrawFormData = () => {
   const { earnethSharesBalance, isLoading } = useEthVaultPosition();
 
   const asyncValidationContextValue:
-    | EthVaultWithdrawFormAsyncValidationContext
-    | undefined = useMemo(() => {
+    EthVaultWithdrawFormAsyncValidationContext | undefined = useMemo(() => {
     if (earnethSharesBalance == undefined) {
       return undefined;
     }
@@ -30,7 +29,7 @@ export const useEthVaultWithdrawFormData = () => {
     };
   }, [earnethSharesBalance]);
 
-  const asyncContext = useAwaiter(asyncValidationContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(asyncValidationContextValue);
 
   const validationContext: EthVaultWithdrawFormValidationContext = {
     isWalletActive: isAccountActive,

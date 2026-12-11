@@ -135,29 +135,23 @@ test.describe('products via URL params', () => {
     }
   });
 
-  test('stake only: mobile tabs without the sub-route track', async ({
+  test('stake only: mobile tab bar keeps only the Stake tab', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 400, height: 800 });
     const mobileNav = page.locator('nav[aria-label="Main"]');
-    const track = mobileNav.locator('[aria-label="Stake"]');
+    const tab = (item: NavItem) => mobileNav.getByTestId(item);
 
-    // the track holds text links; tabs are Stake, Earn, Swap.
-    // Without Earn and Swap on the stand the navigation is flat already
     await page.goto('/');
-    if (baseline.earn || baseline.swap) {
-      await expect(track).toBeVisible();
-      for (const item of baseline.stakePages.slice(1))
-        await expect(mobileNav.getByTestId(item)).toHaveCount(0);
-    } else {
-      await expect(track).toHaveCount(0);
-    }
+    await expect(tab('navStake')).toBeVisible();
+    if (baseline.earn) await expect(tab('navEarn')).toBeVisible();
+    if (baseline.swap) await expect(tab('navSwap')).toBeVisible();
 
     for (const query of ['product=stake', 'app=ledger-live']) {
       await page.goto(`/?${query}`);
-      for (const item of baseline.stakePages)
-        await expect(mobileNav.getByTestId(item).first()).toBeVisible();
-      await expect(track).toHaveCount(0);
+      await expect(tab('navStake')).toBeVisible();
+      await expect(tab('navEarn')).toHaveCount(0);
+      await expect(tab('navSwap')).toHaveCount(0);
     }
   });
 

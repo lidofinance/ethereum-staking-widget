@@ -3,12 +3,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import { TxSettledError } from 'modules/web3/utils/errors';
+import {
+  ASYNC_REDEEM_QUEUE_ABI,
+  DEPOSIT_QUEUE_ABI,
+  VAULT_ABI,
+} from '../../abi';
 
 const state = vi.hoisted(() => ({
   allowed: true,
   current: true,
   perform: vi.fn(),
-  optimisticClaim: vi.fn(),
   stages: {
     sign: vi.fn(),
     pending: vi.fn(),
@@ -38,36 +42,26 @@ vi.mock('modules/web3', async () => {
       }),
   };
 });
-vi.mock('features/withdrawals/contexts/claim-data-context', () => ({
-  useClaimData: () => ({ optimisticClaimRequests: state.optimisticClaim }),
-}));
-vi.mock(
-  'features/withdrawals/claim/transaction-modal-claim/use-tx-modal-stages-claim',
-  () => ({
-    useTxModalStagesClaim: () => ({ txModalStages: state.stages }),
-  }),
-);
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 
-import { useClaim } from 'features/withdrawals/hooks/contract/useClaim';
 import { useDepositCancel } from '../use-deposit-cancel';
 import { useDepositClaim } from '../use-deposit-claim';
 import { useWithdrawClaim } from '../use-withdraw-claim';
 import { useWithdrawClaimAll } from '../use-withdraw-claim-all';
 
-const queue = { address: ACCOUNT, abi: [], estimateGas: {}, write: {} };
+// A step flow encodes its calls even when they are sent one by one, so the
+// fake contract carries every ABI the operations call into
+const queue = {
+  address: ACCOUNT,
+  abi: [...VAULT_ABI, ...DEPOSIT_QUEUE_ABI, ...ASYNC_REDEEM_QUEUE_ABI],
+  estimateGas: {},
+  write: {},
+};
 const options = {
   txModalStages: state.stages as never,
   refetchTokenBalance: async () => undefined,
 };
 const operations = [
-  [
-    'Lido claim',
-    () => {
-      const claim = useClaim({});
-      return () => claim([{ id: 1n, hint: 0n, claimableEth: 1n }] as never);
-    },
-  ],
   [
     'vault deposit claim',
     () => {
@@ -166,7 +160,6 @@ describe.each(operations)('%s outcome', (_name, useOperation) => {
       await expect(renderOperation(useOperation)()).resolves.toBe(false);
       expect(state.perform).not.toHaveBeenCalled();
       expect(state.stages.success).not.toHaveBeenCalled();
-      expect(state.optimisticClaim).not.toHaveBeenCalled();
     },
   );
 

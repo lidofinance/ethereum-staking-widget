@@ -9,7 +9,7 @@ import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { getRedeemQueueWritableContract } from '../../contracts';
 import type { UsdWithdrawToken } from '../../types';
 import { useUsdVaultWithdrawFormData } from './use-withdraw-form-data';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const useUsdVaultWithdrawClaimForToken = (
   token: UsdWithdrawToken,

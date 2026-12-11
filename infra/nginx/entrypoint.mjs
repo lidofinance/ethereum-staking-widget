@@ -27,6 +27,9 @@ const IMPORT_MAP_HASH_FILE = `${HTML_ROOT}/importmap-csp-hash.txt`;
 // CSP hash of the inline window-env loader in index.html (pinned by unit test)
 export const WINDOW_ENV_LOADER_HASH =
   'sha256-6ApUdZunJlq8fZcraTYQbcZ6XIB1F85yxMoDe+8WwAY=';
+// CSP hash of the inline theme script (scripts/csp/theme-script.mjs, pinned by unit test)
+export const THEME_SCRIPT_HASH =
+  'sha256-7NbFQIMxArU/R/dyNjXs48HjV3H2XXrF9wSa6XIPQdc=';
 // Used as iframe and img src for WalletConnect
 const CSP_WALLET_CONNECT_HOSTS =
   'https://*.walletconnect.org https://*.walletconnect.com';
@@ -127,6 +130,7 @@ export const buildCsp = ({
     "'self'",
     ...trustedHosts,
     `'${WINDOW_ENV_LOADER_HASH}'`,
+    `'${THEME_SCRIPT_HASH}'`,
     ...(importMapHash ? [`'${importMapHash}'`] : []),
   ].join(' ');
   const frameSrc = `'self' ${cowswapBaseUrl} ${CSP_WALLET_CONNECT_HOSTS}`;

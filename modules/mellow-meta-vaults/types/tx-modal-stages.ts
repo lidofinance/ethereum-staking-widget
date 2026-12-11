@@ -1,5 +1,5 @@
-import { useTransactionModalStage } from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
+import type { useTxModalStages } from 'shared/transaction-stage-modal';
 
 export type TxModalStages = ReturnType<
-  typeof useTransactionModalStage
+  typeof useTxModalStages
 >['txModalStages'];

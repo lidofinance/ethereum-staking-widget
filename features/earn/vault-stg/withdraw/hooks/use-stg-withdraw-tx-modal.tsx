@@ -1,67 +1,39 @@
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
 import type { Hash } from 'viem';
 
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { getTokenSymbol } from 'utils/get-token-symbol';
-import { FormatToken } from 'shared/formatters';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
-
-const STAGE_OPERATION_ARGS = {
-  willReceiveToken: getTokenSymbol('wstETH'),
-  token: getTokenSymbol('wstETH'),
-  operationText: 'requesting withdrawal for',
-};
-
-const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const getTxModalStagesRequest = (stage: TxStageKit) => ({
+  ...stage.general,
 
   sign: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'You are requesting withdrawal',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+    }),
 
   pending: (amount: bigint, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Sending withdrawal request',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+      txHash,
+      isAA,
+    }),
 
   success: (amount: bigint, txHash?: Hash) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={'Withdrawal request has been sent'}
-        showEtherscan
-        description={
-          <>
-            Request to withdraw{' '}
-            <FormatToken amount={amount} symbol={getTokenSymbol('wstETH')} />{' '}
-            has been sent.
-          </>
-        }
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Withdrawal request has been sent',
+      amount,
+      symbol: TOKEN_SYMBOLS.wsteth,
+      description: `Your ${TOKEN_SYMBOLS.wsteth} will be ready to claim shortly`,
+      txHash,
+    }),
 });
 
-export const useTxModalStagesSTGWithdraw = () => {
-  return useTransactionModalStage(getTxModalStagesRequest);
-};
+export const useTxModalStagesSTGWithdraw = () =>
+  useTxModalStages(getTxModalStagesRequest);

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CHAINS, CHAIN_ID } from 'consts/chains';
 
+import { enforceChainEnvs } from '../../scripts/supported-chains.mjs';
+
 const EL_RPC_SCHEMA = Object.values(CHAINS).reduce(
   (acc, c: CHAIN_ID) => {
     acc[`EL_RPC_URLS_${c}` as const] = z
@@ -39,25 +41,19 @@ const envSchema = z.object({
   RATE_LIMIT: z.coerce.number().int().min(1).default(100),
   RATE_LIMIT_TIME_FRAME: z.coerce.number().int().min(1).default(60),
 
-  // Chain selection. Fallbacks match config/client-env-manifest.ts (Hoodi only) — a
-  // missing SUPPORTED_CHAINS must behave the same on both sides, otherwise
-  // the RPC allowlist covers 8 chains while the metric maps cover 1.
-  DEFAULT_CHAIN: z.coerce.number().int().default(560048),
-  SUPPORTED_CHAINS: z
-    .string()
-    .default('560048')
-    .transform((v) =>
-      v
-        .split(',')
-        .map((s) => parseInt(s.trim(), 10))
-        .filter((n) => Number.isFinite(n)),
-    ),
+  // Chain selection, normalized in load() the same way as the client env
+  DEFAULT_CHAIN: z.number().int(),
+  SUPPORTED_CHAINS: z.array(z.number().int()),
 
   ...EL_RPC_SCHEMA,
 
   // External services
   ETH_API_BASE_PATH: z.string().optional(),
   REWARDS_BACKEND: z.string().optional(),
+  // sent upstream as the Authorization header value
+  P2P_LAMBDA_API_KEY: z.string().optional(),
+  // "all" or a comma list of positions, rewards, history; anything else turns all off
+  P2P_LAMBDA_DISABLED: z.string().optional(),
   VALIDATION_SERVICE_BASE_PATH: z.string().optional(),
   // blank counts as unset, same as the startup check
   VALIDATION_FILE_PATH: z
@@ -104,7 +100,12 @@ export type ServerConfig = z.infer<typeof envSchema>;
 export const PROVIDER_MAX_BATCH = 20;
 
 const load = (): ServerConfig => {
-  const parsed = envSchema.safeParse(process.env);
+  const { defaultChain, supportedChains } = enforceChainEnvs(process.env);
+  const parsed = envSchema.safeParse({
+    ...process.env,
+    DEFAULT_CHAIN: defaultChain,
+    SUPPORTED_CHAINS: supportedChains,
+  });
   if (!parsed.success) {
     const issues = parsed.error.issues
       .map((i) => `  ${i.path.join('.')}: ${i.message}`)

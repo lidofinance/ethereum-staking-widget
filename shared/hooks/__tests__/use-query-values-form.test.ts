@@ -14,7 +14,17 @@ vi.mock('react', async (importOriginal) => ({
   useEffect: (effect: () => void) => effect(),
 }));
 
-import { useQueryParamsTokenForm } from '../use-query-values-form';
+import {
+  editQueryParams,
+  useQueryParamsAmountForm,
+  useQueryParamsTokenForm,
+} from '../use-query-values-form';
+
+// the URL the updater passed to setSearchParams produces
+const writtenQuery = () => {
+  const [updater] = state.setSearchParams.mock.calls[0];
+  return updater(state.searchParams).toString();
+};
 
 type FormValues = { token: 'ETH' | 'wstETH' };
 
@@ -49,11 +59,40 @@ describe('useQueryParamsTokenForm', () => {
     },
   );
 
-  it('drops the param from the URL either way', () => {
+  it('drops the param from the URL either way', async () => {
     useAppliedQuery('constructor');
-    expect(state.setSearchParams).toHaveBeenCalledWith(
-      new URLSearchParams({ ref: 'x' }),
-      { replace: true, preventScrollReset: true },
-    );
+    await Promise.resolve();
+    expect(state.setSearchParams).toHaveBeenCalledTimes(1);
+    expect(writtenQuery()).toBe('ref=x');
+    expect(state.setSearchParams).toHaveBeenCalledWith(expect.any(Function), {
+      replace: true,
+      preventScrollReset: true,
+    });
+  });
+});
+
+describe('editQueryParams', () => {
+  beforeEach(() => {
+    state.setSearchParams.mockClear();
+  });
+
+  it('drops the params of one render in one replace', async () => {
+    state.searchParams = new URLSearchParams('token=eth&amount=1&ref=x');
+    useQueryParamsTokenForm<FormValues>({ setValue: vi.fn(), tokens: TOKENS });
+    useQueryParamsAmountForm<{ amount: bigint | null }>({ setValue: vi.fn() });
+    await Promise.resolve();
+    expect(state.setSearchParams).toHaveBeenCalledTimes(1);
+    expect(writtenQuery()).toBe('ref=x');
+  });
+
+  it('keeps a param set in the same render as a drop', async () => {
+    state.searchParams = new URLSearchParams('amount=1&ref=x');
+    useQueryParamsAmountForm<{ amount: bigint | null }>({ setValue: vi.fn() });
+    editQueryParams(state.setSearchParams as never, {
+      set: { faq: 'lido-risks' },
+    });
+    await Promise.resolve();
+    expect(state.setSearchParams).toHaveBeenCalledTimes(1);
+    expect(writtenQuery()).toBe('ref=x&faq=lido-risks');
   });
 });

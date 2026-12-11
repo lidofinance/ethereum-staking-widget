@@ -37,7 +37,7 @@ export const useApiAddressValidation = () => {
         return { isValid: true };
       }
 
-      const result = await queryClient.fetchQuery<{ isValid: boolean } | null>({
+      const result = await queryClient.query<{ isValid: boolean } | null>({
         queryKey: ['address-validation-api', addressToValidate],
         queryFn: async () => {
           try {

@@ -1,16 +1,11 @@
-import type { Hash } from 'viem';
-
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-import { FormatToken } from 'shared/formatters';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic';
-import { TxStageInstantWithdrawalUnavailable } from '../components/tx-stage-instant-withdrawal-unavailable';
 import { type TokenSymbol } from 'consts/tokens';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
 import { getTokenDecimals } from 'utils/token-decimals';
+
+import type { Hash } from 'viem';
 
 type StageOperationArgs = {
   willReceiveToken: TokenSymbol;
@@ -19,82 +14,66 @@ type StageOperationArgs = {
 };
 
 const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-  stageOperationArgs: StageOperationArgs,
+  stage: TxStageKit,
+  { token, willReceiveToken }: StageOperationArgs,
 ) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+  ...stage.general,
 
   sign: (amount: bigint) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        showOperationInDescription={false}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'You are requesting withdrawal',
+      amount,
+      symbol: token,
+      decimals: getTokenDecimals(token),
+    }),
 
   pending: (amount: bigint, txHash?: Hash, isAA?: boolean) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...stageOperationArgs}
-        showOperationInDescription={false}
-        amount={amount}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Sending withdrawal request',
+      amount,
+      symbol: token,
+      decimals: getTokenDecimals(token),
+      txHash,
+      isAA,
+    }),
 
   instantWithdrawalUnavailable: () =>
-    transitStage(<TxStageInstantWithdrawalUnavailable />, {
-      isClosableOnLedger: true,
+    stage.show({
+      type: 'error',
+      title: 'Instant withdrawal is no longer available',
+      description:
+        "Either the instant-withdrawal buffer was depleted or the vault's price feed went out of date while your transaction was being signed. You can try again in a few minutes, or withdraw now using the standard flow.",
     }),
 
   success: (amount: bigint, txHash?: Hash, isInstant?: boolean) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={
-          isInstant
-            ? 'Withdrawal completed'
-            : 'Withdrawal request has been sent'
-        }
-        showEtherscan
-        description={
-          isInstant ? (
-            <>
-              <FormatToken
-                amount={amount}
-                symbol={stageOperationArgs.token}
-                decimals={getTokenDecimals(stageOperationArgs.token)}
-              />{' '}
-              has been withdrawn instantly.
-            </>
-          ) : (
-            <>
-              Request to withdraw{' '}
-              <FormatToken
-                amount={amount}
-                symbol={stageOperationArgs.token}
-                decimals={getTokenDecimals(stageOperationArgs.token)}
-              />{' '}
-              has been sent.
-            </>
-          )
-        }
-      />,
-      {
-        isClosableOnLedger: true,
-      },
+    stage.success(
+      isInstant
+        ? {
+            title: 'Withdrawal completed',
+            amount,
+            symbol: token,
+            decimals: getTokenDecimals(token),
+            description: 'Withdrawn instantly',
+            txHash,
+          }
+        : {
+            title: 'Withdrawal request has been sent',
+            amount,
+            symbol: token,
+            decimals: getTokenDecimals(token),
+            description: `Your ${willReceiveToken} will be ready to claim shortly`,
+            txHash,
+          },
     ),
 });
 
+type UseTxModalStagesWithdrawArgs = {
+  stageOperationArgs: StageOperationArgs;
+};
+
 export const useTxModalStagesWithdraw = ({
   stageOperationArgs,
-}: {
-  stageOperationArgs: StageOperationArgs;
-}) => {
-  return useTransactionModalStage((transitStage) =>
-    getTxModalStagesRequest(transitStage, stageOperationArgs),
+}: UseTxModalStagesWithdrawArgs) =>
+  useTxModalStages((stage) =>
+    getTxModalStagesRequest(stage, stageOperationArgs),
   );
-};

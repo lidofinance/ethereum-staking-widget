@@ -43,7 +43,7 @@ import {
   readSyncDepositPenalty,
   type VaultQuote,
 } from '../utils/quote';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 type DepositArgs = {
   amount: bigint;

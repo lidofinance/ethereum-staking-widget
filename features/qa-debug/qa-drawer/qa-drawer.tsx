@@ -1,8 +1,7 @@
 import { FC } from 'react';
-import { Button } from '@lidofinance/lido-ui';
+import { Button, Drawer, Stack } from '@lidofinance/lido-app-ui';
 
 import { QA_KEYS } from 'consts/qa-keys';
-import { Drawer } from 'shared/components/drawer';
 
 import { ConfigSnapshot } from './config-snapshot';
 import { ExternalConfigSection } from './external-config-section';
@@ -24,26 +23,27 @@ const resetAllMocks = () => {
 
 const QaDrawer: FC<QaDrawerProps> = ({ isOpen, onClose }) => (
   <Drawer
-    isOpen={isOpen}
+    open={isOpen}
     onClose={onClose}
     title="QA debug"
-    data-testid="qa-debug-drawer"
-    footer={
-      <>
-        <Button fullwidth onClick={() => window.location.reload()}>
+    width={520}
+    dataTestId={{ root: 'qa-debug-drawer' }}
+  >
+    <Stack gap={16}>
+      <FeatureFlagsSection />
+      <QaMocksSection />
+      <MatomoLogSection />
+      <ExternalConfigSection />
+      <ConfigSnapshot />
+      <Stack gap={8}>
+        <Button fullWidth onClick={() => window.location.reload()}>
           Apply & reload
         </Button>
-        <Button fullwidth variant="outlined" onClick={resetAllMocks}>
+        <Button fullWidth variant="outline" onClick={resetAllMocks}>
           Reset all mocks & reload
         </Button>
-      </>
-    }
-  >
-    <FeatureFlagsSection />
-    <QaMocksSection />
-    <MatomoLogSection />
-    <ExternalConfigSection />
-    <ConfigSnapshot />
+      </Stack>
+    </Stack>
   </Drawer>
 );
 

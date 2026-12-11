@@ -1,13 +1,6 @@
 import * as wagmiChains from 'wagmi/chains';
 import { Chain } from 'wagmi/chains';
 
-import OptimismLogo from 'assets/icons/chain-toggler/optimism.svg?react';
-import EthereumMainnetLogo from 'assets/icons/chain-toggler/mainnet.svg?react';
-import UnichainLogo from 'assets/icons/chain-toggler/unichain.svg?react';
-import BaseLogo from 'assets/icons/chain-toggler/base.svg?react';
-import ArbitrumLogo from 'assets/icons/chain-toggler/arbitrum.svg?react';
-import LineaLogo from 'assets/icons/chain-toggler/linea.svg?react';
-
 import { CHAINS } from 'consts/chains';
 
 export const wagmiChainMap = Object.values(wagmiChains).reduce(
@@ -54,19 +47,6 @@ export const BASE_CHAINS = new Set([CHAINS.Base]);
 export const ARBITRUM_CHAINS = new Set([CHAINS.Arbitrum]);
 
 export const LINEA_CHAINS = new Set([CHAINS.Linea]);
-
-export const CHAIN_ICONS_MAP = new Map<number, typeof EthereumMainnetLogo>([
-  [CHAINS.Mainnet, EthereumMainnetLogo],
-  [CHAINS.Hoodi, EthereumMainnetLogo],
-  [CHAINS.Sepolia, EthereumMainnetLogo],
-  [CHAINS.Optimism, OptimismLogo],
-  [CHAINS.OptimismSepolia, OptimismLogo],
-  [CHAINS.Unichain, UnichainLogo],
-  [CHAINS.UnichainSepolia, UnichainLogo],
-  [CHAINS.Base, BaseLogo],
-  [CHAINS.Arbitrum, ArbitrumLogo],
-  [CHAINS.Linea, LineaLogo],
-]);
 
 export const CHAIN_MAP = new Map<number, DAPP_CHAIN_TYPE>([
   ...[...ETHEREUM_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Ethereum] as const),

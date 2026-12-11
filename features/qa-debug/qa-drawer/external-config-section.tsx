@@ -1,17 +1,16 @@
 import { FC, useState } from 'react';
-import { Accordion, Button, Checkbox } from '@lidofinance/lido-ui';
+import {
+  Accordion,
+  Button,
+  Checkbox,
+  Description,
+  Stack,
+  Textarea,
+} from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
 import { ManifestEntrySchema } from 'config/external-config';
 import { QA_KEYS } from 'consts/qa-keys';
-
-import {
-  SectionStack,
-  MockHint,
-  JsonTextarea,
-  ValidationStatus,
-  SnapshotActions,
-} from './styles';
 
 type ValidationResult = { message: string; isError: boolean } | null;
 
@@ -54,49 +53,49 @@ export const ExternalConfigSection: FC = () => {
 
   return (
     <Accordion
-      summary={`External config mock${isEnabled && text.trim() ? ' — ACTIVE' : ''}`}
+      title={`External config mock${isEnabled && text.trim() ? ' — ACTIVE' : ''}`}
     >
-      <SectionStack>
+      <Stack gap={12}>
         <Checkbox
           label="Use mocked manifest entry"
           checked={isEnabled}
           onChange={(event) => toggle(event.currentTarget.checked)}
         />
-        <MockHint>
+        <Description color="secondary">
           Replaces the fetched manifest entry for the current chain after
           reload. Invalid JSON or schema falls back to the real config (warning
           in the console). Runtime overrides and consumer-side clamps still
           apply on top.
-        </MockHint>
-        <JsonTextarea
+        </Description>
+        <Textarea
+          rows={10}
           value={text}
           placeholder='{"leastSafeVersion": "...", "config": {...}}'
           spellCheck={false}
+          error={validation?.isError ? validation.message : undefined}
+          description={
+            validation && !validation.isError ? validation.message : undefined
+          }
           onChange={(event) => update(event.currentTarget.value)}
         />
-        <SnapshotActions>
+        <Stack direction="row" gap={8}>
           <Button
-            size="xs"
-            variant="outlined"
+            size="small"
+            variant="outline"
             disabled={!fetchedEntry}
             onClick={() => update(JSON.stringify(fetchedEntry, null, 2))}
           >
             Load current
           </Button>
           <Button
-            size="xs"
-            variant="outlined"
+            size="small"
+            variant="outline"
             onClick={() => setValidation(validateEntry(text))}
           >
             Validate
           </Button>
-        </SnapshotActions>
-        {validation && (
-          <ValidationStatus $isError={validation.isError}>
-            {validation.message}
-          </ValidationStatus>
-        )}
-      </SectionStack>
+        </Stack>
+      </Stack>
     </Accordion>
   );
 };

@@ -1,10 +1,16 @@
 import { FC } from 'react';
-import { Accordion, Button, ToastSuccess } from '@lidofinance/lido-ui';
+import {
+  Accordion,
+  Body,
+  Button,
+  Stack,
+  toast,
+} from '@lidofinance/lido-app-ui';
 
 import { config, useConfig } from 'config';
 import { readEmbeddedManifest } from 'config/external-config';
 
-import { CodeBlock, SectionStack, SnapshotActions } from './styles';
+import { CodeBlock } from './styles';
 
 const stringify = (value: unknown): string =>
   JSON.stringify(
@@ -13,13 +19,15 @@ const stringify = (value: unknown): string =>
     2,
   );
 
-const CopyButton: FC<{ getText: () => string }> = ({ getText }) => (
+type CopyButtonProps = { getText: () => string };
+
+const CopyButton: FC<CopyButtonProps> = ({ getText }) => (
   <Button
-    size="xs"
-    variant="outlined"
+    size="small"
+    variant="outline"
     onClick={() => {
       void navigator.clipboard.writeText(getText());
-      ToastSuccess('Copied to clipboard');
+      toast({ title: 'Copied to clipboard', status: 'success' });
     }}
   >
     Copy JSON
@@ -35,23 +43,23 @@ export const ConfigSnapshot: FC = () => {
     ['config', config],
     ['window.__env__', window.__env__],
     ['external config (manifest)', manifest],
-    // null: no live manifest in the HTML (SSI failed, dev or IPFS)
+    // null: no live manifest in the HTML (SSI failed or dev)
     ['embedded manifest (SSI)', readEmbeddedManifest() ?? null],
   ];
 
   return (
-    <Accordion summary="Config snapshot (read-only)">
-      <SectionStack>
+    <Accordion title="Config snapshot (read-only)">
+      <Stack gap={16}>
         {snapshots.map(([title, value]) => (
-          <SectionStack key={title}>
-            <SnapshotActions>
-              <span>{title}</span>
+          <Stack key={title} gap={8}>
+            <Stack direction="row" gap={8} align="center" justify="between">
+              <Body as="span">{title}</Body>
               <CopyButton getText={() => stringify(value)} />
-            </SnapshotActions>
+            </Stack>
             <CodeBlock>{stringify(value)}</CodeBlock>
-          </SectionStack>
+          </Stack>
         ))}
-      </SectionStack>
+      </Stack>
     </Accordion>
   );
 };

@@ -45,6 +45,18 @@ describe('trackMatomoEvent', () => {
     });
   });
 
+  it('tracks an event a table builds, with the same dimensions', () => {
+    trackMatomoEvent(['Category', 'Action', 'name'], { chainId: 1 });
+    expect(callMatomo).toHaveBeenCalledWith(
+      'trackEvent',
+      'Category',
+      'Action',
+      'name',
+      undefined,
+      { dimension4: 'mainnet-1' },
+    );
+  });
+
   it('adds the lowercased token when given', () => {
     trackMatomoEvent(MATOMO_TX_EVENTS_TYPES.stakingStart, { token: 'WETH' });
     expect(callMatomo).toHaveBeenCalledWith('trackEvent', ...EVENT, undefined, {

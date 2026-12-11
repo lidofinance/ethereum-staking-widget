@@ -9,7 +9,7 @@ import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
-import { useTheme } from 'styled-components';
+import { Spinner, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
 import { LOCALE } from 'config/groups/locale';
@@ -28,37 +28,43 @@ import {
   useCspBlocked,
   useIsGhAvailable,
   useLoadingStates,
+  useRefetchBalances,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
-import type { CowswapProfile } from './profile';
+import type { CowswapProfile, CowswapTokenList } from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
-import { LoaderStyled, DexWrapper } from './styles';
+import { DexWrapper, LoaderCover } from './styles';
 import {
   CHAIN_WIDGET_STYLE,
   cowSwapThemeDark,
   cowSwapThemeLight,
+  type CowswapWidgetStyle,
 } from './theme';
+
+// the published list while GitHub answers, the self-hosted copy otherwise
+const tokenListUrl = (list: CowswapTokenList, isGithubAvailable: boolean) =>
+  isGithubAvailable && list.url
+    ? list.url
+    : `${window.location.origin}/${list.fallback}`;
 
 export type CowswapFrameProps = {
   profile: CowswapProfile;
-  refetchBalances: () => void;
   // subset of profile.chainIds still enabled, e.g. by the manifest
   chainIds?: readonly number[];
-  // cancel the host Block bottom padding once loaded
-  consumeBottomSpace?: boolean;
   // px, when the widget card is narrower than its iframe
   loaderMaxWidth?: number;
   // CSS box-shadow of the widget card, when the host block does not draw its own
   cardShadow?: string;
+  // the host's colors on every network, in place of the per-network ones
+  widgetStyle?: CowswapWidgetStyle;
 };
 
 export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   profile,
-  refetchBalances,
   chainIds = profile.chainIds,
-  consumeBottomSpace = true,
   loaderMaxWidth,
   cardShadow,
+  widgetStyle,
 }) => {
   const {
     appCode,
@@ -84,7 +90,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   if (!networkTxConfig || !defaultPair)
     throw new Error('CoW Swap is not enabled on this network');
   const { sellTokens, feeRecipient, weth } = networkTxConfig;
-  const { name: themeName } = useTheme();
+  const { themeName } = useThemeToggle();
   // Fall back to self-hosted token lists if GitHub is unavailable
   const isGithubAvailable = useIsGhAvailable(tokenLists.sell.url);
   // throw on CSP violation
@@ -133,12 +139,15 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   });
 
   // throws on loading timeout/onError; a new provider or a pending one recreates the widget
-  const { isLoading, isLoaded, onLoaded, onError, triggerRefresh, refreshId } =
+  const { isLoading, onLoaded, onError, triggerRefresh, refreshId } =
     useLoadingStates(provider ?? isProviderPending);
 
+  const refetchBalances = useRefetchBalances();
+
   const isDarkTheme = themeName === 'dark';
-  const chainStyle =
-    CHAIN_WIDGET_STYLE[widgetChainId]?.[isDarkTheme ? 'dark' : 'light'];
+  const chainStyle = (widgetStyle ?? CHAIN_WIDGET_STYLE[widgetChainId])?.[
+    isDarkTheme ? 'dark' : 'light'
+  ];
 
   const params = useMemo<CowSwapWidgetParams>(
     () => ({
@@ -162,16 +171,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       buy: {
         asset: defaultPair.buy,
       },
-      sellTokenLists: [
-        isGithubAvailable
-          ? tokenLists.sell.url
-          : `${window.location.origin}/${tokenLists.sell.fallback}`,
-      ],
-      buyTokenLists: [
-        isGithubAvailable
-          ? tokenLists.buy.url
-          : `${window.location.origin}/${tokenLists.buy.fallback}`,
-      ],
+      sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
+      buyTokenLists: [tokenListUrl(tokenLists.buy, isGithubAvailable)],
       slippage: {
         max: MAX_SLIPPAGE,
       },
@@ -196,6 +197,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       rootStyle: {
         width: '100%',
         height: 'var(--dynamicHeight, 432px)',
+        // the CoW app declares no color scheme: an inherited dark one paints a white backdrop behind it
+        colorScheme: 'normal',
       },
 
       theme:
@@ -333,7 +336,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   return (
     <>
-      <DexWrapper $consumeBottomSpace={consumeBottomSpace && isLoaded}>
+      <DexWrapper>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (
           <CowSwapWidget
@@ -349,7 +352,9 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             onReady={onLoaded}
           />
         )}
-        <LoaderStyled $isVisible={isLoading} $maxWidth={loaderMaxWidth} />
+        <LoaderCover $isVisible={isLoading} $maxWidth={loaderMaxWidth}>
+          {isLoading && <Spinner size="lg" label="Loading the swap" />}
+        </LoaderCover>
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
     </>

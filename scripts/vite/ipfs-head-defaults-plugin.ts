@@ -5,6 +5,7 @@ import { metaTagsToHtml, pageMeta } from '../../shared/seo';
 import { parseHtml, requireHead } from './parse-html';
 import { WINDOW_ENV_LOADER_CSP_HASH } from './window-env-plugin';
 import { resolveCowswapBaseUrl } from '../csp/content-security-policy.mjs';
+import { THEME_SCRIPT_HASH } from '../csp/theme-script.mjs';
 
 /**
  * IPFS serves a single `index.html` (no path-based routing), so the
@@ -49,8 +50,8 @@ export const ipfsHeadDefaultsPlugin = (): Plugin => {
     "font-src 'self' data: https://fonts.reown.com",
     "img-src 'self' data: blob: https://*.walletconnect.org https://*.walletconnect.com",
     // The only inline scripts in the IPFS build are the <base> bootstrap
-    // above and the window.__env__ loader
-    `script-src 'self' ${IPFS_BASE_SCRIPT_HASH} ${WINDOW_ENV_LOADER_CSP_HASH}`,
+    // above, the window.__env__ loader and the theme bootstrap
+    `script-src 'self' '${IPFS_BASE_SCRIPT_HASH}' '${WINDOW_ENV_LOADER_CSP_HASH}' ${THEME_SCRIPT_HASH}`,
     "connect-src 'self' https: wss:",
     `frame-src 'self' ${cowswapWidgetBaseUrl} https://*.walletconnect.org https://*.walletconnect.com`,
     "child-src 'self' https://*.walletconnect.org https://*.walletconnect.com",

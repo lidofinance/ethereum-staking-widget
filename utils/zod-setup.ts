@@ -1,7 +1,7 @@
 /* eslint-disable import/export */
-// Webpack alias target for 'zod' (see next.config.mjs resolve.alias).
-// Applies jitless config as a side-effect on first import, before any schema
-// parsing can happen anywhere in the bundle.
+// Alias target for 'zod' (vite.config.ts, vitest.config.ts): turns off zod's
+// eval-based JIT on first import, before any schema parses, so the CSP needs
+// no unsafe-eval
 import { z } from 'zod/v4';
 
 z.config({ jitless: true });

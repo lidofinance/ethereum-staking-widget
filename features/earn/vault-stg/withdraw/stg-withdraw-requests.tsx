@@ -1,15 +1,18 @@
-import { Question, Tooltip } from '@lidofinance/lido-ui';
-import { ButtonInline } from 'shared/components/button-inline/button-inline';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
-  RequestsContainer,
-  ActionableTitle,
-} from '../components/stg-request/stg-request';
+  VaultPositionRequests,
+  VaultRequestRow,
+  VaultRequestsActionRow,
+} from 'features/earn/shared/vault-form-ui';
+
 import { useSTGWithdrawRequests } from './hooks/use-stg-withdraw-requests';
-import { STGWithdrawRequestClaimable } from './stg-withdraw-request/stg-withdraw-request-claimable';
-import { STGWithdrawRequestPending } from './stg-withdraw-request/stg-withdraw-request-pending';
 import { useSTGWithdrawClaimAll } from './hooks/use-stg-withdraw-claim-all';
-import { useSTGAvailable } from '../hooks/use-stg-available';
 import { useSTGWithdrawClaim } from './hooks/use-stg-withdraw-claim';
+import { useSTGAvailable } from '../hooks/use-stg-available';
+import { STG_TOKEN_SYMBOL } from '../consts';
+
+const TOOLTIP_TEXT =
+  'The final claimable wstETH may differ slightly, since your request continues earning until processing is complete.';
 
 export const STGWithdrawRequests = () => {
   const { isSTGAvailable } = useSTGAvailable();
@@ -23,70 +26,44 @@ export const STGWithdrawRequests = () => {
   const claimableRequests = data?.claimableRequests || [];
   const pendingRequests = data?.pendingRequests || [];
 
-  const TOOLTIP_TEXT =
-    'The final claimable wstETH may differ slightly, since your request continues earning until processing is complete.';
+  if (requests.length === 0 || !isSTGAvailable) return null;
 
-  if (!data || requests.length === 0 || !isSTGAvailable) return null;
   return (
-    <RequestsContainer>
-      {claimableRequests.length > 0 && (
-        <ActionableTitle>
-          Ready to claim{' '}
-          <Tooltip placement="bottomLeft" title={TOOLTIP_TEXT}>
-            <Question
-              style={{
-                height: 20,
-                width: 20,
-                color: 'var(--lido-color-textSecondary)',
-              }}
-            />
-          </Tooltip>
-          {claimableRequests.length > 1 && (
-            <ButtonInline
-              $variant="small"
-              disabled={isClaiming}
-              onClick={withdrawClaimAll}
-            >
-              Claim all
-            </ButtonInline>
-          )}
-        </ActionableTitle>
-      )}
-      {claimableRequests?.map((request) => (
-        <STGWithdrawRequestClaimable
+    <VaultPositionRequests>
+      {pendingRequests.map((request) => (
+        <VaultRequestRow
           key={request.timestamp}
-          request={request}
-          claim={() =>
-            withdrawClaim({
-              amount: request.assets,
-              timestamp: Number(request.timestamp),
-            })
-          }
-          isClaiming={isClaiming}
+          amount={request.shares}
+          symbol={STG_TOKEN_SYMBOL}
+          status="withdrawing"
+          tooltip={TOOLTIP_TEXT}
         />
       ))}
-      {pendingRequests.length > 0 && (
-        <ActionableTitle>
-          Pending withdrawal request{pendingRequests.length > 1 ? 's' : ''}
-          <Tooltip placement="bottomLeft" title={TOOLTIP_TEXT}>
-            <Question
-              style={{
-                height: 20,
-                width: 20,
-                color: 'var(--lido-color-textSecondary)',
-              }}
-            />
-          </Tooltip>
-        </ActionableTitle>
+      {claimableRequests.map((request) => (
+        <VaultRequestRow
+          key={request.timestamp}
+          amount={request.assets}
+          symbol={TOKEN_SYMBOLS.wsteth}
+          status="ready"
+          action={{
+            label: 'Claim',
+            onClick: () =>
+              void withdrawClaim({
+                amount: request.assets,
+                timestamp: Number(request.timestamp),
+              }),
+            disabled: isClaiming,
+          }}
+        />
+      ))}
+      {claimableRequests.length > 1 && (
+        <VaultRequestsActionRow
+          text={`${claimableRequests.length} requests ready to claim`}
+          label="Claim all"
+          onClick={() => void withdrawClaimAll()}
+          disabled={isClaiming}
+        />
       )}
-      {pendingRequests?.map((request) => {
-        return (
-          <STGWithdrawRequestPending
-            key={request.timestamp}
-            request={request}
-          />
-        );
-      })}
-    </RequestsContainer>
+    </VaultPositionRequests>
   );
 };

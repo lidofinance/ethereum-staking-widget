@@ -19,7 +19,7 @@ import {
 } from '../../contracts';
 import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 import type { UsdWithdrawToken } from '../../types';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 type UseUsdVaultWithdrawArgs = {
   onRetry: TxRetryHandler;

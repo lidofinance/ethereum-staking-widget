@@ -23,11 +23,6 @@ export const resolveCowswapBaseUrl = (value) => {
   }
 };
 
-// light/dark theme on pageload apply script
-// if script changes, new hash must be checked against CSP error and updated
-const THEME_BOOTSTRAP_SCRIPT_HASH =
-  "'sha256-wTvVT3oJ2rMAqNUILvSYccTn53N47S3NIZbPE0ql0No='";
-
 const WALLETCONNECT_HOSTS = [
   'https://*.walletconnect.org',
   'https://*.walletconnect.com',
@@ -60,6 +55,7 @@ export const cspInputsFromEnv = (env = process.env) => ({
  * @param {string} inputs.cowswapBaseUrl - the CoW swap widget base URL the DEX frame loads, from resolveCowswapBaseUrl
  * @param {boolean} inputs.developmentMode - allows HMR: 'unsafe-eval' and ws:
  * @param {boolean} inputs.ipfsMode - <meta> delivery, which ignores the header-only directives
+ * @param {string} inputs.themeScriptHash - hash of the theme bootstrap inline script (scripts/csp/theme-script.mjs)
  * @param {string} [inputs.ipfsBaseScriptHash] - hash of the IPFS bootstrap inline script
  */
 const buildContentSecurityPolicy = ({
@@ -70,6 +66,7 @@ const buildContentSecurityPolicy = ({
   developmentMode,
   ipfsMode,
   ipfsBaseScriptHash,
+  themeScriptHash,
 }) => ({
   directives: {
     'default-src': ["'self'"],
@@ -78,7 +75,7 @@ const buildContentSecurityPolicy = ({
     imgSrc: ["'self'", 'data:', 'blob:', ...WALLETCONNECT_HOSTS],
     scriptSrc: [
       "'self'",
-      THEME_BOOTSTRAP_SCRIPT_HASH,
+      themeScriptHash,
       ...(developmentMode ? ["'unsafe-eval'"] : []), // for HMR
       ...(ipfsMode && ipfsBaseScriptHash ? [ipfsBaseScriptHash] : []),
       ...trustedHosts,
@@ -156,7 +153,12 @@ const isSafeUrl = (value) => isSafeToken(value) && isAbsoluteUrl(value);
  * @param {Parameters<typeof buildContentSecurityPolicy>[0]} inputs
  * @returns {string[]}
  */
-const inputProblems = ({ trustedHosts, reportUri, cowswapBaseUrl }) => [
+const inputProblems = ({
+  trustedHosts,
+  reportUri,
+  cowswapBaseUrl,
+  themeScriptHash,
+}) => [
   ...trustedHosts
     .filter((host) => !isSafeToken(host))
     .map((host) => `trusted host ${JSON.stringify(host)}`),
@@ -165,6 +167,9 @@ const inputProblems = ({ trustedHosts, reportUri, cowswapBaseUrl }) => [
     : []),
   ...(!isSafeUrl(cowswapBaseUrl)
     ? [`CoW base URL ${JSON.stringify(cowswapBaseUrl)}`]
+    : []),
+  ...(!/^'sha256-[A-Za-z0-9+/]+=*'$/.test(themeScriptHash ?? '')
+    ? [`theme script hash ${JSON.stringify(themeScriptHash)}`]
     : []),
 ];
 

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { encodeFunctionData } from 'viem';
+import { encodeFunctionData, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
@@ -10,7 +10,22 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { VaultWritableContract } from '../types/contracts';
 import { TxModalStages } from '../types/tx-modal-stages';
 import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+
+const STEP = { claim: 'claim' } as const;
+
+type DepositClaimData = {
+  claimArgs: readonly [Address];
+};
+
+type UseDepositClaimArgs = {
+  vault: VaultWritableContract;
+  txModalStages: TxModalStages;
+  onRetry?: TxRetryHandler;
+  matomoEventStart?: MATOMO_EVENT_TYPE;
+  matomoEventSuccess?: MATOMO_EVENT_TYPE;
+  additionalQueryScopes?: string[];
+};
 
 export const useDepositClaim = ({
   vault,
@@ -19,14 +34,7 @@ export const useDepositClaim = ({
   matomoEventStart,
   matomoEventSuccess,
   additionalQueryScopes,
-}: {
-  vault: VaultWritableContract;
-  txModalStages: TxModalStages;
-  onRetry?: TxRetryHandler;
-  matomoEventStart?: MATOMO_EVENT_TYPE;
-  matomoEventSuccess?: MATOMO_EVENT_TYPE;
-  additionalQueryScopes?: string[];
-}) => {
+}: UseDepositClaimArgs) => {
   const { address } = useDappStatus();
   const { core } = useLidoSDK();
   const queryClient = useQueryClient();
@@ -37,15 +45,17 @@ export const useDepositClaim = ({
   const claim = useCallback(
     async (amount: bigint) => {
       if (matomoEventStart) trackMatomoEvent(matomoEventStart);
-      invariant(address, 'Address is not available');
-
-      const claimArgs = [address] as const;
 
       try {
         setIsClaiming(true);
-        const { isSuccess } = await txFlow({
-          callsFn: async () => [
+        const { isSuccess } = await txFlow<DepositClaimData>({
+          prepare: async () => {
+            invariant(address, 'Address is not available');
+            return { claimArgs: [address] };
+          },
+          callsFn: async ({ data: { claimArgs } }) => [
             {
+              stepId: STEP.claim,
               to: vault.address,
               data: encodeFunctionData({
                 abi: vault.abi,
@@ -54,28 +64,24 @@ export const useDepositClaim = ({
               }),
             },
           ],
-          sendTransaction: async (txStagesCallback) => {
+          sendStep: async (
+            _step,
+            txStagesCallback,
+            { data: { claimArgs } },
+          ) => {
             await core.performTransaction({
-              getGasLimit: async (opts) =>
-                await vault.estimateGas.claimShares(claimArgs, {
-                  ...opts,
-                }),
-              sendTransaction: (opts) => {
-                return vault.write.claimShares(claimArgs, {
-                  ...opts,
-                });
-              },
+              getGasLimit: (opts) =>
+                vault.estimateGas.claimShares(claimArgs, opts),
+              sendTransaction: (opts) =>
+                vault.write.claimShares(claimArgs, opts),
               callback: txStagesCallback,
             });
           },
           onSign: () => {
             txModalStages.sign(amount);
           },
-          onReceipt: async ({ txHashOrCallId, isAA }) => {
+          onReceipt: ({ txHashOrCallId, isAA }) => {
             txModalStages.pending(amount, txHashOrCallId, isAA);
-          },
-          onFailure: ({ error }) => {
-            txModalStages.failed(error, onRetry);
           },
           onSuccess: async ({ txHash }) => {
             txModalStages.success(amount, txHash);
@@ -93,13 +99,13 @@ export const useDepositClaim = ({
               ),
             );
           },
+          onFailure: ({ error }) => {
+            console.error(error);
+            txModalStages.failed(error, onRetry);
+          },
         });
 
         return isSuccess;
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error, onRetry);
-        return false;
       } finally {
         setIsClaiming(false);
       }

@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import { useDappStatus, useStablecoinBalance } from 'modules/web3';
 import { MELLOW_VAULTS_QUERY_SCOPE } from 'modules/mellow-meta-vaults/consts';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
@@ -31,8 +31,7 @@ export const useUsdVaultDepositFormData = () => {
   });
 
   const asyncValidationContextValue:
-    | USDDepositFormAsyncValidationContext
-    | undefined = useMemo(() => {
+    USDDepositFormAsyncValidationContext | undefined = useMemo(() => {
     if (
       usdcBalanceQuery.data == undefined ||
       usdtBalanceQuery.data == undefined ||
@@ -54,7 +53,7 @@ export const useUsdVaultDepositFormData = () => {
     };
   }, [usdcBalanceQuery.data, usdtBalanceQuery.data, usdeBalanceQuery.data]);
 
-  const asyncContext = useAwaiter(asyncValidationContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(asyncValidationContextValue);
 
   const validationContext: USDDepositFormValidationContext = {
     isWalletActive: isAccountActive,

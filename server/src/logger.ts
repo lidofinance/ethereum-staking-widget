@@ -25,7 +25,12 @@ const RPC_URL_VALUES = [
   ]),
 ];
 
-const patterns = [...commonPatterns, ...RPC_URL_VALUES].filter(Boolean);
+// the P2P key is sent as a header and must not reach a log line either
+const patterns = [
+  ...commonPatterns,
+  ...RPC_URL_VALUES,
+  config.P2P_LAMBDA_API_KEY?.trim(),
+].filter(Boolean);
 export const mask = satanizer(patterns);
 
 export const loggerOptions = {

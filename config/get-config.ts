@@ -19,6 +19,12 @@ export type ConfigType = typeof app &
 
 export const getConfig = (): ConfigType => {
   const preConfig = getPreConfig();
+
+  if (!KNOWN_CHAIN_IDS.has(preConfig.defaultChain)) {
+    throw new Error(
+      `DEFAULT_CHAIN ${preConfig.defaultChain} is not a known chain`,
+    );
+  }
   return {
     ...app,
     ...cache,
@@ -30,6 +36,8 @@ export const getConfig = (): ConfigType => {
 
     // highest priority
     ...preConfig,
+    // env-dynamics put the default chain first, each chain once; a known
+    // default (above) keeps that through the filter
     supportedChains: preConfig.supportedChains.filter((id) =>
       KNOWN_CHAIN_IDS.has(id),
     ),

@@ -7,6 +7,7 @@ import {
 const COWSWAP = 'https://swap.cow.example/';
 const REPORT_URI = 'https://stake.example/api/csp-report';
 const IPFS_HASH = "'sha256-ipfsbootstrap='";
+const THEME_HASH = "'sha256-themebootstrap='";
 
 const serverInputs = {
   trustedHosts: ['https://trusted.example'],
@@ -15,6 +16,7 @@ const serverInputs = {
   cowswapBaseUrl: COWSWAP,
   developmentMode: false,
   ipfsMode: false,
+  themeScriptHash: THEME_HASH,
 };
 
 type Directives = Record<string, string[] | string | undefined>;
@@ -70,7 +72,7 @@ describe('createContentSecurityPolicy', () => {
   it('pins scripts to self, the theme bootstrap hash and the trusted hosts', () => {
     expect(directivesOf(serverInputs).scriptSrc).toEqual([
       "'self'",
-      "'sha256-wTvVT3oJ2rMAqNUILvSYccTn53N47S3NIZbPE0ql0No='",
+      THEME_HASH,
       'https://trusted.example',
     ]);
   });

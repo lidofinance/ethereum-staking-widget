@@ -35,7 +35,7 @@ import {
   readWithdrawQuote,
   type VaultQuote,
 } from '../utils/quote';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import type { TxRetryHandler } from 'shared/transaction-stage-modal';
 
 const QA_REMAINING_DAILY_LIMIT_KEY =
   QA_KEYS.mellowSyncRedeemRemainingDailyLimit;

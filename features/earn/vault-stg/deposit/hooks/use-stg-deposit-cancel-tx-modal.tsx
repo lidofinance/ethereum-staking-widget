@@ -1,34 +1,20 @@
+import { getTokenSymbol, type TokenSymbol } from 'utils/get-token-symbol';
+import {
+  useTxModalStages,
+  type TxStageKit,
+} from 'shared/transaction-stage-modal';
+
 import type { Hash } from 'viem';
 
-import {
-  TransactionModalTransitStage,
-  useTransactionModalStage,
-} from 'shared/transaction-modal/hooks/use-transaction-modal-stage';
-import { getGeneralTransactionModalStages } from 'shared/transaction-modal/hooks/get-general-transaction-modal-stages';
-import { TxStageSignOperationAmount } from 'shared/transaction-modal/tx-stages-composed/tx-stage-amount-operation';
-
-import { getTokenSymbol, TokenSymbol } from 'utils/get-token-symbol';
-import { TxStageSuccess } from 'shared/transaction-modal/tx-stages-basic/tx-stage-success';
-import { TxAmount } from 'shared/transaction-modal/tx-stages-parts/tx-amount';
-
-const STAGE_OPERATION_ARGS = {
-  operationText: 'cancelling deposit request for',
-};
-
-const getTxModalStagesRequest = (
-  transitStage: TransactionModalTransitStage,
-) => ({
-  ...getGeneralTransactionModalStages(transitStage),
+const getTxModalStagesRequest = (stage: TxStageKit) => ({
+  ...stage.general,
 
   sign: (amount: bigint, token: TokenSymbol) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        token={getTokenSymbol(token)}
-        amount={amount}
-      />,
-    ),
+    stage.sign({
+      title: 'You are cancelling a deposit request',
+      amount,
+      symbol: getTokenSymbol(token),
+    }),
 
   pending: (
     amount: bigint,
@@ -36,37 +22,22 @@ const getTxModalStagesRequest = (
     txHash?: Hash,
     isAA?: boolean,
   ) =>
-    transitStage(
-      <TxStageSignOperationAmount
-        {...STAGE_OPERATION_ARGS}
-        showOperationInDescription={false}
-        amount={amount}
-        token={getTokenSymbol(token)}
-        isPending
-        isAA={isAA}
-        txHash={txHash}
-      />,
-    ),
+    stage.pending({
+      title: 'Cancelling deposit request',
+      amount,
+      symbol: getTokenSymbol(token),
+      txHash,
+      isAA,
+    }),
 
   success: (amount: bigint, token: TokenSymbol, txHash?: Hash) =>
-    transitStage(
-      <TxStageSuccess
-        txHash={txHash}
-        title={'Deposit request has been cancelled'}
-        description={
-          <>
-            Request to deposit <TxAmount amount={amount} symbol={token} /> has
-            been cancelled.
-          </>
-        }
-        showEtherscan
-      />,
-      {
-        isClosableOnLedger: true,
-      },
-    ),
+    stage.success({
+      title: 'Deposit request has been cancelled',
+      amount,
+      symbol: getTokenSymbol(token),
+      txHash,
+    }),
 });
 
-export const useTxModalStagesSTGDepositCancel = () => {
-  return useTransactionModalStage(getTxModalStagesRequest);
-};
+export const useTxModalStagesSTGDepositCancel = () =>
+  useTxModalStages(getTxModalStagesRequest);

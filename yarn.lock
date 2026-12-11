@@ -1105,20 +1105,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eslint/compat@npm:2.1.1":
-  version: 2.1.1
-  resolution: "@eslint/compat@npm:2.1.1"
-  dependencies:
-    "@eslint/core": "npm:^1.2.1"
-  peerDependencies:
-    eslint: ^8.40 || 9 || 10
-  peerDependenciesMeta:
-    eslint:
-      optional: true
-  checksum: 10c0/c1856c72e09a767b74c930c1dc17155c479f8b9dd73067d634408ab26318335736265d5d0feee0466c31d796846939cbf68707a045f46f3a02b7c3ad3a093fc4
-  languageName: node
-  linkType: hard
-
 "@eslint/config-array@npm:^0.21.2":
   version: 0.21.2
   resolution: "@eslint/config-array@npm:0.21.2"
@@ -1127,6 +1113,15 @@ __metadata:
     debug: "npm:^4.3.1"
     minimatch: "npm:^3.1.5"
   checksum: 10c0/89dfe815d18456177c0a1f238daf4593107fd20298b3598e0103054360d3b8d09d967defd8318f031185d68df1f95cfa68becf1390a9c5c6887665f1475142e3
+  languageName: node
+  linkType: hard
+
+"@eslint/config-helpers@npm:0.7.0":
+  version: 0.7.0
+  resolution: "@eslint/config-helpers@npm:0.7.0"
+  dependencies:
+    "@eslint/core": "npm:^1.2.1"
+  checksum: 10c0/fd40d57d6f1db49f7b647048b88a433dc7f6522ef3edf855a43cb526ef4fc40622ceed0dc8de2e03d254f30f8e035370570de1d4bd8e7c2b1200131451e0d331
   languageName: node
   linkType: hard
 
@@ -1567,6 +1562,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@inline-svg-unique-id/react@npm:1.2.3":
+  version: 1.2.3
+  resolution: "@inline-svg-unique-id/react@npm:1.2.3"
+  peerDependencies:
+    react: ^17.0.0 || ^18.0.0
+  checksum: 10c0/ab09a1a3f3728643f37ae54654c31a97d1dbc39970fc283898d9728c7ab57b372fed313037c2b27f26370ea7c053dea0e59d84dbff480811f5da70d5d853c4ca
+  languageName: node
+  linkType: hard
+
 "@ipld/dag-pb@npm:^4.1.5":
   version: 4.1.7
   resolution: "@ipld/dag-pb@npm:4.1.7"
@@ -1851,16 +1855,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lidofinance/lido-app-ui@npm:1.1.3":
-  version: 1.1.3
-  resolution: "@lidofinance/lido-app-ui@npm:1.1.3"
+"@lidofinance/lido-app-ui@npm:2.3.0":
+  version: 2.3.0
+  resolution: "@lidofinance/lido-app-ui@npm:2.3.0"
   dependencies:
-    "@lidofinance/lido-shared-ui": "npm:^1.1.3"
+    "@lidofinance/lido-shared-ui": "npm:^1.1.6"
     classnames: "npm:2.5.1"
+    react-jazzicon: "npm:1.0.4"
   peerDependencies:
+    "@inline-svg-unique-id/react": ^1.2.3
     react: ^18
     react-dom: ^18
-  checksum: 10c0/c5c8b249c5cd1f0cf6894c8ef8976ac5d1b8fc87516649e3291d94fc6c4b0a160520cc9c816dffa85e1ff1bf00dd60d03b83f2f33731671cadcd4eec764ac53a
+  checksum: 10c0/73aba2957ec6402c95639579593a46891fb1c5b58617b3068236e80ecb33f69b0bc710ff7c76dcb36e17ba5e8485a9015d51a24286c6936259d0ecdd9e3e4415
   languageName: node
   linkType: hard
 
@@ -1880,16 +1886,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lidofinance/lido-shared-ui@npm:^1.1.3":
-  version: 1.1.3
-  resolution: "@lidofinance/lido-shared-ui@npm:1.1.3"
+"@lidofinance/lido-shared-ui@npm:^1.1.6":
+  version: 1.1.6
+  resolution: "@lidofinance/lido-shared-ui@npm:1.1.6"
   dependencies:
     classnames: "npm:2.5.1"
-    ua-parser-js: "npm:2.0.3"
+    ua-parser-js: "npm:2.0.10"
   peerDependencies:
     react: ^18
     react-dom: ^18
-  checksum: 10c0/a14c761cadfeba4fca46e31af2f8dd729cc6d948f0c551ebc69d623bfa2dc63160d97e168c47dbac8643924e6c325cca971798b8476aac8963eb2244a7578823
+  checksum: 10c0/b7efb5a98f93581c35120da84be62a7688c6472f8fb44ff3842a06fe0fe7f1e2830aa79e352d7f142881198fa6b820121edf8a0408160c4463c4c183731aed7a
   languageName: node
   linkType: hard
 
@@ -8925,10 +8931,11 @@ __metadata:
     "@commitlint/cli": "npm:21.3.0"
     "@commitlint/config-conventional": "npm:21.3.0"
     "@cowprotocol/widget-react": "npm:3.3.5"
-    "@eslint/compat": "npm:2.1.1"
+    "@eslint/config-helpers": "npm:0.7.0"
     "@eslint/js": "npm:9.39.5"
+    "@inline-svg-unique-id/react": "npm:1.2.3"
     "@lidofinance/analytics-matomo": "npm:0.65.1"
-    "@lidofinance/lido-app-ui": "npm:1.1.3"
+    "@lidofinance/lido-app-ui": "npm:2.3.0"
     "@lidofinance/lido-ethereum-sdk": "npm:4.11.0"
     "@lidofinance/lido-ui": "npm:3.45.2"
     "@lidofinance/rpc": "npm:0.64.1"
@@ -10421,7 +10428,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-jazzicon@npm:^1.0.4":
+"react-jazzicon@npm:1.0.4, react-jazzicon@npm:^1.0.4":
   version: 1.0.4
   resolution: "react-jazzicon@npm:1.0.4"
   dependencies:

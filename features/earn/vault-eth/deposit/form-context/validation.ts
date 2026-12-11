@@ -1,22 +1,19 @@
-import type { Resolver } from 'react-hook-form';
 import invariant from 'tiny-invariant';
+
+import {
+  VALIDATION_CONTEXT_TIMEOUT,
+  validateEtherAmount,
+  validateBigintMin,
+} from 'features/earn/shared/validation';
+import { handleResolverValidationError } from 'shared/validation';
+import { validateVaultBalance } from 'features/earn/shared/vault-form-ui/validation';
+import { awaitWithTimeout } from 'utils/await-with-timeout';
+
+import type { Resolver } from 'react-hook-form';
 import type {
   ETHDepositFormValidationContext,
   ETHDepositFormValues,
 } from './types';
-
-import { VALIDATION_CONTEXT_TIMEOUT } from 'features/withdrawals/withdrawals-constants';
-
-import { handleResolverValidationError } from 'shared/hook-form/validation/validation-error';
-import { validateEtherAmount } from 'shared/hook-form/validation/validate-ether-amount';
-import { validateBigintMin } from 'shared/hook-form/validation/validate-bigint-min';
-import { validateBigintMax } from 'shared/hook-form/validation/validate-bigint-max';
-
-import { awaitWithTimeout } from 'utils/await-with-timeout';
-import { type TokenSymbol } from 'consts/tokens';
-
-const messageMaxBalance = (_max: bigint, token: TokenSymbol) =>
-  `Insufficient ${token} balance`;
 
 export const EthVaultDepositFormValidationResolver: Resolver<
   ETHDepositFormValues,
@@ -30,12 +27,9 @@ export const EthVaultDepositFormValidationResolver: Resolver<
     // also limits async context missing edge cases on page start
     validateEtherAmount('amount', amount, token);
 
-    // early return
     if (!context.isWalletActive) return { values, errors: {} };
 
-    // wait for context promise with timeout and extract relevant data
-    // validation function only waits limited time for data and fails validation otherwise
-    // most of the time data will already be available
+    // the context data, or a failed validation after the timeout
     const awaitedContext = await awaitWithTimeout(
       context.asyncContext,
       VALIDATION_CONTEXT_TIMEOUT,
@@ -46,18 +40,15 @@ export const EthVaultDepositFormValidationResolver: Resolver<
 
     const { balance } = awaitedContext[token];
 
-    validateBigintMax(
-      'amount',
-      amount,
-      balance,
-      messageMaxBalance(balance, token),
-    );
+    validateVaultBalance(amount, balance, token);
 
     return {
       values: { ...values },
       errors: {},
     };
   } catch (error) {
-    return handleResolverValidationError(error, 'ETHDepositForm', 'token');
+    return handleResolverValidationError(error, 'ETHDepositForm', 'amount', {
+      silent: true,
+    });
   }
 };

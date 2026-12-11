@@ -1,10 +1,15 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { Body } from '@lidofinance/lido-app-ui';
+
+import { FaqItem } from 'shared/faq';
 
 export const HowManyWithdrawalRequests: FC = () => {
   return (
-    <Accordion summary="How many withdrawal requests can I have?">
-      <p>You can have multiple withdrawal requests.</p>
-    </Accordion>
+    <FaqItem
+      id="how-many-withdrawal-requests"
+      title="How many withdrawal requests can I have?"
+    >
+      <Body>You can have multiple withdrawal requests.</Body>
+    </FaqItem>
   );
 };

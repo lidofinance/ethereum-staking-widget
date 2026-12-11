@@ -3,7 +3,7 @@ import { ethAddress } from 'viem';
 
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
-import { WITHDRAWALS_COWSWAP_PROFILE } from 'features/dex-withdrawals/cowswap/consts';
+import { WITHDRAWALS_COWSWAP_PROFILE } from 'features/staking/withdrawal/withdrawal-dex/cowswap-profile';
 import { SWAP_COWSWAP_PROFILE } from 'features/swap/cowswap/consts';
 
 // /api/rpc allows eth_call only to contracts from the networks map; the CoW

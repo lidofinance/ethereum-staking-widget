@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useAwaiter } from 'shared/hooks/use-awaiter';
+import { useCurrentValueAwaiter } from 'features/earn/shared/vault-form-ui/use-current-value-awaiter';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { useDappStatus } from 'modules/web3';
@@ -29,7 +29,7 @@ export const useUsdVaultWithdrawFormData = () => {
     };
   }, [earnusdSharesBalance]);
 
-  const asyncContext = useAwaiter(asyncValidationContextValue).awaiter;
+  const asyncContext = useCurrentValueAwaiter(asyncValidationContextValue);
 
   const validationContext: UsdVaultWithdrawFormValidationContext = {
     isWalletActive: isAccountActive,

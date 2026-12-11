@@ -1,18 +1,17 @@
 import { FC } from 'react';
-import { Accordion, Checkbox } from '@lidofinance/lido-ui';
+import { Accordion, Checkbox, Stack } from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
-import type { FeatureFlagsType } from 'config/feature-flags';
 
-import { SectionStack } from './styles';
+import type { FeatureFlagsType } from 'config/feature-flags';
 
 export const FeatureFlagsSection: FC = () => {
   const { featureFlags } = useConfig();
   const { setFeatureFlag, ...flags } = featureFlags;
 
   return (
-    <Accordion summary="Feature flags (applied live)" defaultExpanded>
-      <SectionStack>
+    <Accordion title="Feature flags (applied live)" defaultExpanded>
+      <Stack gap={12}>
         {Object.entries(flags).map(([name, value]) => (
           <Checkbox
             key={name}
@@ -26,7 +25,7 @@ export const FeatureFlagsSection: FC = () => {
             }
           />
         ))}
-      </SectionStack>
+      </Stack>
     </Accordion>
   );
 };

@@ -1,6 +1,7 @@
-import { config } from 'config';
-// import { GITHUB_RAW_MAIN_PATH } from 'consts/external-links';
 import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+
+import { config } from 'config';
+
 import { resolveCowswapBaseUrl } from 'scripts/csp/content-security-policy.mjs';
 
 export { PARTNER_FEE_BPS, PARTNER_FEE_PCT } from './partner-fee';

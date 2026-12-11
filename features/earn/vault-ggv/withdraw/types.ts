@@ -97,11 +97,10 @@ export type GGVWithdrawalState = {
 };
 
 export type GGVWithdrawalFormDataContextValue = GGVWithdrawalState & {
-  minDiscount?: number;
-  hasActiveRequests: boolean;
-  // Instant WETH withdraw via Teller.bulkWithdraw instead of the queue
-  isBulkWithdraw: boolean;
-  // WETH per one share, for the bulk withdraw preview
+  // WETH per one share, for the withdraw preview
   bulkRate?: bigint | null;
   shareDecimals?: number;
+  // in shares, for the amount check
+  withdrawCapacity?: bigint | null;
+  minimumShares?: bigint;
 };

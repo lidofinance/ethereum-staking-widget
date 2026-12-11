@@ -13,6 +13,7 @@ import {
   registerShutdownSignals,
 } from '../../scripts/shutdown.mjs';
 import { markNotReady, markReady } from '../../scripts/readiness.mjs';
+import { enforceChainEnvs } from '../../scripts/supported-chains.mjs';
 
 import { config, rpcProvidersUrls } from './config.js';
 import { loggerOptions } from './logger.js';
@@ -32,6 +33,7 @@ import { rpcRoute } from './routes/rpc.js';
 import { readinessRoute } from './routes/readiness.js';
 import { geoRoute } from './routes/geo.js';
 import { configManifestRoute } from './routes/config-manifest.js';
+import { portfolioRoute } from './routes/portfolio.js';
 
 const fastify = Fastify({
   logger: loggerOptions,
@@ -53,6 +55,9 @@ const start = async (): Promise<void> => {
     Object.entries(rpcProvidersUrls).map(([id, urls]) => [id, urls.length]),
   );
   fastify.log.info({ rpcSummary }, 'startup: RPC providers per chain');
+  for (const issue of enforceChainEnvs(process.env).issues) {
+    fastify.log.warn(`startup: ${issue}`);
+  }
 
   // Fail fast on a broken manifest/validation file — both checks process.exit
   // on invalid content and skip when their env path is unset. Awaited before
@@ -91,6 +96,7 @@ const start = async (): Promise<void> => {
   await fastify.register(rpcRoute);
   await fastify.register(geoRoute);
   await fastify.register(configManifestRoute);
+  await fastify.register(portfolioRoute);
 
   // Graceful close on signals (force-exit timer guards a hung close) and
   // restart-by-exit on OpenBao secret rotation. Armed before listen: an

@@ -1,6 +1,5 @@
 import { decodeFunctionData, getAddress, type Address, type Hash } from 'viem';
 
-import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import {
   QuoteMismatchError,
   TxSettledError,
@@ -11,11 +10,14 @@ import {
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/test-utils/tx-test-utils';
 import {
   ASYNC_REDEEM_QUEUE_ABI,
   SYNC_REDEEM_QUEUE_ABI,
 } from 'modules/mellow-meta-vaults/abi';
+import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
+
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import type {
   AsyncRedeemQueueWritableContract,
   CollectorContract,
@@ -23,7 +25,6 @@ import type {
   SyncRedeemQueueWritableContract,
 } from 'modules/mellow-meta-vaults/types/contracts';
 import type { VaultQuote } from 'modules/mellow-meta-vaults/utils/quote';
-import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT } = vi.hoisted(() => ({

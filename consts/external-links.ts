@@ -1,11 +1,29 @@
-import invariant from 'tiny-invariant';
-import { optimism, unichain } from 'viem/chains';
-
 import { config } from 'config';
 
-export const LINK_ADD_NFT_GUIDE = `${config.helpOrigin}/en/articles/7858367-how-do-i-add-the-lido-nft-to-metamask`;
+// Lido sites
 
 export const LEND_URL = 'https://lend.lido.fi';
+
+/** the header's More menu and the mobile menu */
+export const LIDO_LINKS = [
+  { label: 'Lido.fi', href: config.rootOrigin },
+  { label: 'Institutional', href: `${config.rootOrigin}/institutional` },
+  { label: 'Governance', href: `${config.rootOrigin}/governance` },
+  { label: 'How Lido works', href: `${config.rootOrigin}/how-lido-works` },
+  { label: 'Blog', href: config.blogOrigin },
+  { label: 'Support', href: config.helpOrigin },
+];
+
+// socials
+
+export const X_URL = 'https://x.com/LidoFinance';
+export const TELEGRAM_URL = 'https://t.me/lidofinance';
+export const DISCORD_URL = 'https://discord.com/invite/lido';
+
+// this repo and its remote config
+
+export const GITHUB_REPO_URL =
+  'https://github.com/lidofinance/ethereum-staking-widget';
 
 export const GITHUB_RAW_MAIN_PATH =
   'https://raw.githubusercontent.com/lidofinance/ethereum-staking-widget/main';
@@ -21,41 +39,3 @@ const IPFS_MANIFEST_URL_OVERRIDE = import.meta.env
 export const REMOTE_CONFIG_MANIFEST_URL =
   IPFS_MANIFEST_URL_OVERRIDE ||
   GITHUB_RAW_MAIN_PATH + '/REMOTE_CONFIG_MANIFEST.json';
-
-invariant(
-  !(!config.developmentMode && IPFS_MANIFEST_URL_OVERRIDE),
-  'Overriding IPFS config path is only allowed in development mode',
-);
-// Superbridge deep link: the token pair and the direction come from query params
-const WSTETH_MAINNET = '0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0';
-const WSTETH_BY_L2: Record<
-  'unichain' | 'optimism',
-  { chainId: number; address: string }
-> = {
-  unichain: {
-    chainId: unichain.id,
-    address: '0xc02fE7317D4eb8753a02c35fe019786854A92001',
-  },
-  optimism: {
-    chainId: optimism.id,
-    address: '0x1F32b1c2345538c0c6f582fCB022739c4A194Ebb',
-  },
-};
-
-export const superbridgeWstethLink = (
-  l2: keyof typeof WSTETH_BY_L2,
-  direction: 'to-l2' | 'to-mainnet',
-) => {
-  const { chainId, address } = WSTETH_BY_L2[l2];
-  const [from, to] =
-    direction === 'to-l2'
-      ? [
-          { chainId: 1, address: WSTETH_MAINNET },
-          { chainId, address },
-        ]
-      : [
-          { chainId, address },
-          { chainId: 1, address: WSTETH_MAINNET },
-        ];
-  return `https://superbridge.app/?fromChainId=${from.chainId}&toChainId=${to.chainId}&fromTokenAddress=${from.address}&toTokenAddress=${to.address}`;
-};

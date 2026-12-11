@@ -6,6 +6,7 @@ import { useDappStatus } from 'modules/web3';
 
 import { getGGVTellerContract } from '../../contracts';
 import { useGGVAvailable } from '../../hooks/use-ggv-available';
+import { GGV_QUERY_SCOPE } from '../../consts';
 
 export const useGGVUserShareState = () => {
   const { address } = useDappStatus();
@@ -13,7 +14,7 @@ export const useGGVUserShareState = () => {
   const { isGGVAvailable } = useGGVAvailable();
 
   return useQuery({
-    queryKey: ['ggv', 'share-state', { address }],
+    queryKey: [GGV_QUERY_SCOPE, 'share-state', { address }],
     enabled: address && isGGVAvailable,
     queryFn: async () => {
       invariant(publicClient);

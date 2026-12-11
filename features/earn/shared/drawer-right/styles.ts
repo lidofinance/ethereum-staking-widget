@@ -1,14 +1,25 @@
 import styled from 'styled-components';
+import { Drawer } from '@lidofinance/lido-app-ui';
 
-export const DrawerDescription = styled.div`
-  font-size: ${({ theme }) => theme.fontSizesMap.xs}px;
-  font-weight: 400;
-  line-height: 24px;
+export const DRAWER_WIDTH = 500;
+
+// the library drawer; a bottom sheet from 600px down
+export const DrawerRightPanel = styled(Drawer)`
+  &:focus {
+    outline: none;
+  }
 `;
 
-export const DrawerRightText = styled.div`
-  font-size: ${({ theme }) => theme.fontSizesMap.xs}px;
-  font-weight: 400;
-  line-height: 24px;
-  color: var(--lido-color-textSecondary);
+export const DrawerRightContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-32);
+  padding-bottom: var(--lido-app-ui-space-8);
+  color: var(--lido-app-ui-color-text-secondary);
+`;
+
+export const DrawerRightFooter = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-12);
 `;

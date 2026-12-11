@@ -12,12 +12,6 @@
  * tsconfig aliases are unavailable): the prerender stays a pure data
  * pipeline, wallet SDKs never load at build time.
  */
-import {
-  CLAIM_FAQ,
-  REQUEST_FAQ,
-  type FaqEntry,
-} from '../features/withdrawals/withdrawals-faq/faq-data';
-
 export interface PageMetaInput {
   title?: string;
   description?: string;
@@ -29,15 +23,6 @@ export interface PageMetaInput {
    * handles `og:image` substitutes it at response time.
    */
   jsonLd?: Record<string, unknown>;
-  /**
-   * FAQ entries rendered INTO THE PRERENDERED BODY (`#root`) as static
-   * semantic HTML + exposed as FAQPage JSON-LD. Safe by construction: the
-   * client mounts via `createRoot`, which REPLACES `#root` content on
-   * mount — nothing is hydrated, so the "no non-empty prerendered body"
-   * hydration invariant is not violated; worst case is a brief unstyled
-   * flash before React takes over.
-   */
-  faq?: FaqEntry[];
 }
 
 /** A single `<head>` tag in a transport-neutral shape. `title` is special-cased. */
@@ -64,7 +49,7 @@ export const DEFAULT_DESCRIPTION =
   'rewards in just a few clicks.';
 
 /**
- * Build the per-route head tags. `path` (e.g. `'/wrap/unwrap'`) drives the
+ * Build the per-route head tags. `path` (e.g. `'/stake/wrap'`) drives the
  * `<link rel="canonical">`; pass `undefined` to skip it (IPFS build).
  */
 export const pageMeta = (
@@ -93,51 +78,21 @@ export const pageMeta = (
   return tags;
 };
 
-// ---- FAQ serializers ----
-
-const stripHtml = (html: string): string =>
-  html
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** schema.org FAQPage from the entries (answers as plain text). */
-const faqPageJsonLd = (entries: FaqEntry[]): Record<string, unknown> => {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: entries.map((entry) => ({
-      '@type': 'Question',
-      name: entry.question,
-      acceptedAnswer: { '@type': 'Answer', text: stripHtml(entry.answerHtml) },
-    })),
-  };
-};
-
-/**
- * Static FAQ markup for the prerendered body. Plain semantic HTML — no
- * classes/styles on purpose: it exists for crawlers and no-JS readers and
- * is replaced wholesale when React mounts into `#root`.
- */
-export const faqSectionHtml = (entries: FaqEntry[]): string => {
-  const items = entries
-    .map((entry) => {
-      const anchor = entry.id ? ` id="${entry.id}"` : '';
-      return `<h3${anchor}>${entry.question}</h3>\n${entry.answerHtml}`;
-    })
-    .join('\n');
-  return `<section aria-label="FAQ">\n<h2>FAQ</h2>\n${items}\n</section>`;
-};
-
 // ---- Route → meta map: the prerender route list + per-page head ----
 
-const EARN_VAULTS = ['ggv', 'dvv', 'strategy', 'eth', 'usd'] as const;
-const EARN_ACTIONS = ['deposit', 'withdraw'] as const;
+// legacy vaults are closed for deposits: their deposit page redirects
+const EARN_VAULT_ACTIONS = {
+  eth: ['deposit', 'withdraw'],
+  usd: ['deposit', 'withdraw'],
+  ggv: ['withdraw'],
+  dvv: ['withdraw'],
+  strategy: ['withdraw'],
+} as const;
 
 const earnRouteMeta = (): Record<string, PageMetaInput> => {
   const out: Record<string, PageMetaInput> = {};
-  for (const vault of EARN_VAULTS) {
-    for (const action of EARN_ACTIONS) {
+  for (const [vault, actions] of Object.entries(EARN_VAULT_ACTIONS)) {
+    for (const action of actions) {
       const label = vault.toUpperCase();
       out[`/earn/${vault}/${action}`] = {
         title: `${label} ${action} | Earn | Lido`,
@@ -149,12 +104,9 @@ const earnRouteMeta = (): Record<string, PageMetaInput> => {
 };
 
 /**
- * Routes prerendered for SEO and their per-page meta. Mirrors the static,
- * non-redirect URL surface of `app/router.tsx`. Redirect-only routes
- * (`/withdrawals`, `/earn/:vault`) and the IPFS-only `/settings` are
- * omitted: the SPA fallback still serves them, just without a tailored
- * head. NOTE: titles/descriptions must match what the route components set
- * via `<Head>` (they own the runtime `<title>`).
+ * Routes prerendered for SEO and their per-page meta: the non-redirect pages
+ * of `app/router.tsx`. Titles and descriptions match what the route
+ * components set through Helmet (they own the runtime `<title>`).
  */
 export const ROUTE_META: Record<string, PageMetaInput> = {
   '/': {
@@ -169,31 +121,20 @@ export const ROUTE_META: Record<string, PageMetaInput> = {
       sameAs: ['https://twitter.com/lidofinance', 'https://lido.fi'],
     },
   },
-  '/wrap': {
+  '/stake/withdraw': {
+    title: 'Withdraw | Lido',
+    description:
+      'Request stETH or wstETH withdrawal to ETH from the Lido protocol, ' +
+      'or claim ETH from completed requests.',
+  },
+  '/stake/wrap': {
     title: 'Wrap | Lido',
     description:
       'Wrap stETH into wstETH — the non-rebasing variant of Lido’s ' +
       'liquid staking token, used across DeFi integrations.',
   },
-  '/wrap/unwrap': {
-    title: 'Wrap | Lido',
-    description: 'Unwrap wstETH back to stETH on Lido.',
-  },
-  '/withdrawals/request': {
-    title: 'Withdrawals | Lido',
-    description:
-      'Request stETH or wstETH withdrawal to ETH from the Lido protocol.',
-    faq: REQUEST_FAQ,
-    jsonLd: faqPageJsonLd(REQUEST_FAQ),
-  },
-  '/withdrawals/claim': {
-    title: 'Withdrawals | Lido',
-    description: 'Claim ETH from completed Lido withdrawal requests.',
-    faq: CLAIM_FAQ,
-    jsonLd: faqPageJsonLd(CLAIM_FAQ),
-  },
-  '/rewards': {
-    title: 'Track your Ethereum staking rewards | Lido',
+  '/stake/rewards': {
+    title: 'Reward History | Lido',
     description:
       'Keep track of your daily Ethereum staking rewards using our stETH ' +
       'reward tracker. View stETH balances, historical rewards and transfers.',
@@ -206,6 +147,10 @@ export const ROUTE_META: Record<string, PageMetaInput> = {
     description:
       'Deploy ETH and USD stablecoins into DeFi vaults for on-chain yield ' +
       "through the world's leading protocols.",
+  },
+  '/portfolio': {
+    title: 'Portfolio | Lido',
+    description: 'Track your Lido positions and other holdings in one place.',
   },
   ...earnRouteMeta(),
 };
