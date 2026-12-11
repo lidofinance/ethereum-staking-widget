@@ -7,6 +7,7 @@ import nProgress from 'nprogress';
 import { Fonts, LidoUIHead, ToastContainer } from '@lidofinance/lido-ui';
 
 import { config } from 'config';
+import { readEmbeddedManifest } from 'config/external-config';
 import { SecurityStatusBanner } from 'features/ipfs';
 import { QaDebugGate } from 'features/qa-debug';
 import { Providers } from 'providers';
@@ -15,6 +16,9 @@ import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
 import '@lidofinance/lido-app-ui/index.css';
 
 nProgress.configure({ showSpinner: false });
+
+// read once: the element does not change after the page load
+const embeddedManifest = readEmbeddedManifest();
 
 /**
  * Route-change progress bar. Replaces `utils/nprogress.ts`, which listened
@@ -47,7 +51,7 @@ const NavigationProgress = (): null => {
  */
 export default function RouterLayout() {
   return (
-    <Providers>
+    <Providers prefetchedManifest={embeddedManifest}>
       <Helmet>
         <meta name="currentChain" content={String(config.defaultChain)} />
       </Helmet>

@@ -146,7 +146,6 @@ const MANIFEST = {
     z.boolean(),
   ),
   useValidationFile: entry('VALIDATION_FILE_PATH', Boolean, z.boolean()),
-  useConfigManifestFile: entry('CONFIG_MANIFEST_PATH', Boolean, z.boolean()),
   prefillUnsafeElRpcUrls: entry(
     (env) =>
       Object.fromEntries(

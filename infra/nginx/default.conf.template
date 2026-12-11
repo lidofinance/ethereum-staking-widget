@@ -95,7 +95,8 @@ server {
     sub_filter_once off;
     # Inline runtime env: the build ships the window-env data element as
     # `<!--#include virtual="/window-env.json" -->` and SSI splices in the
-    # plain-JSON file written by entrypoint.mjs at boot
+    # plain-JSON file written by entrypoint.mjs at boot; the config-manifest
+    # data element is spliced from /__ssi/config-manifest the same way
     ssi on;
     # text/html is sub_filter's built-in default (relisting it makes nginx
     # warn about a duplicate MIME type). sitemap.xml is text/xml (some
@@ -111,6 +112,32 @@ server {
   location = /window-env.json {
     internal;
     alias /var/cache/nginx/window-env.json;
+  }
+
+  # Live config manifest for the SSI include in index.html: the first render
+  # uses it, the bundled copy is only for an unreachable api. `internal`:
+  # subrequests only. Short timeouts so a slow api cannot hold the HTML; any
+  # error becomes an empty body and the SPA falls back to the bundled copy.
+  location = /__ssi/config-manifest {
+    internal;
+    proxy_pass http://staking_widget_api/api/config-manifest;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    # spliced into the HTML as-is: no compressed body
+    proxy_set_header Accept-Encoding "";
+    proxy_connect_timeout 1s;
+    proxy_send_timeout 1s;
+    proxy_read_timeout 2s;
+    proxy_intercept_errors on;
+    error_page 400 403 404 429 500 502 503 504 = @config_manifest_unavailable;
+  }
+
+  location @config_manifest_unavailable {
+    return 204;
   }
 
   # Health probe. No security-headers include on purpose: plaintext probe

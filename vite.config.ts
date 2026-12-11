@@ -7,6 +7,7 @@ import svgrPlugin from 'vite-plugin-svgr';
 import sriPlugin from 'vite-plugin-sri-gen';
 import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 
+import { configManifestEmbedPlugin } from './scripts/vite/config-manifest-embed-plugin';
 import { emitImportMapCspHashPlugin } from './scripts/vite/emit-import-map-csp-hash-plugin';
 import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
 import { injectJsonLdPlugin } from './scripts/vite/inject-json-ld-plugin';
@@ -69,6 +70,8 @@ export default defineConfig({
     // index.html placeholder for the nginx entrypoint (see the plugin for
     // the full contract).
     windowEnvPlugin(root, isIpfs),
+    // Live config manifest: nginx SSI in web builds, emptied in dev/IPFS
+    configManifestEmbedPlugin(root, isIpfs),
     // SEO. Web build: HEAD-ONLY prerender — per-route <head> emitted into
     // static per-route index.html files, body stays the SPA bootstrap
     // (never hydrated) + sitemap.xml + JSON-LD. IPFS build: single

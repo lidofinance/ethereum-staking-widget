@@ -36,6 +36,9 @@
     <script type="application/json" id="window-env"><!--#include virtual="/window-env.json" --></script>
     <!-- prettier-ignore -->
     <script>window.__env__=JSON.parse(document.getElementById("window-env").textContent)</script>
+    <!-- Live config manifest via nginx SSI; empty in dev/IPFS or if the api is down -->
+    <!-- prettier-ignore -->
+    <script type="application/json" id="config-manifest"><!--#config errmsg="" --><!--#include virtual="/__ssi/config-manifest" --></script>
   </head>
   <body>
     <div id="root"></div>

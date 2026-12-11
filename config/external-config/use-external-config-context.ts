@@ -20,10 +20,9 @@ import { getProductPagesOverride } from './products';
 import { useProductsUrlState } from './use-products-url-state';
 import type { ExternalConfig, ManifestConfig, ManifestEntry } from './types';
 
-// IPFS builds (no backend) and legacy builds (no CONFIG_MANIFEST_PATH) fetch
-// the manifest from github; file mode serves it from the own API route
+// Own api in web builds (it reads the file or github itself); IPFS has no backend
 const getManifestUrl = (): string => {
-  if (config.ipfsMode || !config.useConfigManifestFile) {
+  if (config.ipfsMode) {
     return REMOTE_CONFIG_MANIFEST_URL;
   }
 

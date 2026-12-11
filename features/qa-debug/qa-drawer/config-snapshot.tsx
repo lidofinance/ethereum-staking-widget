@@ -2,6 +2,7 @@ import { FC } from 'react';
 import { Accordion, Button, ToastSuccess } from '@lidofinance/lido-ui';
 
 import { config, useConfig } from 'config';
+import { readEmbeddedManifest } from 'config/external-config';
 
 import { CodeBlock, SectionStack, SnapshotActions } from './styles';
 
@@ -34,6 +35,8 @@ export const ConfigSnapshot: FC = () => {
     ['config', config],
     ['window.__env__', window.__env__],
     ['external config (manifest)', manifest],
+    // null: no live manifest in the HTML (SSI failed, dev or IPFS)
+    ['embedded manifest (SSI)', readEmbeddedManifest() ?? null],
   ];
 
   return (

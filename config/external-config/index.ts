@@ -17,6 +17,7 @@ export {
   getLocalFallbackManifest,
 } from './utils';
 export { isDisabledPath } from './disabled-path';
+export { readEmbeddedManifest } from './read-embedded-manifest';
 export {
   ManifestSchema,
   ManifestEntrySchema,

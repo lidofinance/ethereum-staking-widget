@@ -11,8 +11,9 @@ import { ROUTES } from '../consts.js';
 /**
  * Serves the config manifest from the same source the server itself reads:
  * the CONFIG_MANIFEST_PATH file or the cached remote manifest — port of
- * `pages/api/config-manifest.ts`. The SPA fetches this route instead of
- * github raw when `useConfigManifestFile` is set (window.__env__).
+ * `pages/api/config-manifest.ts`. The web SPA fetches it at runtime, and
+ * nginx embeds it into every HTML response via SSI (index.html), so the
+ * first render uses the live manifest, not the bundled fallback.
  */
 
 // CACHE_EXTERNAL_MANIFEST_HEADERS from config/groups/cache.ts
@@ -26,6 +27,9 @@ export const configManifestRoute: FastifyPluginAsync = async (fastify) => {
     // lets probes distinguish a degraded manifest from a healthy one
     reply.header('x-manifest-source', getLastManifestSource());
     applyCacheControl(reply, CACHE_EXTERNAL_MANIFEST_HEADERS);
-    return manifest;
+    // `<` escaped: the body is spliced into a <script> element of the HTML
+    return reply
+      .type('application/json; charset=utf-8')
+      .send(JSON.stringify(manifest).replace(/</g, '\\u003C'));
   });
 };

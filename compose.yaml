@@ -23,9 +23,8 @@ services:
     environment:
       # File-mount features are host-filesystem-coupled — off by default
       # locally (see the api service note below). Blanked here too so the
-      # SPA's presence flags agree with what the api actually has.
+      # SPA's presence flag agrees with what the api actually has.
       VALIDATION_FILE_PATH: ''
-      CONFIG_MANIFEST_PATH: ''
     depends_on:
       - staking-widget-api
 
