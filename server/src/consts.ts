@@ -5,7 +5,6 @@ export const ROUTES = {
     geo: '/api/geo',
     rewards: '/api/rewards',
     rpc: '/api/rpc',
-    swapOneInch: '/api/swap/one-inch',
     validation: '/api/validation',
     health: '/api/health',
     readiness: '/api/readiness',

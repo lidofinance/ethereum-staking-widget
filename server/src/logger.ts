@@ -25,11 +25,7 @@ const RPC_URL_VALUES = [
   ]),
 ];
 
-const patterns = [
-  ...commonPatterns,
-  ...RPC_URL_VALUES,
-  config.ONE_INCH_API_KEY,
-].filter(Boolean);
+const patterns = [...commonPatterns, ...RPC_URL_VALUES].filter(Boolean);
 export const mask = satanizer(patterns);
 
 export const loggerOptions = {

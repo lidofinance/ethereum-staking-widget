@@ -19,10 +19,12 @@ import TokenStrethIcon from './token-streth.svg?react';
 import IconChartColumnIncreasingRaw from './icon-chart-column-increasing.svg?react';
 import IconChartPieRaw from './icon-chart-pie.svg?react';
 import IconRotateCwRaw from './icon-rotate-cw.svg?react';
+import IconSparkles from './icon-sparkles.svg?react';
 import PartnerNethermindIconCircle from './partner-nethermind-icon-circle.svg?react';
 import PartnerUltrafieldsIconCircle from './partner-ultra-fields-icon-circle.svg?react';
 import PartnerVedaIconCircle from './partner-veda-icon-circle.svg?react';
 import TokenEthIcon from './token-eth.svg?react';
+import TokenWethIcon from './token-weth.svg?react';
 
 const themedFill = css`
   path,
@@ -61,9 +63,11 @@ export {
   TokenDvstethIcon,
   TokenStrethIcon,
   TokenEthIcon,
+  TokenWethIcon,
   IconChartColumnIncreasing,
   IconChartPie,
   IconRotateCw,
+  IconSparkles,
   PartnerNethermindIconCircle,
   PartnerUltrafieldsIconCircle,
   PartnerVedaIconCircle,

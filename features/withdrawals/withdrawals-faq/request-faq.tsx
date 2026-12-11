@@ -18,7 +18,7 @@ export const RequestFaq: React.FC = () => {
   const onClickHandler = useMatomoEventHandle();
 
   return (
-    <Section title="FAQ" onClick={onClickHandler}>
+    <Section title="FAQ" data-snow-items="block" onClick={onClickHandler}>
       <FaqList entries={REQUEST_FAQ.slice(0, dynamicAt)} />
       <UnstakeAmountBoundaries />
       <FaqList entries={REQUEST_FAQ.slice(dynamicAt)} />

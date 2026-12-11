@@ -1,25 +1,33 @@
-# Alpine is pinned so the same source produces the same base layer over time.
+ARG DHI_NODE_IMAGE=docker.io/lidofinance/dhi-node
+ARG NODE_VERSION=24.22.3
 ARG ALPINE_VERSION=3.24
+
+ARG DHI_DEV_DIGEST=sha256:665a173e7d07f3707c68311c6722c91a4524eb7ffd09fe8f400f62fa12d81fd8
+ARG DHI_RUNTIME_DIGEST=sha256:4544851709621aa77a18134101ef4cd6af39233cf57bdfe2adcc17e2e72866db
 
 # Full dependency tree. Kept in its own stage so editing source does not
 # re-install. --mode=skip-build: the optional native modules (bufferutil,
 # utf-8-validate, keccak, unrs-resolver) have no toolchain here and are not
 # needed at runtime.
-FROM node:24-alpine${ALPINE_VERSION} AS deps
+FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}-dev@${DHI_DEV_DIGEST} AS deps
 
 WORKDIR /app
 
 # .yarn/releases is the committed yarn pinned by yarnPath in .yarnrc.yml;
-# the stock Yarn 1 from the node image delegates to it — no corepack needed
+# the Yarn launcher from the DHI dev image delegates to it
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn/releases .yarn/releases
 
-RUN yarn install --immutable --mode=skip-build && yarn cache clean --all
+RUN YARN_HTTP_RETRY=0 \
+    YARN_NETWORK_CONCURRENCY=5 \
+    YARN_HTTP_TIMEOUT=120000 \
+    yarn install --immutable --mode=skip-build \
+    && yarn cache clean --all
 
 # Production-only tree for the final image. Independent of `deps` (it needs the
 # manifests only) so BuildKit builds both installs in parallel. The root
 # postinstall is husky, a devDependency — drop it so the install does not fail.
-FROM node:24-alpine${ALPINE_VERSION} AS prod-deps
+FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}-dev@${DHI_DEV_DIGEST} AS prod-deps
 
 WORKDIR /app
 
@@ -27,30 +35,28 @@ COPY package.json yarn.lock .yarnrc.yml ./
 COPY .yarn/releases .yarn/releases
 
 RUN node -e "const p=require('./package.json'); delete p.scripts.postinstall; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2))" \
-  && YARN_ENABLE_SCRIPTS=false yarn workspaces focus --production --all \
+  && YARN_HTTP_RETRY=0 \
+     YARN_NETWORK_CONCURRENCY=5 \
+     YARN_HTTP_TIMEOUT=120000 \
+     YARN_ENABLE_SCRIPTS=false \
+     yarn workspaces focus --production --all \
   && yarn cache clean --all
 
-FROM node:24-alpine${ALPINE_VERSION} AS build
-
-# Passed by the Harbor build workflow; empty elsewhere, which leaves the
-# REPLACE_WITH_* placeholders in build-info.json untouched.
-ARG BUILD_VERSION=
-ARG BUILD_BRANCH=
-ARG BUILD_COMMIT=
+FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}-dev@${DHI_DEV_DIGEST} AS build
 
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-RUN if [ -n "$BUILD_VERSION" ]; then sed -i "s|REPLACE_WITH_VERSION|$BUILD_VERSION|" build-info.json; fi \
-  && if [ -n "$BUILD_BRANCH" ]; then sed -i "s|REPLACE_WITH_BRANCH|$BUILD_BRANCH|" build-info.json; fi \
-  && if [ -n "$BUILD_COMMIT" ]; then sed -i "s|REPLACE_WITH_COMMIT|$BUILD_COMMIT|" build-info.json; fi
+# Remove build-only webpack cache and prepare the runtime env directory.
+# public/runtime is excluded by .dockerignore and generated on startup.
+RUN NODE_NO_BUILD_DYNAMICS=true yarn build \
+    && rm -rf /app/.next/cache /app/public/runtime \
+    && mkdir -p /app/public/runtime
 
-RUN NODE_NO_BUILD_DYNAMICS=true yarn build
-
-# final image
-FROM node:24-alpine${ALPINE_VERSION} AS base
+# Minimal DHI runtime image
+FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}@${DHI_RUNTIME_DIGEST} AS base
 
 WORKDIR /app
 
@@ -58,8 +64,8 @@ WORKDIR /app
 COPY --from=prod-deps /app/node_modules ./node_modules
 # node must own .next: ISR revalidation writes back into .next/server/pages
 # wherever the root filesystem is writable (the docker/compose deploys)
-COPY --from=build --chown=node:node /app/.next ./.next
-COPY --from=build /app/public ./public
+COPY --from=build --chown=1000:1000 /app/.next ./.next
+COPY --from=build --chown=1000:1000 /app/public ./public
 COPY --from=build /app/build-info.json ./build-info.json
 # Runtime entrypoints: next.config.mjs is re-evaluated by the custom server,
 # pulling in scripts/ and env-dynamics. package.json for `"type": "module"`.
@@ -69,19 +75,12 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/server.mjs /app/next.config.mjs /app/env-dynamics.mjs /app/next-logger.config.cjs ./
 COPY --from=build /app/scripts ./scripts
 
-# public/runtime is where startup injects runtime env vars; the k8s chart mounts
-# an emptyDir here, so the rest of the root filesystem can stay read-only
-RUN rm -rf /app/public/runtime && mkdir /app/public/runtime && chown node /app/public/runtime
-
-USER node
-
 EXPOSE 3000
 
-# busybox wget, so no extra apk package floats against the Alpine repos
+# DHI runtime has no shell or wget.
+# Keep for compatibility with legacy infrastructure.
 HEALTHCHECK --interval=10s --timeout=3s \
-  CMD wget -nv -t1 --spider http://localhost:3000/api/health || exit 1
+    CMD ["node", "-e", "fetch('http://127.0.0.1:' + (process.env.PORT || '3000') + '/api/health', { signal: AbortSignal.timeout(2500) }).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
 
-# Same runner as `yarn start`, without yarn: the stock Yarn 1 launcher would be
-# PID 1 and exits as soon as it forwards SIGTERM, which kills the server before
-# it can drain. The script execs node, so node is PID 1 and handles the signal.
-CMD ["sh", "scripts/start-prod.sh"]
+# DHI runtime already runs as non-root (UID/GID 1000:1000).
+CMD ["node", "--no-warnings=ExperimentalWarning", "scripts/entrypoint-prod.mjs"]

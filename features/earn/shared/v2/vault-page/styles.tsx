@@ -2,7 +2,9 @@ import { Tabs } from '@lidofinance/lido-ui';
 import styled from 'styled-components';
 import { Link } from 'shared/components/link';
 
-export const Layout = styled.div`
+// Text and charts sit right on the page background.
+// data-winter-veil: the holiday theme lays a veil under them
+export const Layout = styled.div.attrs({ 'data-winter-veil': true })`
   display: grid;
   grid-template-columns: 1fr minmax(358px, 396px);
   column-gap: 100px;

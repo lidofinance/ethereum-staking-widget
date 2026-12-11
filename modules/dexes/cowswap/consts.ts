@@ -3,6 +3,8 @@ import { config } from 'config';
 import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
 import { resolveCowswapBaseUrl } from 'scripts/csp/content-security-policy.mjs';
 
+export { PARTNER_FEE_BPS, PARTNER_FEE_PCT } from './partner-fee';
+
 export const COWSWAP_WIDGET_ALLOWED_RPC_METHODS = new Set([
   // read-only
   'eth_accounts',
@@ -28,7 +30,6 @@ export const COWSWAP_WIDGET_ALLOWED_RPC_METHODS = new Set([
 
 export const SLIPPAGE_TOTAL_BPS = 10_000; // 100% (bps)
 export const MAX_SLIPPAGE = 300; // 3% (bps)
-export const PARTNER_FEE_BPS = 30; // 0.3% — Lido DAO treasury
 export const MAX_PRICE_IMPACT_PERCENT = 3; // 3%
 // just above the widget-lib 30s load timeout: a backup when its error callback is lost
 export const COWSWAP_WIDGET_LOADING_TIMEOUT_MS = 1_000 * 35; // 35 seconds
@@ -59,5 +60,7 @@ export const COWSWAP_APPDATA_API = (appDataHex: string, environment: string) =>
   `${COWSWAP_API_BASE_URL}/${environment}/api/v1/app_data/${appDataHex}`;
 export const COWSWAP_ORDER_API = (orderUID: string, environment: string) =>
   `${COWSWAP_API_BASE_URL}/${environment}/api/v1/orders/${orderUID}`;
+export const COWSWAP_QUOTE_API = (environment: string) =>
+  `${COWSWAP_API_BASE_URL}/${environment}/api/v1/quote`;
 
 export const COWSWAP_API_TIMEOUT_MS = 30_000; // 30 seconds

@@ -13,6 +13,7 @@ import { IPFSInfoBox } from 'features/ipfs/ipfs-info-box';
 import { AmountBanner } from 'shared/banners/amount-banners';
 import { useDappStatus } from 'modules/web3';
 
+import { WinterHeaderControls } from 'shared/components/winter-theme';
 import { getChainColor } from 'utils/get-chain-color';
 
 import { ChainSwitcher } from '../chain-switcher';
@@ -62,6 +63,7 @@ export const HeaderActions: FC = () => {
       {(config.ipfsMode || rpcSettingsPageOnInfraIsEnabled) && (
         <HeaderSettingsButton />
       )}
+      <WinterHeaderControls />
       {!queryTheme && <ThemeTogglerStyled data-testid="themeToggler" />}
       {config.ipfsMode && (
         <BannerOnlyDesktopWrapper>

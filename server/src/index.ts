@@ -29,7 +29,6 @@ import { cspReportRoute } from './routes/csp-report.js';
 import { rewardsRoute } from './routes/rewards.js';
 import { validationRoute } from './routes/validation.js';
 import { rpcRoute } from './routes/rpc.js';
-import { oneInchRoute } from './routes/one-inch.js';
 import { readinessRoute } from './routes/readiness.js';
 import { geoRoute } from './routes/geo.js';
 import { configManifestRoute } from './routes/config-manifest.js';
@@ -90,7 +89,6 @@ const start = async (): Promise<void> => {
   await fastify.register(rewardsRoute);
   await fastify.register(validationRoute);
   await fastify.register(rpcRoute);
-  await fastify.register(oneInchRoute);
   await fastify.register(geoRoute);
   await fastify.register(configManifestRoute);
 

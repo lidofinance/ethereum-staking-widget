@@ -10,7 +10,7 @@ export const ClaimFaq: React.FC = () => {
   const onClickHandler = useMatomoEventHandle();
 
   return (
-    <Section title="FAQ" onClick={onClickHandler}>
+    <Section title="FAQ" data-snow-items="block" onClick={onClickHandler}>
       <FaqList entries={CLAIM_FAQ} />
     </Section>
   );

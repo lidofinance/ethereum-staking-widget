@@ -1,7 +1,8 @@
 import { FC } from 'react';
 import { useMatch } from 'react-router';
 import { ContainerProps } from '@lidofinance/lido-ui';
-import { useConfig } from 'config';
+
+import { useWinterTheme } from 'shared/components/winter-theme';
 
 import { MainStyle } from './styles';
 import { EARN_PATH } from 'consts/urls';
@@ -13,7 +14,8 @@ import {
 
 export const Main: FC<ContainerProps> = (props) => {
   const { size = 'tight', ...rest } = props;
-  const { featureFlags } = useConfig().externalConfig;
+  // reserved from the flag, known before mount: no jump when the theme mounts
+  const { requested: isWinterThemeEnabled } = useWinterTheme();
 
   const isEarnListPage = !!useMatch(EARN_PATH);
   const vaultMatch = useEarnVaultPageMatch();
@@ -30,7 +32,7 @@ export const Main: FC<ContainerProps> = (props) => {
     <MainStyle
       size={mainSize}
       forwardedAs="main"
-      isHolidayDecorEnabled={featureFlags.holidayDecorEnabled}
+      isWinterThemeEnabled={isWinterThemeEnabled}
       isEarnVault={isEarnVault}
       {...rest}
     />

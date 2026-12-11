@@ -7,8 +7,8 @@
  * - the build-time prerender (`shared/seo.ts`) — static body HTML +
  *   FAQPage JSON-LD for crawlers and no-JS readers.
  *
- * Kept import-free on purpose (this module loads inside vite.config.ts,
- * where tsconfig path aliases are unavailable):
+ * Imports only dependency-free modules by relative path (this module loads
+ * inside vite.config.ts, where tsconfig path aliases are unavailable):
  * - answers are limited HTML strings (p, ul/ol/li, b, span, a[href],
  *   data-matomo attributes for the delegated click tracking);
  * - internal tab links use absolute paths (upgraded to SPA navigation by
@@ -22,6 +22,8 @@
  * (`list/unstake-amount-boundaries.tsx`) and is excluded from the static
  * prerender.
  */
+
+import { PARTNER_FEE_PCT } from '../../../modules/dexes/cowswap/partner-fee';
 
 export interface FaqEntry {
   /** Anchor id (drives AccordionNavigatable deep-linking at runtime). */
@@ -62,28 +64,28 @@ const WHAT_ARE_MY_OPTIONS: FaqEntry = {
   id: 'whatAreMyOptions',
   question: 'What are my options to exit staking?',
   answerHtml:
-    '<p>Users have two ways to exit their staked position:</p>' +
+    '<p>You can exit your staked position in two ways:</p>' +
     '<ol>' +
-    '<li><b>Withdraw via Lido Withdrawals</b> - unstake and receive ETH at a 1:1 ratio after the withdrawal waiting period</li>' +
-    '<li><b>Swap via CowSwap</b> - instantly exchange stETH or wstETH into other tokens directly using CowSwap through the Lido UI</li>' +
+    '<li><b>Withdraw</b> — unstake via Lido Withdrawals and receive ETH 1:1 after the withdrawal waiting period.</li>' +
+    '<li><b>Swap</b> — instantly swap your stETH or wstETH for other tokens with Instant Swap, powered by CoW Swap.</li>' +
     '</ol>',
 };
 
-const WHAT_IS_THE_DIFFERENCE: FaqEntry = {
+export const WHAT_IS_THE_DIFFERENCE: FaqEntry = {
   id: 'whatIsTheDifference',
   question: 'What is the difference between withdrawal and swap?',
   answerHtml:
-    '<p><b>Withdrawal via Lido:</b></p>' +
-    '<ol><li>ETH at a fixed 1:1 rate</li><li>Requires waiting time (typically 1–5 days)</li><li>No price impact</li><li>Subject to queue and protocol conditions</li></ol>' +
-    '<p><b>Swap via CowSwap:</b></p>' +
-    '<ol><li>Instant execution</li><li>No waiting period</li><li>Market-based rate (may differ from 1:1)</li><li>Access to multiple assets</li><li>Powered by CowSwap</li></ol>',
+    '<p><b>Withdrawal via Lido Withdrawals:</b></p>' +
+    '<ul><li>Receive ETH 1:1 for stETH (subject to protocol conditions)</li><li>Two steps: request, then claim</li><li>Waiting time, typically 1–5 days</li><li>No protocol fees (network costs only)</li></ul>' +
+    '<p><b>Swap powered by CoW Swap:</b></p>' +
+    `<ul><li>Market rate, which may differ from 1:1</li><li>Instant execution</li><li>Swap for a range of tokens</li><li>${PARTNER_FEE_PCT}% Lido fee, plus network costs</li></ul>`,
 };
 
 const WHICH_ASSETS: FaqEntry = {
   id: 'whichAssets',
   question: 'Which assets can I receive when using swap?',
   answerHtml:
-    '<p>When using CowSwap, you can swap your stETH or wstETH into: ETH, WETH, USDC, USDT, USDS and WBTC.</p>',
+    '<p>With Instant Swap, you can swap your stETH or wstETH for a range of supported tokens.</p>',
 };
 
 const HOW_DOES_WITHDRAWALS_WORK: FaqEntry = {
@@ -106,26 +108,26 @@ const HOW_DO_I_SWAP: FaqEntry = {
   id: 'howDoISwap',
   question: 'How do I swap my stETH or wstETH?',
   answerHtml:
-    '<p>In the Lido UI, select the DEX option powered by CowSwap, choose the token you want to receive, and confirm the transaction in your wallet. The swap will be executed without a withdrawal waiting period.</p>',
+    '<p>In the Lido interface, open Instant Swap, enter the amount, choose the token you want to receive, and confirm in your wallet. There’s no withdrawal waiting period.</p>',
 };
 
 const CONVERT_STETH: FaqEntry = {
-  question: 'Can I transform my stETH to ETH?',
+  question: 'Can I convert my stETH to ETH?',
   answerHtml:
-    '<p>Yes, stakers can:</p>' +
+    '<p>Yes, in two ways:</p>' +
     '<ol>' +
-    '<li>transform their stETH to ETH 1:1 using the <a href="/withdrawals/request">Request</a> and <a href="/withdrawals/claim">Claim</a> tabs.</li>' +
-    '<li>swap stETH to ETH instantly via CowSwap</li>' +
+    '<li>Withdraw via Lido Withdrawals and receive ETH 1:1 after the waiting period.</li>' +
+    '<li>Swap stETH for ETH instantly with Instant Swap, at the market rate.</li>' +
     '</ol>',
 };
 
 const CONVERT_WSTETH: FaqEntry = {
-  question: 'Can I transform my wstETH to ETH?',
+  question: 'Can I convert my wstETH to ETH?',
   answerHtml:
-    '<p>Yes, you can:</p>' +
+    '<p>Yes, in two ways:</p>' +
     '<ol>' +
-    '<li>transform your wstETH to ETH using the <a href="/withdrawals/request">Request</a> and <a href="/withdrawals/claim">Claim</a> tabs. In that case note that, under the hood, wstETH will unwrap to stETH first, so your request or swap will be denominated in stETH</li>' +
-    '<li>swap wstETH via CowSwap</li>' +
+    '<li>Withdraw via Lido Withdrawals. Your wstETH is first unwrapped to stETH, so the withdrawal request is denominated in stETH.</li>' +
+    '<li>Swap wstETH for ETH instantly with Instant Swap, at the market rate.</li>' +
     '</ol>',
 };
 
@@ -164,7 +166,7 @@ const REWARDS_AFTER: FaqEntry = {
 const FEE: FaqEntry = {
   question: 'Is there a fee for withdrawal or swap?',
   answerHtml:
-    '<p>There’s no withdrawal fee, but as with any Ethereum interaction, there will be a network gas fee. Lido does not collect a fee when you request a withdrawal. Swaps via CowSwap may include: market pricing differences, solver/execution fees, Lido fee, and Ethereum gas fees.</p>',
+    '<p>There’s no withdrawal fee, but as with any Ethereum interaction, there will be a network gas fee. Lido does not collect a fee when you request a withdrawal. Swaps via CoW Swap may include: market pricing differences, solver/execution fees, Lido fee, and Ethereum gas fees.</p>',
 };
 
 const WAITING_TIME_CHANGED: FaqEntry = {

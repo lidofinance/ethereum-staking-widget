@@ -9,6 +9,7 @@ import PartnerRuntimeLabsIconInverted from './partner-runtime-labs-inverted.svg?
 
 import TokenEthScalableIcon from './token-eth-scalable.svg?react';
 import TokenEthIcon32 from './token-eth-32.svg?react';
+import TokenStethIcon from './token-steth.svg?react';
 import TokenStethScalableIcon from './token-steth-scalable.svg?react';
 import TokenWethIcon from './token-weth.svg?react';
 import TokenWethScalableIcon from './token-weth-scalable.svg?react';
@@ -97,6 +98,7 @@ export {
   VaultSTGIcon,
   TokenEthScalableIcon,
   TokenEthIcon32,
+  TokenStethIcon,
   TokenStethScalableIcon,
   TokenWethIcon,
   TokenWethScalableIcon,

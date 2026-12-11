@@ -1,7 +1,8 @@
 import styled from 'styled-components';
+
+import { Link } from 'shared/components/link';
+
 import BgSrc from 'assets/icons/swap-banner-bg.svg';
-import OpenOcean from 'assets/partner/open-ocean.svg';
-import OneInch from 'assets/partner/oneinch-circle.svg';
 
 export const Wrap = styled.div`
   position: relative;
@@ -25,7 +26,7 @@ export const Wrap = styled.div`
   }
 `;
 
-export const OverlayLink = styled.a`
+export const OverlayLink = styled(Link)`
   display: block;
 
   ${({ theme }) => theme.mediaQueries.md} {
@@ -39,24 +40,6 @@ export const OverlayLink = styled.a`
       display: none;
     }
   }
-`;
-
-export const OpenOceanIcon = styled.img.attrs({
-  src: OpenOcean,
-  alt: 'OpenOcean',
-})`
-  width: 40px;
-  height: 40px;
-  display: block;
-`;
-
-export const OneInchIcon = styled.img.attrs({
-  src: OneInch,
-  alt: '1inch',
-})`
-  display: block;
-  width: 40px;
-  height: 40px;
 `;
 
 export const TextWrap = styled.p`

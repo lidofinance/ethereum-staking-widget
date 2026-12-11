@@ -29,6 +29,39 @@ export const useQueryParamsReferralForm = <
   }, [referral, setValue]);
 };
 
+type UseQueryParamsTokenFormArgs<T extends { token: string }> = {
+  setValue: UseFormSetValue<T>;
+  // Lowercase token key from the URL -> token value of the form
+  tokens: Readonly<Record<string, T['token']>>;
+};
+
+export const useQueryParamsTokenForm = <T extends { token: string }>({
+  setValue,
+  tokens,
+}: UseQueryParamsTokenFormArgs<T>) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    const token = searchParams.get('token');
+    if (token === null) return;
+    try {
+      // Remove the param, so a page reload keeps the user's own choice
+      const rest = new URLSearchParams(searchParams);
+      rest.delete('token');
+      setSearchParams(rest, { replace: true, preventScrollReset: true });
+      // Own keys only: the maps are plain objects, so a name like
+      // `constructor` would otherwise resolve through the prototype
+      const key = token.toLowerCase();
+      const formToken = Object.hasOwn(tokens, key) ? tokens[key] : undefined;
+      if (typeof formToken === 'string') {
+        setValue('token' as Path<T>, formToken as PathValue<T, Path<T>>);
+      }
+    } catch (error) {
+      console.warn('Error setting token value from query params', error);
+    }
+  }, [searchParams, setSearchParams, setValue, tokens]);
+};
+
 type UseQueryParamsAmountFormArgs<T extends { amount: bigint | null }> = {
   setValue: UseFormSetValue<T>;
 };

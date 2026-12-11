@@ -12,6 +12,7 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { useEarnState } from '../shared/hooks/use-earn-state';
 import { DrawerRight } from '../shared/drawer-right';
 import { UpgradeCardVaultsList } from '../shared/upgrade-card-vaults-list';
+import { SmartSuggest } from '../smart-suggest';
 import { EarnInfoBanner } from '../shared/v2/earn-info-banner';
 
 import { VaultCardGGV } from '../vault-ggv/vault-card-ggv-v2';
@@ -23,6 +24,7 @@ import { EthVaultCard } from '../vault-eth';
 import {
   AccordionTitle,
   CardsStack,
+  ListFooter,
   ListSubtitle,
   ListWrapper,
   AccordionTransparentStyled,
@@ -73,6 +75,7 @@ export const EarnVaultsList: FC = () => {
       </ListSubtitle>
       <ListWrapper>
         <EarnInfoBanner />
+        <SmartSuggest />
         <UpgradeCardVaultsList setIsDrawerRightOpen={setIsDrawerRightOpen} />
         <CardsStack>
           {actualVaults.map((vault) => {
@@ -81,35 +84,39 @@ export const EarnVaultsList: FC = () => {
           })}
         </CardsStack>
 
-        {hasDeprecatedVaults && (
-          <AccordionTransparentStyled
-            data-animating={isAccordionAnimating || undefined}
-            onExpand={() => setIsAccordionAnimating(false)}
-            onCollapse={() => setIsAccordionAnimating(false)}
-            summary={
-              <AccordionTitle
-                data-testid="upgrading-vaults"
-                onClick={() => setIsAccordionAnimating(true)}
-              >
-                Legacy vaults
-              </AccordionTitle>
-            }
-            withoutBorder
-            data-testid="deprecated-vaults-list"
-          >
-            <CardsStack>
-              {deprecatedVaults.map((vault) => {
-                const VaultCard = VAULT_CARDS[vault.name];
-                return <VaultCard key={vault.name} />;
-              })}
-            </CardsStack>
-          </AccordionTransparentStyled>
-        )}
+        <ListFooter>
+          {hasDeprecatedVaults && (
+            <AccordionTransparentStyled
+              data-animating={isAccordionAnimating || undefined}
+              onExpand={() => setIsAccordionAnimating(false)}
+              onCollapse={() => setIsAccordionAnimating(false)}
+              summary={
+                <AccordionTitle
+                  data-testid="upgrading-vaults"
+                  onClick={() => setIsAccordionAnimating(true)}
+                >
+                  Legacy vaults
+                </AccordionTitle>
+              }
+              withoutBorder
+              data-testid="deprecated-vaults-list"
+              // collapsed cards would carry snow, and it flickers on toggle
+              data-snow-skip
+            >
+              <CardsStack>
+                {deprecatedVaults.map((vault) => {
+                  const VaultCard = VAULT_CARDS[vault.name];
+                  return <VaultCard key={vault.name} />;
+                })}
+              </CardsStack>
+            </AccordionTransparentStyled>
+          )}
 
-        <DisclaimerSection>
-          <AprDisclaimer mentionAPY />
-          <LegalDisclaimer />
-        </DisclaimerSection>
+          <DisclaimerSection>
+            <AprDisclaimer mentionAPY />
+            <LegalDisclaimer />
+          </DisclaimerSection>
+        </ListFooter>
       </ListWrapper>
       <DrawerRight
         onClose={() => setIsDrawerRightOpen(false)}

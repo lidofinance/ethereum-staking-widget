@@ -28,10 +28,11 @@
     "featureFlags": {
       "dgBannerEnabled": true,
       "rewardsMaintenance": false,
-      "holidayDecorEnabled": false,
+      "holidayDecorEnabled": true,
       "forceAllowance": false,
       "amountBannerEnabled": true,
-      "ggvBulkWithdrawEnabled": true
+      "ggvBulkWithdrawEnabled": true,
+      "earnSmartSuggestEnabled": true
     },
     "earnInfoBanner": {
       "title": "EarnETH and EarnUSD now have two layers of loss protection:",
@@ -42,7 +43,10 @@
       "hiddenIds": []
     },
     "geo": {
-      "limited": ["US"]
+      "limited": ["US", "PA"]
+    },
+    "lendLink": {
+      "enabled": true
     },
     "pages": {
       "/earn": {
@@ -98,7 +102,8 @@
       "featureFlags": {
         "ledgerLiveL2": true,
         "dgBannerEnabled": false,
-        "amountBannerEnabled": false
+        "amountBannerEnabled": false,
+        "earnSmartSuggestEnabled": false
       },
       "pages": {
         "/withdrawals": {

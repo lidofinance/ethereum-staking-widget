@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
+import { parseEther } from 'viem';
+
 import { config } from 'config';
+import { getTokenAddress } from 'config/networks/token-address';
 import { QA_KEYS } from 'consts/qa-keys';
 import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { TOKENS } from 'consts/tokens';
+import { useIsSwapAvailable } from 'features/swap/promo';
+import { COWSWAP_API_NETWORKS } from 'modules/dexes/cowswap/consts';
+import { getCowswapSellQuote } from 'modules/dexes/cowswap/utils';
+import { useDappStatus } from 'modules/web3';
 
-import { getSwapIntegration } from './integrations';
-import type {
-  FetchRateResult,
-  StakeSwapDiscountIntegrationKey,
-  StakeSwapDiscountIntegrationValue,
-} from './types';
+import { getSwapDiscount } from './utils';
 
-const DISCOUNT_THRESHOLD = 1.004;
+const QUOTE_SELL_AMOUNT = parseEther('1');
 const MOCK_LS_KEY = QA_KEYS.discountRate;
 
+// QA: the mock value is the market rate, stETH per 1 ETH before fees
 if (config.enableQaHelpers && typeof window !== 'undefined') {
   (window as any).setMockDiscountRate = (rate?: number) =>
     rate === undefined
@@ -20,40 +24,38 @@ if (config.enableQaHelpers && typeof window !== 'undefined') {
       : localStorage.setItem(MOCK_LS_KEY, rate.toString());
 }
 
-// we show banner if STETH is considerably cheaper to get on dex than staking
-// ETH -> stETH rate > THRESHOLD
-const fetchRate = async (
-  integrationKey: StakeSwapDiscountIntegrationKey,
-): Promise<FetchRateResult & StakeSwapDiscountIntegrationValue> => {
-  const integration = getSwapIntegration(integrationKey);
-  let rate: number;
-  const mock = localStorage.getItem(MOCK_LS_KEY);
-  if (config.enableQaHelpers && mock) {
-    rate = parseFloat(mock);
-  } else {
-    rate = await integration.getRate();
-  }
-  return {
-    ...integration,
-    rate,
-    shouldShowDiscount: rate > DISCOUNT_THRESHOLD,
-    discountPercent: (1 - 1 / rate) * 100,
-  };
-};
-
+// discount percent for buying stETH on the swap page, null when it is too small
 export const useSwapDiscount = () => {
+  const { chainId } = useDappStatus();
+  const isSwapAvailable = useIsSwapAvailable();
+  // CoW quotes native ETH as WETH
+  const wethAddress = getTokenAddress(chainId, TOKENS.weth);
+  const stethAddress = getTokenAddress(chainId, TOKENS.steth);
+  const isChainSupported = Boolean(COWSWAP_API_NETWORKS[chainId]);
+
   return useQuery({
-    queryKey: ['swap-discount-rate', config.STAKE_SWAP_INTEGRATION],
+    queryKey: ['swap-discount', chainId],
     ...STRATEGY_LAZY,
-    enabled: !(config.ipfsMode && config.STAKE_SWAP_INTEGRATION === 'one-inch'),
-    queryFn: async () => {
-      try {
-        return await fetchRate(config.STAKE_SWAP_INTEGRATION);
-      } catch (err) {
-        console.warn(`[useSwapDiscount] Error fetching ETH -> stETH: ${err}`);
-        // This line is necessary so that useQuery can handle the error and return undefined
-        throw err;
+    enabled:
+      isSwapAvailable && isChainSupported && !!wethAddress && !!stethAddress,
+    queryFn: async ({ signal }) => {
+      if (!wethAddress || !stethAddress) {
+        throw new Error('WETH or stETH address is missing');
       }
+
+      const mockRate =
+        config.enableQaHelpers && localStorage.getItem(MOCK_LS_KEY);
+      const quote = mockRate
+        ? { sellAmount: QUOTE_SELL_AMOUNT, buyAmount: parseEther(mockRate) }
+        : await getCowswapSellQuote({
+            chainId,
+            sellToken: wethAddress,
+            buyToken: stethAddress,
+            sellAmount: QUOTE_SELL_AMOUNT,
+            signal,
+          });
+
+      return getSwapDiscount({ sellAmountBeforeFee: QUOTE_SELL_AMOUNT, quote });
     },
   });
 };

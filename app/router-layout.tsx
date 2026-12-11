@@ -54,6 +54,7 @@ export default function RouterLayout() {
       <Fonts />
       <LidoUIHead />
       <BackgroundGradient
+        data-background-gradient
         width={1560}
         height={784}
         style={{

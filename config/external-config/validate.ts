@@ -184,6 +184,7 @@ const FeatureFlagsSchema = z
     holidayDecorEnabled: z.boolean(),
     forceAllowance: z.boolean(),
     amountBannerEnabled: z.boolean(),
+    earnSmartSuggestEnabled: z.boolean(),
     earnInfoBannerEnabled: z.boolean(),
     ggvBulkWithdrawEnabled: z.boolean(),
   })
@@ -447,6 +448,26 @@ const WalletsConfigSchema = z
   });
 
 //
+// Lend link
+//
+
+const LendLinkConfigSchema = z.object({
+  enabled: z.boolean().optional().default(false),
+});
+
+const LEND_LINK_DISABLED = { enabled: false };
+
+// external link to Lido Lend in the header; a missing or invalid entry disables it
+const LendLinkSchema = z
+  .preprocess(
+    (obj) =>
+      LendLinkConfigSchema.safeParse(obj).success ? obj : LEND_LINK_DISABLED,
+    LendLinkConfigSchema,
+  )
+  .optional()
+  .default(LEND_LINK_DISABLED);
+
+//
 // Manifest Config
 //
 
@@ -463,6 +484,7 @@ const ManifestConfigSchema = z.object({
   geo: GeoSchema,
   pages: PagesEntrySchema.optional().default({}),
   wallets: WalletsConfigSchema,
+  lendLink: LendLinkSchema,
   api: ApiSchema.optional().default({}),
 });
 
