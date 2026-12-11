@@ -32,7 +32,7 @@
     "@cowprotocol/widget-react": "3.3.5",
     "@inline-svg-unique-id/react": "1.2.3",
     "@lidofinance/analytics-matomo": "0.65.1",
-    "@lidofinance/lido-app-ui": "2.3.0",
+    "@lidofinance/lido-app-ui": "2.4.0",
     "@lidofinance/lido-ethereum-sdk": "4.11.0",
     "@lidofinance/lido-ui": "3.45.2",
     "@lidofinance/rpc": "0.64.1",

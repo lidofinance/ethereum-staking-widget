@@ -1855,9 +1855,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@lidofinance/lido-app-ui@npm:2.3.0":
-  version: 2.3.0
-  resolution: "@lidofinance/lido-app-ui@npm:2.3.0"
+"@lidofinance/lido-app-ui@npm:2.4.0":
+  version: 2.4.0
+  resolution: "@lidofinance/lido-app-ui@npm:2.4.0"
   dependencies:
     "@lidofinance/lido-shared-ui": "npm:^1.1.6"
     classnames: "npm:2.5.1"
@@ -1866,7 +1866,7 @@ __metadata:
     "@inline-svg-unique-id/react": ^1.2.3
     react: ^18
     react-dom: ^18
-  checksum: 10c0/73aba2957ec6402c95639579593a46891fb1c5b58617b3068236e80ecb33f69b0bc710ff7c76dcb36e17ba5e8485a9015d51a24286c6936259d0ecdd9e3e4415
+  checksum: 10c0/7173d1974982d67f4dba91af45235cb2f704fbda3de36d5222f23e6b50a879ca2cc09ddc9ee3bf8599b8dcca8c855ddce23b3a1338084e77832141af5ae0c3a0
   languageName: node
   linkType: hard
 
@@ -8935,7 +8935,7 @@ __metadata:
     "@eslint/js": "npm:9.39.5"
     "@inline-svg-unique-id/react": "npm:1.2.3"
     "@lidofinance/analytics-matomo": "npm:0.65.1"
-    "@lidofinance/lido-app-ui": "npm:2.3.0"
+    "@lidofinance/lido-app-ui": "npm:2.4.0"
     "@lidofinance/lido-ethereum-sdk": "npm:4.11.0"
     "@lidofinance/lido-ui": "npm:3.45.2"
     "@lidofinance/rpc": "npm:0.64.1"
