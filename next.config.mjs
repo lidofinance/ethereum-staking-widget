@@ -12,6 +12,7 @@ import {
   CACHE_CONTROL_PAGES,
   CACHE_CONTROL_VALUE,
 } from './scripts/cache-control.mjs';
+import { LEGACY_STAKE_REDIRECTS } from './scripts/legacy-stake-routes.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -299,11 +300,7 @@ export default withBundleAnalyzer({
     ];
   },
   redirects: () => [
-    {
-      source: '/withdrawals',
-      destination: '/withdrawals/request',
-      permanent: false,
-    },
+    ...LEGACY_STAKE_REDIRECTS,
     // Legacy vaults are closed for deposits. Keep in sync with EARN_LEGACY_VAULTS.
     {
       source: '/earn/:vault(strategy|ggv|dvv)/deposit',

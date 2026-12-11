@@ -8,11 +8,12 @@ import {
   useFormRouting,
   useRoutedForm,
 } from '../../../utils';
+import { useWithdrawalDex } from '../../withdrawal-dex';
 import {
   withdrawalRouting,
   type WithdrawalRouteSpec,
 } from '../withdrawal-routes';
-import { useModeFollowsChain } from './form-features';
+import { getDefaultMode, useModeFollowsChain } from './form-features';
 import { withdrawalFormResolver } from './validation';
 
 import type { FC, PropsWithChildren } from 'react';
@@ -45,10 +46,12 @@ export const useWithdrawalFormContext = useRoutedFormContext;
  * on the DEX's L2s); the token picks the route */
 export const WithdrawalFormContext: FC<PropsWithChildren> = ({ children }) => {
   const routing = useFormRouting(withdrawalRouting);
+  const { isAvailable: isDexAvailable } = useWithdrawalDex();
 
   const routedForm = useRoutedForm({
     routing,
-    defaultValues: DEFAULT_VALUES,
+    // the server render already shows the mode the page opens in
+    defaultValues: { ...DEFAULT_VALUES, mode: getDefaultMode(isDexAvailable) },
     resolver: withdrawalFormResolver,
   });
 

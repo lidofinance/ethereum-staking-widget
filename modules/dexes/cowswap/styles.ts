@@ -11,10 +11,11 @@ export const FallbackContainer = styled.div`
   background-color: var(--lido-app-ui-color-background-default);
 `;
 
-export const DexWrapper = styled.div`
+export const DexWrapper = styled.div<{ $minHeight: number }>`
   position: relative;
   width: 100%;
   height: 100%;
+  min-height: ${({ $minHeight }) => $minHeight}px;
 `;
 
 const fadeOut = keyframes`

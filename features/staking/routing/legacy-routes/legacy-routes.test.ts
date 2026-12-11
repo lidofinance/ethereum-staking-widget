@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { LEGACY_STAKE_REDIRECTS } from 'scripts/legacy-stake-routes.mjs';
+
+import { MODAL_PARAM } from '../modal-param';
 import { LEGACY_SEGMENTS, resolveLegacyRoute } from './legacy-routes';
 
 describe('resolveLegacyRoute', () => {
@@ -36,8 +39,17 @@ describe('resolveLegacyRoute', () => {
   it('opens the requests modal for the old claim page', () => {
     expect(resolveLegacyRoute('/withdrawals/claim', { ref: 'r' })).toEqual({
       path: '/stake/withdraw',
-      query: { ref: 'r', claim: '' },
+      query: { ref: 'r', [MODAL_PARAM.claim]: '' },
     });
+  });
+
+  it('redirects on the server to the same pages the app does', () => {
+    for (const { source, destination } of LEGACY_STAKE_REDIRECTS) {
+      const target = resolveLegacyRoute(source);
+      const url = new URL(destination, 'https://stake.lido.fi');
+      expect(url.pathname).toBe(target?.path);
+      expect(Object.fromEntries(url.searchParams)).toEqual(target?.query);
+    }
   });
 
   it('takes the trailing slash of IPFS paths', () => {

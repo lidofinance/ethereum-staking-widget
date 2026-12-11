@@ -22,6 +22,7 @@ import {
   COWSWAP_BASE_URL,
   MAX_ORDER_AGE_MINUTES,
   TRADE_REPORT_EVENT_DEBOUNCE_MS,
+  COWSWAP_WIDGET_DEFAULT_HEIGHT_PX,
 } from './consts';
 import {
   useCowSwapEthereumProvider,
@@ -196,7 +197,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
       rootStyle: {
         width: '100%',
-        height: 'var(--dynamicHeight, 432px)',
+        height: `var(--dynamicHeight, ${COWSWAP_WIDGET_DEFAULT_HEIGHT_PX}px)`,
         // the CoW app declares no color scheme: an inherited dark one paints a white backdrop behind it
         colorScheme: 'normal',
       },
@@ -336,7 +337,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   return (
     <>
-      <DexWrapper>
+      {/* the widget's height until it is ready, so the page does not grow when it mounts */}
+      <DexWrapper $minHeight={isLoading ? COWSWAP_WIDGET_DEFAULT_HEIGHT_PX : 0}>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (
           <CowSwapWidget
