@@ -4,7 +4,8 @@ import {
   CowSwapWidgetProps,
   TradeType,
 } from '@cowprotocol/widget-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { ethAddress, isAddress, isAddressEqual } from 'viem';
 import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
@@ -32,21 +33,33 @@ import {
   useRefetchBalances,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
-import type { CowswapProfile, CowswapTokenList } from './profile';
+import type {
+  CowswapDefaultPair,
+  CowswapProfile,
+  CowswapTokenList,
+} from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
 import { DexWrapper, LoaderCover } from './styles';
-import {
-  CHAIN_WIDGET_STYLE,
-  cowSwapThemeDark,
-  cowSwapThemeLight,
-  type CowswapWidgetStyle,
-} from './theme';
+import { COWSWAP_WIDGET_STYLE } from './theme';
 
 // the published list while GitHub answers, the self-hosted copy otherwise
 const tokenListUrl = (list: CowswapTokenList, isGithubAvailable: boolean) =>
   isGithubAvailable && list.url
     ? list.url
     : `${window.location.origin}/${list.fallback}`;
+
+// a widget asset: 'ETH' for native ETH, else the token address
+const toWidgetAsset = (address: string) =>
+  isAddress(address, { strict: false }) && isAddressEqual(address, ethAddress)
+    ? 'ETH'
+    : address;
+
+// the tokens picked in the widget, as it reports them
+export type CowswapTokenPair = {
+  chainId?: number;
+  sellToken?: string;
+  buyToken?: string;
+};
 
 export type CowswapFrameProps = {
   profile: CowswapProfile;
@@ -56,8 +69,8 @@ export type CowswapFrameProps = {
   loaderMaxWidth?: number;
   // CSS box-shadow of the widget card, when the host block does not draw its own
   cardShadow?: string;
-  // the host's colors on every network, in place of the per-network ones
-  widgetStyle?: CowswapWidgetStyle;
+  // every change of the picked tokens; keep the reference stable
+  onTokenPairChange?: (pair: CowswapTokenPair) => void;
 };
 
 export const CowswapFrame: React.FC<CowswapFrameProps> = ({
@@ -65,7 +78,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   chainIds = profile.chainIds,
   loaderMaxWidth,
   cardShadow,
-  widgetStyle,
+  onTokenPairChange,
 }) => {
   const {
     appCode,
@@ -145,13 +158,17 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   const refetchBalances = useRefetchBalances();
 
-  const isDarkTheme = themeName === 'dark';
-  const chainStyle = (widgetStyle ?? CHAIN_WIDGET_STYLE[widgetChainId])?.[
-    isDarkTheme ? 'dark' : 'light'
-  ];
+  // a params update (theme, refresh) sets the widget's tokens: the picked ones stay;
+  // a ref, so that picking a token is no params update itself
+  const pickedPairRef = useRef<CowswapDefaultPair & { chainId: number }>();
 
-  const params = useMemo<CowSwapWidgetParams>(
-    () => ({
+  const widgetStyle =
+    COWSWAP_WIDGET_STYLE[themeName === 'dark' ? 'dark' : 'light'];
+
+  const params = useMemo<CowSwapWidgetParams>(() => {
+    const picked = pickedPairRef.current;
+    const pair = picked?.chainId === widgetChainId ? picked : defaultPair;
+    return {
       //
       // Core options
       //
@@ -167,10 +184,10 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       tradeType: TradeType.SWAP,
       enabledTradeTypes: [TradeType.SWAP],
       sell: {
-        asset: defaultPair.sell,
+        asset: pair.sell,
       },
       buy: {
-        asset: defaultPair.buy,
+        asset: pair.buy,
       },
       sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
       buyTokenLists: [tokenListUrl(tokenLists.buy, isGithubAvailable)],
@@ -202,12 +219,10 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         colorScheme: 'normal',
       },
 
-      theme:
-        chainStyle?.palette ??
-        (isDarkTheme ? cowSwapThemeDark : cowSwapThemeLight),
+      theme: widgetStyle.palette,
       cardStyle: {
         boxShadow: cardShadow ?? 'none',
-        ...(chainStyle && { background: chainStyle.card }),
+        background: widgetStyle.card,
       },
       // enables opening explorer and `powered by cowswap` links
       // ONLY safe when used with pinned IPFS cowswap UI,
@@ -255,25 +270,23 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       },
       //ignored by widget but triggers refresh
       __EXTERNAL_REFRESH_ID__: refreshId,
-    }),
-    [
-      appCode,
-      defaultPair,
-      tokenLists,
-      analytics.swapStart,
-      tokenPairs,
-      widgetChainId,
-      isGithubAvailable,
-      feeRecipient,
-      isDarkTheme,
-      chainStyle,
-      cardShadow,
-      refreshId,
-      validateApproval,
-      validateTrade,
-      rejectWrapOrUnwrap,
-    ],
-  );
+    };
+  }, [
+    appCode,
+    defaultPair,
+    tokenLists,
+    analytics.swapStart,
+    tokenPairs,
+    widgetChainId,
+    isGithubAvailable,
+    feeRecipient,
+    widgetStyle,
+    cardShadow,
+    refreshId,
+    validateApproval,
+    validateTrade,
+    rejectWrapOrUnwrap,
+  ]);
 
   const listeners: CowSwapWidgetProps['listeners'] = useMemo(() => {
     const handlers: CowSwapWidgetProps['listeners'] = [
@@ -319,6 +332,19 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             triggerRefresh();
             return;
           }
+          const { chainId: pairChainId, sellToken, buyToken } = payload;
+          if (pairChainId && sellToken && buyToken) {
+            pickedPairRef.current = {
+              chainId: pairChainId,
+              sell: toWidgetAsset(sellToken.address),
+              buy: toWidgetAsset(buyToken.address),
+            };
+          }
+          onTokenPairChange?.({
+            chainId: pairChainId,
+            sellToken: sellToken?.address,
+            buyToken: buyToken?.address,
+          });
           reportTradeParams(payload);
         },
       },
@@ -333,6 +359,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     refetchBalances,
     reportTradeParams,
     triggerRefresh,
+    onTokenPairChange,
   ]);
 
   return (

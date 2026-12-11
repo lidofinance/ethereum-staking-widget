@@ -4,13 +4,16 @@ import { Body, IconArrowRight } from '@lidofinance/lido-app-ui';
 
 import { LocalLink } from 'shared/components/local-link';
 
-const StripAnchor = styled(LocalLink)`
+type StripVariant = 'info' | 'active';
+
+const StripAnchor = styled(LocalLink)<{ $variant: StripVariant }>`
   display: flex;
   align-items: center;
   gap: var(--lido-app-ui-space-20);
   padding: 14px var(--lido-app-ui-space-16);
-  background-color: var(--lido-app-ui-color-tint-info);
-  color: var(--lido-app-ui-color-text-info);
+  background-color: ${({ $variant }) =>
+    `var(--lido-app-ui-color-tint-${$variant})`};
+  color: ${({ $variant }) => `var(--lido-app-ui-color-text-${$variant})`};
   text-decoration: none;
 `;
 
@@ -25,15 +28,20 @@ const Arrow = styled(IconArrowRight)`
 
 type StripLinkProps = {
   href: string;
+  variant?: StripVariant;
   onClick?: () => void;
   className?: string;
   'data-testid'?: string;
   children: ReactNode;
 };
 
-/** a one-line promo across its container, the whole row a link */
-export const StripLink = ({ children, ...linkProps }: StripLinkProps) => (
-  <StripAnchor {...linkProps}>
+/** a one-line promo across its container, the whole row a link; the text is semibold */
+export const StripLink = ({
+  children,
+  variant = 'info',
+  ...linkProps
+}: StripLinkProps) => (
+  <StripAnchor $variant={variant} {...linkProps}>
     <StripText forwardedAs="span" weight="semibold">
       {children}
     </StripText>
