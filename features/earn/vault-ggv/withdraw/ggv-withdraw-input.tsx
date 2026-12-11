@@ -9,12 +9,10 @@ import {
 
 import { useGGVPosition } from '../hooks/use-ggv-position';
 import { GGV_TOKEN_SYMBOL } from '../consts';
-import { useGGVWithdrawForm } from './form-context';
 
 export const GGVWithdrawInput = () => {
   const { isWalletConnected } = useDappStatus();
   const { data } = useGGVPosition();
-  const { withdrawCapacity, minimumShares } = useGGVWithdrawForm();
 
   return (
     <VaultAmountInput
@@ -22,7 +20,6 @@ export const GGVWithdrawInput = () => {
       decimals={18}
       maxAmount={data?.sharesBalance}
       // the vault liquidity changes without a change in the user balance
-      limits={[withdrawCapacity, minimumShares]}
       testId="withdraw-input"
       tokenSelector={<VaultTokenChip token={GGV_TOKEN_SYMBOL} />}
       balance={

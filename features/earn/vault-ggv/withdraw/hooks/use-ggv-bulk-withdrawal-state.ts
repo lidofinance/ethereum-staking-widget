@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+} from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 import {
   erc20Abi,
@@ -108,14 +112,23 @@ export const fetchGGVBulkWithdrawalState = async (
   };
 };
 
+/** the vault limits; the withdraw form validates against the same cache */
+export const ggvBulkWithdrawalStateQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state', { address }] as const,
+    queryFn: () => fetchGGVBulkWithdrawalState(publicClient, address),
+  });
+
 export const useGGVBulkWithdrawalState = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   const { address } = useDappStatus();
 
   return useQuery({
-    queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state', { address }],
+    ...ggvBulkWithdrawalStateQueryOptions(publicClientMainnet, address),
     // Keep the form on screen when the wallet connects and the key changes
     placeholderData: keepPreviousData,
-    queryFn: () => fetchGGVBulkWithdrawalState(publicClientMainnet, address),
   });
 };

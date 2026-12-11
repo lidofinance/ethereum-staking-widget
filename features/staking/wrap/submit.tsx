@@ -1,6 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
-import { FormSubmitButton } from '../utils';
+import { FormSubmitButton } from 'shared/hook-form';
 
 import {
   useWrapFormContext,

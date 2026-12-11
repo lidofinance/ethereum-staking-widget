@@ -8,3 +8,16 @@ export type WithdrawRequestData = {
   // Amount of assets that can be claimed by the user.
   assets: bigint;
 };
+
+export type STGWithdrawFormValues = {
+  amount: bigint | null;
+};
+
+export type STGWithdrawFormValidatedValues = {
+  amount: bigint;
+};
+
+/** what the amount checks read */
+export type STGWithdrawFormData = {
+  sharesBalance: bigint;
+};

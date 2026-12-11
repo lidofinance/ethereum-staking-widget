@@ -1,1 +1,1 @@
-export { VaultFormSubmit } from './vault-form-submit';
+export { VaultSubmitButton } from './vault-submit-button';

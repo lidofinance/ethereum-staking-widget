@@ -9,5 +9,6 @@ export * from './use-preview-deposit';
 export * from './use-deposit-request';
 export * from './use-preview-withdraw';
 export * from './use-withdraw';
-export * from './use-deposit-tx-modal';
-export * from './use-withdraw-tx-modal';
+export * from './deposit-modal-stages';
+export * from './request-modal-stages';
+export * from './withdraw-modal-stages';

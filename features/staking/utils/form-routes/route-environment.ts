@@ -1,17 +1,9 @@
 import { useMemo } from 'react';
-import { useConfig, type Config } from 'wagmi';
 
+import { useAA, useDappStatus, useLidoSDKL2 } from 'modules/web3';
 import {
-  useAA,
-  useDappStatus,
-  useLidoSDK,
-  useLidoSDKL2,
-  useTxFlow,
-  type TxFlow,
-} from 'modules/web3';
-import {
-  useTransactionStageModal,
-  type ModalDispatchers,
+  useTxSubmitTools,
+  type TxSubmitTools,
 } from 'shared/transaction-stage-modal';
 import { isAtomicBatchSupported, type CapabilitiesByChain } from 'modules/web3';
 
@@ -66,49 +58,8 @@ export const withTokenInAA = <
   isAA: isAtomicBatchSupported(environment.capabilities, pair.tokenIn.chainId),
 });
 
-export type TxSubmitTools = {
-  account: Address;
-  txFlow: TxFlow;
-  lidoSDK: ReturnType<typeof useLidoSDK>;
-  /** for reads on another chain than the wallet's */
-  wagmiConfig: Config;
-} & ModalDispatchers;
-
-/**
- * Hook-backed tools for submit. Modal dispatchers only: its open state
- * would renew the tools, and the routing, on every stage.
- */
-export const useTxSubmitTools = (): TxSubmitTools | null => {
-  const { address: account } = useDappStatus();
-  const txFlow = useTxFlow();
-  const lidoSDK = useLidoSDK();
-  const wagmiConfig = useConfig();
-  const { dispatchTransactionModal, dispatchAsyncModal, startTransactionRun } =
-    useTransactionStageModal();
-  return useMemo(
-    () =>
-      account
-        ? {
-            account,
-            txFlow,
-            lidoSDK,
-            wagmiConfig,
-            dispatchTransactionModal,
-            dispatchAsyncModal,
-            startTransactionRun,
-          }
-        : null,
-    [
-      account,
-      txFlow,
-      lidoSDK,
-      wagmiConfig,
-      dispatchTransactionModal,
-      dispatchAsyncModal,
-      startTransactionRun,
-    ],
-  );
-};
+// shared with flows outside routed forms
+export { useTxSubmitTools, type TxSubmitTools };
 
 export type TxSubmitToolsWithL2 = TxSubmitTools & {
   /** on the wallet's chain */

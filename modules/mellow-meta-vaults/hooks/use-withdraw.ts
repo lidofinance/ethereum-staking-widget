@@ -1,21 +1,21 @@
 import { useCallback } from 'react';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { encodeFunctionData } from 'viem';
 import invariant from 'tiny-invariant';
 
 import {
-  useTxFlow,
-  useLidoSDK,
-  useDappStatus,
   useMainnetOnlyWagmi,
   applyRoundUpTxParameter,
   isStepSettled,
   QuoteMismatchError,
   TxSentDataUnavailableError,
-  type TxFlowOptions,
 } from 'modules/web3';
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 import { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import { QA_KEYS } from 'consts/qa-keys';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { ErrorMessage, getError } from 'utils';
 import { overrideWithQAMockBigInt } from 'utils/qa';
 import {
@@ -24,18 +24,20 @@ import {
   AsyncRedeemQueueWritableContract,
   SyncRedeemQueueWritableContract,
 } from '../types/contracts';
-import { TxModalStages } from '../types/tx-modal-stages';
 import { COLLECTOR_CONFIG } from '../consts';
 import {
   isSyncRedeemReportUsable,
   meetsSyncRedeemRequirements,
 } from '../utils/sync-redeem-requirements';
 import {
-  isQuoteWorse,
   readWithdrawQuote,
+  verifyShownQuote,
   type VaultQuote,
 } from '../utils/quote';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import {
+  INSTANT_WITHDRAWAL_UNAVAILABLE,
+  withdrawModalStages,
+} from './withdraw-modal-stages';
 
 const QA_REMAINING_DAILY_LIMIT_KEY =
   QA_KEYS.mellowSyncRedeemRemainingDailyLimit;
@@ -76,13 +78,15 @@ type UseWithdrawArgs = {
   // displayed
   shownQuote: VaultQuote | undefined;
   refetchQuote: (() => unknown) | undefined;
-  txModalStages: TxModalStages;
-  onRetry?: TxRetryHandler;
+  // the vault's share token, by its key
+  token: string;
+  // the token the success stage says to claim later
+  willReceiveToken: string;
+  onRetry?: () => void;
   matomoEventStart?: MATOMO_EVENT_TYPE;
   matomoEventSuccess?: MATOMO_EVENT_TYPE;
-  // the vault's query scopes, refetched after a withdrawal whose outcome
-  // could not be read; the whole cache without it
-  refetchScope?: TxFlowOptions['refetchScope'];
+  // the vault's reads: refetched after every submit, see getVaultRefetchScope
+  refetchScope: readonly QueryKey[];
 };
 
 type WithdrawArgs = {
@@ -96,21 +100,22 @@ export const useWithdraw = ({
   collector,
   shownQuote,
   refetchQuote,
-  txModalStages,
+  token,
+  willReceiveToken,
   onRetry,
   matomoEventStart,
   matomoEventSuccess,
   refetchScope,
 }: UseWithdrawArgs) => {
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
-  const txFlow = useTxFlow();
 
   const withdraw = useCallback(
     async ({ amount }: WithdrawArgs): Promise<boolean> => {
-      if (matomoEventStart) trackMatomoEvent(matomoEventStart);
-      invariant(address, 'needs address');
+      invariant(tools, 'needs a connected wallet');
+      const { account: address, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
 
       // The sync queue's own terms, which the Collector does not check. It
       // reverts on a stale, suspicious or zero report (StaleReport,
@@ -213,175 +218,197 @@ export const useWithdraw = ({
       // alone (oracle price, less the redeem fee), so the sync queue of the
       // same asset quotes the same, and its own penalty routes to the async
       // queue in prepare
-      const verifyQuote = async ({ syncQueue }: WithdrawData) => {
+      const checkBeforeRedeem = async ({ syncQueue }: WithdrawData) => {
         // A penalty set on the sync queue since prepare: the instant route
         // would charge it, so stop here; the next attempt goes async
-        const syncPenaltyCheck = syncQueue
-          ? syncQueue.read.syncRedeemParams().then(([penaltyD6]) => {
-              if (penaltyD6 > 0n) {
-                void refetchQuote?.();
-                throw new QuoteMismatchError();
-              }
-            })
-          : undefined;
-        if (!shownQuote) {
-          await syncPenaltyCheck;
-          return;
-        }
-        const [quote] = await Promise.all([
-          readWithdrawQuote({
-            collector,
-            redeemQueue: syncQueue ?? asyncRedeemQueue,
-            shares: amount,
-          }),
-          syncPenaltyCheck,
-        ]);
-        if (isQuoteWorse(quote, shownQuote)) {
-          void refetchQuote?.();
-          throw new QuoteMismatchError();
+        const syncPenaltyCheck = syncQueue?.read
+          .syncRedeemParams()
+          .then(([penaltyD6]) => {
+            if (penaltyD6 > 0n) throw new QuoteMismatchError();
+          });
+        try {
+          await Promise.all([
+            syncPenaltyCheck,
+            verifyShownQuote({
+              shownQuote,
+              amountIn: amount,
+              refreshQuote: () =>
+                readWithdrawQuote({
+                  collector,
+                  redeemQueue: syncQueue ?? asyncRedeemQueue,
+                  shares: amount,
+                }),
+            }),
+          ]);
+        } catch (error) {
+          // the form shows the new quote before a next submit
+          if (error instanceof QuoteMismatchError) void refetchQuote?.();
+          throw error;
         }
       };
 
-      const { isSuccess } = await txFlow<WithdrawData>({
-        refetchScope,
-        prepare: async () => {
-          const availability = await getSyncWithdrawAvailability();
-          if (availability.status === 'unknown') {
-            console.error(
-              'Failed to check instant withdrawal availability, falling back to the async redeem queue',
-              availability.error,
-            );
-          }
-          return {
-            syncQueue:
-              availability.status === 'available' ? syncRedeemQueue : undefined,
-          };
-        },
-        // a batch is signed as built, so it is checked once built; a
-        // stepwise send checks right before the redemption
-        callsFn: async ({ isAA, data }) => {
-          const { syncQueue } = data;
-          const calls = [
-            syncQueue
-              ? {
-                  stepId: STEP.redeem,
-                  to: syncQueue.address,
-                  data: encodeFunctionData({
-                    abi: syncQueue.abi,
-                    functionName: 'redeem',
-                    args: syncWithdrawArgs,
-                  }),
-                }
-              : {
-                  stepId: STEP.redeem,
-                  to: asyncRedeemQueue.address,
-                  data: encodeFunctionData({
-                    abi: asyncRedeemQueue.abi,
-                    functionName: 'redeem',
-                    args: asyncWithdrawArgs,
-                  }),
-                },
-          ];
-          if (isAA) await verifyQuote(data);
-          return calls;
-        },
-        sendStep: async (_step, txStagesCallback, { data }) => {
-          await verifyQuote(data);
-          const { syncQueue } = data;
-          if (syncQueue) {
-            await core.performTransaction({
-              getGasLimit: async (opts) =>
-                applyRoundUpTxParameter(
-                  await syncQueue.estimateGas.redeem(syncWithdrawArgs, opts),
-                ),
-              sendTransaction: (opts) =>
-                syncQueue.write.redeem(syncWithdrawArgs, opts),
-              callback: txStagesCallback,
-            });
-            return;
-          }
-          await core.performTransaction({
-            getGasLimit: async (opts) =>
-              applyRoundUpTxParameter(
-                await asyncRedeemQueue.estimateGas.redeem(
-                  asyncWithdrawArgs,
-                  opts,
-                ),
-              ),
-            sendTransaction: (opts) =>
-              asyncRedeemQueue.write.redeem(asyncWithdrawArgs, opts),
-            callback: txStagesCallback,
-          });
-        },
-        onSign: () => {
-          txModalStages.sign(amount);
-        },
-        onReceipt: ({ txHashOrCallId, isAA }) => {
-          txModalStages.pending(amount, txHashOrCallId, isAA);
-        },
-        onSuccess: ({ txHash, ctx: { data } }) => {
-          txModalStages.success(amount, txHash, !!data.syncQueue);
-          if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
-        },
-        onMultisigDone: () => {
-          txModalStages.successMultisig();
-        },
-        onFailure: async ({ error, ctx }) => {
-          console.error(error);
-
-          // The redemption is on chain, only a follow-up read failed: the
-          // flow resolves as a success and the modal says so. Re-reading the
-          // sync queue here would see the capacity this very redemption used
-          // and misreport it as "instant withdrawal unavailable". Same for a
-          // redemption that was sent but could not be read back: it may have
-          // landed, and the modal already says to reload
-          if (
-            isStepSettled(ctx, STEP.redeem) ||
-            error instanceof TxSentDataUnavailableError
-          ) {
-            txModalStages.failed(error);
-            return;
-          }
-
-          // the quote changed before anything was sent: no retry, the form
-          // shows the new quote before the user submits again
-          if (error instanceof QuoteMismatchError) {
-            txModalStages.failed(error);
-            return;
-          }
-
-          const isUserActionError = USER_ACTION_ERRORS.includes(
-            getError(error),
-          );
-          // An instant redemption that did not land may have lost its buffer
-          // to others in the meantime: tell the user to take the standard
-          // route rather than retry into the same failure
-          if (ctx.data?.syncQueue && !isUserActionError) {
-            const availability = await getSyncWithdrawAvailability();
-            if (availability.status === 'unknown') {
-              console.error(
-                'Failed to recheck instant withdrawal availability after the transaction error',
-                availability.error,
-              );
-            }
-            if (availability.status === 'unavailable') {
-              txModalStages.instantWithdrawalUnavailable();
-              return;
-            }
-          }
-
-          txModalStages.failed(error, onRetry);
-        },
+      const stages = withdrawModalStages<WithdrawData>({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        retry: onRetry,
+        stepId: STEP.redeem,
+        amount,
+        token,
+        willReceiveToken,
+        isInstant: (data) => !!data?.syncQueue,
       });
+
+      const { isSuccess } = await runGuardedSubmit(
+        {
+          name: 'vault-withdraw',
+          chainId: core.chainId,
+          wagmiConfig,
+          queryClient,
+          startRun: tools.startTransactionRun,
+          analytics: {
+            start: matomoEventStart,
+            finish: matomoEventSuccess,
+            token,
+          },
+          alsoRefetch: refetchScope,
+        },
+        () =>
+          txFlow<WithdrawData>({
+            refetchScope,
+            transaction: {
+              kind: 'vault-withdraw',
+              label: 'Withdrawal',
+              token,
+              amount,
+            },
+            prepare: async () => {
+              const availability = await getSyncWithdrawAvailability();
+              if (availability.status === 'unknown') {
+                console.error(
+                  'Failed to check instant withdrawal availability, falling back to the async redeem queue',
+                  availability.error,
+                );
+              }
+              return {
+                syncQueue:
+                  availability.status === 'available'
+                    ? syncRedeemQueue
+                    : undefined,
+              };
+            },
+            // a batch is signed as built, so it is checked once built; a
+            // stepwise send checks right before the redemption
+            callsFn: async ({ isAA, data }) => {
+              const { syncQueue } = data;
+              const calls = [
+                syncQueue
+                  ? {
+                      stepId: STEP.redeem,
+                      to: syncQueue.address,
+                      data: encodeFunctionData({
+                        abi: syncQueue.abi,
+                        functionName: 'redeem',
+                        args: syncWithdrawArgs,
+                      }),
+                    }
+                  : {
+                      stepId: STEP.redeem,
+                      to: asyncRedeemQueue.address,
+                      data: encodeFunctionData({
+                        abi: asyncRedeemQueue.abi,
+                        functionName: 'redeem',
+                        args: asyncWithdrawArgs,
+                      }),
+                    },
+              ];
+              if (isAA) await checkBeforeRedeem(data);
+              return calls;
+            },
+            sendStep: async (_step, txStagesCallback, { data }) => {
+              await checkBeforeRedeem(data);
+              const { syncQueue } = data;
+              if (syncQueue) {
+                await core.performTransaction({
+                  getGasLimit: async (opts) =>
+                    applyRoundUpTxParameter(
+                      await syncQueue.estimateGas.redeem(
+                        syncWithdrawArgs,
+                        opts,
+                      ),
+                    ),
+                  sendTransaction: (opts) =>
+                    syncQueue.write.redeem(syncWithdrawArgs, opts),
+                  callback: txStagesCallback,
+                });
+                return;
+              }
+              await core.performTransaction({
+                getGasLimit: async (opts) =>
+                  applyRoundUpTxParameter(
+                    await asyncRedeemQueue.estimateGas.redeem(
+                      asyncWithdrawArgs,
+                      opts,
+                    ),
+                  ),
+                sendTransaction: (opts) =>
+                  asyncRedeemQueue.write.redeem(asyncWithdrawArgs, opts),
+                callback: txStagesCallback,
+              });
+            },
+            ...stages,
+            onFailure: async (props) => {
+              const { error, ctx } = props;
+              // The redemption is on chain, only a follow-up read failed: the
+              // flow resolves as a success and the modal says so. Re-reading
+              // the sync queue here would see the capacity this very
+              // redemption used and misreport it as "instant withdrawal
+              // unavailable". Same for a redemption that was sent but could
+              // not be read back: it may have landed. A changed quote says
+              // nothing about the instant route
+              const isOutcomeKnownOrUnsent =
+                isStepSettled(ctx, STEP.redeem) ||
+                error instanceof TxSentDataUnavailableError ||
+                error instanceof QuoteMismatchError;
+              const isUserActionError = USER_ACTION_ERRORS.includes(
+                getError(error),
+              );
+              // An instant redemption that did not land may have lost its
+              // buffer to others in the meantime: tell the user to take the
+              // standard route rather than retry into the same failure
+              if (
+                ctx.data?.syncQueue &&
+                !isOutcomeKnownOrUnsent &&
+                !isUserActionError
+              ) {
+                const availability = await getSyncWithdrawAvailability();
+                if (availability.status === 'unknown') {
+                  console.error(
+                    'Failed to recheck instant withdrawal availability after the transaction error',
+                    availability.error,
+                  );
+                }
+                if (availability.status === 'unavailable') {
+                  console.error(error);
+                  tools.dispatchTransactionModal({
+                    type: 'error',
+                    ...INSTANT_WITHDRAWAL_UNAVAILABLE,
+                  });
+                  return;
+                }
+              }
+              return stages.onFailure?.(props);
+            },
+          }),
+      );
 
       // redeemed (or proposed to a multisig): the form resets and refetches
       return isSuccess;
     },
     [
-      address,
+      tools,
+      queryClient,
       asyncRedeemQueue,
       collector,
-      core,
       refetchScope,
       matomoEventStart,
       matomoEventSuccess,
@@ -391,8 +418,8 @@ export const useWithdraw = ({
       refetchQuote,
       shownQuote,
       syncRedeemQueue,
-      txFlow,
-      txModalStages,
+      token,
+      willReceiveToken,
     ],
   );
 

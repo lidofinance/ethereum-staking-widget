@@ -1,64 +1,88 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useForm, useWatch, FormProvider } from 'react-hook-form';
-import invariant from 'tiny-invariant';
+import { useMemo, type PropsWithChildren } from 'react';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
-  FormControllerContext,
-  FormControllerContextValueType,
+  FormControllerProvider,
+  useFormControllerRetry,
+  type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
-import { useFormControllerRetry } from 'shared/hook-form/form-controller/use-form-controller-retry-delegate';
-import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
+import {
+  getWithdrawBlockedMessage,
+  useVaultFormStatus,
+} from 'features/earn/shared/vault-form-ui';
+import {
+  useRevalidateAmount,
+  type VaultFormValidationContext,
+} from 'features/earn/shared/vault-form-resolver';
+
+import { useEthVaultAvailable } from '../../hooks/use-vault-available';
+import {
+  ethVaultPositionQueryOptions,
+  useEthVaultPosition,
+} from '../../hooks/use-position';
 import { useEthVaultWithdraw } from '../hooks/use-withdraw';
 import { useEthVaultPreviewWithdraw } from '../hooks/use-preview-withdraw';
-import { useEthVaultWithdrawFormData } from '../hooks/use-withdraw-form-data';
-import { useEthVaultAvailable } from '../../hooks/use-vault-available';
-import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
-import { EthVaultWithdrawFormValidationResolver } from './validation';
+import { ethVaultWithdrawFormResolver } from './validation';
+
 import type {
-  EthVaultWithdrawFormDataContextValue,
+  EthVaultWithdrawFormData,
   EthVaultWithdrawFormValidatedValues,
+  EthVaultWithdrawFormValues,
 } from './types';
 
-const ETHWithdrawFormDataContext =
-  createContext<EthVaultWithdrawFormDataContextValue | null>(null);
-ETHWithdrawFormDataContext.displayName = 'ETHWithdrawFormDataContext';
-
-export const useEthVaultWithdrawForm = () => {
-  const context = useContext(ETHWithdrawFormDataContext);
-  invariant(
-    context,
-    '[useETHWithdrawForm] ETHWithdrawFormDataContext is used outside provider',
-  );
-  return context;
-};
-
-export const EthVaultWithdrawFormProvider: React.FC<{
-  children?: React.ReactNode;
-}> = ({ children }) => {
-  const { isDappActive, isWalletConnected } = useDappStatus();
-  const { isEthVaultAvailable, isWithdrawEnabled } = useEthVaultAvailable();
-
-  const {
-    validationContext,
-    asyncValidationContextValue,
-    refetchData,
-    isLoading,
-  } = useEthVaultWithdrawFormData();
-
+export const EthVaultWithdrawFormProvider = ({
+  children,
+}: PropsWithChildren) => {
+  const queryClient = useQueryClient();
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const { earnethSharesBalance } = useEthVaultPosition();
+  const { isEthVaultAvailable, isWithdrawEnabled, withdrawPauseReasonText } =
+    useEthVaultAvailable();
+  const status = useVaultFormStatus({
+    isVaultAvailable: isEthVaultAvailable,
+    blockedMessage: getWithdrawBlockedMessage({
+      isVaultAvailable: isEthVaultAvailable,
+      isWithdrawEnabled,
+      withdrawPauseReasonText,
+    }),
+  });
   const { retryEvent } = useFormControllerRetry();
 
-  const formObject = useForm({
-    defaultValues: { amount: null },
-    disabled:
-      (isWalletConnected && !isDappActive) ||
-      (isEthVaultAvailable && !isWithdrawEnabled),
-    criteriaMode: 'firstError',
-    mode: 'onChange',
-    context: validationContext,
-    resolver: EthVaultWithdrawFormValidationResolver,
-  });
+  // Reads the cache the form shows. A fetch happens only when it is empty.
+  // A new balance starts a new check, see useRevalidateAmount.
+  const context = useMemo(
+    (): VaultFormValidationContext<EthVaultWithdrawFormData> => ({
+      readData:
+        isDappActive && address
+          ? async () => {
+              const { earnethSharesBalance } = await queryClient.query({
+                ...ethVaultPositionQueryOptions(publicClientMainnet, address),
+                staleTime: 'static',
+              });
+              return { sharesBalance: earnethSharesBalance };
+            }
+          : null,
+    }),
+    [isDappActive, address, queryClient, publicClientMainnet],
+  );
 
-  const amount = useWatch({ control: formObject.control, name: 'amount' });
+  const form = useForm<
+    EthVaultWithdrawFormValues,
+    VaultFormValidationContext<EthVaultWithdrawFormData>,
+    EthVaultWithdrawFormValidatedValues
+  >({
+    defaultValues: { amount: null },
+    mode: 'onChange',
+    context,
+    resolver: useLatestResolver(ethVaultWithdrawFormResolver),
+  });
+  useRevalidateAmount(form, String(earnethSharesBalance));
+
+  const amount = useWatch({ control: form.control, name: 'amount' });
   // the quote the form displays; the withdrawal is held to it
   const { quote, refetchQuote } = useEthVaultPreviewWithdraw({
     shares: amount,
@@ -69,40 +93,21 @@ export const EthVaultWithdrawFormProvider: React.FC<{
     refetchQuote,
   });
 
-  const formControllerValue = useMemo(
-    (): FormControllerContextValueType<any> => ({
-      onSubmit: async (values: EthVaultWithdrawFormValidatedValues) => {
-        const result = await withdraw(values);
-        if (result) {
-          await refetchData();
-        }
-        return result;
-      },
-      onReset: () => {
-        formObject.reset({ amount: null });
-      },
-      retryEvent,
-    }),
-    [retryEvent, withdraw, refetchData, formObject],
+  const controller = useMemo(
+    (): FormControllerContextValueType<
+      EthVaultWithdrawFormValues,
+      EthVaultWithdrawFormValidatedValues
+    > => ({ onSubmit: withdraw, retryEvent }),
+    [withdraw, retryEvent],
   );
 
-  const contextValue = useMemo<EthVaultWithdrawFormDataContextValue>(() => {
-    const tokenBalance = asyncValidationContextValue?.[ETH_VAULT_TOKEN_SYMBOL];
-    const maxAmount =
-      tokenBalance?.balance != undefined ? tokenBalance?.balance : undefined;
-    return {
-      maxAmount,
-      isLoading,
-    };
-  }, [asyncValidationContextValue, isLoading]);
-
   return (
-    <FormProvider {...formObject}>
-      <ETHWithdrawFormDataContext.Provider value={contextValue}>
-        <FormControllerContext.Provider value={formControllerValue as any}>
+    <FormProvider {...form}>
+      <FormStatusContext.Provider value={status}>
+        <FormControllerProvider value={controller}>
           {children}
-        </FormControllerContext.Provider>
-      </ETHWithdrawFormDataContext.Provider>
+        </FormControllerProvider>
+      </FormStatusContext.Provider>
     </FormProvider>
   );
 };

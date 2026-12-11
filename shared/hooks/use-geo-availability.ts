@@ -67,13 +67,13 @@ type UseGeoAvailabilityResult = GeoResponse & {
  * flashes that claim at every visitor and mismatches on hydration. A build that
  * never asks is not resolving — it is already answered, fail-closed.
  *
- * A visitor's country does not change mid-session, so the query is immutable —
- * the answer survives client-side navigation between earn pages.
+ * Cache the answer across Earn pages. A new check must resolve before it can
+ * permit deposits again.
  */
 export const useGeoAvailability = (): UseGeoAvailabilityResult => {
   const { geo } = useConfig().externalConfig;
 
-  const { data, isPending } = useQuery<GeoResponse>({
+  const { data, fetchStatus, isPending, isError } = useQuery<GeoResponse>({
     queryKey: ['geo-availability'],
     enabled: IS_QUERY_ENABLED,
     ...STRATEGY_IMMUTABLE,
@@ -103,12 +103,15 @@ export const useGeoAvailability = (): UseGeoAvailabilityResult => {
     },
   });
 
-  const availability = resolveGeoAvailability(data?.availability);
+  const isResolving = IS_QUERY_ENABLED && (isPending || fetchStatus !== 'idle');
+  // The query can keep the previous answer during a new check or after an error.
+  const resolvedRegion = isResolving || isError ? undefined : data;
+  const availability = resolveGeoAvailability(resolvedRegion?.availability);
 
   return {
-    country: data?.country ?? null,
+    country: resolvedRegion?.country ?? null,
     availability,
     isLimited: availability === GEO_AVAILABILITY.limited,
-    isResolving: IS_QUERY_ENABLED && isPending,
+    isResolving,
   };
 };

@@ -8,10 +8,10 @@ import {
 } from 'features/earn/shared/vault-form-ui';
 
 import { STG_TOKEN_SYMBOL } from '../consts';
-import { useSTGWithdrawForm } from './form-context';
+import { useSTGPosition } from '../hooks/use-stg-position';
 
 export const STGWithdrawInput = () => {
-  const { maxAmount } = useSTGWithdrawForm();
+  const { strethSharesBalance: maxAmount } = useSTGPosition();
   const { isWalletConnected } = useDappStatus();
 
   return (

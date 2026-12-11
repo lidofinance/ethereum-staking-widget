@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
 import { encodeFunctionData, type Address } from 'viem';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
-import { useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
 import { MATOMO_EVENT_TYPE } from 'consts/matomo';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 
 import { VaultWritableContract } from '../types/contracts';
-import { TxModalStages } from '../types/tx-modal-stages';
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import type { TxRetryHandler } from 'shared/transaction-stage-modal';
+import { claimModalStages } from './request-modal-stages';
 
 const STEP = { claim: 'claim' } as const;
 
@@ -20,90 +20,96 @@ type DepositClaimData = {
 
 type UseDepositClaimArgs = {
   vault: VaultWritableContract;
-  txModalStages: TxModalStages;
-  onRetry?: TxRetryHandler;
+  // the vault's share token, by its key
+  willReceiveToken: string;
+  onRetry?: () => void;
   matomoEventStart?: MATOMO_EVENT_TYPE;
   matomoEventSuccess?: MATOMO_EVENT_TYPE;
-  additionalQueryScopes?: string[];
+  // the vault's reads: refetched after every submit, see getVaultRefetchScope
+  refetchScope: readonly QueryKey[];
 };
 
 export const useDepositClaim = ({
   vault,
-  txModalStages,
+  willReceiveToken,
   onRetry,
   matomoEventStart,
   matomoEventSuccess,
-  additionalQueryScopes,
+  refetchScope,
 }: UseDepositClaimArgs) => {
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
+  const tools = useTxSubmitTools();
   const queryClient = useQueryClient();
-  const txFlow = useTxFlow();
 
   const [isClaiming, setIsClaiming] = useState(false);
 
   const claim = useCallback(
     async (amount: bigint) => {
-      if (matomoEventStart) trackMatomoEvent(matomoEventStart);
+      invariant(tools, 'needs a connected wallet');
+      const { account, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
+
+      const stages = claimModalStages<DepositClaimData>({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        retry: onRetry,
+        stepId: STEP.claim,
+        amount,
+        token: willReceiveToken,
+      });
 
       try {
         setIsClaiming(true);
-        const { isSuccess } = await txFlow<DepositClaimData>({
-          prepare: async () => {
-            invariant(address, 'Address is not available');
-            return { claimArgs: [address] };
-          },
-          callsFn: async ({ data: { claimArgs } }) => [
-            {
-              stepId: STEP.claim,
-              to: vault.address,
-              data: encodeFunctionData({
-                abi: vault.abi,
-                functionName: 'claimShares',
-                args: claimArgs,
-              }),
+        const { isSuccess } = await runGuardedSubmit(
+          {
+            name: 'vault-deposit-claim',
+            chainId: core.chainId,
+            wagmiConfig,
+            queryClient,
+            startRun: tools.startTransactionRun,
+            analytics: {
+              start: matomoEventStart,
+              finish: matomoEventSuccess,
+              token: willReceiveToken,
             },
-          ],
-          sendStep: async (
-            _step,
-            txStagesCallback,
-            { data: { claimArgs } },
-          ) => {
-            await core.performTransaction({
-              getGasLimit: (opts) =>
-                vault.estimateGas.claimShares(claimArgs, opts),
-              sendTransaction: (opts) =>
-                vault.write.claimShares(claimArgs, opts),
-              callback: txStagesCallback,
-            });
+            alsoRefetch: refetchScope,
           },
-          onSign: () => {
-            txModalStages.sign(amount);
-          },
-          onReceipt: ({ txHashOrCallId, isAA }) => {
-            txModalStages.pending(amount, txHashOrCallId, isAA);
-          },
-          onSuccess: async ({ txHash }) => {
-            txModalStages.success(amount, txHash);
-            if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
-            const scopesToRefetch = [
-              MELLOW_VAULTS_QUERY_SCOPE,
-              ...(additionalQueryScopes ?? []),
-            ];
-            await Promise.all(
-              scopesToRefetch.map((scope) =>
-                queryClient.refetchQueries(
-                  { queryKey: [scope] },
-                  { cancelRefetch: true, throwOnError: false },
-                ),
-              ),
-            );
-          },
-          onFailure: ({ error }) => {
-            console.error(error);
-            txModalStages.failed(error, onRetry);
-          },
-        });
+          () =>
+            txFlow<DepositClaimData>({
+              refetchScope,
+              transaction: {
+                kind: 'vault-deposit-claim',
+                label: 'Claim',
+                token: willReceiveToken,
+                amount,
+              },
+              prepare: async () => ({ claimArgs: [account] }),
+              callsFn: async ({ data: { claimArgs } }) => [
+                {
+                  stepId: STEP.claim,
+                  to: vault.address,
+                  data: encodeFunctionData({
+                    abi: vault.abi,
+                    functionName: 'claimShares',
+                    args: claimArgs,
+                  }),
+                },
+              ],
+              sendStep: async (
+                _step,
+                txStagesCallback,
+                { data: { claimArgs } },
+              ) => {
+                await core.performTransaction({
+                  getGasLimit: (opts) =>
+                    vault.estimateGas.claimShares(claimArgs, opts),
+                  sendTransaction: (opts) =>
+                    vault.write.claimShares(claimArgs, opts),
+                  callback: txStagesCallback,
+                });
+              },
+              ...stages,
+            }),
+        );
 
         return isSuccess;
       } finally {
@@ -111,19 +117,14 @@ export const useDepositClaim = ({
       }
     },
     [
-      address,
-      additionalQueryScopes,
-      core,
+      tools,
+      queryClient,
       matomoEventStart,
       matomoEventSuccess,
       onRetry,
-      queryClient,
-      txFlow,
-      txModalStages,
-      vault.abi,
-      vault.address,
-      vault.estimateGas,
-      vault.write,
+      refetchScope,
+      vault,
+      willReceiveToken,
     ],
   );
 

@@ -1,110 +1,118 @@
-import invariant from 'tiny-invariant';
-import {
-  createContext,
-  FC,
-  PropsWithChildren,
-  useContext,
-  useMemo,
-} from 'react';
-import { useForm, FormProvider } from 'react-hook-form';
+import { useMemo, type PropsWithChildren } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 
-import { useFormControllerRetry } from 'shared/hook-form/form-controller/use-form-controller-retry-delegate';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
-  FormControllerContext,
-  FormControllerContextValueType,
+  FormControllerProvider,
+  useFormControllerRetry,
+  type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
-import { useDappStatus } from 'modules/web3';
+import { useVaultFormStatus } from 'features/earn/shared/vault-form-ui';
+import {
+  useRevalidateAmount,
+  type VaultFormValidationContext,
+} from 'features/earn/shared/vault-form-resolver';
 
 import { useGGVAvailable } from '../../hooks/use-ggv-available';
+import {
+  ggvPositionQueryOptions,
+  useGGVPosition,
+} from '../../hooks/use-ggv-position';
+import { useGGVWithdrawBlockedMessage } from '../ggv-withdraw-blocked-message';
 import { useGGVBulkWithdraw } from '../hooks/use-ggv-bulk-withdraw';
-import { useGGVWithdrawFormData } from './use-withdraw-form-data';
-import { GGVWithdrawalFormValidationResolver } from './validation';
+import {
+  ggvBulkWithdrawalStateQueryOptions,
+  useGGVBulkWithdrawalState,
+} from '../hooks/use-ggv-bulk-withdrawal-state';
+import { ggvWithdrawalFormResolver } from './validation';
+
 import type {
-  GGVWithdrawalFormValues,
-  GGVWithdrawalFormDataContextValue,
+  GGVWithdrawalFormData,
   GGVWithdrawalFormValidatedValues,
+  GGVWithdrawalFormValues,
 } from '../types';
 
-const GGVWithdrawFormDataContext =
-  createContext<GGVWithdrawalFormDataContextValue | null>(null);
-
-export const useGGVWithdrawForm = () => {
-  const value = useContext(GGVWithdrawFormDataContext);
-  invariant(
-    value,
-    'useGGVWithdrawForm must be used within a GGVWithdrawFormProvider',
-  );
-  return value;
-};
-
-export const GGVWithdrawFormProvider: FC<PropsWithChildren> = ({
-  children,
-}) => {
-  const { isDappActive, isWalletConnected } = useDappStatus();
-  const { isGGVAvailable, isWithdrawEnabled } = useGGVAvailable();
-  const {
-    validationContext,
-    isLoadingFormState,
-    refetchData,
-    withdrawalState,
-    bulkWithdrawalStateQuery,
-  } = useGGVWithdrawFormData();
-
+export const GGVWithdrawFormProvider = ({ children }: PropsWithChildren) => {
+  const queryClient = useQueryClient();
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const { sharesBalance } = useGGVPosition();
+  const { data: bulkState } = useGGVBulkWithdrawalState();
+  const { isGGVAvailable } = useGGVAvailable();
+  const blockedMessage = useGGVWithdrawBlockedMessage();
+  const status = useVaultFormStatus({
+    isVaultAvailable: isGGVAvailable,
+    blockedMessage,
+  });
   const { retryEvent } = useFormControllerRetry();
   const { withdrawGGV } = useGGVBulkWithdraw(retryEvent.fire);
 
-  const formObject = useForm<GGVWithdrawalFormValues>({
-    defaultValues: {
-      amount: null,
-    },
-    disabled:
-      (isWalletConnected && !isDappActive) ||
-      (isGGVAvailable && !isWithdrawEnabled) ||
-      !withdrawalState.canWithdraw,
-    mode: 'onChange',
-    context: validationContext,
-    resolver: GGVWithdrawalFormValidationResolver,
-  });
-
-  const formControllerValue = useMemo(
-    (): FormControllerContextValueType<any> => ({
-      onSubmit: async (values: GGVWithdrawalFormValidatedValues) => {
-        const result = await withdrawGGV(values);
-        // Refetch after a failure too, so the form shows why, e.g. no liquidity
-        await refetchData();
-        return result;
-      },
-      retryEvent,
+  // Reads the cache the form shows. A fetch happens only when it is empty.
+  // New data starts a new check, see useRevalidateAmount.
+  const context = useMemo(
+    (): VaultFormValidationContext<GGVWithdrawalFormData> => ({
+      readData:
+        isDappActive && address
+          ? async () => {
+              const [position, state] = await Promise.all([
+                queryClient.query({
+                  ...ggvPositionQueryOptions(publicClientMainnet, address),
+                  staleTime: 'static',
+                }),
+                queryClient.query({
+                  ...ggvBulkWithdrawalStateQueryOptions(
+                    publicClientMainnet,
+                    address,
+                  ),
+                  staleTime: 'static',
+                }),
+              ]);
+              return {
+                sharesBalance: position.sharesBalance,
+                withdrawCapacity: state.withdrawCapacity,
+                minimumShares: state.minimumShares,
+              };
+            }
+          : null,
     }),
-    [refetchData, retryEvent, withdrawGGV],
+    [isDappActive, address, queryClient, publicClientMainnet],
   );
 
-  const contextValue = useMemo(
-    (): GGVWithdrawalFormDataContextValue => ({
-      ...withdrawalState,
-      isLoading: isLoadingFormState,
-      bulkRate: bulkWithdrawalStateQuery.data?.rate,
-      shareDecimals: bulkWithdrawalStateQuery.data?.shareDecimals,
-      withdrawCapacity: bulkWithdrawalStateQuery.data?.withdrawCapacity,
-      minimumShares: bulkWithdrawalStateQuery.data?.minimumShares,
-    }),
-    [
-      isLoadingFormState,
-      withdrawalState,
-      bulkWithdrawalStateQuery.data?.rate,
-      bulkWithdrawalStateQuery.data?.shareDecimals,
-      bulkWithdrawalStateQuery.data?.withdrawCapacity,
-      bulkWithdrawalStateQuery.data?.minimumShares,
-    ],
+  const form = useForm<
+    GGVWithdrawalFormValues,
+    VaultFormValidationContext<GGVWithdrawalFormData>,
+    GGVWithdrawalFormValidatedValues
+  >({
+    defaultValues: { amount: null },
+    mode: 'onChange',
+    context,
+    resolver: useLatestResolver(ggvWithdrawalFormResolver),
+  });
+  // the vault liquidity changes without a change in the user balance
+  useRevalidateAmount(
+    form,
+    [sharesBalance, bulkState?.withdrawCapacity, bulkState?.minimumShares].join(
+      ',',
+    ),
+  );
+
+  const controller = useMemo(
+    (): FormControllerContextValueType<
+      GGVWithdrawalFormValues,
+      GGVWithdrawalFormValidatedValues
+    > => ({ onSubmit: withdrawGGV, retryEvent }),
+    [withdrawGGV, retryEvent],
   );
 
   return (
-    <FormProvider {...formObject}>
-      <GGVWithdrawFormDataContext.Provider value={contextValue}>
-        <FormControllerContext.Provider value={formControllerValue}>
+    <FormProvider {...form}>
+      <FormStatusContext.Provider value={status}>
+        <FormControllerProvider value={controller}>
           {children}
-        </FormControllerContext.Provider>
-      </GGVWithdrawFormDataContext.Provider>
+        </FormControllerProvider>
+      </FormStatusContext.Provider>
     </FormProvider>
   );
 };

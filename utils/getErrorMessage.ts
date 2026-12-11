@@ -112,10 +112,6 @@ export const isRetryableTxError = (error: unknown): boolean => {
   return getError(error) !== ErrorMessage.NOT_ENOUGH_ETHER;
 };
 
-/** Whether the error only reports a follow-up read after a landed transaction */
-export const isSettledTxError = (error: unknown): boolean =>
-  error instanceof TxSettledError;
-
 export const getErrorMessage = (error: unknown): ErrorMessage | string => {
   // the UI that would show this is gone; nothing to log or track
   if (error instanceof TxStaleError) return ErrorMessage.SOMETHING_WRONG;

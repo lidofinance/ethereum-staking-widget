@@ -11,14 +11,14 @@ import {
   VaultTokenChip,
 } from 'features/earn/shared/vault-form-ui';
 
-import { useEthVaultWithdrawForm } from './form-context';
 import { EthVaultWithdrawFormValues } from './form-context/types';
 import { useEthVaultPreviewWithdraw } from './hooks/use-preview-withdraw';
+import { useEthVaultPosition } from '../hooks/use-position';
 import { ETH_VAULT_TOKEN_SYMBOL } from '../consts';
 
 export const EthVaultWithdrawInput = () => {
   const { amount } = useWatch<EthVaultWithdrawFormValues>();
-  const { maxAmount } = useEthVaultWithdrawForm();
+  const { earnethSharesBalance: maxAmount } = useEthVaultPosition();
   const { isWalletConnected } = useDappStatus();
   const { data: preview } = useEthVaultPreviewWithdraw({ shares: amount });
 

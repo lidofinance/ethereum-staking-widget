@@ -1,6 +1,6 @@
 import { useWatch } from 'react-hook-form';
 
-import { useDappStatus } from 'modules/web3';
+import { useDappStatus, useStablecoinBalance } from 'modules/web3';
 import { useStableToUsd } from 'shared/hooks/use-stable-to-usd';
 import { FormatPrice } from 'shared/formatters/format-price';
 import { FormatToken } from 'shared/formatters/format-token';
@@ -15,8 +15,8 @@ import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 
 import { USD_VAULT_DEPOSIT_TOKENS } from '../consts';
+import { asUsdDepositToken } from '../utils';
 import { USDDepositFormValues } from './form-context/types';
-import { useUSDDepositForm } from './form-context';
 
 const trackTokenSelect = (value: string) => {
   const token = value.toLowerCase() as UsdDepositToken;
@@ -44,7 +44,9 @@ export const UsdVaultDepositInputGroup = () => {
   const tokenSymbol = useWatch<USDDepositFormValues, 'token'>({
     name: 'token',
   });
-  const { maxAmount } = useUSDDepositForm();
+  const { data: maxAmount } = useStablecoinBalance({
+    token: asUsdDepositToken(tokenSymbol),
+  });
   const { isWalletConnected } = useDappStatus();
   const decimals = getTokenDecimals(tokenSymbol);
   // all deposit tokens are stablecoins

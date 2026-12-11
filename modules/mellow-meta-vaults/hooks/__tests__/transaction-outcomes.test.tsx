@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
-import { TxSettledError } from 'modules/web3/utils/errors';
 import {
   ASYNC_REDEEM_QUEUE_ABI,
   DEPOSIT_QUEUE_ABI,
@@ -13,35 +12,38 @@ const state = vi.hoisted(() => ({
   allowed: true,
   current: true,
   perform: vi.fn(),
-  stages: {
-    sign: vi.fn(),
-    pending: vi.fn(),
-    success: vi.fn(),
-    failed: vi.fn(),
-    successMultisig: vi.fn(),
-  },
+  dispatch: vi.fn(),
 }));
 const ACCOUNT = '0x0000000000000000000000000000000000000001';
-vi.mock('modules/web3', async () => {
+vi.mock('modules/web3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('modules/web3')>()),
+  applyRoundUpTxParameter: (value: bigint) => value,
+}));
+vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('shared/transaction-stage-modal')>();
   const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
   return {
-    useDappStatus: () => ({ address: ACCOUNT }),
-    useAA: () => ({ isAA: false }),
-    useLidoSDK: () => ({
-      core: { performTransaction: state.perform },
-      withdraw: { claim: { claimRequests: state.perform } },
+    ...actual,
+    useTxSubmitTools: () => ({
+      account: ACCOUNT,
+      txFlow: (args: TxFlowArgs) =>
+        runTxFlow(args, {
+          address: ACCOUNT,
+          isAA: false,
+          validateAddress: async () => state.allowed,
+          isCurrent: () => state.current,
+          sendAACalls: vi.fn(),
+        }),
+      lidoSDK: { core: { chainId: 1, performTransaction: state.perform } },
+      wagmiConfig: {},
+      dispatchTransactionModal: state.dispatch,
+      dispatchAsyncModal: vi.fn(),
+      startTransactionRun: () => () => undefined,
     }),
-    applyRoundUpTxParameter: (value: bigint) => value,
-    useTxFlow: () => (args: TxFlowArgs) =>
-      runTxFlow(args, {
-        address: ACCOUNT,
-        isAA: false,
-        validateAddress: async () => state.allowed,
-        isCurrent: () => state.current,
-        sendAACalls: vi.fn(),
-      }),
   };
 });
+vi.mock('wagmi/actions', () => ({ getConnection: () => ({ chainId: 1 }) }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 
 import { useDepositCancel } from '../use-deposit-cancel';
@@ -57,15 +59,16 @@ const queue = {
   estimateGas: {},
   write: {},
 };
-const options = {
-  txModalStages: state.stages as never,
-  refetchTokenBalance: async () => undefined,
-};
+const options = { refetchScope: [['vault']] };
 const operations = [
   [
     'vault deposit claim',
     () => {
-      const { claim } = useDepositClaim({ ...options, vault: queue as never });
+      const { claim } = useDepositClaim({
+        ...options,
+        vault: queue as never,
+        willReceiveToken: 'earnETH',
+      });
       return () => claim(1n);
     },
   ],
@@ -118,6 +121,12 @@ const renderOperation = (useOperation: () => () => Promise<boolean>) => {
   return operation;
 };
 
+// the types of the dispatched modal stages, in order
+const stageTypes = () =>
+  state.dispatch.mock.calls.map(
+    ([action]) => (action as { type: string }).type,
+  );
+
 beforeEach(() => {
   vi.clearAllMocks();
   state.allowed = true;
@@ -143,10 +152,8 @@ describe.each(operations)('%s outcome', (_name, useOperation) => {
         throw new Error('confirmation read failed');
       });
       await expect(renderOperation(useOperation)()).resolves.toBe(true);
-      expect(state.stages.failed).toHaveBeenCalledWith(
-        expect.any(TxSettledError),
-        undefined,
-      );
+      // the tx landed, so the modal shows success, not the read error
+      expect(stageTypes().at(-1)).toBe('success');
     } finally {
       log.mockRestore();
     }
@@ -159,12 +166,12 @@ describe.each(operations)('%s outcome', (_name, useOperation) => {
       state.current = reason !== 'superseded';
       await expect(renderOperation(useOperation)()).resolves.toBe(false);
       expect(state.perform).not.toHaveBeenCalled();
-      expect(state.stages.success).not.toHaveBeenCalled();
+      expect(stageTypes()).not.toContain('success');
     },
   );
 
   it('reports a settled transaction as success', async () => {
     await expect(renderOperation(useOperation)()).resolves.toBe(true);
-    expect(state.stages.success).toHaveBeenCalledTimes(1);
+    expect(stageTypes().filter((type) => type === 'success')).toHaveLength(1);
   });
 });

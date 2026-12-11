@@ -1,34 +1,18 @@
-import {
-  VaultFormSubmit,
-  getDepositBlockedMessage,
-} from 'features/earn/shared/vault-form-ui';
+import { useWatch } from 'react-hook-form';
 
-import { useUsdVaultAvailable } from '../../hooks/use-vault-available';
-import { useUSDDepositForm } from '../form-context';
-import { useUsdVaultDepositRequests } from '../hooks';
+import { VaultSubmitButton } from 'features/earn/shared/vault-form-ui';
+
+import { useUsdVaultDepositRequests } from '../hooks/use-deposit-requests';
+
+import type { USDDepositFormValues } from '../form-context/types';
 
 export const UsdVaultDepositSubmitButton = () => {
-  const { isDepositLockedForCurrentToken, token } = useUSDDepositForm();
+  const token = useWatch<USDDepositFormValues, 'token'>({ name: 'token' });
   const { claimableRequests } = useUsdVaultDepositRequests();
-  const { isUsdVaultAvailable, isDepositEnabled, depositPauseReasonText } =
-    useUsdVaultAvailable();
 
   return (
-    <VaultFormSubmit
-      action="deposit"
-      isVaultAvailable={isUsdVaultAvailable}
-      disabled={!isDepositEnabled}
-      blockedMessage={getDepositBlockedMessage({
-        isVaultAvailable: isUsdVaultAvailable,
-        isDepositEnabled,
-        depositPauseReasonText,
-      })}
-      lockedTooltip={
-        isDepositLockedForCurrentToken &&
-        `You already have a pending request in ${token}. To create a new deposit, please select a different token or cancel the existing deposit.`
-      }
-    >
+    <VaultSubmitButton action="deposit">
       {claimableRequests.length > 0 ? 'Claim and Deposit' : `Deposit ${token}`}
-    </VaultFormSubmit>
+    </VaultSubmitButton>
   );
 };

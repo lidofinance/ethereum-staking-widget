@@ -51,7 +51,7 @@ export type TxStepEvents = {
  */
 type LandedTx<TData> = { txHash?: Hash; data?: TData };
 
-type TxFlowModalStagesArgs<TData> = {
+export type TxFlowModalStagesArgs<TData> = {
   dispatch: TransactionStageModalContextValue['dispatchTransactionModal'];
   /** the chain the flow sends on: where the tx links point */
   chainId: number;
