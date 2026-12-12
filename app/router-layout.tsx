@@ -12,6 +12,7 @@ import { Providers } from 'providers';
 import { Layout } from 'shared/components';
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
 import '@lidofinance/lido-app-ui/index.css';
+import '@reef-knot/ui-lido/styles.css';
 
 nProgress.configure({ showSpinner: false });
 

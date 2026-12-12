@@ -9,13 +9,12 @@
 - **Fastify 5** — the api (`server/`)
 - **TypeScript 6**
 - **wagmi 3** + **viem 2** — Ethereum interaction
-- **Reef Knot 9** — wallet connection abstraction
+- **Reef Knot 9** — wallet connection abstraction with the `@reef-knot/ui-lido` modal
 - **@lidofinance/lido-ethereum-sdk 4** — Lido SDK
 - **@tanstack/react-query 5** — server state management and caching
 - **React Hook Form 7** + **Zod 4** — forms and validation
 - **@lidofinance/lido-app-ui** — Lido design system; new UI is built on it
 - **styled-components 5** — layout CSS that lido-app-ui props cannot express; being phased out
-- **@lidofinance/lido-ui** — only the theme of the Reef Knot wallets modal
 
 ## App entry and providers
 

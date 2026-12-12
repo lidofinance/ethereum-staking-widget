@@ -9,7 +9,6 @@ import {
 import invariant from 'tiny-invariant';
 import type { PublicClient } from 'viem';
 import { useThemeToggle } from '@lidofinance/lido-app-ui';
-import { ThemeProvider, themeDark, themeLight } from '@lidofinance/lido-ui';
 import {
   WagmiProvider,
   createConfig,
@@ -29,7 +28,7 @@ import {
   WalletIdsEthereum,
   WalletsListEthereum,
 } from 'reef-knot';
-import { ReefKnotWalletsModal } from '@reef-knot/ui-lido-legacy';
+import { ReefKnotWalletsModal } from '@reef-knot/ui-lido';
 
 import { config, useConfig } from 'config';
 import { CHAIN_ID, CHAINS } from 'consts/chains';
@@ -263,13 +262,7 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
       {/* default wagmi autoConnect, MUST be false in our case, because we use custom autoConnect from Reef Knot */}
       <WagmiProvider config={wagmiConfig} reconnectOnMount={false}>
         <ReefKnotProvider config={reefKnotConfig}>
-          {/* reef-knot's wallets modal is built on lido-ui: its theme and colours */}
-          <ThemeProvider theme={themeName === 'dark' ? themeDark : themeLight}>
-            <ReefKnotWalletsModal
-              config={walletsModalConfig}
-              darkThemeEnabled={themeName === 'dark'}
-            />
-          </ThemeProvider>
+          <ReefKnotWalletsModal config={walletsModalConfig} theme={themeName} />
           <WalletResolvingContext.Provider value={isWalletResolving}>
             <TransactionManagerProvider>
               <SupportOnlyL1Chains>{children}</SupportOnlyL1Chains>
