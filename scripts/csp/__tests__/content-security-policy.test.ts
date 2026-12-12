@@ -1,15 +1,13 @@
-import { validateHeaderValue } from 'node:http';
-
 import {
   DEFAULT_COWSWAP_WIDGET_BASE_URL,
   createContentSecurityPolicy,
   cspInputsFromEnv,
 } from '../content-security-policy.mjs';
-import { createCspHeader } from '../csp-header.mjs';
 
 const COWSWAP = 'https://swap.cow.example/';
 const REPORT_URI = 'https://stake.example/api/csp-report';
 const IPFS_HASH = "'sha256-ipfsbootstrap='";
+const THEME_HASH = "'sha256-themebootstrap='";
 
 const serverInputs = {
   trustedHosts: ['https://trusted.example'],
@@ -18,6 +16,7 @@ const serverInputs = {
   cowswapBaseUrl: COWSWAP,
   developmentMode: false,
   ipfsMode: false,
+  themeScriptHash: THEME_HASH,
 };
 
 type Directives = Record<string, string[] | string | undefined>;
@@ -26,7 +25,7 @@ const directivesOf = (
 ) => createContentSecurityPolicy(inputs).directives as Directives;
 
 describe('cspInputsFromEnv', () => {
-  it('reads the server variables next.config.mjs hands the app', () => {
+  it('reads the CSP server variables', () => {
     expect(
       cspInputsFromEnv({
         CSP_TRUSTED_HOSTS: 'https://a.example,https://b.example',
@@ -73,7 +72,7 @@ describe('createContentSecurityPolicy', () => {
   it('pins scripts to self, the theme bootstrap hash and the trusted hosts', () => {
     expect(directivesOf(serverInputs).scriptSrc).toEqual([
       "'self'",
-      "'sha256-wTvVT3oJ2rMAqNUILvSYccTn53N47S3NIZbPE0ql0No='",
+      THEME_HASH,
       'https://trusted.example',
     ]);
   });
@@ -174,33 +173,5 @@ describe('createContentSecurityPolicy with an invalid value', () => {
 
     expect(directives.scriptSrc).toContain('https://trusted.example');
     expect(directives.scriptSrc).not.toContain('');
-  });
-
-  it('renders a header Node accepts for valid inputs', () => {
-    const [name, value] = createCspHeader(
-      createContentSecurityPolicy(serverInputs),
-    );
-    expect(() => validateHeaderValue(name, value)).not.toThrow();
-  });
-});
-
-describe('createCspHeader', () => {
-  it('renders the enforced header the app sets', () => {
-    const [name, value] = createCspHeader(
-      createContentSecurityPolicy(serverInputs),
-    );
-    expect(name).toBe('Content-Security-Policy');
-    expect(value).toContain("default-src 'self'");
-    expect(value).toContain('frame-ancestors *');
-    expect(value).toContain(`report-uri ${REPORT_URI}`);
-    expect(value).toContain("script-src-attr 'none'");
-    expect(value).toContain(`frame-src 'self' ${COWSWAP}`);
-  });
-
-  it('renders the report-only header when the policy is report-only', () => {
-    const [name] = createCspHeader(
-      createContentSecurityPolicy({ ...serverInputs, reportOnly: true }),
-    );
-    expect(name).toBe('Content-Security-Policy-Report-Only');
   });
 });

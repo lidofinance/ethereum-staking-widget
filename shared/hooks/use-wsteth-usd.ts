@@ -18,7 +18,7 @@ export const useWstethUsd = (amountWsteth?: bigint, chainId?: number) => {
       const wrap = new LidoSDKWrap({
         chainId: derivedChainId,
         logMode: 'none',
-        rpcProvider: publicClient as PublicClient,
+        publicClient: publicClient as PublicClient,
       });
 
       const wstethToStethRate = await wrap.convertWstethToSteth(ONE_wstETH);

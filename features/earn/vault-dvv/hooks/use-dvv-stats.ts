@@ -12,6 +12,7 @@ import { useMainnetOnlyWagmi } from 'modules/web3';
 
 import { getDVVVaultContract } from '../contracts';
 import { fetchDVVStatsAprBreakdown } from '../utils';
+import { DVV_QUERY_SCOPE } from '../consts';
 
 const PRECISION = 4n;
 
@@ -19,7 +20,7 @@ const useDVVTvl = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   return useQuery({
-    queryKey: ['dvv', 'stats', 'tvl'],
+    queryKey: [DVV_QUERY_SCOPE, 'stats', 'tvl'],
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       const vault = getDVVVaultContract(publicClientMainnet);
@@ -27,7 +28,7 @@ const useDVVTvl = () => {
       const wrap = new LidoSDKWrap({
         chainId: publicClientMainnet.chain!.id,
         logMode: 'none',
-        rpcProvider: publicClientMainnet,
+        publicClient: publicClientMainnet,
       });
 
       const contract = getContract({
@@ -117,7 +118,7 @@ export type MellowAPIResponse = {
 
 export const useDVVApr = () => {
   return useQuery({
-    queryKey: ['dvv', 'stats', 'apr'],
+    queryKey: [DVV_QUERY_SCOPE, 'stats', 'apr'],
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       return fetchDVVStatsAprBreakdown();

@@ -16,12 +16,14 @@ import {
   getGGVVaultContract,
 } from '../contracts';
 import { calculateGGVIncentivesAPY, getGGVApy } from '../utils';
+import { EARN_VAULT_GGV_SLUG } from 'features/earn/consts';
+import { GGV_QUERY_SCOPE } from '../consts';
 
 const useGGVTvl = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   return useQuery({
-    queryKey: ['ggv', 'stats', 'tvl'],
+    queryKey: [GGV_QUERY_SCOPE, 'stats', 'tvl'],
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       const lens = getGGVLensContract(publicClientMainnet);
@@ -60,13 +62,13 @@ const useGGVTvl = () => {
 
 export const useGGVApy = () => {
   const ggvAPYType = useConfig().externalConfig.earnVaults.find(
-    (vault) => vault.name === 'ggv',
+    (vault) => vault.name === EARN_VAULT_GGV_SLUG,
   )?.apy?.type;
 
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   return useQuery({
-    queryKey: ['ggv', 'stats', 'apy', ggvAPYType],
+    queryKey: [GGV_QUERY_SCOPE, 'stats', 'apy', ggvAPYType],
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       const lens = getGGVLensContract(publicClientMainnet);

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
@@ -9,24 +9,20 @@ import { getSTGShareManagerSTRETH } from '../contracts';
 import { getWithdrawalParams } from '../withdraw/utils';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { getMellowUserPointsWei } from 'features/earn/shared/api/mellow-points';
-import { STG_STATS_ORIGIN } from '../consts';
+import { STG_STATS_ORIGIN, STG_QUERY_SCOPE } from '../consts';
 
-export const useSTGPosition = () => {
-  const { address, isDappActive } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
-  const stgVaultAddress = getContractAddress(CHAINS.Mainnet, 'stgVault');
-  invariant(stgVaultAddress, 'No STG vault address found');
+import type { Address, PublicClient } from 'viem';
 
-  const isEnabled = isDappActive && !!address;
-
-  const strethBalanceQuery = useQuery({
-    queryKey: ['stg', 'position', { address }] as const,
-    enabled: isEnabled,
+/** the account's strETH shares; the withdraw form validates against the same cache */
+export const stgPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: [STG_QUERY_SCOPE, 'position', { address }] as const,
     queryFn: async () => {
-      invariant(address, 'No address provided');
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const shareManager = getSTGShareManagerSTRETH(publicClientMainnet);
+      invariant(address, 'needs an account');
+      const shareManager = getSTGShareManagerSTRETH(publicClient);
 
       const strethSharesBalance = await shareManager.read.balanceOf([address]);
 
@@ -37,10 +33,23 @@ export const useSTGPosition = () => {
     },
   });
 
+export const useSTGPosition = () => {
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const stgVaultAddress = getContractAddress(CHAINS.Mainnet, 'stgVault');
+  invariant(stgVaultAddress, 'No STG vault address found');
+
+  const isEnabled = isDappActive && !!address;
+
+  const strethBalanceQuery = useQuery({
+    ...stgPositionQueryOptions(publicClientMainnet, address),
+    enabled: isEnabled,
+  });
+
   const strethShares = strethBalanceQuery.data?.strethSharesBalance ?? 0n;
 
   const mellowPointsBalanceQuery = useQuery({
-    queryKey: ['stg', 'mellow-points', { address }] as const,
+    queryKey: [STG_QUERY_SCOPE, 'mellow-points', { address }] as const,
     enabled: isEnabled,
     queryFn: async () => {
       const userPointsUrl = `${STG_STATS_ORIGIN}/v1/chain/1/users/${address}`;
@@ -54,7 +63,7 @@ export const useSTGPosition = () => {
 
   const strethToWstethQuery = useQuery({
     queryKey: [
-      'stg',
+      STG_QUERY_SCOPE,
       'position',
       'usd',
       { shares: String(strethShares) },

@@ -1,27 +1,18 @@
-import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { VaultDepositSubmitButton } from 'features/earn/shared/v2/vault-deposit-submit-button';
-import { useEthVaultAvailable } from '../../hooks/use-vault-available';
-import { useETHDepositForm } from '../form-context';
-import { useEthVaultDepositRequests } from '../hooks';
+import { useWatch } from 'react-hook-form';
+
+import { VaultSubmitButton } from 'features/earn/shared/vault-form-ui';
+
+import { useEthVaultDepositRequests } from '../hooks/use-deposit-requests';
+
+import type { ETHDepositFormValues } from '../form-context/types';
 
 export const EthVaultDepositSubmitButton = () => {
-  const { isDepositLockedForCurrentToken, token } = useETHDepositForm();
-  // stETH deposits go through the wstETH queue, so check wstETH for claimable request state
+  const token = useWatch<ETHDepositFormValues, 'token'>({ name: 'token' });
   const { claimableRequests } = useEthVaultDepositRequests();
-  const { isEthVaultAvailable } = useEthVaultAvailable();
-
-  // stETH is wrapped into wstETH on deposit, so clarify that in the tooltip
-  const tokenDisplayName =
-    token === TOKEN_SYMBOLS.steth
-      ? 'stETH (which is wrapped into wstETH)'
-      : token;
 
   return (
-    <VaultDepositSubmitButton
-      isVaultAvailable={isEthVaultAvailable}
-      isDepositLockedForCurrentToken={isDepositLockedForCurrentToken}
-      tokenDisplayName={tokenDisplayName}
-      isClaimable={claimableRequests.length > 0}
-    />
+    <VaultSubmitButton action="deposit">
+      {claimableRequests.length > 0 ? 'Claim and Deposit' : `Deposit ${token}`}
+    </VaultSubmitButton>
   );
 };

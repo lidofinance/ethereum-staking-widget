@@ -1,9 +1,8 @@
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'eslint/config';
-import { includeIgnoreFile } from '@eslint/compat';
+import { includeIgnoreFile } from '@eslint/config-helpers';
 import js from '@eslint/js';
-import nextPlugin from '@next/eslint-plugin-next';
 import prettierConfig from 'eslint-config-prettier';
 import importPlugin from 'eslint-plugin-import';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
@@ -27,7 +26,7 @@ const ALL_FILES = ['**/*.{js,mjs,ts,tsx,mts,cts}'];
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
   {
-    ignores: ['public/**', '**/*.cjs'],
+    ignores: ['public/**', '**/*.cjs', 'dist/**', 'server/dist/**'],
   },
   {
     files: ALL_FILES,
@@ -36,7 +35,6 @@ export default defineConfig(
       tseslint.configs.recommended,
       reactPlugin.configs.flat.recommended,
       jsxA11y.flatConfigs.recommended,
-      nextPlugin.configs.recommended,
     ],
     languageOptions: {
       globals: {
@@ -217,7 +215,6 @@ export default defineConfig(
       'react/display-name': 'off',
       'jsx-a11y/no-autofocus': 'off',
       'jsx-a11y/anchor-is-valid': 'off',
-      '@next/next/no-img-element': 'off',
       'no-console': ['warn', { allow: ['warn', 'error', 'info', 'debug'] }],
       '@typescript-eslint/no-unused-vars': [
         'warn',
@@ -244,6 +241,8 @@ export default defineConfig(
           checksVoidReturn: false,
         },
       ],
+      // deprecated APIs (@deprecated JSDoc, e.g. queryClient.fetchQuery)
+      '@typescript-eslint/no-deprecated': 'warn',
       'no-restricted-imports': [
         'error',
         {
@@ -257,6 +256,34 @@ export default defineConfig(
           ],
         },
       ],
+      // `next/*` resolves to compatibility shims (shims/) kept for
+      // node_modules dependencies only — app code must import react-router /
+      // react-helmet-async directly. Warning severity keeps misuses
+      // scannable via `yarn lint`; pre-commit runs --max-warnings=0, so new
+      // violations still fail there. Runtime counterpart:
+      // shims/shim-guard.ts.
+      'no-restricted-syntax': [
+        'warn',
+        {
+          selector: 'ImportDeclaration[source.value=/^next(\\u002F|$)/]',
+          message:
+            'next/* is shimmed for dependencies only — import react-router / react-helmet-async directly (see shims/shim-guard.ts).',
+        },
+        {
+          selector: 'ImportExpression[source.value=/^next(\\u002F|$)/]',
+          message:
+            'next/* is shimmed for dependencies only — import react-router / react-helmet-async directly (see shims/shim-guard.ts).',
+        },
+      ],
+    },
+  },
+  // The api workspace imports framework-neutral repo-root modules (ABIs,
+  // config/networks, earn fetchers) via tsconfig paths; the import resolver
+  // sees those as imports of the root package itself and misflags them.
+  {
+    files: ['server/**'],
+    rules: {
+      'import/no-extraneous-dependencies': 'off',
     },
   },
   // loosened rules for tests and stories (from @lidofinance/eslint-config)

@@ -1,5 +1,18 @@
 export * from './consts';
 export * from './tx-flow';
+// the read side: transactions start and finish through the tx flow
+export {
+  isTransacting,
+  useIsTransacting,
+  useTransactionState,
+  type TransactionDescription,
+  type TransactionManagerState,
+  type TransactionRecord,
+  type TransactionResult,
+  type TransactionSentIds,
+  type TransactionStatus,
+  type TransactionType,
+} from './transaction-manager';
 export * from './hooks';
 export * from './utils';
 // after the hooks: the fee hooks build on them and the provider layer
@@ -10,7 +23,7 @@ export {
   useMainnetOnlyWagmi,
   useLidoSDK,
   useLidoSDKL2,
-  SupportL1AndL2WrapChains,
-  SupportL1andL2StakingChains,
+  useWalletResolving,
+  SupportL1AndL2Chains,
   SupportL1AndCustomL2Chains,
 } from './web3-provider';

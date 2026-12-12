@@ -4,7 +4,6 @@ import invariant from 'tiny-invariant';
 import {
   getVaultRefetchScope,
   useDeposit,
-  useTxModalStagesDeposit,
   type VaultQuote,
 } from 'modules/mellow-meta-vaults';
 import { useMainnetOnlyWagmi } from 'modules/web3';
@@ -17,7 +16,6 @@ import {
 } from '../../contracts';
 import { USD_VAULT_QUERY_SCOPE, USD_VAULT_TOKEN_SYMBOL } from '../../consts';
 import type { UsdDepositToken } from '../../types';
-import type { TxRetryHandler } from 'shared/transaction-modal';
 
 type SyncDepositQueueGetterArgs = Parameters<
   typeof getSyncDepositQueueWritableContract
@@ -30,7 +28,7 @@ const getSyncDepositQueue = (args: SyncDepositQueueGetterArgs) =>
     : getSyncDepositQueueWritableContract(args);
 
 type UseUsdVaultDepositArgs = {
-  onRetry?: TxRetryHandler;
+  onRetry?: () => void;
   // the quote the form displays and its refetch: the deposit is held to it
   shownQuote: VaultQuote | undefined;
   refetchQuote: (() => unknown) | undefined;
@@ -41,16 +39,6 @@ export const useUsdVaultDeposit = ({
   shownQuote,
   refetchQuote,
 }: UseUsdVaultDepositArgs) => {
-  const { txModalStages } = useTxModalStagesDeposit({
-    stageOperationArgs: {
-      willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
-      operationText: 'Requesting deposit for',
-    },
-    stageApproveArgs: {
-      willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
-      operationText: 'Unlocking',
-    },
-  });
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
@@ -66,7 +54,7 @@ export const useUsdVaultDeposit = ({
     collector,
     shownQuote,
     refetchQuote,
-    txModalStages,
+    willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositingStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositingFinish,

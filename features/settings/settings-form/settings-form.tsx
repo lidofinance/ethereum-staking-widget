@@ -1,113 +1,92 @@
-import { useCallback } from 'react';
 import { useForm } from 'react-hook-form';
+import {
+  Body,
+  Button,
+  Card,
+  H3,
+  Input,
+  Stack,
+  TextLink,
+  toast,
+} from '@lidofinance/lido-app-ui';
 
-import { Button, ToastSuccess, Block, Input } from '@lidofinance/lido-ui';
-
-import type { CHAINS } from 'consts/chains';
 import { useUserConfig } from 'config/user-config';
 import { wagmiChainMap } from 'modules/web3/consts/chains';
-import { LinkArrow } from 'shared/components/link-arrow/link-arrow';
 import {
   RPCErrorType,
   checkRpcUrl,
   getRpcCheckAddress,
 } from 'utils/check-rpc-url';
 
-import {
-  Actions,
-  DescriptionText,
-  DescriptionTitle,
-  SettingsFormWrap,
-} from './styles';
+import type { CHAIN_ID } from 'consts/chains';
 
-type FormValues = {
+const RPC_ERROR_TEXTS = {
+  [RPCErrorType.URL_IS_NOT_VALID]: 'Given string is not valid url',
+  [RPCErrorType.URL_IS_NOT_WORKING]: 'Given url is not working',
+  [RPCErrorType.NETWORK_DOES_NOT_MATCH]:
+    'Url is working, but network does not match',
+};
+
+type RpcUrlFormValues = {
   rpcUrl: string;
 };
 
-// One form per chain: every supported chain keeps its own custom RPC, and a
-// user on an L2 can replace the L2 endpoint the wrap form actually uses
-const RpcUrlForm = ({ chainId }: { chainId: CHAINS }) => {
+type RpcUrlFormProps = {
+  chainId: CHAIN_ID;
+};
+
+// one form per chain: a user on an L2 can replace the endpoint its forms use
+const RpcUrlForm = ({ chainId }: RpcUrlFormProps) => {
   const { savedUserConfig, setRpcUrl } = useUserConfig();
   const chainName = wagmiChainMap[chainId]?.name ?? `chain ${chainId}`;
+  const { register, handleSubmit, reset, formState } =
+    useForm<RpcUrlFormValues>({
+      mode: 'onChange',
+      defaultValues: { rpcUrl: savedUserConfig.rpcUrls[chainId] ?? '' },
+    });
 
-  const formMethods = useForm<FormValues>({
-    mode: 'onChange',
-    reValidateMode: 'onChange',
-    defaultValues: { rpcUrl: savedUserConfig.rpcUrls[chainId] ?? '' },
-  });
+  const validateRpcUrl = async (rpcUrl: string) => {
+    if (!rpcUrl) return true;
+    const result = await checkRpcUrl(
+      rpcUrl,
+      chainId,
+      getRpcCheckAddress(chainId),
+    );
+    return result === true || RPC_ERROR_TEXTS[result];
+  };
 
-  const {
-    formState,
-    setValue,
-    formState: { errors },
-    clearErrors,
-  } = formMethods;
+  const save = ({ rpcUrl }: RpcUrlFormValues) => {
+    setRpcUrl(chainId, rpcUrl);
+    toast({ title: `${chainName} RPC has been saved`, status: 'success' });
+  };
 
-  const handleSubmit = useCallback(
-    ({ rpcUrl }: FormValues) => {
-      setRpcUrl(chainId, rpcUrl);
-      ToastSuccess(`${chainName} RPC has been saved`);
-    },
-    [chainId, chainName, setRpcUrl],
-  );
-
-  const handleReset = useCallback(() => {
-    setValue('rpcUrl', '');
-    clearErrors();
+  const resetToDefault = () => {
+    reset({ rpcUrl: '' });
     setRpcUrl(chainId);
-    ToastSuccess(`${chainName} RPC has been reset`);
-  }, [chainId, chainName, clearErrors, setRpcUrl, setValue]);
-
-  const validateRpcUrl = useCallback(
-    async (rpcUrl: string) => {
-      if (!rpcUrl) return true;
-      const rpcCheckResult = await checkRpcUrl(
-        rpcUrl,
-        chainId,
-        getRpcCheckAddress(chainId),
-      );
-      switch (rpcCheckResult) {
-        case true:
-          return true;
-        case RPCErrorType.URL_IS_NOT_VALID:
-          return 'Given string is not valid url';
-        case RPCErrorType.URL_IS_NOT_WORKING:
-          return 'Given url is not working';
-        case RPCErrorType.NETWORK_DOES_NOT_MATCH:
-          return 'Url is working, but network does not match';
-      }
-    },
-    [chainId],
-  );
+    toast({ title: `${chainName} RPC has been reset`, status: 'success' });
+  };
 
   return (
-    <Block>
-      <form onSubmit={formMethods.handleSubmit(handleSubmit)}>
-        <Input
-          fullwidth
-          label={`${chainName} RPC URL`}
-          error={errors?.rpcUrl?.message}
-          {...formMethods.register('rpcUrl', {
-            required: true,
-            validate: validateRpcUrl,
-          })}
-        />
-        <Actions>
-          <Button fullwidth variant="translucent" onClick={handleReset}>
-            Reset to defaults
-          </Button>
-          <Button
-            type="submit"
-            fullwidth
-            color="primary"
-            loading={formState.isValidating}
-            disabled={!formState.isValid || formState.isValidating}
-          >
-            Save
-          </Button>
-        </Actions>
-      </form>
-    </Block>
+    <Card as="form" gap={20} align="stretch" onSubmit={handleSubmit(save)}>
+      <Input
+        label={`${chainName} RPC URL`}
+        error={formState.errors.rpcUrl?.message}
+        {...register('rpcUrl', { required: true, validate: validateRpcUrl })}
+      />
+      <Stack direction={{ base: 'row', smDown: 'column' }} gap={12}>
+        <Button variant="outline" fullWidth onClick={resetToDefault}>
+          Reset to defaults
+        </Button>
+        <Button
+          type="submit"
+          fullWidth
+          loading={formState.isValidating}
+          disabled={!formState.isValid}
+        >
+          Save
+        </Button>
+      </Stack>
+    </Card>
   );
 };
 
@@ -115,36 +94,24 @@ export const SettingsForm = () => {
   const { supportedChainIds } = useUserConfig();
 
   return (
-    <SettingsFormWrap>
+    <Stack gap={20}>
       {supportedChainIds.map((chainId) => (
-        <RpcUrlForm key={chainId} chainId={chainId} />
+        <RpcUrlForm key={chainId} chainId={chainId as CHAIN_ID} />
       ))}
-
-      <br />
-
-      <Block>
-        <DescriptionText>
-          <DescriptionTitle>What are these settings for?</DescriptionTitle>
-          <p>
-            This website relies on a JSON RPC connection. For more reliable
-            operation, consider specifying your own. You can get yours by
-            visiting the link below.
-          </p>
-          <p>
-            <LinkArrow
-              target="_blank"
-              href="https://ethereumnodes.com/"
-              rel="noreferrer"
-            >
-              ethereumnodes.com
-            </LinkArrow>
-          </p>
-          <p>
-            The settings are being saved in your browser&apos;s
-            local&nbsp;storage.
-          </p>
-        </DescriptionText>
-      </Block>
-    </SettingsFormWrap>
+      <Card gap={12}>
+        <H3>What are these settings for?</H3>
+        <Body color="secondary">
+          This website relies on a JSON RPC connection. For more reliable
+          operation, consider specifying your own. You can get one at{' '}
+          <TextLink size="inherit" href="https://ethereumnodes.com/">
+            ethereumnodes.com
+          </TextLink>
+          .
+        </Body>
+        <Body color="secondary">
+          The settings are saved in your browser&apos;s local storage.
+        </Body>
+      </Card>
+    </Stack>
   );
 };

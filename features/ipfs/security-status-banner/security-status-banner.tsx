@@ -1,20 +1,12 @@
-import { Button, Modal } from '@lidofinance/lido-ui';
+import { Button, Modal, Stack, TxStatus } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
-import NoSsrWrapper from 'shared/components/no-ssr-wrapper';
-
-import {
-  WarningIcon,
-  Wrapper,
-  WarningText,
-  WarningSubText,
-  WarningBlock,
-  WarningTitle,
-} from './styles';
-import { useVersionStatus } from './use-version-status';
+import { X_URL } from 'consts/external-links';
 import { useAddressValidation } from 'providers/address-validation-provider';
 
-const LIDO_TWITTER_LINK = 'https://twitter.com/LidoFinance';
+import { useVersionStatus } from './use-version-status';
+
+import type { MouseEvent } from 'react';
 
 type WarningContentOptions = {
   isUpdateAvailable: boolean;
@@ -24,81 +16,64 @@ type WarningContentOptions = {
   isNotValidAddress: boolean;
 };
 
+type WarningContent = {
+  title: string | null;
+  message?: string;
+  canClose?: boolean;
+  showTwitterLink?: boolean;
+};
+
 const warningContent = ({
   isUpdateAvailable,
   isVersionUnsafe,
   isNotVerifiable,
   isIpfs,
   isNotValidAddress,
-}: WarningContentOptions) => {
+}: WarningContentOptions): WarningContent => {
   switch (true) {
     // not veryfiable, only for IPFS
     case isIpfs && isNotVerifiable:
       return {
-        content: (
-          <WarningBlock>
-            <WarningTitle>This IPFS version can’t be verified</WarningTitle>
-            <WarningSubText>Please try again later</WarningSubText>
-          </WarningBlock>
-        ),
+        title: 'This IPFS version can’t be verified',
+        message: 'Please try again later',
         canClose: false,
       };
     //  IPFS ver is less than leastSafeVersion, but new version is available
     case isIpfs && isVersionUnsafe && isUpdateAvailable:
       return {
-        content: (
-          <WarningText>
-            This IPFS version has issues that could impact your experience
-          </WarningText>
-        ),
+        title: 'This IPFS version has issues that could impact your experience',
         canClose: false,
       };
     // we can show this banner on both infra and IPFS
     case isVersionUnsafe && !isUpdateAvailable:
       return {
-        content: (
-          <WarningText>
-            The Lido staking widget is currently down. A fix is in progress
-          </WarningText>
-        ),
+        title:
+          'The Lido staking widget is currently down. A fix is in progress',
         canClose: false,
         showTwitterLink: true,
       };
     case isVersionUnsafe && isUpdateAvailable:
       return {
-        content: (
-          <WarningText>
-            This version of Lido staking widget has issues that could impact
-            your experience.
-          </WarningText>
-        ),
+        title:
+          'This version of Lido staking widget has issues that could impact your experience.',
         canClose: false,
         showTwitterLink: false,
       };
     // outdated IPFS
     case isIpfs && isUpdateAvailable:
       return {
-        content: (
-          <WarningBlock>
-            <WarningTitle>
-              This is not the most up to date version of the IPFS widget
-            </WarningTitle>
-            <WarningSubText>
-              Please note that the functionality of this version may be lacking
-            </WarningSubText>
-          </WarningBlock>
-        ),
+        title: 'This is not the most up to date version of the IPFS widget',
+        message:
+          'Please note that the functionality of this version may be lacking',
         canClose: true,
       };
     case isNotValidAddress:
       return {
-        content: (
-          <WarningBlock>Sorry, access is currently unavailable.</WarningBlock>
-        ),
+        title: 'Sorry, access is currently unavailable.',
         canClose: false,
       };
     default:
-      return { content: null };
+      return { title: null };
   }
 };
 
@@ -112,7 +87,7 @@ export const SecurityStatusBanner = () => {
     data,
   } = useVersionStatus();
   const { isValidAddress, setIsValidAddress } = useAddressValidation();
-  const { content, canClose, showTwitterLink } = warningContent({
+  const { title, message, canClose, showTwitterLink } = warningContent({
     isUpdateAvailable,
     isVersionUnsafe,
     isNotVerifiable,
@@ -121,61 +96,58 @@ export const SecurityStatusBanner = () => {
   });
 
   const showModal =
-    (!!content && !(canClose && areConditionsAccepted)) || !isValidAddress;
+    (!!title && !(canClose && areConditionsAccepted)) || !isValidAddress;
 
   return (
-    <NoSsrWrapper>
-      <Modal
-        open={showModal}
-        onClose={!isValidAddress ? () => setIsValidAddress(true) : undefined}
-      >
-        <Wrapper>
-          <WarningIcon />
-          {content}
-          {showTwitterLink && (
-            <a
-              href={LIDO_TWITTER_LINK}
-              target="_self"
-              rel="noopener noreferrer"
-            >
-              <Button size="sm" fullwidth variant="filled">
+    <Modal
+      open={showModal}
+      withOverlay
+      // only the invalid address warning can be closed this way
+      dismissible={!isValidAddress}
+      onClose={!isValidAddress ? () => setIsValidAddress(true) : undefined}
+      aria-label="Security warning"
+    >
+      <TxStatus
+        status="warning"
+        title={title}
+        message={message}
+        footer={
+          <Stack gap={12}>
+            {showTwitterLink && (
+              <Button fullWidth href={X_URL} target="_self">
                 Check X for more info
               </Button>
-            </a>
-          )}
-          {/* We don't want to show this button if the address is not valid */}
-          {isUpdateAvailable && isValidAddress && (
-            <a
-              href={data.remoteCidLink ?? window.location.href}
-              onClick={
-                config.ipfsMode
-                  ? undefined
-                  : (e) => {
-                      e.preventDefault();
-                      window.location.reload();
-                    }
-              }
-              target="_self"
-              rel="noopener noreferrer"
-            >
-              <Button size="sm" fullwidth variant="filled">
+            )}
+            {/* We don't want to show this button if the address is not valid */}
+            {isUpdateAvailable && isValidAddress && (
+              <Button
+                fullWidth
+                href={data.remoteCidLink ?? window.location.href}
+                target="_self"
+                onClick={
+                  config.ipfsMode
+                    ? undefined
+                    : (e: MouseEvent) => {
+                        e.preventDefault();
+                        window.location.reload();
+                      }
+                }
+              >
                 Click to update to the newest version
               </Button>
-            </a>
-          )}
-          {canClose && (
-            <Button
-              size="sm"
-              fullwidth
-              color="warning"
-              variant="outlined"
-              onClick={() => setConditionsAccepted(true)}
-            >
-              Accept the possible issues and proceed
-            </Button>
-          )}
-        </Wrapper>
-      </Modal>
-    </NoSsrWrapper>
+            )}
+            {canClose && (
+              <Button
+                fullWidth
+                variant="outline"
+                onClick={() => setConditionsAccepted(true)}
+              >
+                Accept the possible issues and proceed
+              </Button>
+            )}
+          </Stack>
+        }
+      />
+    </Modal>
   );
 };

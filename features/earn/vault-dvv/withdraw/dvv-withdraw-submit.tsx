@@ -1,15 +1,7 @@
-import { VaultSubmitButton } from 'features/earn/shared/vault-submit-button';
-import { useDVVAvailable } from '../hooks/use-dvv-available';
+import { VaultSubmitButton } from 'features/earn/shared/vault-form-ui';
 
-export const DVVWithdrawSubmitButton = () => {
-  const { isDVVAvailable, isWithdrawEnabled } = useDVVAvailable();
-
-  return (
-    <VaultSubmitButton
-      disabled={!isWithdrawEnabled}
-      isAvailable={isDVVAvailable}
-    >
-      Withdraw
-    </VaultSubmitButton>
-  );
-};
+export const DVVWithdrawSubmitButton = () => (
+  <VaultSubmitButton action="withdraw" showSecurityNote={false}>
+    Withdraw
+  </VaultSubmitButton>
+);

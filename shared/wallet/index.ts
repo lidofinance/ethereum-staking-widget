@@ -1,5 +1,4 @@
-export { Card, CardRow, CardBalance, CardAccount, CardNetwork } from './card';
-export { Connect } from './connect/connect';
-export { Fallback } from './fallback/fallback';
-export { DisabledButton } from './disabled-button/disabled-button';
-export * from './components/multichain-wallet-backdrop';
+export { ConnectButton } from './connect-button/connect-button';
+export { useConnectWallet } from './connect/use-connect-wallet';
+export { useAddToWallet } from './use-add-to-wallet';
+export { WalletInfo } from './wallet-info/wallet-info';

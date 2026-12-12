@@ -4,11 +4,9 @@ import { useMemo } from 'react';
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import {
   getVaultRefetchScope,
-  useTxModalStagesWithdraw,
   useWithdraw,
   type VaultQuote,
 } from 'modules/mellow-meta-vaults';
-import { getTokenSymbol } from 'utils/get-token-symbol';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import {
@@ -19,10 +17,9 @@ import {
 } from '../../contracts';
 import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 import type { UsdWithdrawToken } from '../../types';
-import type { TxRetryHandler } from 'shared/transaction-modal';
 
 type UseUsdVaultWithdrawArgs = {
-  onRetry: TxRetryHandler;
+  onRetry: () => void;
   // the payout token, which decides the redeem queues
   token: UsdWithdrawToken;
   // the quote the form displays and its refetch: the withdrawal is held to it
@@ -37,13 +34,6 @@ export const useUsdVaultWithdraw = ({
   refetchQuote,
 }: UseUsdVaultWithdrawArgs) => {
   const { core } = useLidoSDK();
-  const { txModalStages } = useTxModalStagesWithdraw({
-    stageOperationArgs: {
-      willReceiveToken: getTokenSymbol(TOKENS.earnusd),
-      token: getTokenSymbol(TOKENS.earnusd),
-      operationText: 'requesting withdrawal for',
-    },
-  });
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
@@ -80,7 +70,8 @@ export const useUsdVaultWithdraw = ({
     oracle,
     shownQuote,
     refetchQuote,
-    txModalStages,
+    token: TOKENS.earnusd,
+    willReceiveToken: token,
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalFinish,

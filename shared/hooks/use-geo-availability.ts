@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { config, useConfig } from 'config';
 import { API_ROUTES, getApiPath } from 'consts/api';
 import { GEO_AVAILABILITY, type GeoResponse } from 'consts/geo';
+import { QA_KEYS } from 'consts/qa-keys';
 import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
 import { getGeoAvailability, resolveGeoAvailability } from 'utils/geo';
 import { standardFetcher } from 'utils/standardFetcher';
@@ -18,7 +19,7 @@ const GEO_RESPONSE_SCHEMA = z.object({
   availability: z.enum([GEO_AVAILABILITY.full, GEO_AVAILABILITY.limited]),
 });
 
-const QA_COUNTRY_KEY = 'mock-qa-helpers-geo-country';
+const QA_COUNTRY_KEY = QA_KEYS.geoCountry;
 
 // Pins the country per browser, for stands where the env cannot be changed and
 // for testers behind Cloudflare, who cannot change the country their IP
@@ -66,13 +67,13 @@ type UseGeoAvailabilityResult = GeoResponse & {
  * flashes that claim at every visitor and mismatches on hydration. A build that
  * never asks is not resolving — it is already answered, fail-closed.
  *
- * A visitor's country does not change mid-session, so the query is immutable —
- * the answer survives client-side navigation between earn pages.
+ * Cache the answer across Earn pages. A new check must resolve before it can
+ * permit deposits again.
  */
 export const useGeoAvailability = (): UseGeoAvailabilityResult => {
   const { geo } = useConfig().externalConfig;
 
-  const { data, isPending } = useQuery<GeoResponse>({
+  const { data, fetchStatus, isPending, isError } = useQuery<GeoResponse>({
     queryKey: ['geo-availability'],
     enabled: IS_QUERY_ENABLED,
     ...STRATEGY_IMMUTABLE,
@@ -102,12 +103,15 @@ export const useGeoAvailability = (): UseGeoAvailabilityResult => {
     },
   });
 
-  const availability = resolveGeoAvailability(data?.availability);
+  const isResolving = IS_QUERY_ENABLED && (isPending || fetchStatus !== 'idle');
+  // The query can keep the previous answer during a new check or after an error.
+  const resolvedRegion = isResolving || isError ? undefined : data;
+  const availability = resolveGeoAvailability(resolvedRegion?.availability);
 
   return {
-    country: data?.country ?? null,
+    country: resolvedRegion?.country ?? null,
     availability,
     isLimited: availability === GEO_AVAILABILITY.limited,
-    isResolving: IS_QUERY_ENABLED && isPending,
+    isResolving,
   };
 };

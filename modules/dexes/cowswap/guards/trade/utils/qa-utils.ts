@@ -1,9 +1,10 @@
+import { QA_KEYS } from 'consts/qa-keys';
 import { overrideWithQAMockString, overrideWithQAMockNumber } from 'utils/qa';
 
 import { DEFAULT_THRESHOLDS, type Thresholds, LEVEL_ORDER } from '../consts';
 import type { TradeGuardLevel } from '../types';
 
-const QA_KEY_LEVEL = 'mock-qa-helpers-trade-guard-level';
+const QA_KEY_LEVEL = QA_KEYS.tradeGuardLevel;
 
 // ---------------------------------------------------------------------------
 // QA override keys (only active when ENABLE_QA_HELPERS=true)
@@ -13,9 +14,9 @@ const QA_KEY_LEVEL = 'mock-qa-helpers-trade-guard-level';
 // ---------------------------------------------------------------------------
 
 const QA_THRESHOLD_KEYS: Record<keyof Thresholds, string> = {
-  oracleDeviationBlock: 'mock-qa-helpers-trade-guard-oracle-block',
-  maxSellUsd: 'mock-qa-helpers-trade-guard-max-sell',
-  minSellUsdToTriggerOracle: 'mock-qa-helpers-trade-guard-min-sell',
+  oracleDeviationBlock: QA_KEYS.tradeGuardOracleBlock,
+  maxSellUsd: QA_KEYS.tradeGuardMaxSell,
+  minSellUsdToTriggerOracle: QA_KEYS.tradeGuardMinSell,
 };
 
 export const applyQALevelOverride = (

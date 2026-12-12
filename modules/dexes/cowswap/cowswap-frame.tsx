@@ -4,12 +4,13 @@ import {
   CowSwapWidgetProps,
   TradeType,
 } from '@cowprotocol/widget-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { ethAddress, isAddress, isAddressEqual } from 'viem';
 import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
-import { useTheme } from 'styled-components';
+import { Spinner, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
 import { LOCALE } from 'config/groups/locale';
@@ -22,43 +23,66 @@ import {
   COWSWAP_BASE_URL,
   MAX_ORDER_AGE_MINUTES,
   TRADE_REPORT_EVENT_DEBOUNCE_MS,
+  COWSWAP_WIDGET_DEFAULT_HEIGHT_PX,
+  COWSWAP_CARD_RADIUS_PX,
 } from './consts';
 import {
   useCowSwapEthereumProvider,
   useCspBlocked,
   useIsGhAvailable,
   useLoadingStates,
+  useRefetchBalances,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
-import type { CowswapProfile } from './profile';
+import type {
+  CowswapDefaultPair,
+  CowswapProfile,
+  CowswapTokenList,
+} from './profile';
 import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
-import { LoaderStyled, DexWrapper } from './styles';
-import {
-  CHAIN_WIDGET_STYLE,
-  cowSwapThemeDark,
-  cowSwapThemeLight,
-} from './theme';
+import { DexWrapper, LoaderCover } from './styles';
+import { COWSWAP_WIDGET_STYLE } from './theme';
+
+// the published list while GitHub answers, the self-hosted copy otherwise
+const tokenListUrl = (list: CowswapTokenList, isGithubAvailable: boolean) =>
+  isGithubAvailable && list.url
+    ? list.url
+    : `${window.location.origin}/${list.fallback}`;
+
+// a widget asset: 'ETH' for native ETH, else the token address
+const toWidgetAsset = (address: string) =>
+  isAddress(address, { strict: false }) && isAddressEqual(address, ethAddress)
+    ? 'ETH'
+    : address;
+
+// the tokens picked in the widget, as it reports them
+export type CowswapTokenPair = {
+  chainId?: number;
+  sellToken?: string;
+  buyToken?: string;
+};
 
 export type CowswapFrameProps = {
   profile: CowswapProfile;
-  refetchBalances: () => void;
   // subset of profile.chainIds still enabled, e.g. by the manifest
   chainIds?: readonly number[];
-  // cancel the host Block bottom padding once loaded
-  consumeBottomSpace?: boolean;
   // px, when the widget card is narrower than its iframe
   loaderMaxWidth?: number;
-  // CSS box-shadow of the widget card, when the host block does not draw its own
+  // CSS box-shadow of the widget card, when the host block does not draw its own; drawn around the iframe
   cardShadow?: string;
+  // every change of the picked tokens; keep the reference stable
+  onTokenPairChange?: (pair: CowswapTokenPair) => void;
+  // the widget's network selector: switches the app's chain among `chainIds`
+  canSwitchNetwork?: boolean;
 };
 
 export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   profile,
-  refetchBalances,
   chainIds = profile.chainIds,
-  consumeBottomSpace = true,
   loaderMaxWidth,
   cardShadow,
+  onTokenPairChange,
+  canSwitchNetwork = false,
 }) => {
   const {
     appCode,
@@ -70,7 +94,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     oracleFeeds,
   } = profile;
 
-  const { address, chainId, isTestnet } = useDappStatus();
+  const { address, chainId, isTestnet, supportedChainIds, requestChangeChain } =
+    useDappStatus();
   // dapp chain if enabled, else mainnet (sepolia on testnets)
   const widgetChainId = chainIds.includes(chainId)
     ? chainId
@@ -84,7 +109,26 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
   if (!networkTxConfig || !defaultPair)
     throw new Error('CoW Swap is not enabled on this network');
   const { sellTokens, feeRecipient, weth } = networkTxConfig;
-  const { name: themeName } = useTheme();
+  // the chains the selector may switch to; a wallet that cannot switch keeps one
+  const switchableChainIds = useMemo(
+    () =>
+      canSwitchNetwork
+        ? chainIds.filter((id) => supportedChainIds.includes(id))
+        : [],
+    [canSwitchNetwork, chainIds, supportedChainIds],
+  );
+  const switchChain = useCallback(
+    async (targetChainId: number) => {
+      if (!switchableChainIds.includes(targetChainId)) {
+        throw new Error(`Swap is not available on chain ${targetChainId}`);
+      }
+      // the widget remounts on the app's new chain
+      await requestChangeChain(targetChainId);
+    },
+    [switchableChainIds, requestChangeChain],
+  );
+  const hasNetworkSelector = switchableChainIds.length > 1;
+  const { themeName } = useThemeToggle();
   // Fall back to self-hosted token lists if GitHub is unavailable
   const isGithubAvailable = useIsGhAvailable(tokenLists.sell.url);
   // throw on CSP violation
@@ -130,18 +174,26 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     openSigningErrorModal,
     getNetworkTxConfig,
     appCode,
+    switchChain: canSwitchNetwork ? switchChain : undefined,
   });
 
   // throws on loading timeout/onError; a new provider or a pending one recreates the widget
-  const { isLoading, isLoaded, onLoaded, onError, triggerRefresh, refreshId } =
+  const { isLoading, onLoaded, onError, triggerRefresh, refreshId } =
     useLoadingStates(provider ?? isProviderPending);
 
-  const isDarkTheme = themeName === 'dark';
-  const chainStyle =
-    CHAIN_WIDGET_STYLE[widgetChainId]?.[isDarkTheme ? 'dark' : 'light'];
+  const refetchBalances = useRefetchBalances();
 
-  const params = useMemo<CowSwapWidgetParams>(
-    () => ({
+  // a params update (theme, refresh) sets the widget's tokens: the picked ones stay;
+  // a ref, so that picking a token is no params update itself
+  const pickedPairRef = useRef<CowswapDefaultPair & { chainId: number }>();
+
+  const widgetStyle =
+    COWSWAP_WIDGET_STYLE[themeName === 'dark' ? 'dark' : 'light'];
+
+  const params = useMemo<CowSwapWidgetParams>(() => {
+    const picked = pickedPairRef.current;
+    const pair = picked?.chainId === widgetChainId ? picked : defaultPair;
+    return {
       //
       // Core options
       //
@@ -157,21 +209,19 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       tradeType: TradeType.SWAP,
       enabledTradeTypes: [TradeType.SWAP],
       sell: {
-        asset: defaultPair.sell,
+        asset: pair.sell,
       },
       buy: {
-        asset: defaultPair.buy,
+        asset: pair.buy,
       },
-      sellTokenLists: [
-        isGithubAvailable
-          ? tokenLists.sell.url
-          : `${window.location.origin}/${tokenLists.sell.fallback}`,
-      ],
-      buyTokenLists: [
-        isGithubAvailable
-          ? tokenLists.buy.url
-          : `${window.location.origin}/${tokenLists.buy.fallback}`,
-      ],
+      sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
+      // the networks the token pickers list: ours to sell from, only the sell one to buy on (no bridge targets);
+      // the CoW app needs to be v4.0.0 or later to read them
+      ...(hasNetworkSelector && {
+        sellTokensFilter: { selectableChainIds: switchableChainIds },
+        buyTokensFilter: { selectableChainIds: [widgetChainId] },
+      }),
+      buyTokenLists: [tokenListUrl(tokenLists.buy, isGithubAvailable)],
       slippage: {
         max: MAX_SLIPPAGE,
       },
@@ -183,7 +233,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         whenPriceImpactIsUnknown: true,
         whenPriceImpactIsHigherThan: MAX_PRICE_IMPACT_PERCENT,
       },
-      disableCrossChainSwap: true,
+      // the token picker lists networks only with bridging on; a bridged order fails the signing checks
+      disableCrossChainSwap: !hasNetworkSelector,
       disableCustomRecipient: true,
       disableEIP2612Permits: true,
       disableInfiniteApprove: true,
@@ -195,15 +246,22 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
       rootStyle: {
         width: '100%',
-        height: 'var(--dynamicHeight, 432px)',
-      },
-
-      theme:
-        chainStyle?.palette ??
-        (isDarkTheme ? cowSwapThemeDark : cowSwapThemeLight),
-      cardStyle: {
+        height: `var(--dynamicHeight, ${COWSWAP_WIDGET_DEFAULT_HEIGHT_PX}px)`,
+        // the CoW app declares no color scheme: an inherited dark one paints a white backdrop behind it
+        colorScheme: 'normal',
+        // the token and network lists cover the whole iframe with their own corners (20px, square): clipped to the card's
+        borderRadius: `${COWSWAP_CARD_RADIUS_PX}px`,
+        overflow: 'hidden',
+        // inside the iframe the clip would cut it
         boxShadow: cardShadow ?? 'none',
-        ...(chainStyle && { background: chainStyle.card }),
+      },
+      // no space under the card (the app keeps it for the card's shadow): the iframe ends at the card
+      bodyWrapperStyle: { paddingBottom: 0 },
+
+      theme: widgetStyle.palette,
+      cardStyle: {
+        boxShadow: 'none',
+        background: widgetStyle.card,
       },
       // enables opening explorer and `powered by cowswap` links
       // ONLY safe when used with pinned IPFS cowswap UI,
@@ -232,7 +290,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       },
       hideBridgeInfo: false,
       hideOrdersTable: false,
-      hideNetworkSelector: true,
+      hideNetworkSelector: !hasNetworkSelector,
       locale: LOCALE,
 
       hooks: {
@@ -251,25 +309,25 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       },
       //ignored by widget but triggers refresh
       __EXTERNAL_REFRESH_ID__: refreshId,
-    }),
-    [
-      appCode,
-      defaultPair,
-      tokenLists,
-      analytics.swapStart,
-      tokenPairs,
-      widgetChainId,
-      isGithubAvailable,
-      feeRecipient,
-      isDarkTheme,
-      chainStyle,
-      cardShadow,
-      refreshId,
-      validateApproval,
-      validateTrade,
-      rejectWrapOrUnwrap,
-    ],
-  );
+    };
+  }, [
+    appCode,
+    defaultPair,
+    tokenLists,
+    analytics.swapStart,
+    tokenPairs,
+    widgetChainId,
+    isGithubAvailable,
+    feeRecipient,
+    widgetStyle,
+    cardShadow,
+    hasNetworkSelector,
+    switchableChainIds,
+    refreshId,
+    validateApproval,
+    validateTrade,
+    rejectWrapOrUnwrap,
+  ]);
 
   const listeners: CowSwapWidgetProps['listeners'] = useMemo(() => {
     const handlers: CowSwapWidgetProps['listeners'] = [
@@ -315,6 +373,34 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             triggerRefresh();
             return;
           }
+          const { chainId: pairChainId, sellToken, buyToken } = payload;
+          // no bridging: a buy token on another network goes back to the last pair
+          if (sellToken && buyToken && sellToken.chainId !== buyToken.chainId) {
+            triggerRefresh();
+            return;
+          }
+          // the widget on another network: a chain the app does not offer goes back, even after the wallet
+          // declined it; without a wallet the app follows the widget, with one it follows the wallet's switch
+          if (pairChainId && pairChainId !== widgetChainId) {
+            if (!switchableChainIds.includes(pairChainId)) {
+              triggerRefresh();
+            } else if (!address) {
+              void requestChangeChain(pairChainId);
+            }
+            return;
+          }
+          if (pairChainId && sellToken && buyToken) {
+            pickedPairRef.current = {
+              chainId: pairChainId,
+              sell: toWidgetAsset(sellToken.address),
+              buy: toWidgetAsset(buyToken.address),
+            };
+          }
+          onTokenPairChange?.({
+            chainId: pairChainId,
+            sellToken: sellToken?.address,
+            buyToken: buyToken?.address,
+          });
           reportTradeParams(payload);
         },
       },
@@ -329,11 +415,17 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     refetchBalances,
     reportTradeParams,
     triggerRefresh,
+    onTokenPairChange,
+    address,
+    widgetChainId,
+    switchableChainIds,
+    requestChangeChain,
   ]);
 
   return (
     <>
-      <DexWrapper $consumeBottomSpace={consumeBottomSpace && isLoaded}>
+      {/* the widget's height until it is ready, so the page does not grow when it mounts */}
+      <DexWrapper $minHeight={isLoading ? COWSWAP_WIDGET_DEFAULT_HEIGHT_PX : 0}>
         {/* a widget created before the provider is recreated at once; that cuts its token list loading */}
         {!isProviderPending && (
           <CowSwapWidget
@@ -349,7 +441,9 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             onReady={onLoaded}
           />
         )}
-        <LoaderStyled $isVisible={isLoading} $maxWidth={loaderMaxWidth} />
+        <LoaderCover $isVisible={isLoading} $maxWidth={loaderMaxWidth}>
+          {isLoading && <Spinner size="lg" label="Loading the swap" />}
+        </LoaderCover>
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
     </>

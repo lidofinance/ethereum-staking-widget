@@ -1,101 +1,125 @@
 import invariant from 'tiny-invariant';
 import { useCallback } from 'react';
-import { encodeFunctionData, WalletClient } from 'viem';
+import { useQueryClient } from '@tanstack/react-query';
+import { encodeFunctionData, type WalletClient } from 'viem';
 
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { AACall, useDappStatus, useLidoSDK, useTxFlow } from 'modules/web3';
+import { TOKENS } from 'consts/tokens';
+import {
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 
-import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { withFallback } from 'utils/with-fallback';
 import { warnError } from 'utils/warn-error';
 
 import { getDVVaultWritableContract } from '../../contracts';
-import { useTxModalStagesDVVWithdraw } from './use-dvv-withdraw-tx-modal';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import { DVV_REFETCH_SCOPE } from '../../consts';
+import {
+  DVV_WITHDRAW_STEP,
+  dvvWithdrawModalStages,
+  dvvWithdrawSuccessContent,
+} from './dvv-withdraw-modal-stages';
 
-export const useDVVWithdraw = (onRetry?: TxRetryHandler) => {
-  const { address } = useDappStatus();
-  const { core, wstETH } = useLidoSDK();
-  const { txModalStages } = useTxModalStagesDVVWithdraw();
-  const txFlow = useTxFlow();
+type DVVWithdrawArgs = { amount: bigint };
+
+export const useDVVWithdraw = (onRetry?: () => void) => {
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
 
   const withdrawDVV = useCallback(
-    async ({ amount }: { amount: bigint }) => {
-      trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.dvvWithdrawStart);
-      invariant(address, 'the address is required');
-
-      try {
-        const vault = getDVVaultWritableContract(
+    async ({ amount }: DVVWithdrawArgs): Promise<boolean> => {
+      invariant(tools, 'needs a connected wallet');
+      const { account: address, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core, wstETH } = lidoSDK;
+      // Build inside the flow steps, so a failure goes to onFailure
+      const getVault = () =>
+        getDVVaultWritableContract(
           core.publicClient,
           core.walletClient as WalletClient,
         );
+      // shares, receiver, owner
+      const withdrawArgs = [amount, address, address] as const;
 
-        // used to display in modal
-        const willReceiveWstETH = await vault.read.previewRedeem([amount]);
+      // the balance the success stage shows, read once the withdraw landed
+      let newBalance: bigint | undefined;
+      const stages = dvvWithdrawModalStages({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        amount,
+        retry: onRetry,
+        success: () => dvvWithdrawSuccessContent(newBalance),
+      });
 
-        const withdrawArgs = [amount, address, address] as const; // shares, receiver, owner
-
-        await txFlow({
-          callsFn: async () => {
-            const calls: AACall[] = [];
-            calls.push({
-              to: vault.address,
-              data: encodeFunctionData({
-                abi: vault.abi,
-                functionName: 'redeem',
-                args: withdrawArgs,
-              }),
-            });
-            return calls;
+      const { isSuccess } = await runGuardedSubmit(
+        {
+          name: 'dvv-withdraw',
+          chainId: core.chainId,
+          wagmiConfig,
+          queryClient,
+          startRun: tools.startTransactionRun,
+          analytics: {
+            start: MATOMO_EARN_EVENTS_TYPES.dvvWithdrawStart,
+            finish: MATOMO_EARN_EVENTS_TYPES.dvvWithdrawFinish,
+            token: TOKENS.dvsteth,
           },
-          sendTransaction: async (txStagesCallback) => {
-            await core.performTransaction({
-              getGasLimit: (opts) =>
-                vault.estimateGas.redeem(withdrawArgs, opts),
-              sendTransaction: (opts) => vault.write.redeem(withdrawArgs, opts),
-              callback: txStagesCallback,
-            });
-          },
-          onSign: async () => {
-            return txModalStages.sign(amount, willReceiveWstETH);
-          },
-          onReceipt: async ({ txHashOrCallId, isAA }) => {
-            return txModalStages.pending(
+          alsoRefetch: DVV_REFETCH_SCOPE,
+        },
+        () =>
+          txFlow({
+            refetchScope: DVV_REFETCH_SCOPE,
+            transaction: {
+              kind: 'dvv-withdraw',
+              label: 'Withdraw',
+              token: TOKENS.dvsteth,
               amount,
-              willReceiveWstETH,
-              txHashOrCallId,
-              isAA,
-            );
-          },
-          onSuccess: async ({ txHash }) => {
-            // a failed read must not fail a settled tx: the modal drops the balance
-            const wstETHBalance = await withFallback(
-              wstETH.balance(address),
-              undefined,
-              {
-                onError: warnError(
-                  '[useDVVWithdraw] post-withdraw balance read failed',
-                ),
-              },
-            );
-            txModalStages.success(wstETHBalance, txHash);
-            trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.dvvWithdrawFinish);
-          },
-          onMultisigDone: () => {
-            txModalStages.successMultisig();
-          },
-        });
-        return true;
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error, onRetry);
-        return false;
-      }
+            },
+            callsFn: async () => {
+              const vault = getVault();
+              return [
+                {
+                  stepId: DVV_WITHDRAW_STEP,
+                  to: vault.address,
+                  data: encodeFunctionData({
+                    abi: vault.abi,
+                    functionName: 'redeem',
+                    args: withdrawArgs,
+                  }),
+                },
+              ];
+            },
+            sendStep: async (_step, txStagesCallback) => {
+              const vault = getVault();
+              await core.performTransaction({
+                getGasLimit: (opts) =>
+                  vault.estimateGas.redeem(withdrawArgs, opts),
+                sendTransaction: (opts) =>
+                  vault.write.redeem(withdrawArgs, opts),
+                callback: txStagesCallback,
+              });
+            },
+            ...stages,
+            onSuccess: async (props) => {
+              // a failed read must not fail a settled tx: the modal drops the balance
+              newBalance = await withFallback(
+                wstETH.balance(address),
+                undefined,
+                {
+                  onError: warnError(
+                    '[useDVVWithdraw] post-withdraw balance read failed',
+                  ),
+                },
+              );
+              return stages.onSuccess?.(props);
+            },
+          }),
+      );
+
+      // withdrawn (or proposed to a multisig): the form resets
+      return isSuccess;
     },
-    [address, core, onRetry, txFlow, txModalStages, wstETH],
+    [tools, queryClient, onRetry],
   );
 
-  return {
-    withdrawDVV,
-  };
+  return { withdrawDVV };
 };

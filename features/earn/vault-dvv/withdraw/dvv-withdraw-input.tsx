@@ -1,27 +1,35 @@
-import { useFormState } from 'react-hook-form';
-
-import { TokenDvstethIcon } from 'assets/earn';
-import { TokenAmountInputHookForm } from 'shared/hook-form/controls/token-amount-input-hook-form';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { useDappStatus } from 'modules/web3';
+import { FormatToken } from 'shared/formatters/format-token';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
+import {
+  VaultAmountInput,
+  VaultTokenChip,
+} from 'features/earn/shared/vault-form-ui';
 
 import { useDVVPosition } from '../hooks/use-dvv-position';
 
 export const DVVWithdrawInput = () => {
-  const { disabled } = useFormState();
-  const { data } = useDVVPosition();
+  const { isWalletConnected } = useDappStatus();
+  const { sharesBalance } = useDVVPosition();
 
   return (
-    <TokenAmountInputHookForm
-      leftDecorator={
-        <TokenDvstethIcon width={24} height={24} viewBox={'0 0 28 28'} />
+    <VaultAmountInput
+      label="Withdraw amount"
+      decimals={18}
+      maxAmount={sharesBalance}
+      testId="withdraw-input"
+      tokenSelector={<VaultTokenChip token={TOKEN_SYMBOLS.dvsteth} />}
+      balance={
+        isWalletConnected ? (
+          <FormatToken
+            trimEllipsis
+            amount={sharesBalance}
+            symbol={TOKEN_SYMBOLS.dvsteth}
+          />
+        ) : undefined
       }
-      disabled={disabled}
-      fieldName="amount"
-      token={TOKEN_SYMBOLS.dvsteth}
-      data-testid="withdraw-input"
-      maxValue={data?.sharesBalance}
       onMaxClick={() => {
         trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.dvvWithdrawInputMaxClick);
       }}

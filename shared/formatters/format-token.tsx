@@ -1,4 +1,4 @@
-import { Tooltip, TooltipProps } from '@lidofinance/lido-ui';
+import { Tooltip } from '@lidofinance/lido-app-ui';
 
 import { DATA_UNAVAILABLE } from 'consts/text';
 import { Component } from 'types';
@@ -6,12 +6,19 @@ import { FormatBalanceArgs, useFormattedBalance } from 'utils';
 
 import { getShortenedNumber } from './utils';
 
+// the placement names callers pass, as lido-app-ui positions
+const TOOLTIP_POSITIONS = {
+  topRight: 'top-end',
+  bottomLeft: 'bottom-start',
+} as const;
+
 export type FormatTokenProps = FormatBalanceArgs & {
-  symbol: string;
+  /** omitted: the bare amount, e.g. under a label that names the token */
+  symbol?: string;
   amount?: bigint | null;
   approx?: boolean;
   showAmountTip?: boolean;
-  tooltipPlacement?: TooltipProps['placement'];
+  tooltipPlacement?: keyof typeof TOOLTIP_POSITIONS;
   fallback?: string;
   decimals?: number;
   shortened?: boolean;
@@ -56,17 +63,19 @@ export const FormatToken: FormatTokenComponent = ({
     <span {...rest}>
       {prefix}
       {shortened ? getShortenedNumber(Number(trimmed), fallback) : trimmed}
-      &nbsp;{symbol}
+      {symbol && <>&nbsp;{symbol}</>}
     </span>
   );
 
   if (showTooltip) {
     return (
       <Tooltip
-        placement={tooltipPlacement}
-        title={
+        position={TOOLTIP_POSITIONS[tooltipPlacement]}
+        tabIndex={0}
+        content={
           <span>
-            {actual}&nbsp;{symbol}
+            {actual}
+            {symbol && <>&nbsp;{symbol}</>}
           </span>
         }
       >

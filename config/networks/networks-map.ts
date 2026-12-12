@@ -1,14 +1,17 @@
 import type { Address } from 'viem';
 import invariant from 'tiny-invariant';
-import getConfigNext from 'next/config';
 
-const { serverRuntimeConfig } = getConfigNext();
+// Framework-neutral env source (browser: window.__env__; Node: process.env
+// via config/client-env-manifest.ts). This module is imported BOTH by the frontend and
+// by the api server (RPC allowlists + earn contracts share this single
+// source of contract addresses)
+import dynamics from 'config/dynamics';
+import { CHAINS } from 'config/chains';
 
 // Main deployments
 import mainnetSet from 'networks/mainnet.json';
 import hoodiSet from 'networks/hoodi.json';
 import sepoliaSet from 'networks/sepolia.json';
-import holeskySet from 'networks/holesky.json';
 
 // L2 deployments
 import optimismSet from 'networks/l2/optimism.json';
@@ -20,10 +23,7 @@ import lineaSet from 'networks/l2/linea.json';
 import arbitrumSet from 'networks/l2/arbitrum.json';
 
 // Devnet deployments
-import hoodiDevnet0Set from 'networks/hoodi-devnet-0.json';
 import hoodiDevnet1Set from 'networks/hoodi-devnet-1.json';
-import { getPreConfig } from 'config/get-preconfig';
-import { CHAINS } from 'config/chains';
 
 // For future overrides of APIs in devnets
 export const API_NAMES = {};
@@ -178,23 +178,23 @@ export type NetworkConfig = {
   };
 };
 
-const DEVNET_OVERRIDES: Record<number, string> = // Merge client&server values
-  (serverRuntimeConfig.devnetOverrides || getPreConfig().devnetOverrides || '')
-    .split(',')
-    .reduce(
-      (acc, override) => {
-        const [chainId, setName] = override.split(':');
-        if (!isNaN(Number(chainId)) && setName) {
-          acc[Number(chainId)] = setName;
-        }
-        return acc;
-      },
-      {} as Record<number, string>,
-    );
+const DEVNET_OVERRIDES: Record<number, string> = (
+  dynamics.devnetOverrides || ''
+)
+  .split(',')
+  .reduce(
+    (acc, override) => {
+      const [chainId, setName] = override.split(':');
+      if (!isNaN(Number(chainId)) && setName) {
+        acc[Number(chainId)] = setName;
+      }
+      return acc;
+    },
+    {} as Record<number, string>,
+  );
 
 const NETWORKS_MAP = {
   [CHAINS.Mainnet]: mainnetSet as NetworkConfig,
-  [CHAINS.Holesky]: holeskySet as NetworkConfig,
   [CHAINS.Hoodi]: hoodiSet as NetworkConfig,
   [CHAINS.Sepolia]: sepoliaSet as NetworkConfig,
   [CHAINS.Optimism]: optimismSet as NetworkConfig,
@@ -208,8 +208,6 @@ const NETWORKS_MAP = {
 
 // keys MUST correlate with the `DEVNET_OVERRIDES` env
 const DEVNETS_MAP = {
-  // TODO: remove
-  'hoodi-devnet-0': hoodiDevnet0Set as NetworkConfig,
   'hoodi-devnet-1': hoodiDevnet1Set as NetworkConfig,
 } as Record<string, NetworkConfig>;
 

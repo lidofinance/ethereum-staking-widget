@@ -1,20 +1,18 @@
-import { VaultDepositSubmitButton } from 'features/earn/shared/v2/vault-deposit-submit-button';
-import { useUsdVaultAvailable } from '../../hooks/use-vault-available';
-import { useUSDDepositForm } from '../form-context';
-import { useUsdVaultDepositRequests } from '../hooks';
+import { useWatch } from 'react-hook-form';
+
+import { VaultSubmitButton } from 'features/earn/shared/vault-form-ui';
+
+import { useUsdVaultDepositRequests } from '../hooks/use-deposit-requests';
+
+import type { USDDepositFormValues } from '../form-context/types';
 
 export const UsdVaultDepositSubmitButton = () => {
-  const { isDepositLockedForCurrentToken, token: tokenSymbol } =
-    useUSDDepositForm();
+  const token = useWatch<USDDepositFormValues, 'token'>({ name: 'token' });
   const { claimableRequests } = useUsdVaultDepositRequests();
-  const { isUsdVaultAvailable } = useUsdVaultAvailable();
 
   return (
-    <VaultDepositSubmitButton
-      isVaultAvailable={isUsdVaultAvailable}
-      isDepositLockedForCurrentToken={isDepositLockedForCurrentToken}
-      tokenDisplayName={tokenSymbol}
-      isClaimable={claimableRequests.length > 0}
-    />
+    <VaultSubmitButton action="deposit">
+      {claimableRequests.length > 0 ? 'Claim and Deposit' : `Deposit ${token}`}
+    </VaultSubmitButton>
   );
 };

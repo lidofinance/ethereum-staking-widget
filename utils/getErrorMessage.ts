@@ -1,3 +1,4 @@
+// deep import: modules/web3 reads these messages, its barrel would cycle
 import {
   SendCallsError,
   TxSettledError,
@@ -5,7 +6,7 @@ import {
   TxFlowInterruptedError,
   TxStaleError,
   QuoteMismatchError,
-} from 'modules/web3';
+} from 'modules/web3/utils/errors';
 import { UnknownBundleIdError, UserRejectedRequestError } from 'viem';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import debounce from 'lodash/debounce';
@@ -18,7 +19,7 @@ export enum ErrorMessage {
   SOMETHING_WRONG = 'Something went wrong.',
   TRANSACTION_REVERTED = 'Transaction was included into block but reverted during execution',
   ENABLE_BLIND_SIGNING = 'Please enable blind signing on your Ledger hardware wallet.',
-  LIMIT_REACHED = 'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again.',
+  LIMIT_REACHED = 'Transaction could not be completed because stake limit is exhausted. Please wait until the stake limit restores and try again. Otherwise, you can swap ETH for stETH on Swap instantly.',
   DEVICE_LOCKED = 'Please unlock your Ledger hardware wallet',
   INVALID_REFERRAL = 'Invalid referral address or ENS',
   INVALID_SIGNATURE = 'Invalid Permit signature. Perhaps it has expired or already been used. Try submitting a withdrawal request again.',
@@ -32,6 +33,7 @@ export enum ErrorMessage {
   UPGRADE_UNAVAILABLE = 'Upgrade is not available right now. Try again later.',
   STAKE_WETH_INTERRUPTED = 'Your WETH was unwrapped, but the stake was not sent. Retry to stake the ETH.',
   STAKE_WETH_L2_INTERRUPTED = 'Your WETH was approved, but the stake was not sent. Retry to stake it.',
+  WRAP_WETH_INTERRUPTED = 'Your WETH was unwrapped, but the wrap was not sent. Retry to wrap the ETH.',
   WRAP_INTERRUPTED = 'Your stETH was approved, but the wrap was not sent. Retry to wrap it.',
   UNWRAP_INTERRUPTED = 'Your wstETH was approved, but the unwrap was not sent. Retry to unwrap it.',
   DEPOSIT_INTERRUPTED = 'Your tokens were approved, but the deposit was not sent. Retry to deposit them.',
@@ -110,10 +112,6 @@ export const isRetryableTxError = (error: unknown): boolean => {
   return getError(error) !== ErrorMessage.NOT_ENOUGH_ETHER;
 };
 
-/** Whether the error only reports a follow-up read after a landed transaction */
-export const isSettledTxError = (error: unknown): boolean =>
-  error instanceof TxSettledError;
-
 export const getErrorMessage = (error: unknown): ErrorMessage | string => {
   // the UI that would show this is gone; nothing to log or track
   if (error instanceof TxStaleError) return ErrorMessage.SOMETHING_WRONG;
@@ -184,6 +182,18 @@ const findProviderErrorCode = (
     matchProviderError(error) ??
     ('cause' in error ? findProviderErrorCode(error.cause, depth - 1) : null)
   );
+};
+
+// A contract's revert reason (viem `ContractFunctionRevertedError`) sits under
+// viem's execution error, and under the SDK's error on top of that
+const findRevertReason = (
+  error: unknown,
+  depth = MAX_CAUSE_DEPTH,
+): string | null => {
+  if (depth <= 0 || !error || typeof error !== 'object') return null;
+  if ('reason' in error && typeof error.reason === 'string')
+    return error.reason;
+  return 'cause' in error ? findRevertReason(error.cause, depth - 1) : null;
 };
 
 // MetaMask's "temporarily block this site" prompt (offered after a few
@@ -289,10 +299,11 @@ export const extractCodeFromError = (
     return 'ACTION_REJECTED';
   }
 
-  if ('reason' in error && typeof error.reason == 'string') {
-    if (error.reason.includes('STAKE_LIMIT')) return 'LIMIT_REACHED';
-    if (error.reason.includes('INVALID_REFERRAL')) return 'INVALID_REFERRAL';
-    if (error.reason.includes('INVALID_SIGNATURE')) return 'INVALID_SIGNATURE';
+  const reason = findRevertReason(error);
+  if (reason) {
+    if (reason.includes('STAKE_LIMIT')) return 'LIMIT_REACHED';
+    if (reason.includes('INVALID_REFERRAL')) return 'INVALID_REFERRAL';
+    if (reason.includes('INVALID_SIGNATURE')) return 'INVALID_SIGNATURE';
   }
 
   // sometimes we have error message but bad error code
@@ -400,6 +411,8 @@ const ERROR_TO_MATOMO_MAP: Record<ErrorMessage, MATOMO_ERROR_EVENTS_TYPES> = {
     MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_INTERRUPTED,
   [ErrorMessage.STAKE_WETH_L2_INTERRUPTED]:
     MATOMO_ERROR_EVENTS_TYPES.STAKE_WETH_L2_INTERRUPTED,
+  [ErrorMessage.WRAP_WETH_INTERRUPTED]:
+    MATOMO_ERROR_EVENTS_TYPES.WRAP_WETH_INTERRUPTED,
   [ErrorMessage.WRAP_INTERRUPTED]: MATOMO_ERROR_EVENTS_TYPES.WRAP_INTERRUPTED,
   [ErrorMessage.UNWRAP_INTERRUPTED]:
     MATOMO_ERROR_EVENTS_TYPES.UNWRAP_INTERRUPTED,

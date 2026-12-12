@@ -1,43 +1,56 @@
-import { LIDO_MULTICHAIN_CHAINS } from 'consts/chains';
-import { useDappStatus } from 'modules/web3';
-import { CowswapDex } from 'modules/dexes/cowswap';
-import { useRefetchBalances } from 'features/dex-withdrawals/cowswap';
+import { useCallback, useState } from 'react';
+import { Stack } from '@lidofinance/lido-app-ui';
 
+import { CowswapDex, type CowswapTokenPair } from 'modules/dexes/cowswap';
+import { Collapse } from 'shared/motion';
+
+import { ConvertBanner, useConvertOffer } from './convert-banner';
 import { SWAP_COWSWAP_PROFILE } from './cowswap';
 import { useSwapChainIds } from './hooks';
 import {
   SWAP_CARD_MAX_WIDTH,
   SWAP_CARD_SHADOW,
-  SwapBlock,
-  SwapFallback,
+  SwapCard,
+  SwapTitle,
 } from './styles';
+import { SwapWalletError } from './swap-wallet-error';
+
+const isSamePair = (a: CowswapTokenPair, b: CowswapTokenPair) =>
+  a.chainId === b.chainId &&
+  a.sellToken === b.sellToken &&
+  a.buyToken === b.buyToken;
 
 export const SwapDex = () => {
-  const refetchBalances = useRefetchBalances();
   const chainIds = useSwapChainIds();
-  const { walletChainId } = useDappStatus();
-  const chainName = walletChainId && LIDO_MULTICHAIN_CHAINS[walletChainId];
+  const [tokenPair, setTokenPair] = useState<CowswapTokenPair | null>(null);
+  // the widget reports every amount change too; the page renders on token changes only
+  const handleTokenPairChange = useCallback(
+    (pair: CowswapTokenPair) =>
+      setTokenPair((prev) => (prev && isSamePair(prev, pair) ? prev : pair)),
+    [],
+  );
+  const convertOffer = useConvertOffer(tokenPair);
 
   return (
-    <SwapBlock data-testid="swapForm">
-      <SwapFallback
-        toActionText="to swap"
-        multichainMessage={
-          <>
-            Swap isn&apos;t available on {chainName}.
-            <br />
-            Please switch to a supported network.
-          </>
-        }
-      />
-      <CowswapDex
-        profile={SWAP_COWSWAP_PROFILE}
-        refetchBalances={refetchBalances}
-        chainIds={chainIds}
-        consumeBottomSpace={false}
-        loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
-        cardShadow={SWAP_CARD_SHADOW}
-      />
-    </SwapBlock>
+    <Stack gap={24}>
+      <SwapTitle forwardedAs="h1">Swap</SwapTitle>
+      <Stack gap={16} data-testid="swapForm">
+        <SwapWalletError />
+        {/* one tree with and without the banner: a new parent would reload the widget */}
+        <SwapCard $hasBanner={!!convertOffer}>
+          <Collapse open={!!convertOffer}>
+            {convertOffer && <ConvertBanner {...convertOffer} />}
+          </Collapse>
+          <CowswapDex
+            profile={SWAP_COWSWAP_PROFILE}
+            chainIds={chainIds}
+            loaderMaxWidth={SWAP_CARD_MAX_WIDTH}
+            cardShadow={SWAP_CARD_SHADOW}
+            onTokenPairChange={handleTokenPairChange}
+            canSwitchNetwork
+          />
+        </SwapCard>
+      </Stack>
+    </Stack>
   );
 };

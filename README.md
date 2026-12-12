@@ -7,7 +7,7 @@ A widget for submitting Ether to the pool based on [Lido Frontend Template](http
 ### Prerequisites
 
 - Node.js v20+ (CI builds on Node 24)
-- Yarn package manager v1
+- Yarn package manager v4 (pinned in `packageManager`)
 
 This project requires an .env file which is distributed via private communication channels. A sample can be found in .env.example
 
@@ -41,7 +41,9 @@ yarn dev:ipfs # will start with HMR
 
 ### Environment variables
 
-Note! Avoid using `NEXT_PUBLIC_` environment variables as it hinders our CI pipeline. Please use server-side environment variables and pass them to the client using `getInitialProps` in `_app.tsx`.
+Frontend runtime env: one entry in `config/client-env-manifest.ts` is all it
+takes (delivery mechanism: `docs/config.md`). Server-only env lives in
+`server/src/config.ts` and never reaches the browser.
 
 ### Automatic versioning
 
@@ -54,33 +56,27 @@ git commit -m "fix: a bug in calculation"
 git commit -m "feat: dark theme"
 ```
 
-## Production
+## Production build locally
+
+The same containers k8s runs, wired like the helm release. Env comes from
+`.env.local` (read at container boot — re-`up` after edits, no rebuild):
 
 ```bash
-yarn build && yarn start
+docker compose up --build
+# → http://localhost:3000
 ```
 
-for IPFS mode below:
+Local-only overrides live in `compose.yaml`; env delivery details in
+`docs/config.md`. Static IPFS bundle: `yarn build:ipfs` (emits `dist/`).
 
-```bash
-yarn build:ipfs
-```
+## Adding a new API route
 
-## Adding a new route API
+The api is the Fastify app in `server/` (workspace `api`).
 
-**Deprecated: do not add new endpoints to next api**
-
-- create a new file in `pages/api/` folder
-- use `wrapRequest` function from `@lidofinance/next-api-wrapper` package.
-- use default wrappers from `utilsApi/nextApiWrappers.ts` if needed (e.g. `defaultErrorHandler` for handle errors)
-
-**Example:**
-
-```ts
-const someRequest: API = async (req, res) => await fetch();
-
-export default wrapRequest([defaultErrorHandler])(someRequest);
-```
+- add the path to `ROUTES.api` in `server/src/consts.ts`
+- create a plugin in `server/src/routes/` and register it in `server/src/index.ts`
+- server-only env goes to `server/src/config.ts`
+- add the browser-side path to `consts/api.ts`
 
 ## Release flow
 

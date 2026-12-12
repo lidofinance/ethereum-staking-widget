@@ -14,10 +14,8 @@ import {
   isSupportedL2Chain,
   isSupportedL2StakingChain,
   isSupportedL1Chain,
-  isSupportedL2WrapChain,
 } from 'consts/chains';
 import { config } from 'config';
-import { ModalProvider } from 'providers/modal-provider';
 
 import {
   getChainTypeByChainId,
@@ -34,13 +32,14 @@ type DappChainContextValue = {
   // Current DApp chain ID (may not match with wallet chain)
   chainId: number;
   setChainId: React.Dispatch<React.SetStateAction<number>>;
-  requestChangeChain: (newChainId: number) => void;
+  requestChangeChain: (newChainId: number) => Promise<void>;
   isSwitchChainPending: boolean;
   canSwitchChain: boolean;
   chainType: DAPP_CHAIN_TYPE;
 
+  // the configured default chain when this page supports it, else the page's first chain
+  defaultChainId: number;
   wagmiChain: Chain;
-  wagmiDefaultChain: Chain;
   wagmiWalletChain: Chain | undefined;
 
   isChainIdOnL2: boolean;
@@ -79,7 +78,7 @@ export const useDappChain = (): UseDappChainValue => {
         .map((id) => wagmiChainMap[id])
         .map((chain) => (chain.testnet ? chain.name : MAINNET));
 
-      // Example: Ethereum or Ethereum(Mainnet,Hoodi,Sepolia,Holesky)
+      // Example: Ethereum or Ethereum(Mainnet,Hoodi,Sepolia)
       return chainNamesForType.length === 1 && chainNamesForType[0] === MAINNET
         ? chainType
         : `${chainType}(${chainNamesForType.join(',')})`;
@@ -110,10 +109,6 @@ export const useDappChain = (): UseDappChainValue => {
 const useSupportedChainLogic = (
   isChainSupported: (chainId: number) => boolean,
 ): DappChainContextValue => {
-  // State for current chain ID as source of truth over wagmi state
-  // wagmi state will enable all supported chains but our local state will override it
-  const [chainId, setChainId] = useState<number>(config.defaultChain);
-
   // wagmi state for the connected wallet
   const { chainId: walletChainId, isConnected } = useConnection();
 
@@ -123,6 +118,24 @@ const useSupportedChainLogic = (
     isPending: isSwitchChainPending,
     canSwitchChain,
   } = useSwitchChain();
+
+  // Guards Ledger Live and Safe, that cannot switch chains from dapp from having access to non-target tokens/chains
+  const supportedChainIds = useMemo(() => {
+    const chainIds = config.supportedChains.filter(isChainSupported);
+    // a wallet that cannot switch acts only on its own chain
+    return !canSwitchChain && walletChainId && chainIds.includes(walletChainId)
+      ? [walletChainId]
+      : chainIds;
+  }, [isChainSupported, canSwitchChain, walletChainId]);
+
+  // one of the page's chains, whatever the env configures
+  const defaultChainId = supportedChainIds.includes(config.defaultChain)
+    ? config.defaultChain
+    : (supportedChainIds[0] ?? config.defaultChain);
+
+  // State for current chain ID as source of truth over wagmi state
+  // wagmi state will enable all supported chains but our local state will override it
+  const [chainId, setChainId] = useState<number>(defaultChainId);
 
   // callback that requests a chain change, soft syncing on edge-cases
   const requestChangeChain = useCallback(
@@ -156,16 +169,16 @@ const useSupportedChainLogic = (
       !config.supportedChains.includes(walletChainId) ||
       !isChainSupported(walletChainId)
     ) {
-      // Resets 'chainId' to 'config.defaultChain' when the wallet is disconnected or on an unsupported chain
-      setChainId(config.defaultChain);
+      // Resets 'chainId' to the default when the wallet is disconnected or on an unsupported chain
+      setChainId(defaultChainId);
     } else if (isConnected) {
       setChainId(walletChainId);
     }
   }
 
   // manifest refetch can drop the current chain at runtime
-  if (!isChainSupported(chainId) && isChainSupported(config.defaultChain)) {
-    setChainId(config.defaultChain);
+  if (!isChainSupported(chainId) && isChainSupported(defaultChainId)) {
+    setChainId(defaultChainId);
   }
 
   return useMemo(
@@ -177,70 +190,43 @@ const useSupportedChainLogic = (
       isSwitchChainPending,
       canSwitchChain,
 
+      defaultChainId,
       wagmiChain: wagmiChainMap[chainId],
-      wagmiDefaultChain: wagmiChainMap[config.defaultChain],
       wagmiWalletChain: walletChainId
         ? wagmiChainMap[walletChainId]
         : undefined,
 
       isChainIdOnL2: isSupportedL2Chain(chainId),
-      supportedChainIds: config.supportedChains.filter((chain) =>
-        isChainSupported(chain),
-      ),
+      supportedChainIds,
     }),
     [
       canSwitchChain,
       chainId,
-      isChainSupported,
+      defaultChainId,
       isSwitchChainPending,
       requestChangeChain,
+      supportedChainIds,
       walletChainId,
     ],
   );
 };
 
 /**
- * Enables L1 and L2 chains with wrap Functionality
+ * Enables L1 and every Lido L2, for pages whose flows check their own chain
  */
-export const SupportL1AndL2WrapChains: React.FC<React.PropsWithChildren> = ({
+export const SupportL1AndL2Chains: React.FC<React.PropsWithChildren> = ({
   children,
 }) => {
   const isChainSupported = useCallback(
     (chainId: number) =>
-      isSupportedL1Chain(chainId) || isSupportedL2WrapChain(chainId),
+      isSupportedL1Chain(chainId) || isSupportedL2Chain(chainId),
     [],
   );
   const contextValue = useSupportedChainLogic(isChainSupported);
 
   return (
     <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
-    </DappChainContext.Provider>
-  );
-};
-
-/**
- * Enables L1 and L2 chains with staking functionality
- */
-export const SupportL1andL2StakingChains: React.FC<React.PropsWithChildren> = ({
-  children,
-}) => {
-  const isChainSupported = useCallback(
-    (chainId: number) =>
-      isSupportedL1Chain(chainId) || isSupportedL2StakingChain(chainId),
-    [],
-  );
-  const contextValue = useSupportedChainLogic(isChainSupported);
-
-  return (
-    <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
+      <LidoSDKL2Provider>{children}</LidoSDKL2Provider>
     </DappChainContext.Provider>
   );
 };
@@ -262,10 +248,7 @@ export const SupportL1AndCustomL2Chains: React.FC<
 
   return (
     <DappChainContext.Provider value={contextValue}>
-      <LidoSDKL2Provider>
-        {/* Some modals depend on the LidoSDKL2Provider */}
-        <ModalProvider>{children}</ModalProvider>
-      </LidoSDKL2Provider>
+      <LidoSDKL2Provider>{children}</LidoSDKL2Provider>
     </DappChainContext.Provider>
   );
 };

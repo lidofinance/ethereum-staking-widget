@@ -27,21 +27,21 @@ export const PERCENT_SCHEMA = z.number().min(0).max(100);
 export const ADDRESS_SCHEMA = z
   .string()
   .refine((value) => isAddress(value, { strict: false }), {
-    message: 'Invalid Ethereum address',
+    error: 'Invalid Ethereum address',
   })
   .transform((value) => getAddress(value));
 
 // 32-byte hash, e.g. a transaction hash
 export const HASH_SCHEMA = z
   .string()
-  .refine((value) => isHash(value), { message: 'Invalid hash' })
+  .refine((value) => isHash(value), { error: 'Invalid hash' })
   .transform((value) => value);
 
 // Unsigned integer string, e.g. a token amount in base units. Kept as string.
 // Digits only: `BigInt()` would also accept '', whitespace and hex
 export const BIGINT_STRING_SCHEMA = z
   .string()
-  .regex(/^\d+$/u, { message: 'Expected an unsigned integer string' });
+  .regex(/^\d+$/u, { error: 'Expected an unsigned integer string' });
 
 // ERC-20 decimals
 export const TOKEN_DECIMALS_SCHEMA = z.number().int().min(0).max(255);
@@ -60,7 +60,7 @@ const toUnits = (value: string, decimals: number) => {
 export const DECIMAL_STRING_SCHEMA = z
   .string()
   .refine((value) => toUnits(value, 18) !== null, {
-    message: 'Expected a non-negative decimal string',
+    error: 'Expected a non-negative decimal string',
   });
 
 // Same input, converted to base units so no `Number` round trip is needed.

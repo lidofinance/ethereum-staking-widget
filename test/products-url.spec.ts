@@ -10,28 +10,17 @@ const expectNav = async (page: Page, visible: NavItem[], hidden: NavItem[]) => {
   for (const item of hidden) await expect(nav(page, item)).toHaveCount(0);
 };
 
-const STAKE_SUB_PAGES = ['navWrap', 'navWithdrawals', 'navRewards'] as const;
-
-// products and stake pages can be disabled by the stand manifest; tests adapt or skip
+// products can be disabled by the stand manifest; tests adapt or skip
 const getBaseline = async (page: Page) => {
   await page.goto('/');
   await expect(nav(page, 'navStake').first()).toBeAttached();
-  const stakeSubPages: string[] = [];
-  for (const item of STAKE_SUB_PAGES)
-    if ((await page.getByTestId(item).count()) > 0) stakeSubPages.push(item);
   return {
     earn: (await nav(page, 'navEarn').count()) > 0,
     swap: (await nav(page, 'navSwap').count()) > 0,
-    stakePages: ['navStake', ...stakeSubPages],
   };
 };
 
 const pathOf = (page: Page) => new URL(page.url()).pathname;
-
-// Next.js exposes its router on window.next
-type NextWindow = Window & {
-  next: { router: { push: (url: string) => Promise<boolean> } };
-};
 
 test.describe('products via URL params', () => {
   let baseline: Awaited<ReturnType<typeof getBaseline>>;
@@ -62,7 +51,12 @@ test.describe('products via URL params', () => {
     page,
   }) => {
     test.skip(!baseline.earn, 'earn is disabled on this stand');
-    for (const path of ['/', '/wrap', '/withdrawals/request', '/rewards']) {
+    for (const path of [
+      '/',
+      '/stake/withdraw',
+      '/stake/wrap',
+      '/stake/rewards',
+    ]) {
       await page.goto(`${path}?product=earn`);
       await expect.poll(() => pathOf(page)).toBe('/earn');
     }
@@ -121,48 +115,27 @@ test.describe('products via URL params', () => {
     }
   });
 
-  test('stake only: flat desktop navigation without the dropdown', async ({
-    page,
-  }) => {
-    // beforeEach is already on `/`; with Earn or Swap on the stand the stake pages
-    // are links in the closed dropdown, without them the navigation is flat already
-    if (baseline.earn || baseline.swap) {
-      await expect(nav(page, 'navStake').first()).toBeVisible();
-      for (const item of baseline.stakePages.slice(1))
-        await expect(page.getByTestId(item).first()).toBeHidden();
-    }
-
-    for (const query of ['product=stake', 'app=ledger-live']) {
-      await page.goto(`/?${query}`);
-      for (const item of baseline.stakePages)
-        await expect(page.getByTestId(item).first()).toBeVisible();
-      await expectNav(page, ['navStake'], ['navEarn', 'navSwap']);
-    }
-  });
-
-  test('stake only: mobile tabs without the sub-route track', async ({
-    page,
-  }) => {
+  test('stake only: the mobile menu keeps only Stake', async ({ page }) => {
     await page.setViewportSize({ width: 400, height: 800 });
-    const mobileNav = page.locator('nav[aria-label="Main"]');
-    const track = mobileNav.locator('[aria-label="Stake"]');
+    const openMenu = async () => {
+      await page.getByRole('button', { name: 'Menu' }).click();
+      const menu = page.getByRole('dialog', { name: 'Main navigation' });
+      await expect(menu).toBeVisible();
+      return menu;
+    };
 
-    // the track holds text links; tabs are Stake, Earn, Swap.
-    // Without Earn and Swap on the stand the navigation is flat already
     await page.goto('/');
-    if (baseline.earn || baseline.swap) {
-      await expect(track).toBeVisible();
-      for (const item of baseline.stakePages.slice(1))
-        await expect(mobileNav.getByTestId(item)).toHaveCount(0);
-    } else {
-      await expect(track).toHaveCount(0);
-    }
+    let menu = await openMenu();
+    await expect(menu.getByTestId('navStake')).toBeVisible();
+    if (baseline.earn) await expect(menu.getByTestId('navEarn')).toBeVisible();
+    if (baseline.swap) await expect(menu.getByTestId('navSwap')).toBeVisible();
 
     for (const query of ['product=stake', 'app=ledger-live']) {
       await page.goto(`/?${query}`);
-      for (const item of baseline.stakePages)
-        await expect(mobileNav.getByTestId(item).first()).toBeVisible();
-      await expect(track).toHaveCount(0);
+      menu = await openMenu();
+      await expect(menu.getByTestId('navStake')).toBeVisible();
+      await expect(menu.getByTestId('navEarn')).toHaveCount(0);
+      await expect(menu.getByTestId('navSwap')).toHaveCount(0);
     }
   });
 
@@ -227,10 +200,11 @@ test.describe('products via URL params', () => {
     await page.goto('/earn?product=earn');
     await expectNav(page, ['navEarn'], ['navStake']);
 
-    // client-side transition without params, like a link rendered without LocalLink
-    await page.evaluate(() =>
-      (window as unknown as NextWindow).next.router.push('/'),
-    );
+    // client-side transition without params, like a link rendered without the shared Link
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
     await expect.poll(() => pathOf(page)).toBe('/earn');
     await expect
       .poll(() => new URL(page.url()).searchParams.get('product'))

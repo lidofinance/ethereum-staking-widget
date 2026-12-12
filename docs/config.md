@@ -1,15 +1,54 @@
 # Configuration & Environment Variables
 
+## Runtime env delivery ("one image, many envs")
+
+The web image is built env-free. Browsers get runtime env as a
+non-executable JSON data element in the HTML
+(`<script type="application/json" id="window-env">`), read into
+`window.__env__` by a fixed, CSP-hashed loader. No separately fetchable env
+URL → no cache skew against the bundle.
+
+Single source of truth: `config/client-env-manifest.ts` — one entry per env
+var (source, transform, zod shape); `ClientEnv = z.infer<…>`. Adding an env
+= adding one entry. Producers:
+
+- dev / IPFS build: `scripts/vite/window-env-plugin.ts` (reads `.env.local`);
+- k8s web: `infra/nginx/entrypoint.mjs` runs the bundled
+  `scripts/window-env-cli.ts` at boot; nginx SSI splices the JSON into
+  every HTML response;
+- no-window runtimes (vitest, api bundle): fallback in `config/dynamics.ts`.
+
+Only post-transform values ship: presence flags serialize as booleans;
+their source values (paths, internal hosts) never reach the browser. The
+same zod schema validates both ends — producer output and injected payload.
+
+### Deploy notes (infra)
+
+- Web pod **fails at boot** on env/config errors (duplicate
+  `SUPPORTED_CHAINS`, `DEFAULT_CHAIN` not first, CLI failure) or a missing
+  `importmap-csp-hash.txt` under enforcing CSP. Crash-loop after deploy ⇒
+  check env, not the image.
+- `IS_PROD=true` required on production — suppresses the test-env banner
+  (previously never delivered to the SPA).
+- The `/runtime` emptyDir for `window-env.js` is obsolete.
+- Env-only redeploys need no CDN purge — env travels inside the HTML.
+
+Tests: `yarn test:unit` (`config/__tests__/client-env-manifest.test.ts`).
+Full stack locally: `docker compose up --build` (README → "Production build
+locally").
+
 ## Config system
 
 - `config/get-config.ts` — main configuration object
-- `config/get-secret-config.ts` — sensitive data (server-only, never sent to browser)
+- `server/src/config.ts` — server-only env and secrets (never sent to browser)
 - `config/get-preconfig.ts` — pre-initialization config
 - `config/provider.tsx` — ConfigProvider (React Context)
 - `config/groups/` — config sections (web3, cache, ipfs, etc.)
 - `config/feature-flags/` — feature flag definitions
 - `config/networks/` — network/chain configuration
-- `config/csp/` — Content Security Policy config
+- `config/client-env-manifest.ts` — runtime env source of truth (see above)
+- CSP is assembled at container boot by `infra/nginx/entrypoint.mjs` (web)
+  and at build time by `scripts/vite/ipfs-head-defaults-plugin.ts` (IPFS)
 
 ## Key env vars
 
@@ -18,7 +57,7 @@
 ```
 EL_RPC_URLS_1=...             # Mainnet RPC (comma-separated, first is primary)
 EL_RPC_URLS_11155111=...      # Sepolia
-EL_RPC_URLS_17000=...         # Holesky
+EL_RPC_URLS_560048=...         # Hoodi
 PREFILL_UNSAFE_EL_RPC_URLS_*  # For IPFS mode (exposed to client)
 ```
 
@@ -26,7 +65,8 @@ PREFILL_UNSAFE_EL_RPC_URLS_*  # For IPFS mode (exposed to client)
 
 ```
 SUPPORTED_CHAINS=1,11155111   # Supported chain IDs
-DEFAULT_CHAIN=1               # Default network
+DEFAULT_CHAIN=1               # Default network; put first in SUPPORTED_CHAINS,
+                              # a wrong order or duplicates are fixed and logged
 DEVNET_OVERRIDES=...          # Overrides for devnet
 ```
 
@@ -34,7 +74,10 @@ DEVNET_OVERRIDES=...          # Overrides for devnet
 
 ```
 WALLETCONNECT_PROJECT_ID=...  # WalletConnect v2
-REWARDS_BACKEND=...           # Rewards data API
+REWARDS_BACKEND=...           # Rewards data API, proxied by /api/rewards
+REWARDS_BACKEND_BASE_PATH=... # Public rewards API, called by the browser in IPFS mode
+P2P_LAMBDA_API_KEY=...        # P2P Lambda key for /api/portfolio/* (unset: routes answer 404)
+P2P_LAMBDA_DISABLED=...       # Kill switch: "all" or a list of positions, rewards, history
 MATOMO_URL=...                # Analytics
 ETH_API_BASE_PATH=...         # Lido eth-api
 WQ_API_BASE_PATH=...          # Withdrawals queue API
@@ -52,7 +95,7 @@ CSP_REPORT_URI=...            # CSP violation reporting endpoint
 ### Feature flags
 
 ```
-ENABLE_QA_HELPERS=true        # Debug helpers in the browser console
+ENABLE_QA_HELPERS=true        # QA debug drawer + localStorage mocks (see testing.md)
 QA_GEO_COUNTRY=DE             # Stand-in country for /api/geo without Cloudflare
 IPFS_MODE=true                # IPFS distribution mode
 COLLECT_METRICS=true          # Enable Prometheus metrics
@@ -73,18 +116,18 @@ RATE_LIMIT_TIME_FRAME=60      # Time window in seconds
 ### Deployment
 
 ```
-BASE_PATH=...                 # Next.js basePath
+BASE_PATH=...                 # Vite `base`: the path prefix of the app
 NODE_ENV=development|production
-PORT=3000                     # Server port
+PORT=3001                     # api port (default 3001); `vite dev` reads it too (default 3000)
 CONFIG_MANIFEST_PATH=...      # Path to a mounted config manifest file (e.g. k8s configmap);
-                              # when set, it replaces the remote GitHub manifest for SSR and
+                              # when set, it replaces the remote GitHub manifest and
                               # is served to the browser via /api/config-manifest.
                               # The file is public: never put deployment-private data in it.
 ```
 
 ## REMOTE_CONFIG_MANIFEST.json
 
-Static config for IPFS deployment:
+Remote config, read from GitHub main by the api (and by the IPFS build directly); the bundled copy is the fallback:
 
 - Feature flags per chain
 - Earn vault configuration
@@ -97,4 +140,4 @@ Smart contract addresses per network:
 
 - `networks/mainnet.json`
 - `networks/sepolia.json`
-- `networks/holesky.json`
+- `networks/hoodi.json`

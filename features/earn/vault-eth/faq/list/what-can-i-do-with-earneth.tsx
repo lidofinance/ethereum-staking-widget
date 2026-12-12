@@ -1,13 +1,17 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/v2/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const WhatCanIDoWithEarnEth: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhatCanIDoWithEarnEth: FC = () => {
   return (
-    <FaqItem summary="What can I do with earnETH token?" id={id}>
-      <p>
+    <FaqItem title="What can I do with earnETH token?" id={FAQ_IDS.tokenUse}>
+      <Body>
         You can transfer it between wallets. Over time, it may also become
         usable across DeFi.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

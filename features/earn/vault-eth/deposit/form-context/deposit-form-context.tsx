@@ -1,150 +1,139 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useForm, useWatch, FormProvider } from 'react-hook-form';
-import invariant from 'tiny-invariant';
+import { useCallback, useMemo, type PropsWithChildren } from 'react';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
+import { useConfig } from 'wagmi';
 
+import { useDappStatus } from 'modules/web3';
+import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
-  FormControllerContext,
-  FormControllerContextValueType,
+  FormControllerProvider,
+  useFormControllerRetry,
+  type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
-import { useFormControllerRetry } from 'shared/hook-form/form-controller/use-form-controller-retry-delegate';
 import {
   useQueryParamsReferralForm,
   useQueryParamsTokenForm,
 } from 'shared/hooks/use-query-values-form';
-import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { useEarnGeoGate } from 'features/earn/shared/hooks/use-earn-geo-gate';
+import { useVaultFormStatus } from 'features/earn/shared/vault-form-ui';
+import {
+  useRevalidateAmount,
+  type VaultFormValidationContext,
+} from 'features/earn/shared/vault-form-resolver';
+
+import { useEthVaultAvailable } from '../../hooks/use-vault-available';
+import { asEthDepositToken } from '../../utils';
+import { ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM } from '../../consts';
+import { useEthVaultDepositBlockedMessage } from '../deposit-blocked-message';
+import { useEthVaultDeposit } from '../hooks/use-deposit';
+import { useEthVaultPreviewDeposit } from '../hooks/use-preview-deposit';
+import {
+  readEthVaultDepositBalances,
+  useEthVaultDepositBalance,
+} from '../hooks/use-deposit-balance';
+import { ethVaultDepositFormResolver } from './validation';
 
 import type {
-  ETHDepositFormDataContextValue,
+  ETHDepositFormData,
   ETHDepositFormValidatedValues,
   ETHDepositFormValues,
 } from './types';
-import { useEthVaultDeposit } from '../hooks/use-deposit';
-import { useEthVaultDepositFormData } from '../hooks/use-deposit-form-data';
-import { EthVaultDepositFormValidationResolver } from './validation';
-import { useEthVaultAvailable } from '../../hooks/use-vault-available';
-import { useEthVaultDepositRequest, useEthVaultPreviewDeposit } from '../hooks';
-import { asEthDepositToken } from '../../utils';
-import { ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM } from '../../consts';
 
-const EthVaultDepositFormDataContext =
-  createContext<ETHDepositFormDataContextValue | null>(null);
-EthVaultDepositFormDataContext.displayName = 'EthVaultDepositFormDataContext';
-
-export const useETHDepositForm = () => {
-  const context = useContext(EthVaultDepositFormDataContext);
-  invariant(
-    context,
-    '[useETHDepositForm] EthVaultDepositFormDataContext is used outside provider',
-  );
-  return context;
-};
-
-export const EthVaultDepositFormProvider: React.FC<{
-  children?: React.ReactNode;
-}> = ({ children }) => {
-  // Wallet state
-  const { isDappActive, isWalletConnected } = useDappStatus();
-  const { isEthVaultAvailable, isDepositEnabled } = useEthVaultAvailable();
-  const { isDepositGeoAvailable } = useEarnGeoGate();
-
-  const {
-    validationContext,
-    asyncValidationContextValue,
-    refetchData,
-    isLoading,
-  } = useEthVaultDepositFormData();
-
-  // Retry event helper
+export const EthVaultDepositFormProvider = ({
+  children,
+}: PropsWithChildren) => {
+  const queryClient = useQueryClient();
+  const config = useConfig();
+  const { address, chainId, isDappActive } = useDappStatus();
+  const { isEthVaultAvailable } = useEthVaultAvailable();
   const { retryEvent } = useFormControllerRetry();
 
-  const formObject = useForm({
+  // Reads the cache the form shows. A fetch happens only when it is empty.
+  // A new token or balance starts a new check, see useRevalidateAmount.
+  const context = useMemo(
+    (): VaultFormValidationContext<ETHDepositFormData> => ({
+      readData:
+        isDappActive && address
+          ? async () => ({
+              balances: await readEthVaultDepositBalances({
+                queryClient,
+                config,
+                chainId,
+                address,
+              }),
+            })
+          : null,
+    }),
+    [isDappActive, address, queryClient, config, chainId],
+  );
+
+  const form = useForm<
+    ETHDepositFormValues,
+    VaultFormValidationContext<ETHDepositFormData>,
+    ETHDepositFormValidatedValues
+  >({
     defaultValues: { amount: null, token: TOKEN_SYMBOLS.eth, referral: null },
-    disabled:
-      (isWalletConnected && !isDappActive) ||
-      (isEthVaultAvailable && !isDepositEnabled) ||
-      !isDepositGeoAvailable,
-    criteriaMode: 'firstError',
     mode: 'onChange',
-    context: validationContext,
-    resolver: EthVaultDepositFormValidationResolver,
+    context,
+    resolver: useLatestResolver(ethVaultDepositFormResolver),
   });
 
-  const tokenSymbol = formObject.watch('token');
-  const amount = useWatch({ control: formObject.control, name: 'amount' });
+  const token = useWatch({ control: form.control, name: 'token' });
+  const amount = useWatch({ control: form.control, name: 'amount' });
+  const balance = useEthVaultDepositBalance(token);
+  useRevalidateAmount(form, `${token}:${String(balance)}`);
+
+  const blockedMessage = useEthVaultDepositBlockedMessage(token);
+  const status = useVaultFormStatus({
+    isVaultAvailable: isEthVaultAvailable,
+    blockedMessage,
+  });
+
+  useQueryParamsReferralForm(form);
+  useQueryParamsTokenForm<ETHDepositFormValues>({
+    setValue: form.setValue,
+    tokens: ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM,
+  });
+
   // the quote the form displays; the deposit is held to it
   const { quote, refetchQuote } = useEthVaultPreviewDeposit({
     amount,
-    token: asEthDepositToken(tokenSymbol),
+    token: asEthDepositToken(token),
   });
-  // Deposit function
   const { deposit } = useEthVaultDeposit({
     onRetry: retryEvent.fire,
     shownQuote: quote,
     refetchQuote,
   });
 
-  const { setValue } = formObject;
-  useQueryParamsReferralForm<ETHDepositFormValues>({ setValue });
-  useQueryParamsTokenForm<ETHDepositFormValues>({
-    setValue,
-    tokens: ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM,
-  });
-
-  // stETH deposits go through the wstETH deposit queue, so check wstETH queue for pending requests
-  const depositRequestToken =
-    tokenSymbol === TOKEN_SYMBOLS.steth ? TOKEN_SYMBOLS.wsteth : tokenSymbol;
-
-  const depositRequest = useEthVaultDepositRequest({
-    token: asEthDepositToken(depositRequestToken),
-  });
-
-  const formControllerValue = useMemo(
-    (): FormControllerContextValueType<any> => ({
-      onSubmit: async (values: ETHDepositFormValidatedValues) => {
-        const result = await deposit({
-          ...values,
-          token: asEthDepositToken(values.token),
-        });
-        if (result) {
-          await refetchData(values.token);
-        }
-        return result;
-      },
-      onReset: (values: ETHDepositFormValidatedValues) => {
-        formObject.reset({
-          amount: null,
-          token: values.token,
-          referral: values.referral,
-        });
-      },
-      retryEvent,
-    }),
-    [deposit, formObject, refetchData, retryEvent],
+  const onSubmit = useCallback(
+    (values: ETHDepositFormValidatedValues) =>
+      deposit({ ...values, token: asEthDepositToken(values.token) }),
+    [deposit],
   );
 
-  const contextValue = useMemo<ETHDepositFormDataContextValue>(() => {
-    const tokenBalance = asyncValidationContextValue?.[tokenSymbol];
-    const maxAmount =
-      tokenBalance?.balance != undefined ? tokenBalance?.balance : undefined;
-    return {
-      maxAmount,
-      token: tokenSymbol,
-      isLoading,
-      // deposit is locked if the last request is not yet claimable
-      isDepositLockedForCurrentToken:
-        !!depositRequest && !depositRequest.isClaimable,
-    };
-  }, [asyncValidationContextValue, depositRequest, isLoading, tokenSymbol]);
+  const { reset } = form;
+  const controller = useMemo(
+    (): FormControllerContextValueType<
+      ETHDepositFormValues,
+      ETHDepositFormValidatedValues
+    > => ({
+      onSubmit,
+      // keep the chosen token and the referral for the next deposit
+      onReset: ({ token, referral }) =>
+        reset({ amount: null, token, referral }),
+      retryEvent,
+    }),
+    [onSubmit, reset, retryEvent],
+  );
 
   return (
-    <FormProvider {...formObject}>
-      <EthVaultDepositFormDataContext.Provider value={contextValue}>
-        <FormControllerContext.Provider value={formControllerValue as any}>
+    <FormProvider {...form}>
+      <FormStatusContext.Provider value={status}>
+        <FormControllerProvider value={controller}>
           {children}
-        </FormControllerContext.Provider>
-      </EthVaultDepositFormDataContext.Provider>
+        </FormControllerProvider>
+      </FormStatusContext.Provider>
     </FormProvider>
   );
 };

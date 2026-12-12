@@ -1,5 +1,6 @@
 import invariant from 'tiny-invariant';
 import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   encodeFunctionData,
   erc20Abi,
@@ -8,14 +9,12 @@ import {
 } from 'viem';
 
 import { getTokenAddress } from 'config/networks/token-address';
+import { TransactionRevertedError } from 'modules/web3';
 import {
-  TransactionRevertedError,
-  useDappStatus,
-  useTxFlow,
-  useLidoSDK,
-} from 'modules/web3';
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import {
   getGGVAccountantContract,
@@ -23,11 +22,14 @@ import {
   getGGVVaultContract,
 } from '../../contracts';
 import { getGGVAssetsOut, getGGVMinimumAssetsOut } from '../../utils';
-import { useTxModalStagesGGVBulkWithdraw } from './use-ggv-bulk-withdraw-modal';
+import {
+  GGV_WITHDRAW_STEP,
+  ggvWithdrawModalStages,
+  ggvWithdrawSuccessContent,
+} from './ggv-bulk-withdraw-modal-stages';
+import { GGV_REFETCH_SCOPE } from '../../consts';
 import type { GGVWithdrawalFormValidatedValues } from '../types';
-import type { TxRetryHandler } from 'shared/transaction-modal';
-
-const STEP = { withdraw: 'withdraw' } as const;
+import { TOKENS } from 'consts/tokens';
 
 type BulkWithdrawData = {
   willReceive: bigint;
@@ -36,15 +38,15 @@ type BulkWithdrawData = {
   wethBalanceBefore?: bigint;
 };
 
-export const useGGVBulkWithdraw = (onRetry?: TxRetryHandler) => {
-  const { address } = useDappStatus();
-  const { core } = useLidoSDK();
-  const { txModalStages } = useTxModalStagesGGVBulkWithdraw();
-  const txFlow = useTxFlow();
+export const useGGVBulkWithdraw = (onRetry?: () => void) => {
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
 
   const withdrawGGV = useCallback(
     async ({ amount }: GGVWithdrawalFormValidatedValues) => {
-      trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.ggvWithdrawStart);
+      invariant(tools, 'needs a connected wallet');
+      const { account: address, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
 
       // The received amount is not known before the tx. It uses the rate at execution.
       const readWethBalance = (wethAddress: Address, account: Address) =>
@@ -62,99 +64,122 @@ export const useGGVBulkWithdraw = (onRetry?: TxRetryHandler) => {
           core.walletClient as WalletClient,
         );
 
-      const { isSuccess } = await txFlow<BulkWithdrawData>({
-        // Read inside the flow. The flow stops here if the form unmounts.
-        prepare: async () => {
-          invariant(address, 'the address is required');
-          const wethAddress = getTokenAddress(core.chainId, 'WETH');
-          invariant(wethAddress, 'WETH address is required');
-
-          // Read a fresh rate. The preview in the form can be old.
-          const [rate, shareDecimals, wethBalanceBefore] = await Promise.all([
-            getGGVAccountantContract(core.publicClient).read.getRateInQuoteSafe(
-              [wethAddress],
-            ),
-            getGGVVaultContract(core.publicClient).read.decimals(),
-            // Only for the success modal, so a failure must not stop the withdraw
-            readWethBalance(wethAddress, address).catch(() => undefined),
-          ]);
-          const willReceive = getGGVAssetsOut(amount, rate, shareDecimals);
-
-          return {
-            willReceive,
-            wethBalanceBefore,
-            // Teller burns shares from msg.sender, so no approve is necessary
-            withdrawArgs: [
-              wethAddress,
-              amount,
-              getGGVMinimumAssetsOut(willReceive),
-              address,
-            ],
-          };
-        },
-        callsFn: async ({ data }) => {
-          const teller = getTeller();
-          return [
-            {
-              stepId: STEP.withdraw,
-              to: teller.address,
-              data: encodeFunctionData({
-                abi: teller.abi,
-                functionName: 'bulkWithdraw',
-                args: data.withdrawArgs,
-              }),
-            },
-          ];
-        },
-        sendStep: async (_step, txStagesCallback, { data }) => {
-          const teller = getTeller();
-          await core.performTransaction({
-            getGasLimit: (opts) =>
-              teller.estimateGas.bulkWithdraw(data.withdrawArgs, opts),
-            sendTransaction: (opts) =>
-              teller.write.bulkWithdraw(data.withdrawArgs, opts),
-            callback: txStagesCallback,
-          });
-        },
-        onSign: async ({ ctx: { data } }) =>
-          txModalStages.sign(amount, data.willReceive),
-        onReceipt: async ({ txHashOrCallId, isAA, ctx: { data } }) =>
-          txModalStages.pending(amount, data.willReceive, txHashOrCallId, isAA),
-        onSuccess: async ({ txHash, ctx: { data } }) => {
-          const wethAddress = data.withdrawArgs[0];
-          const account = data.withdrawArgs[3];
-          const wethBalanceAfter = await readWethBalance(
-            wethAddress,
-            account,
-          ).catch(() => undefined);
-          const received =
-            data.wethBalanceBefore != null && wethBalanceAfter != null
-              ? wethBalanceAfter - data.wethBalanceBefore
-              : undefined;
-          // A node behind the tx block gives no growth. Then show no amount.
-          txModalStages.success(
-            amount,
-            received != null && received > 0n ? received : undefined,
-            txHash,
-          );
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.ggvWithdrawFinish);
-        },
-        onMultisigDone: () => {
-          txModalStages.successMultisig();
-        },
-        onFailure: async ({ error }) => {
-          console.error(error);
-          // A revert means the vault state changed, e.g. no WETH left.
-          // A retry with the same data fails again, so do not offer it.
-          const isReverted = error instanceof TransactionRevertedError;
-          txModalStages.failed(error, isReverted ? undefined : onRetry);
-        },
+      // the WETH the withdrawal gave, read once it landed
+      let received: bigint | undefined;
+      const stageArgs = {
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        amount,
+        success: () => ggvWithdrawSuccessContent(amount, received),
+      };
+      const stages = ggvWithdrawModalStages<BulkWithdrawData>({
+        ...stageArgs,
+        retry: onRetry,
       });
+      // A revert means the vault state changed, e.g. no WETH left.
+      // A retry with the same data fails again, so do not offer it.
+      const revertedStages =
+        ggvWithdrawModalStages<BulkWithdrawData>(stageArgs);
+
+      const { isSuccess } = await runGuardedSubmit(
+        {
+          name: 'ggv-withdraw',
+          chainId: core.chainId,
+          wagmiConfig,
+          queryClient,
+          startRun: tools.startTransactionRun,
+          analytics: {
+            start: MATOMO_EARN_EVENTS_TYPES.ggvWithdrawStart,
+            finish: MATOMO_EARN_EVENTS_TYPES.ggvWithdrawFinish,
+            token: TOKENS.weth,
+          },
+          alsoRefetch: GGV_REFETCH_SCOPE,
+        },
+        () =>
+          txFlow<BulkWithdrawData>({
+            refetchScope: GGV_REFETCH_SCOPE,
+            transaction: { kind: 'ggv-withdraw', label: 'Withdraw', amount },
+            // Read inside the flow. The flow stops here if the form unmounts.
+            prepare: async () => {
+              const wethAddress = getTokenAddress(core.chainId, TOKENS.weth);
+              invariant(wethAddress, 'WETH address is required');
+
+              // Read a fresh rate. The preview in the form can be old.
+              const [rate, shareDecimals, wethBalanceBefore] =
+                await Promise.all([
+                  getGGVAccountantContract(
+                    core.publicClient,
+                  ).read.getRateInQuoteSafe([wethAddress]),
+                  getGGVVaultContract(core.publicClient).read.decimals(),
+                  // Only for the success modal, so a failure must not stop the withdraw
+                  readWethBalance(wethAddress, address).catch(() => undefined),
+                ]);
+              const willReceive = getGGVAssetsOut(amount, rate, shareDecimals);
+
+              return {
+                willReceive,
+                wethBalanceBefore,
+                // Teller burns shares from msg.sender, so no approve is necessary
+                withdrawArgs: [
+                  wethAddress,
+                  amount,
+                  getGGVMinimumAssetsOut(willReceive),
+                  address,
+                ],
+              };
+            },
+            callsFn: async ({ data }) => {
+              const teller = getTeller();
+              return [
+                {
+                  stepId: GGV_WITHDRAW_STEP,
+                  to: teller.address,
+                  data: encodeFunctionData({
+                    abi: teller.abi,
+                    functionName: 'bulkWithdraw',
+                    args: data.withdrawArgs,
+                  }),
+                },
+              ];
+            },
+            sendStep: async (_step, txStagesCallback, { data }) => {
+              const teller = getTeller();
+              await core.performTransaction({
+                getGasLimit: (opts) =>
+                  teller.estimateGas.bulkWithdraw(data.withdrawArgs, opts),
+                sendTransaction: (opts) =>
+                  teller.write.bulkWithdraw(data.withdrawArgs, opts),
+                callback: txStagesCallback,
+              });
+            },
+            ...stages,
+            onSuccess: async (props) => {
+              const { data } = props.ctx;
+              const wethAddress = data.withdrawArgs[0];
+              const account = data.withdrawArgs[3];
+              const wethBalanceAfter = await readWethBalance(
+                wethAddress,
+                account,
+              ).catch(() => undefined);
+              const growth =
+                data.wethBalanceBefore != null && wethBalanceAfter != null
+                  ? wethBalanceAfter - data.wethBalanceBefore
+                  : undefined;
+              // A node behind the tx block gives no growth. Then show no amount.
+              received = growth != null && growth > 0n ? growth : undefined;
+              return stages.onSuccess?.(props);
+            },
+            onFailure: (props) =>
+              props.error instanceof TransactionRevertedError
+                ? revertedStages.onFailure?.(props)
+                : stages.onFailure?.(props),
+          }),
+      );
 
       // Withdrawn or proposed to a multisig: the form resets
       return isSuccess;
     },
-    [address, core, onRetry, txFlow, txModalStages],
+    [tools, queryClient, onRetry],
   );
 
   return { withdrawGGV };

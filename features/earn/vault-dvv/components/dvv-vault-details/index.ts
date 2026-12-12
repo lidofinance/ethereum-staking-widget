@@ -1,1 +1,1 @@
-export * from './dvv-vault-details';
+export * from './use-dvv-vault-details';

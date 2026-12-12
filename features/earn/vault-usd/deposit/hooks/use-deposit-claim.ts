@@ -1,15 +1,16 @@
 import invariant from 'tiny-invariant';
 import { WalletClient } from 'viem';
 import { useMemo } from 'react';
-import { useTxModalStagesDepositClaim } from 'modules/mellow-meta-vaults/hooks/use-deposit-claim-tx-modal';
-import { useDepositClaim } from 'modules/mellow-meta-vaults/hooks/use-deposit-claim';
+import {
+  getVaultRefetchScope,
+  useDepositClaim,
+} from 'modules/mellow-meta-vaults';
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { getVaultWritableContract } from '../../contracts';
 import { USD_VAULT_TOKEN_SYMBOL, USD_VAULT_QUERY_SCOPE } from '../../consts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
 
-export const useUsdVaultDepositClaim = (onRetry?: TxRetryHandler) => {
+export const useUsdVaultDepositClaim = (onRetry?: () => void) => {
   const { core } = useLidoSDK();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
@@ -22,18 +23,11 @@ export const useUsdVaultDepositClaim = (onRetry?: TxRetryHandler) => {
     [publicClientMainnet, core.walletClient],
   );
 
-  const { txModalStages } = useTxModalStagesDepositClaim({
-    stageOperationArgs: {
-      willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
-      operationText: 'claiming',
-    },
-  });
-
   return useDepositClaim({
     vault,
-    txModalStages,
+    willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
     onRetry,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositClaim,
-    additionalQueryScopes: [USD_VAULT_QUERY_SCOPE],
+    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
   });
 };

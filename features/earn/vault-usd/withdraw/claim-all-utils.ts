@@ -1,13 +1,19 @@
 import { encodeFunctionData, type Address, type Hash } from 'viem';
 
-import type { AACall } from 'modules/web3';
+import type { TxStep } from 'modules/web3';
 import type { AsyncRedeemQueueWritableContract } from 'modules/mellow-meta-vaults/types/contracts';
 import type { UsdWithdrawTokenSymbol } from '../types';
 
 export type ClaimCallOperation = {
+  token: UsdWithdrawTokenSymbol;
   redeemQueue: Pick<AsyncRedeemQueueWritableContract, 'abi' | 'address'>;
   timestamps: number[];
 };
+
+// Each token's claim is its own step: one transaction per token for a wallet
+// that cannot batch, one entry of the batch otherwise
+export const getClaimStepId = (token: UsdWithdrawTokenSymbol) =>
+  `claim-${token}`;
 
 export type UsdVaultWithdrawClaimAmount = {
   amount: bigint;
@@ -17,8 +23,9 @@ export type UsdVaultWithdrawClaimAmount = {
 export const getUsdVaultWithdrawClaimCalls = (
   receiver: Address,
   operations: ClaimCallOperation[],
-): AACall[] =>
-  operations.map(({ redeemQueue, timestamps }) => ({
+): TxStep[] =>
+  operations.map(({ token, redeemQueue, timestamps }) => ({
+    stepId: getClaimStepId(token),
     to: redeemQueue.address,
     data: encodeFunctionData({
       abi: redeemQueue.abi,

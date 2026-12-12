@@ -1,68 +1,76 @@
-/* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
-import { maxUint256 } from 'viem';
+import { useMemo } from 'react';
 
-import { getTokenAddress } from 'config/networks/token-address';
-import { useMainnetOnlyWagmi } from 'modules/web3';
+import { useGGVBulkWithdrawalState } from './use-ggv-bulk-withdrawal-state';
+import { useGGVUserShareState } from './use-ggv-shares-state';
+import { useIsUnlocked } from './use-is-unlocked';
 
-import { getGGVQueueContract } from '../../contracts';
-import type { GGVWithdrawStoppedReason } from '../types';
+import type { GGVWithdrawalState } from '../types';
 
-export const useGGVWithdrawalState = (enabled = true) => {
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
-  return useQuery({
-    queryKey: ['ggv', 'withdrawal-state'],
-    enabled,
-    queryFn: async () => {
-      const queue = getGGVQueueContract(publicClientMainnet);
-      const wstethAddress = getTokenAddress(
-        publicClientMainnet.chain!.id,
-        'wstETH',
-      );
-      invariant(wstethAddress, 'wstETH address is required');
+// Why the contracts stop a withdrawal now, if they do
+export const useGGVWithdrawalState = (): GGVWithdrawalState => {
+  const bulkWithdrawalStateQuery = useGGVBulkWithdrawalState();
+  const shareStateQuery = useGGVUserShareState();
 
-      const [withdrawableAsset, isPaused] = await Promise.all([
-        queue.read.withdrawAssets([wstethAddress]),
-        queue.read.isPaused(),
-      ]);
+  const areSharesTimeLocked = useIsUnlocked(
+    Number(shareStateQuery.data?.shareUnlockTime ?? 0),
+  );
 
-      const [
-        allowWithdraws,
-        secondsToMaturity,
-        minimumSecondsToDeadline,
-        minDiscount,
-        maxDiscount,
-        minimumShares,
-        withdrawCapacity,
-      ] = withdrawableAsset;
+  const {
+    data: withdrawalData,
+    isLoading: isWithdrawalLoading,
+    isError: isWithdrawalError,
+  } = bulkWithdrawalStateQuery;
+  const { data: shareData, isLoading: isShareLoading } = shareStateQuery;
 
-      const canWithdraw = !isPaused && allowWithdraws && withdrawCapacity > 0n;
-      let reason: GGVWithdrawStoppedReason = null;
+  return useMemo<GGVWithdrawalState>(() => {
+    if (isWithdrawalLoading || isShareLoading) {
+      return { isLoading: true, reason: null, canWithdraw: true };
+    }
 
-      if (isPaused) {
-        reason = 'paused';
-      }
-
-      if (!allowWithdraws) {
-        reason = 'withdrawal-stopped';
-      }
-
-      if (withdrawCapacity === 0n) {
-        reason = 'withdrawal-zero-capacity';
-      }
-
+    // Without the state the limits are unknown, so validation cannot run.
+    // A failed refetch keeps the earlier data, so this is only the first read.
+    if (isWithdrawalError && !withdrawalData) {
       return {
-        canWithdraw,
-        reason,
-        secondsToMaturity,
-        minimumSecondsToDeadline,
-        minDiscount,
-        maxDiscount,
-        minimumShares,
-        withdrawCapacity:
-          withdrawCapacity === maxUint256 ? null : withdrawCapacity,
+        isLoading: false,
+        reason: 'state-unavailable',
+        canWithdraw: false,
       };
-    },
-  });
+    }
+
+    if (withdrawalData?.canWithdraw === false) {
+      return {
+        isLoading: false,
+        reason: withdrawalData.reason,
+        canWithdraw: withdrawalData.canWithdraw,
+      };
+    }
+
+    if (shareData?.denyFrom === true) {
+      return {
+        isLoading: false,
+        reason: 'transfer-from-shares-blocked',
+        canWithdraw: false,
+      };
+    }
+
+    if (areSharesTimeLocked) {
+      return {
+        isLoading: false,
+        reason: 'transfer-from-shares-time-locked',
+        canWithdraw: false,
+        unlockTime: shareData?.shareUnlockTime
+          ? new Date(Number(shareData.shareUnlockTime) * 1000)
+          : undefined,
+      };
+    }
+
+    return { isLoading: false, reason: null, canWithdraw: true };
+  }, [
+    isWithdrawalLoading,
+    isShareLoading,
+    isWithdrawalError,
+    withdrawalData,
+    shareData,
+    areSharesTimeLocked,
+  ]);
 };

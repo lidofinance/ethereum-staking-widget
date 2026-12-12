@@ -1,14 +1,18 @@
 import { type Address } from 'viem';
 import { bnAmountToNumber } from 'utils/bn';
+// `./consts-data` (not `./consts`): this module is imported by the api
+// server — the .tsx consts file drags icons/styled-components with it.
 import {
   GGV_BULK_WITHDRAW_SLIPPAGE_BPS,
   GGV_INCENTIVES,
   GGV_START_DATE,
   GGV_STATS_ORIGIN,
-} from './consts';
+} from './consts-data';
 import { z } from 'zod';
 import { standardFetcher } from 'utils/standardFetcher';
-import { ManifestConfigVaultApyType } from 'config/external-config';
+// `import type` + concrete module (not the barrel, which exports React
+// hooks) — keeps the api server bundle free of browser code.
+import type { ManifestConfigVaultApyType } from 'config/external-config/types';
 
 // Only the fields the widget reads are validated, the rest passes through
 const SEVEN_SEAS_DAILY_ITEM_SCHEMA = z.looseObject({

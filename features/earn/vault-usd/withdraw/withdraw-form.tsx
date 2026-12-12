@@ -1,48 +1,24 @@
-import type { FC } from 'react';
-
-import { VaultTxInfo } from 'features/earn/shared/vault-tx-info';
-import { VaultFormSection } from 'features/earn/shared/vault-form-section';
 import { VaultForm } from 'features/earn/shared/vault-form';
-import { VaultWithdrawWarning } from 'features/earn/shared/v2/vault-warning';
+import { VaultFormSummary } from 'features/earn/shared/vault-form-ui';
 
 import { UsdVaultWithdrawFormProvider } from './form-context';
-import { UsdVaultWithdrawRequests } from './withdraw-requests';
-import { UsdVaultWithdrawAvailable } from './withdraw-available';
 import { UsdVaultWithdrawInput } from './withdraw-input';
 import { UsdVaultWithdrawWillReceive } from './withdraw-will-receive';
 import { UsdVaultWithdrawWaitingTime } from './withdraw-waiting-time';
 import { UsdVaultWithdrawSubmitButton } from './withdraw-submit-button';
-import { useUsdVaultAvailable } from '../hooks/use-vault-available';
 
-const UsdVaultWithdrawFormContent: FC = () => {
-  const { isUsdVaultAvailable, isWithdrawEnabled, withdrawPauseReasonText } =
-    useUsdVaultAvailable();
+const UsdVaultWithdrawFormContent = () => (
+  <VaultForm data-testid="withdraw-form" $gap={20}>
+    <VaultFormSummary input={<UsdVaultWithdrawInput />}>
+      <UsdVaultWithdrawWillReceive />
+      <UsdVaultWithdrawWaitingTime />
+    </VaultFormSummary>
+    <UsdVaultWithdrawSubmitButton />
+  </VaultForm>
+);
 
-  return (
-    <VaultForm data-testid="withdraw-form">
-      <VaultWithdrawWarning
-        isWithdrawEnabled={isWithdrawEnabled}
-        isVaultAvailable={isUsdVaultAvailable}
-        withdrawPauseReasonText={withdrawPauseReasonText}
-      />
-      <VaultFormSection>
-        <UsdVaultWithdrawRequests />
-        <UsdVaultWithdrawAvailable />
-        <UsdVaultWithdrawInput />
-      </VaultFormSection>
-      <VaultTxInfo>
-        <UsdVaultWithdrawWillReceive />
-        <UsdVaultWithdrawWaitingTime />
-      </VaultTxInfo>
-      <UsdVaultWithdrawSubmitButton />
-    </VaultForm>
-  );
-};
-
-export const UsdVaultWithdrawForm: FC = () => {
-  return (
-    <UsdVaultWithdrawFormProvider>
-      <UsdVaultWithdrawFormContent />
-    </UsdVaultWithdrawFormProvider>
-  );
-};
+export const UsdVaultWithdrawForm = () => (
+  <UsdVaultWithdrawFormProvider>
+    <UsdVaultWithdrawFormContent />
+  </UsdVaultWithdrawFormProvider>
+);

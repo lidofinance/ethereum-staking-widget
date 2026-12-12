@@ -68,15 +68,12 @@ export type GGVWithdrawalFormValidatedValues = {
   amount: bigint;
 };
 
-export type GGVWithdrawalFormValidationContext = {
-  isWalletActive: boolean;
-  asyncContext: Promise<GGVWithdrawalFormAsyncValidationContext>;
-};
-
-export type GGVWithdrawalFormAsyncValidationContext = {
-  balance: bigint;
-  maxWithdrawal: bigint | null;
-  minWithdrawal: bigint;
+/** what the amount checks read */
+export type GGVWithdrawalFormData = {
+  sharesBalance: bigint;
+  // in shares; null while the accountant is paused
+  withdrawCapacity: bigint | null;
+  minimumShares: bigint;
 };
 
 export type GGVWithdrawStoppedReason =
@@ -94,14 +91,4 @@ export type GGVWithdrawalState = {
   canWithdraw: boolean;
   reason: GGVWithdrawStoppedReason;
   unlockTime?: Date;
-};
-
-export type GGVWithdrawalFormDataContextValue = GGVWithdrawalState & {
-  minDiscount?: number;
-  hasActiveRequests: boolean;
-  // Instant WETH withdraw via Teller.bulkWithdraw instead of the queue
-  isBulkWithdraw: boolean;
-  // WETH per one share, for the bulk withdraw preview
-  bulkRate?: bigint | null;
-  shareDecimals?: number;
 };

@@ -1,5 +1,5 @@
-import { type Address } from 'viem';
-import { useQuery } from '@tanstack/react-query';
+import invariant from 'tiny-invariant';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { useEthUsd } from 'shared/hooks/use-eth-usd';
 
@@ -9,21 +9,22 @@ import {
   getGGVLensContract,
   getGGVVaultContract,
 } from '../contracts';
+import { GGV_QUERY_SCOPE } from '../consts';
 
-export const useGGVPosition = () => {
-  const { address, isDappActive } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
+import type { Address, PublicClient } from 'viem';
 
-  const isEnabled = isDappActive && !!address;
-
-  const query = useQuery({
-    queryKey: ['ggv', 'position', { address }] as const,
-    enabled: isEnabled,
-    queryFn: async ({ queryKey }) => {
-      const address = queryKey[2].address as Address;
-      const vault = getGGVVaultContract(publicClientMainnet);
-      const accountant = getGGVAccountantContract(publicClientMainnet);
-      const lens = getGGVLensContract(publicClientMainnet);
+/** the account's GG shares; the withdraw form validates against the same cache */
+export const ggvPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: [GGV_QUERY_SCOPE, 'position', { address }] as const,
+    queryFn: async () => {
+      invariant(address, 'needs an account');
+      const vault = getGGVVaultContract(publicClient);
+      const accountant = getGGVAccountantContract(publicClient);
+      const lens = getGGVLensContract(publicClient);
 
       // lens helper contains shares and underlying token balance fetchers
       const [sharesBalance, wethBalance] = await Promise.all([
@@ -43,6 +44,17 @@ export const useGGVPosition = () => {
         ggvTokenAddress: vault.address,
       };
     },
+  });
+
+export const useGGVPosition = () => {
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+
+  const isEnabled = isDappActive && !!address;
+
+  const query = useQuery({
+    ...ggvPositionQueryOptions(publicClientMainnet, address),
+    enabled: isEnabled,
   });
 
   const data = isEnabled ? query.data : undefined;

@@ -29,11 +29,15 @@ export const useApiAddressValidation = () => {
 
   const validateAddressAPI = useCallback(
     async (addressToValidate: Address) => {
-      if (!config.addressApiValidationEnabled || config.ipfsMode) {
+      // /api/validation answers from the external service OR the blocklist
+      // file (server-side fallback) — call it when either is configured
+      const validationConfigured =
+        config.addressApiValidationEnabled || config.useValidationFile;
+      if (!validationConfigured || config.ipfsMode) {
         return { isValid: true };
       }
 
-      const result = await queryClient.fetchQuery<{ isValid: boolean } | null>({
+      const result = await queryClient.query<{ isValid: boolean } | null>({
         queryKey: ['address-validation-api', addressToValidate],
         queryFn: async () => {
           try {

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SupportL1AndL2WrapChains, useDappChain } from '../dapp-chain';
+import { SupportL1AndL2Chains, useDappChain } from '../dapp-chain';
 
 const MAINNET = 1;
 const OPTIMISM = 10;
@@ -49,9 +49,6 @@ vi.mock('modules/web3/web3-provider/lido-sdk-l2', () => ({
 vi.mock('modules/web3/web3-provider/lido-sdk', () => ({
   LidoSDKProvider: ({ children }: React.PropsWithChildren) => children,
 }));
-vi.mock('providers/modal-provider', () => ({
-  ModalProvider: ({ children }: React.PropsWithChildren) => children,
-}));
 
 // Renders the provider and hands out its chain change request, with the
 // chain id setter cleared of the render-time wallet sync
@@ -64,9 +61,9 @@ const renderProvider = () => {
     return null;
   };
   renderToStaticMarkup(
-    <SupportL1AndL2WrapChains>
+    <SupportL1AndL2Chains>
       <Probe />
-    </SupportL1AndL2WrapChains>,
+    </SupportL1AndL2Chains>,
   );
   // the first useState of the provider holds the dapp chain id
   const setChainId = state.setters[0];
@@ -138,5 +135,34 @@ describe('DappChain requestChangeChain', () => {
 
     expect(state.trySwitchChain).not.toHaveBeenCalled();
     expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
+  });
+});
+
+describe('DappChain supportedChainIds', () => {
+  const renderChainIds = () => {
+    let chainIds: number[] = [];
+    const Probe = () => {
+      chainIds = useDappChain().supportedChainIds;
+      return null;
+    };
+    renderToStaticMarkup(
+      <SupportL1AndL2Chains>
+        <Probe />
+      </SupportL1AndL2Chains>,
+    );
+    return chainIds;
+  };
+
+  beforeEach(() => {
+    state.canSwitchChain = true;
+  });
+
+  it('lists every supported chain for a wallet that can switch', () => {
+    expect(renderChainIds()).toEqual([MAINNET, OPTIMISM]);
+  });
+
+  it('lists only the wallet chain for a wallet that cannot switch', () => {
+    state.canSwitchChain = false;
+    expect(renderChainIds()).toEqual([MAINNET]);
   });
 });

@@ -1,117 +1,136 @@
 import { useCallback, useState } from 'react';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
-import { encodeFunctionData } from 'viem';
+import { encodeFunctionData, type Address } from 'viem';
 
+import { applyRoundUpTxParameter } from 'modules/web3';
 import {
-  applyRoundUpTxParameter,
-  useDappStatus,
-  useLidoSDK,
-  useTxFlow,
-} from 'modules/web3';
+  runGuardedSubmit,
+  useTxSubmitTools,
+} from 'shared/transaction-stage-modal';
 import { MATOMO_EVENT_TYPE } from 'consts/matomo';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { TxModalStages } from '../types/tx-modal-stages';
 import { AsyncRedeemQueueWritableContract } from '../types/contracts';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import { claimModalStages } from './request-modal-stages';
 
-export const useWithdrawClaim = <WithdrawToken extends string>({
-  redeemQueue,
-  token,
-  txModalStages,
-  onRetry,
-  refetchTokenBalance,
-  matomoEventStart,
-  matomoEventSuccess,
-}: {
+const STEP = { claim: 'claim' } as const;
+
+type WithdrawClaimData = {
+  claimArgs: readonly [Address, readonly number[]];
+};
+
+type WithdrawClaimArgs = {
+  amount: bigint;
+  timestamp: number;
+};
+
+type UseWithdrawClaimArgs = {
   redeemQueue: AsyncRedeemQueueWritableContract;
-  token: WithdrawToken;
-  txModalStages: TxModalStages;
-  refetchTokenBalance: (token: WithdrawToken) => unknown;
-  onRetry?: TxRetryHandler;
+  // the token the claim pays out, by its key
+  token: string;
+  onRetry?: () => void;
   matomoEventStart?: MATOMO_EVENT_TYPE;
   matomoEventSuccess?: MATOMO_EVENT_TYPE;
-}) => {
-  const { core } = useLidoSDK();
-  const { address } = useDappStatus();
-  const txFlow = useTxFlow();
+  // the vault's reads: refetched after every submit, see getVaultRefetchScope
+  refetchScope: readonly QueryKey[];
+};
+
+export const useWithdrawClaim = ({
+  redeemQueue,
+  token,
+  onRetry,
+  matomoEventStart,
+  matomoEventSuccess,
+  refetchScope,
+}: UseWithdrawClaimArgs) => {
+  const tools = useTxSubmitTools();
+  const queryClient = useQueryClient();
 
   const [isClaiming, setIsClaiming] = useState(false);
 
   const withdrawClaim = useCallback(
-    async ({ amount, timestamp }: { amount: bigint; timestamp: number }) => {
-      if (matomoEventStart) trackMatomoEvent(matomoEventStart);
-      invariant(address, 'No address provided');
+    async ({ amount, timestamp }: WithdrawClaimArgs) => {
+      invariant(tools, 'needs a connected wallet');
+      const { account, txFlow, lidoSDK, wagmiConfig } = tools;
+      const { core } = lidoSDK;
+
+      const stages = claimModalStages<WithdrawClaimData>({
+        dispatch: tools.dispatchTransactionModal,
+        chainId: core.chainId,
+        retry: onRetry,
+        stepId: STEP.claim,
+        amount,
+        token,
+      });
 
       try {
         setIsClaiming(true);
-
-        const claimArgs = [address, [timestamp]] as const;
-
-        const { isSuccess } = await txFlow({
-          callsFn: async () => [
-            {
-              to: redeemQueue.address,
-              data: encodeFunctionData({
-                abi: redeemQueue.abi,
-                functionName: 'claim',
-                args: claimArgs,
-              }),
+        const { isSuccess } = await runGuardedSubmit(
+          {
+            name: 'vault-withdraw-claim',
+            chainId: core.chainId,
+            wagmiConfig,
+            queryClient,
+            startRun: tools.startTransactionRun,
+            analytics: {
+              start: matomoEventStart,
+              finish: matomoEventSuccess,
+              token,
             },
-          ],
-          sendTransaction: async (txStagesCallback) => {
-            await core.performTransaction({
-              getGasLimit: async (opts) =>
-                applyRoundUpTxParameter(
-                  await redeemQueue.estimateGas.claim(claimArgs, {
-                    ...opts,
+            alsoRefetch: refetchScope,
+          },
+          () =>
+            txFlow<WithdrawClaimData>({
+              refetchScope,
+              transaction: {
+                kind: 'vault-withdraw-claim',
+                label: 'Claim',
+                token,
+                amount,
+              },
+              prepare: async () => ({ claimArgs: [account, [timestamp]] }),
+              callsFn: async ({ data: { claimArgs } }) => [
+                {
+                  stepId: STEP.claim,
+                  to: redeemQueue.address,
+                  data: encodeFunctionData({
+                    abi: redeemQueue.abi,
+                    functionName: 'claim',
+                    args: claimArgs,
                   }),
-                ),
-              sendTransaction: (opts) => {
-                return redeemQueue.write.claim(claimArgs, {
-                  ...opts,
+                },
+              ],
+              sendStep: async (
+                _step,
+                txStagesCallback,
+                { data: { claimArgs } },
+              ) => {
+                await core.performTransaction({
+                  getGasLimit: async (opts) =>
+                    applyRoundUpTxParameter(
+                      await redeemQueue.estimateGas.claim(claimArgs, opts),
+                    ),
+                  sendTransaction: (opts) =>
+                    redeemQueue.write.claim(claimArgs, opts),
+                  callback: txStagesCallback,
                 });
               },
-              callback: txStagesCallback,
-            });
-          },
-          onSign: () => {
-            txModalStages.sign(amount);
-          },
-          onReceipt: ({ txHashOrCallId, isAA }) => {
-            txModalStages.pending(amount, txHashOrCallId, isAA);
-          },
-          onFailure: ({ error }) => {
-            txModalStages.failed(error, onRetry);
-          },
-          onSuccess: async ({ txHash }) => {
-            txModalStages.success(amount, txHash);
-            await refetchTokenBalance(token);
-            if (matomoEventSuccess) trackMatomoEvent(matomoEventSuccess);
-          },
-        });
+              ...stages,
+            }),
+        );
         return isSuccess;
-      } catch (error) {
-        console.error(error);
-        txModalStages.failed(error, onRetry);
-        return false;
       } finally {
         setIsClaiming(false);
       }
     },
     [
-      address,
-      core,
+      tools,
+      queryClient,
       matomoEventStart,
       matomoEventSuccess,
       onRetry,
-      redeemQueue.abi,
-      redeemQueue.address,
-      redeemQueue.estimateGas,
-      redeemQueue.write,
-      refetchTokenBalance,
+      redeemQueue,
+      refetchScope,
       token,
-      txFlow,
-      txModalStages,
     ],
   );
 
