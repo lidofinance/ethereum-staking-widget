@@ -1,7 +1,7 @@
 import {
   createBrowserRouter,
   createHashRouter,
-  redirect,
+  replace,
   type RouteObject,
 } from 'react-router';
 
@@ -45,8 +45,9 @@ const legacyRoutes: RouteObject[] = LEGACY_PATHS.map((legacyPath) => ({
   loader: ({ request }) => {
     const { searchParams, hash } = new URL(request.url);
     const target = getLegacyRedirectUrl(legacyPath, searchParams);
-    // old in-page anchors are read by the new page
-    return target ? redirect(target + hash) : null;
+    // old in-page anchors are read by the new page; no history entry, so
+    // Back leaves the app instead of landing on the old path again
+    return target ? replace(target + hash) : null;
   },
 }));
 
