@@ -1,1 +1,1 @@
-export * from './vault-page-ggv';
+export { VaultPageGGV } from './vault-page-ggv';

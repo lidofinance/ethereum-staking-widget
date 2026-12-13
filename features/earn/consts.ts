@@ -49,6 +49,11 @@ export type EarnVaultKey = EnsureSameType<
 
 export type EarnLegacyVaultKey = (typeof EARN_LEGACY_VAULTS)[number];
 
+export const isLegacyVault = (
+  vault: EarnVaultKey,
+): vault is EarnLegacyVaultKey =>
+  EARN_LEGACY_VAULTS.includes(vault as EarnLegacyVaultKey);
+
 // shown on the "Upgrading" tag in the vault list and on the legacy vault pages
 export const LEGACY_VAULT_UPGRADING_TOOLTIP =
   'Vault users can upgrade their tokens to the new unified EarnETH vault without withdrawal or downtime in rewards.';

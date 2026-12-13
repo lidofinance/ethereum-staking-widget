@@ -1,2 +1,2 @@
-export * from './vault-page';
-export * from './vault-card-eth';
+export { EthVaultPage } from './vault-page';
+export { EthVaultCard } from './vault-card-eth';

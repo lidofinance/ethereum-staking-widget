@@ -6,8 +6,8 @@ import {
   EARN_VAULT_WITHDRAW_SLUG,
   EARN_VAULTS,
   type EarnVaultKey,
+  isLegacyVault,
 } from 'features/earn/consts';
-import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 import NotFoundPage from './not-found';
 

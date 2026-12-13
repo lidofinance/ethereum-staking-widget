@@ -7,10 +7,7 @@ import { CHAINS } from 'consts/chains';
 import { config } from 'config';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { useUsdcToUsd } from 'shared/hooks/use-usdc-to-usd';
-import { getShareManagerContractEARNETH } from 'features/earn/vault-eth/contracts';
-import { getWithdrawalParams } from 'features/earn/vault-eth/withdraw/utils';
-import { getShareManagerEARNUSD } from 'features/earn/vault-usd/contracts';
-import { getUsdWithdrawalParams } from 'features/earn/vault-usd/withdraw/utils';
+import { readEarnVaultHoldings } from 'features/earn/vault-reads';
 
 import { PORTFOLIO_QUERY_SCOPE } from '../consts';
 
@@ -23,35 +20,12 @@ export const useMainnetEarnPositions = (address?: Address) => {
     enabled: !!address && !!publicClientMainnet,
     staleTime: config.PROVIDER_POLLING_INTERVAL,
     refetchInterval: config.PROVIDER_POLLING_INTERVAL,
-    queryFn: async () => {
+    queryFn: () => {
       invariant(address, 'No address provided');
-      const [earneth, earnusd] = await Promise.all([
-        getShareManagerContractEARNETH(publicClientMainnet).read.balanceOf([
-          address,
-        ]),
-        getShareManagerEARNUSD(publicClientMainnet).read.balanceOf([address]),
-      ]);
-      const [earnEthWithdrawalParams, earnUsdWithdrawalParams] =
-        await Promise.all([
-          earneth > 0n
-            ? getWithdrawalParams({
-                shares: earneth,
-                publicClient: publicClientMainnet,
-              })
-            : null,
-          earnusd > 0n
-            ? getUsdWithdrawalParams({
-                shares: earnusd,
-                publicClient: publicClientMainnet,
-              })
-            : null,
-        ]);
-      return {
-        earneth,
-        earnusd,
-        earnethInWsteth: earnEthWithdrawalParams?.assets ?? 0n,
-        earnusdInUsdc: earnUsdWithdrawalParams?.assets ?? 0n,
-      };
+      return readEarnVaultHoldings({
+        publicClient: publicClientMainnet,
+        address,
+      });
     },
   });
 

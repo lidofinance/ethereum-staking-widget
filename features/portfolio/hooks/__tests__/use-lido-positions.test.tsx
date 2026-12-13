@@ -70,10 +70,8 @@ vi.mock('shared/hooks/use-wsteth-usd', () => ({
 vi.mock('shared/hooks/useLidoApr', () => ({
   useLidoApr: () => ({ apr: '3.5' }),
 }));
-vi.mock('features/earn/vault-eth/hooks/use-vault-apy', () => ({
+vi.mock('features/earn/vault-reads', () => ({
   useEthVaultApy: () => ({ apy: 4 }),
-}));
-vi.mock('features/earn/vault-usd/hooks/use-vault-apy', () => ({
   useUsdVaultApy: () => ({ apy: 5 }),
 }));
 
