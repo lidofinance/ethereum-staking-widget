@@ -32,9 +32,3 @@ export const USD_VAULT_WITHDRAW_TOKEN_SYMBOLS = {
 } as const;
 
 export const USD_VAULT_WITHDRAW_TOKENS = [TOKENS.usdc, TOKENS.usdt] as const;
-
-export const USDE_DECIMALS = 18;
-
-export const USDT_DECIMALS = 6;
-
-export const USDC_DECIMALS = 6;
