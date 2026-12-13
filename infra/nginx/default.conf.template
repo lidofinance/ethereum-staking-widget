@@ -88,7 +88,7 @@ server {
     # security-headers plugin) — duplicating them would double every header.
   }
 
-  # Prerendered pages; unknown URLs get status 404 with the /index.html shell
+  # Prerendered pages; unknown URLs get status 404 with the light /404.html page
   # (error_page without `=` keeps the status), the app renders its not-found page
   location / {
     include /var/cache/nginx/security-headers.conf;
@@ -105,7 +105,7 @@ server {
     # Inline runtime env: the build ships the window-env data element as
     # `<!--#include virtual="/window-env.json" -->` and SSI splices in the
     # plain-JSON file written by entrypoint.mjs at boot; the config-manifest
-    # data element is spliced from /__ssi/config-manifest the same way
+    # data element is spliced from /__ssi/config-manifest (configmap file) the same way
     ssi on;
     # text/html is sub_filter's built-in default (relisting it makes nginx
     # warn about a duplicate MIME type). sitemap.xml is text/xml (some
@@ -113,7 +113,7 @@ server {
     # is text/plain (carries the Sitemap: line).
     sub_filter_types text/xml application/xml text/plain;
     try_files $uri $uri.html $uri/index.html =404;
-    error_page 404 /index.html;
+    error_page 404 /404.html;
   }
 
   # Runtime env JSON for the SSI include in location / — written by
@@ -124,26 +124,15 @@ server {
     alias /var/cache/nginx/window-env.json;
   }
 
-  # Live config manifest for the SSI include in index.html: the first render
-  # uses it, the bundled copy is only for an unreachable api. `internal`:
-  # subrequests only. Short timeouts so a slow api cannot hold the HTML; any
-  # error becomes an empty body and the SPA falls back to the bundled copy.
+  # Config manifest file (configmap mount) for the SSI include in every page.
+  # `internal`: subrequests only. A missing or unreadable file gives an empty
+  # body and the SPA uses the bundled copy.
   location = /__ssi/config-manifest {
     internal;
-    proxy_pass http://staking_widget_api/api/config-manifest;
-    proxy_http_version 1.1;
-    proxy_set_header Connection "";
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    # spliced into the HTML as-is: no compressed body
-    proxy_set_header Accept-Encoding "";
-    proxy_connect_timeout 1s;
-    proxy_send_timeout 1s;
-    proxy_read_timeout 2s;
-    proxy_intercept_errors on;
-    error_page 400 403 404 429 500 502 503 504 = @config_manifest_unavailable;
+    # spliced into a <script> element as-is; the chart validates the file
+    alias /etc/nginx/runtime-config/CONFIG_MANIFEST.json;
+    log_not_found off;
+    error_page 301 403 404 500 = @config_manifest_unavailable;
   }
 
   location @config_manifest_unavailable {

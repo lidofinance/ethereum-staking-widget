@@ -13,7 +13,7 @@ import type { Plugin } from 'vite';
 import { buildAndSerializeClientEnv } from '../../config/client-env-manifest';
 
 import { parseHtml } from './parse-html';
-import { walkIndexHtml } from './walk-index-html';
+import { walkPageHtml } from './walk-index-html';
 
 /**
  * Runtime env delivery — the "one image, many envs" contract.
@@ -76,7 +76,7 @@ export const windowEnvPlugin = (root: string, isIpfs: boolean): Plugin => {
     },
     async closeBundle() {
       if (!isBuild || isIpfs) return;
-      const files = await walkIndexHtml(resolve(root, 'dist'));
+      const files = await walkPageHtml(resolve(root, 'dist'));
       if (files.length === 0) {
         throw new Error('window-env: no index.html emitted into dist/');
       }

@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 import { parseHtml } from './parse-html';
-import { walkIndexHtml } from './walk-index-html';
+import { walkPageHtml } from './walk-index-html';
 
 /**
  * Emit `importmap-csp-hash.txt` into the build output: the sha256 CSP
@@ -23,7 +23,7 @@ export const emitImportMapCspHashPlugin = (root: string): Plugin => {
     apply: 'build',
     enforce: 'post',
     async closeBundle() {
-      const files = await walkIndexHtml(distDir);
+      const files = await walkPageHtml(distDir);
       const hashes = new Set<string>();
       for (const file of files) {
         const doc = parseHtml(await readFile(file, 'utf-8'));

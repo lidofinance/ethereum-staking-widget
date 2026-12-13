@@ -1,3 +1,6 @@
+import { NOT_FOUND_TITLE } from '../../shared/seo';
+import { parseHtml } from './parse-html';
+
 import type { HTMLElement } from 'node-html-parser';
 
 const toJsonLdScript = (block: unknown) =>
@@ -38,6 +41,52 @@ export const moveModuleLoadingAfterContent = (doc: HTMLElement) => {
   const html = moduleTags.map((tag) => tag.outerHTML).join('');
   moduleTags.forEach((tag) => tag.remove());
   body.insertAdjacentHTML('beforeend', html);
+};
+
+const isPageMetaTag = (tag: HTMLElement) => {
+  const name = tag.getAttribute('name') ?? '';
+  const property = tag.getAttribute('property') ?? '';
+  return (
+    name === 'description' ||
+    name.startsWith('twitter:') ||
+    property.startsWith('og:')
+  );
+};
+
+/**
+ * HTML of the page nginx serves with status 404, from the final home page
+ * HTML: not-found title, `noindex`, no page meta, canonical, JSON-LD,
+ * `modulepreload` links or `#root` text. Scripts, the import map and
+ * stylesheets keep their bytes (CSP hashes, SRI).
+ */
+export const notFoundPageHtml = (homeHtml: string): string => {
+  const doc = parseHtml(homeHtml);
+  const head = requireElement(doc, 'head');
+  const title = head.querySelector('title');
+  if (!title) throw new Error('prerendered html: no <title> element');
+  title.set_content(NOT_FOUND_TITLE);
+  title.insertAdjacentHTML(
+    'afterend',
+    '<meta name="robots" content="noindex">',
+  );
+  head
+    .querySelectorAll('meta')
+    .filter(isPageMetaTag)
+    .forEach((tag) => tag.remove());
+  doc
+    .querySelectorAll('link')
+    .filter((link) =>
+      ['canonical', 'modulepreload'].includes(link.getAttribute('rel') ?? ''),
+    )
+    .forEach((link) => link.remove());
+  doc
+    .querySelectorAll('script')
+    .filter((script) => script.getAttribute('type') === 'application/ld+json')
+    .forEach((script) => script.remove());
+  const root = doc.querySelector('#root');
+  if (!root) throw new Error('prerendered html: no #root element');
+  root.set_content('');
+  return doc.toString();
 };
 
 const requireElement = (doc: HTMLElement, tag: 'head' | 'body') => {

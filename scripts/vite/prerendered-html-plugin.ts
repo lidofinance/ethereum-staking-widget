@@ -7,9 +7,10 @@ import { parseHtml } from './parse-html';
 import {
   appendJsonLd,
   moveModuleLoadingAfterContent,
+  notFoundPageHtml,
   removeModulePreloads,
 } from './prerendered-html';
-import { walkIndexHtml } from './walk-index-html';
+import { NOT_FOUND_PAGE_FILE, walkIndexHtml } from './walk-index-html';
 
 import type { Plugin } from 'vite';
 
@@ -21,7 +22,8 @@ const SERVER_RENDERER_MODULE = /\/react-dom\/.*server/;
  *    the FAQ prerendered into `#root`;
  *  - the chunk with `react-dom/server` (used by the prerender only) leaves
  *    the build output and the `modulepreload` links;
- *  - module loading moves below the page's text.
+ *  - module loading moves below the page's text;
+ *  - `404.html`, the page nginx serves for unknown URLs, from the final home page.
  * Runs in `writeBundle`, so plugins reading the HTML in `closeBundle` see
  * the final files.
  */
@@ -67,6 +69,12 @@ export const prerenderedHtmlPlugin = (root: string): Plugin => {
         );
         await writeFile(file, doc.toString());
       }
+      await writeFile(
+        resolve(distDir, NOT_FOUND_PAGE_FILE),
+        notFoundPageHtml(
+          await readFile(resolve(distDir, 'index.html'), 'utf-8'),
+        ),
+      );
       for (const file of serverRendererFiles) {
         await rm(resolve(distDir, file), { force: true });
         await rm(resolve(distDir, `${file}.map`), { force: true });

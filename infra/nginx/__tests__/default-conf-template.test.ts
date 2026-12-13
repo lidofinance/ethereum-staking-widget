@@ -8,6 +8,8 @@ import {
   PAGE_CACHE_CONTROL,
 } from 'scripts/nginx/routes-conf';
 
+import { CONFIG_MANIFEST_FILE } from '../entrypoint.mjs';
+
 const template = readFileSync(
   resolve(__dirname, '../default.conf.template'),
   'utf8',
@@ -45,11 +47,11 @@ describe('default.conf.template legacy redirects', () => {
 });
 
 describe('default.conf.template not-found handling', () => {
-  it('serves the app shell with status 404 for unknown pages', () => {
+  it('serves the light 404 page with status 404 for unknown pages', () => {
     const root = locations.find(({ header }) => header === '/');
     if (!root) throw new Error('no location /');
     expect(root.body).toMatch(/try_files [^;]*=404;/);
-    expect(root.body).toContain('error_page 404 /index.html;');
+    expect(root.body).toContain('error_page 404 /404.html;');
   });
 
   it('keeps a plain 404 for missing assets', () => {
@@ -67,5 +69,36 @@ describe('default.conf.template page cache-control', () => {
     if (!root) throw new Error('no location /');
     const value = root.body.match(/add_header cache-control "([^"]+)" always;/);
     expect(value?.[1]).toBe(PAGE_CACHE_CONTROL);
+  });
+});
+
+describe('default.conf.template config manifest include', () => {
+  const manifest = locations.find(
+    ({ header }) => header === '= /__ssi/config-manifest',
+  );
+
+  it('is reachable by subrequests only', () => {
+    expect(manifest?.body).toMatch(/^\s*internal;/m);
+  });
+
+  it('serves the config manifest file through alias without proxying', () => {
+    expect(manifest?.body).toContain(`alias ${CONFIG_MANIFEST_FILE};`);
+    expect(manifest?.body).not.toContain('proxy_pass');
+  });
+
+  it('answers with the unavailable location when the file cannot be read', () => {
+    expect(manifest?.body).toMatch(
+      /error_page [\d ]+= @config_manifest_unavailable;/,
+    );
+    expect(
+      locations.some(({ header }) => header === '@config_manifest_unavailable'),
+    ).toBe(true);
+  });
+
+  it('proxies to the api from the /api/ location only', () => {
+    const proxying = locations.filter(({ body }) =>
+      body.includes('proxy_pass'),
+    );
+    expect(proxying.map(({ header }) => header)).toEqual(['/api/']);
   });
 });

@@ -43,7 +43,7 @@ export const ConfigSnapshot: FC = () => {
     ['config', config],
     ['window.__env__', window.__env__],
     ['external config (manifest)', manifest],
-    // null: no live manifest in the HTML (SSI failed or dev)
+    // null: no live manifest in the HTML (no configmap file, dev or IPFS)
     ['embedded manifest (SSI)', readEmbeddedManifest() ?? null],
   ];
 

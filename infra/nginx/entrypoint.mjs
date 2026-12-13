@@ -6,7 +6,8 @@
 //    every HTML response by nginx SSI.
 // 2. Render the nginx config templates: ${SELF_ORIGIN} (feeds the
 //    __PUBLIC_ORIGIN__ sub_filter) and the CSP header from CSP_* env vars.
-// 3. Run nginx in the foreground and pass stop signals to it.
+// 3. Warn when the config manifest file for the SSI include is not mounted.
+// 4. Run nginx in the foreground and pass stop signals to it.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -23,6 +24,9 @@ const TEMPLATE_DIR = '/etc/nginx/template-src';
 const WINDOW_ENV_CLI = '/etc/nginx/window-env-cli.mjs';
 // Written by emit-import-map-csp-hash in vite.config.ts
 const IMPORT_MAP_HASH_FILE = `${HTML_ROOT}/importmap-csp-hash.txt`;
+// Configmap file served by `location = /__ssi/config-manifest` in default.conf.template
+export const CONFIG_MANIFEST_FILE =
+  '/etc/nginx/runtime-config/CONFIG_MANIFEST.json';
 
 // CSP hash of the inline window-env loader in index.html (pinned by unit test)
 export const WINDOW_ENV_LOADER_HASH =
@@ -76,6 +80,15 @@ export const readImportMapHash = (fileContent, reportOnly) => {
     }
   }
   return hash;
+};
+
+// Pages render without the file: the SPA uses its bundled manifest
+export const checkConfigManifestFile = (fileExists) => {
+  if (!fileExists) {
+    warn(
+      `${CONFIG_MANIFEST_FILE} missing — pages are served without the live config manifest`,
+    );
+  }
 };
 
 // One source token per comma-separated entry; anything else would inject directives
@@ -238,6 +251,7 @@ const runNginx = () => {
 
 const main = () => {
   try {
+    checkConfigManifestFile(existsSync(CONFIG_MANIFEST_FILE));
     mkdirSync(CACHE_DIR, { recursive: true });
     writeWindowEnv();
     renderNginxConfig();

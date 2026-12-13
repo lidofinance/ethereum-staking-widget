@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  CONFIG_MANIFEST_FILE,
   StartupError,
   THEME_SCRIPT_HASH,
   WINDOW_ENV_LOADER_HASH,
   buildRuntimeConfig,
+  checkConfigManifestFile,
   readCowswapBaseUrl,
   renderTemplate,
 } from '../entrypoint.mjs';
@@ -114,5 +116,26 @@ describe('renderTemplate', () => {
     expect(rendered).toBe(
       'sub_filter "__PUBLIC_ORIGIN__" "https://a.example&x=1"; add_header content-security-policy "default-src \'self\'"; try_files $uri ${uri};',
     );
+  });
+});
+
+describe('checkConfigManifestFile', () => {
+  it('warns once with the file path when the file is missing', () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    checkConfigManifestFile(false);
+
+    expect(stderr).toHaveBeenCalledTimes(1);
+    expect(String(stderr.mock.calls[0][0])).toContain(CONFIG_MANIFEST_FILE);
+    stderr.mockRestore();
+  });
+
+  it('stays silent when the file is present', () => {
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+
+    checkConfigManifestFile(true);
+
+    expect(stderr).not.toHaveBeenCalled();
+    stderr.mockRestore();
   });
 });

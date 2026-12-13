@@ -3,15 +3,17 @@ import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
 import { parseHtml } from './parse-html';
-import { walkIndexHtml } from './walk-index-html';
+import { walkPageHtml } from './walk-index-html';
 
 /**
  * Live config manifest in the HTML. index.html ships a data element with an
- * nginx SSI include of the api manifest (infra/nginx/default.conf.template),
- * so the first render uses the live manifest; the bundled copy is only for
- * an unreachable api. This plugin:
+ * nginx SSI include of the configmap manifest file
+ * (infra/nginx/default.conf.template), so the first render uses the live
+ * manifest; with an empty element the SPA uses the bundled copy and fetches
+ * /api/config-manifest. This plugin:
  *  - dev serve / IPFS build: empties the element (no SSI there);
- *  - web build: checks every emitted HTML still carries the SSI element.
+ *  - web build: checks every emitted page (each index.html and 404.html)
+ *    still carries the SSI element.
  */
 
 const TAG_OPEN = '<script type="application/json" id="config-manifest">';
@@ -50,7 +52,7 @@ export const configManifestEmbedPlugin = (
     },
     async closeBundle() {
       if (!isBuild || isIpfs) return;
-      const files = await walkIndexHtml(resolve(root, 'dist'));
+      const files = await walkPageHtml(resolve(root, 'dist'));
       for (const file of files) {
         const html = await readFile(file, 'utf-8');
         const elements = parseHtml(html)

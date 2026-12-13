@@ -43,6 +43,7 @@ const PREVIEW_IMAGE = '__PUBLIC_ORIGIN__/lido-preview.png';
 const TWITTER_SITE = '@lidofinance';
 
 export const DEFAULT_TITLE = 'Stake with Lido | Lido';
+export const NOT_FOUND_TITLE = 'Lido | Page Not Found';
 export const DEFAULT_DESCRIPTION =
   'Liquid staking with Lido. Stake Ether with Lido to get daily rewards ' +
   'while keeping full control of your staked tokens. Start receiving ' +
