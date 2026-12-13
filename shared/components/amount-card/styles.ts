@@ -21,3 +21,8 @@ export const AmountCardFooter = styled(DataList)`
 export const AmountCardBanner = styled.div`
   align-self: stretch;
 `;
+
+// RichInput keeps the balance gray on error, the design makes it red
+export const ErrorBalance = styled.span`
+  color: var(--lido-app-ui-color-text-error);
+`;

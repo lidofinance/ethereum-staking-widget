@@ -1,7 +1,9 @@
-import { VaultFormSummaryRow } from 'features/earn/shared/vault-form-ui';
+import { DataListRow } from '@lidofinance/lido-app-ui';
 
 export const GGVWithdrawWaitingTime = () => (
-  <VaultFormSummaryRow label="Waiting time" testId="waiting-time">
-    Instant
-  </VaultFormSummaryRow>
+  <DataListRow
+    label="Waiting time"
+    dataTestId={{ root: 'waiting-time' }}
+    value="Instant"
+  />
 );

@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
-import { requiredAmount, validAmount } from 'shared/validation';
+import { requiredAmount, validAmount, withinBalance } from 'shared/validation';
 import {
   buildVaultFormResolver,
-  vaultBalance,
-  vaultDust,
+  vaultRoundingMinimum,
 } from 'features/earn/shared/vault-form-resolver';
 
 import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
@@ -16,7 +15,7 @@ export const ethVaultWithdrawFormResolver = buildVaultFormResolver({
   schema: z.object({ amount: requiredAmount() }),
   amountChecks: ({ sharesBalance }: EthVaultWithdrawFormData) => [
     validAmount(ETH_VAULT_TOKEN_SYMBOL),
-    vaultDust(),
-    vaultBalance(sharesBalance, ETH_VAULT_TOKEN_SYMBOL),
+    vaultRoundingMinimum(),
+    withinBalance(sharesBalance, ETH_VAULT_TOKEN_SYMBOL),
   ],
 });

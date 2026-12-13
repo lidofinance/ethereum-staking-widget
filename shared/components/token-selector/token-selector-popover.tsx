@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Body, Caption, Description } from '@lidofinance/lido-app-ui';
 
-import { getPrettyChainName, type TokenListItem } from 'modules/web3';
+import { getPrettyChainName } from 'modules/web3';
 import { FormatPrice } from 'shared/formatters';
 import { formatBalance } from 'utils';
 import { Loader } from 'shared/components/loader';
@@ -25,8 +25,10 @@ import {
   PopoverContent,
 } from './styles';
 
+import type { TokenSelectorOption } from './token-selector';
+
 type TokenOptionProps = {
-  option: TokenListItem;
+  option: TokenSelectorOption;
   isLoading: boolean;
 };
 
@@ -66,7 +68,7 @@ const TokenOption = ({ option, isLoading }: TokenOptionProps) => (
 type TokenSelectorPopoverProps = {
   value: TokenOnChain;
   onSelect: (value: TokenOnChain) => void;
-  options: readonly TokenListItem[];
+  options: readonly TokenSelectorOption[];
   isLoading: boolean;
   label?: ReactNode;
 };

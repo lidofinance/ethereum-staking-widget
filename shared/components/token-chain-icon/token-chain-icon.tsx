@@ -10,10 +10,12 @@ import {
 } from '@lidofinance/lido-app-ui';
 
 import { DAPP_CHAIN_TYPE, getChainTypeByChainId } from 'modules/web3';
+import { getTokenIcon } from 'utils/get-token-icon';
 
 import { ChainBadge, IconBox } from './styles';
 
 import type { ComponentPropsWithoutRef, FC, SVGProps } from 'react';
+import type { TokenSymbol } from 'consts/tokens';
 
 const CHAIN_ICONS: Record<DAPP_CHAIN_TYPE, FC<SVGProps<SVGSVGElement>>> = {
   [DAPP_CHAIN_TYPE.Ethereum]: Ethereum,
@@ -52,8 +54,11 @@ export const TokenChainIcon = ({
 
   return (
     <IconBox aria-hidden $size={size} {...props}>
-      {isTokenIcon(token) && (
+      {isTokenIcon(token) ? (
         <TokenIcon token={token} width="100%" height="100%" />
+      ) : (
+        // app-ui has art for the common tokens only
+        getTokenIcon(token as TokenSymbol, { width: '100%', height: '100%' })
       )}
       {hasChainIcon && (
         <ChainBadge>

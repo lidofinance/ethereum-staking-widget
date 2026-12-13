@@ -1,25 +1,13 @@
 import { formatUnits } from 'viem';
 
-import { generalErrorTexts } from 'shared/error-texts';
 import { atLeast, atMost, type AmountCheck } from 'shared/validation';
 import { formatBalance } from 'utils/formatBalance';
 
-/** a vault rejects dust: share conversion rounds it to zero */
-export const VAULT_MIN_AMOUNT = 100n;
+const ROUNDING_MIN_AMOUNT = 100n;
 
-export const vaultDust = (): AmountCheck =>
-  atLeast(VAULT_MIN_AMOUNT, 'Amount too small');
-
-export const vaultBalance = (balance: bigint, symbol: string): AmountCheck =>
-  atMost(balance, generalErrorTexts.form.insufficientBalance(balance, symbol));
-
-const BALANCE_MESSAGE = new RegExp(
-  `^${generalErrorTexts.form.insufficientBalance(0n, '.+')}$`,
-);
-
-/** the vaultBalance error: the input shows the balance in red */
-export const isVaultBalanceMessage = (message: string) =>
-  BALANCE_MESSAGE.test(message);
+/** a vault rejects a smaller amount: share conversion rounds it to zero */
+export const vaultRoundingMinimum = (): AmountCheck =>
+  atLeast(ROUNDING_MIN_AMOUNT, 'Amount too small');
 
 type VaultLimitArgs = {
   limit: bigint;

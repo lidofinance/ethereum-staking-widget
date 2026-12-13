@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
-import { requiredAmount, validAmount } from 'shared/validation';
+import { requiredAmount, validAmount, withinBalance } from 'shared/validation';
 import {
   buildVaultFormResolver,
-  vaultBalance,
-  vaultDust,
+  vaultRoundingMinimum,
 } from 'features/earn/shared/vault-form-resolver';
 
 import { STG_TOKEN_SYMBOL } from '../../consts';
@@ -16,7 +15,7 @@ export const stgWithdrawFormResolver = buildVaultFormResolver({
   schema: z.object({ amount: requiredAmount() }),
   amountChecks: ({ sharesBalance }: STGWithdrawFormData) => [
     validAmount(STG_TOKEN_SYMBOL),
-    vaultDust(),
-    vaultBalance(sharesBalance, STG_TOKEN_SYMBOL),
+    vaultRoundingMinimum(),
+    withinBalance(sharesBalance, STG_TOKEN_SYMBOL),
   ],
 });

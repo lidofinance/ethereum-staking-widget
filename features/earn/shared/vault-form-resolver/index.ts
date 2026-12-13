@@ -1,9 +1,6 @@
 export {
-  VAULT_MIN_AMOUNT,
-  isVaultBalanceMessage,
-  vaultBalance,
   vaultCapacity,
-  vaultDust,
+  vaultRoundingMinimum,
   vaultMinimum,
 } from './amount-checks';
 export {

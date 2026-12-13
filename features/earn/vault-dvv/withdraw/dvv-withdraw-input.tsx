@@ -1,38 +1,35 @@
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { useFormContext } from 'react-hook-form';
+
 import { useDappStatus } from 'modules/web3';
-import { FormatToken } from 'shared/formatters/format-token';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import {
-  VaultAmountInput,
-  VaultTokenChip,
-} from 'features/earn/shared/vault-form-ui';
+import { AmountCard } from 'shared/components/amount-card';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
 import { useDVVPosition } from '../hooks/use-dvv-position';
 
-export const DVVWithdrawInput = () => {
+import type { PropsWithChildren } from 'react';
+import type { DVVWithdrawalFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const DVVWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<DVVWithdrawalFormValues>();
   const { isWalletConnected } = useDappStatus();
   const { sharesBalance } = useDVVPosition();
 
   return (
-    <VaultAmountInput
+    <AmountCard
+      control={control}
+      name="amount"
       label="Withdraw amount"
-      decimals={18}
-      maxAmount={sharesBalance}
-      testId="withdraw-input"
+      symbol={TOKEN_SYMBOLS.dvsteth}
+      maxAmount={isWalletConnected ? sharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.dvvWithdrawInputMaxClick}
+      showUsd={false}
+      inputTestId="withdraw-input"
       tokenSelector={<VaultTokenChip token={TOKEN_SYMBOLS.dvsteth} />}
-      balance={
-        isWalletConnected ? (
-          <FormatToken
-            trimEllipsis
-            amount={sharesBalance}
-            symbol={TOKEN_SYMBOLS.dvsteth}
-          />
-        ) : undefined
-      }
-      onMaxClick={() => {
-        trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.dvvWithdrawInputMaxClick);
-      }}
-    />
+    >
+      {children}
+    </AmountCard>
   );
 };

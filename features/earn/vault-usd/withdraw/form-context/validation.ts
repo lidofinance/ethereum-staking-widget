@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
-import { requiredAmount, validAmount } from 'shared/validation';
+import { requiredAmount, validAmount, withinBalance } from 'shared/validation';
 import {
   buildVaultFormResolver,
-  vaultBalance,
-  vaultDust,
+  vaultRoundingMinimum,
 } from 'features/earn/shared/vault-form-resolver';
 
 import {
@@ -23,7 +22,7 @@ export const usdVaultWithdrawFormResolver = buildVaultFormResolver({
   }),
   amountChecks: ({ sharesBalance }: UsdVaultWithdrawFormData) => [
     validAmount(USD_VAULT_TOKEN_SYMBOL),
-    vaultDust(),
-    vaultBalance(sharesBalance, USD_VAULT_TOKEN_SYMBOL),
+    vaultRoundingMinimum(),
+    withinBalance(sharesBalance, USD_VAULT_TOKEN_SYMBOL),
   ],
 });

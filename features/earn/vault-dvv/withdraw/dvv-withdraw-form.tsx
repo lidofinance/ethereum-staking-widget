@@ -1,5 +1,4 @@
 import { VaultForm } from 'features/earn/shared/vault-form';
-import { VaultFormSummary } from 'features/earn/shared/vault-form-ui';
 
 import { DVVWithdrawFormProvider } from './form-context';
 import { DVVWithdrawInput } from './dvv-withdraw-input';
@@ -9,9 +8,9 @@ import { DVVWithdrawSubmitButton } from './dvv-withdraw-submit';
 export const DVVWithdrawForm = () => (
   <DVVWithdrawFormProvider>
     <VaultForm $gap={20} data-testid="withdraw-form">
-      <VaultFormSummary input={<DVVWithdrawInput />}>
+      <DVVWithdrawInput>
         <DVVWithdrawWillReceive />
-      </VaultFormSummary>
+      </DVVWithdrawInput>
       <DVVWithdrawSubmitButton />
     </VaultForm>
   </DVVWithdrawFormProvider>

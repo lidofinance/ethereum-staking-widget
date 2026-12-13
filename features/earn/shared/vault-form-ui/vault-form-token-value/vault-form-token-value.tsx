@@ -1,12 +1,14 @@
 import { Skeleton, Typography } from '@lidofinance/lido-app-ui';
 
 import { FormatToken } from 'shared/formatters/format-token';
-import type { TokenSymbol } from 'consts/tokens';
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
 import { getTokenDecimals } from 'utils/token-decimals';
+import { CHAINS } from 'consts/chains';
 
-import { VaultTokenIcon } from '../vault-token-icon';
-import { useVaultFormError } from '../use-vault-form-error';
+import { useVaultAmountError } from '../use-vault-amount-error';
 import { RowValue } from './styles';
+
+import type { TokenSymbol } from 'consts/tokens';
 
 type VaultFormTokenValueProps = {
   symbol: TokenSymbol;
@@ -23,12 +25,12 @@ export const VaultFormTokenValue = ({
   testId,
 }: VaultFormTokenValueProps) => {
   // an invalid amount has no estimate
-  const { field: amountError } = useVaultFormError();
+  const amountError = useVaultAmountError();
   const shownAmount = amountError ? undefined : amount;
 
   return (
     <RowValue>
-      <VaultTokenIcon token={symbol} />
+      <TokenChainIcon token={symbol} chainId={CHAINS.Mainnet} size={24} />
       {isLoading && !amountError ? (
         <Skeleton variant="text" width="6em" />
       ) : (

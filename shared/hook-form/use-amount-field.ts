@@ -3,11 +3,15 @@ import { formatUnits, parseUnits } from 'viem';
 import {
   useController,
   type Control,
+  type FieldError,
   type FieldPathByValue,
   type FieldValues,
 } from 'react-hook-form';
 
-import { REQUIRED_ERROR } from 'shared/validation';
+import {
+  isBalanceError,
+  isValidationErrorTypeValidate,
+} from 'shared/validation';
 
 const parseAmount = (text: string, decimals: number) => {
   if (!text) return null;
@@ -20,6 +24,15 @@ const parseAmount = (text: string, decimals: number) => {
 
 const formatAmount = (amount: bigint | null, decimals: number) =>
   amount === null ? '' : formatUnits(amount, decimals);
+
+/**
+ * The error of a check of an entered amount. A missing amount, wallet or
+ * data does not mark the field.
+ */
+export const amountCheckError = (
+  error: FieldError | undefined,
+  amount: bigint | null | undefined,
+) => (amount && isValidationErrorTypeValidate(error?.type) ? error : undefined);
 
 type UseAmountFieldArgs<T extends FieldValues> = {
   control: Control<T>;
@@ -38,6 +51,7 @@ export const useAmountField = <T extends FieldValues>({
 }: UseAmountFieldArgs<T>) => {
   const { field, fieldState } = useController({ control, name });
   const amount = field.value as bigint | null;
+  const fieldError = amountCheckError(fieldState.error, amount);
 
   const [text, setText] = useState(() => formatAmount(amount, decimals));
   if (parseAmount(text, decimals) !== amount) {
@@ -57,11 +71,8 @@ export const useAmountField = <T extends FieldValues>({
         field.onChange(parseAmount(event.target.value, decimals));
       },
     },
-    // no amount yet blocks submit but does not mark the field
-    error:
-      fieldState.error?.type === REQUIRED_ERROR
-        ? undefined
-        : fieldState.error?.message || undefined,
+    error: fieldError?.message || undefined,
+    isBalanceError: isBalanceError(fieldError),
     setAmount: field.onChange as (amount: bigint) => void,
   };
 };
