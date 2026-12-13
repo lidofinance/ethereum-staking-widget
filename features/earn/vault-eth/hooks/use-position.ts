@@ -2,10 +2,11 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import { getShareManagerContractEARNETH } from '../contracts';
 import { getWithdrawalParams } from '../withdraw/utils';
-import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
-import { ETH_VAULT_QUERY_SCOPE } from '../consts';
 
 import type { Address, PublicClient } from 'viem';
 

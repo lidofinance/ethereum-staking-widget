@@ -6,8 +6,9 @@ import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
 import { useWithdrawClaim } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
-import { ETH_VAULT_QUERY_SCOPE } from '../../consts';
 
 export const useEthVaultWithdrawClaim = (onRetry?: () => void) => {
   const { core } = useLidoSDK();

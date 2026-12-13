@@ -11,6 +11,7 @@ import { MELLOW_VAULTS_QUERY_SCOPE } from 'modules/mellow-meta-vaults/consts';
 import { QA_KEYS } from 'consts/qa-keys';
 import { overrideWithQAMockBigInt } from 'utils/qa';
 import { useReferralQueryValue } from 'shared/hooks/use-query-values-form';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
 import { useEarnGeoGate } from 'features/earn/shared/hooks/use-earn-geo-gate';
 
 import {
@@ -22,10 +23,7 @@ import {
   UpgradeAssetsTokenIcon,
 } from './styles';
 import { useUpgradableTokenBalances } from './use-upgradable-token-balances';
-import {
-  ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE,
-  ETH_VAULT_QUERY_SCOPE,
-} from '../consts';
+import { ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE } from '../consts';
 import { useEthVaultDrawer } from '../drawer-context';
 import { useEthVaultAvailable } from '../hooks/use-vault-available';
 import { useEthVaultDeposit } from '../deposit/hooks';

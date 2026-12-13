@@ -2,7 +2,7 @@ import type { QueryKey } from '@tanstack/react-query';
 
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import { ACCOUNT_READ_QUERY_KEYS } from 'modules/web3/consts/query-keys';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/vault-eth/consts';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
 
 // Pure (server-importable) values live in consts-data.ts; re-exported here
 // so frontend import sites keep working unchanged.
