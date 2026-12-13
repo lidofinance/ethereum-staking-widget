@@ -16,9 +16,8 @@ export const MetavaultAllocation = ({
   updatedTooltip,
 }: MetavaultAllocationProps) => {
   const vaultAddress = getContractAddress(CHAINS.Mainnet, vaultName);
-  const {
-    earnAllocation: { labelAllowList: configuredLabelAllowlist, hiddenIds },
-  } = useConfig().externalConfig;
+  const { labelAllowList: configuredLabelAllowlist, hiddenIds } =
+    useConfig().externalConfig.products.earn.allocation;
   const allocationLabelAllowlist = useMemo(
     () => getAllocationLabelAllowlist(configuredLabelAllowlist),
     [configuredLabelAllowlist],

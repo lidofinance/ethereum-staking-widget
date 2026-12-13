@@ -18,6 +18,11 @@ const keepValidEntries = <V>(
     return valid;
   });
 
+type UnknownRecord = Record<string, unknown>;
+
+const isUnknownRecord = (value: unknown): value is UnknownRecord =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 ///
 /// Earn
 ///
@@ -90,16 +95,20 @@ const EarnVaultListSchema = z.preprocess(
 // Earn Info Banner
 //
 
-const EarnInfoBannerConfigSchema = z.object({
+const EarnInfoBannerTextsSchema = z.object({
   title: z.string().max(MAX_REASON_TEXT_LENGTH).optional(),
   text: z.string().max(MAX_REASON_TEXT_LENGTH).optional(),
 });
 
-// Replace an invalid section with an empty one.
-// A bad text hides the banner, but the rest of the manifest stays valid.
+// A bad text drops both texts and hides the banner.
+// The switch and the rest of the manifest stay valid.
 const EarnInfoBannerSchema = z.preprocess(
-  (obj) => (EarnInfoBannerConfigSchema.safeParse(obj).success ? obj : {}),
-  EarnInfoBannerConfigSchema,
+  (value) => {
+    const { enabled, ...texts } = isUnknownRecord(value) ? value : {};
+    const isValid = EarnInfoBannerTextsSchema.safeParse(texts).success;
+    return { enabled, ...(isValid && texts) };
+  },
+  EarnInfoBannerTextsSchema.extend({ enabled: z.boolean().catch(false) }),
 );
 
 //
@@ -166,8 +175,6 @@ const FeatureFlagsSchema = z
   .object({
     ledgerLiveL2: z.boolean(),
     holidayDecorEnabled: z.boolean(),
-    earnSmartSuggestEnabled: z.boolean(),
-    earnInfoBannerEnabled: z.boolean(),
   })
   .partial();
 
@@ -226,11 +233,6 @@ const ApiSchema = z
       .partial(),
   })
   .partial();
-
-type UnknownRecord = Record<string, unknown>;
-
-const isUnknownRecord = (value: unknown): value is UnknownRecord =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 //
 // L2 Stake
@@ -402,8 +404,8 @@ const featurePartSchema = <T extends z.ZodRawShape>(shape: T) =>
     }),
   );
 
-// a promo banner's switch; a malformed one keeps its default
-const bannerSwitchSchema = (enabledByDefault: boolean) =>
+// a banner's or a block's switch; a malformed one keeps its default
+const enabledSwitchSchema = (enabledByDefault: boolean) =>
   z.preprocess(
     (value) => (isUnknownRecord(value) ? value : {}),
     z.object({ enabled: z.boolean().catch(enabledByDefault) }),
@@ -413,10 +415,10 @@ const bannerSwitchSchema = (enabledByDefault: boolean) =>
 const StakeBannersSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({
-    amountBanner: bannerSwitchSchema(false),
-    swapBanner: bannerSwitchSchema(true),
-    earnUpToBanner: bannerSwitchSchema(false),
-    exploreEarnBanner: bannerSwitchSchema(true),
+    amountBanner: enabledSwitchSchema(false),
+    swapBanner: enabledSwitchSchema(true),
+    earnUpToBanner: enabledSwitchSchema(false),
+    exploreEarnBanner: enabledSwitchSchema(true),
   }),
 );
 
@@ -434,6 +436,26 @@ const StakeProductSchema = z.preprocess(
     claim: featurePartSchema({}),
     rewards: featurePartSchema({}),
     banners: StakeBannersSchema,
+  }),
+);
+
+// the Earn pages' banners
+const EarnBannersSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    infoBanner: EarnInfoBannerSchema,
+  }),
+);
+
+const EarnProductSchema = z.preprocess(
+  (value) => (isUnknownRecord(value) ? value : {}),
+  z.object({
+    disabled: z.boolean().catch(false),
+    vaults: EarnVaultListSchema.optional().default([]),
+    allocation: EarnAllocationSchema,
+    // the vault suggestions on the vault list
+    smartSuggest: enabledSwitchSchema(false),
+    banners: EarnBannersSchema,
   }),
 );
 
@@ -457,8 +479,7 @@ const LendProductSchema = z.preprocess(
 // until it has its entry here, and the other way round
 const PRODUCT_SCHEMAS = {
   stake: StakeProductSchema,
-  // only the switch: Earn's settings stay where they are
-  earn: SwitchOnlyProductSchema,
+  earn: EarnProductSchema,
   swap: SwapProductSchema,
   portfolio: SwitchOnlyProductSchema,
   lend: LendProductSchema,
@@ -476,9 +497,6 @@ const ProductsSchema = z.preprocess(
 const ManifestConfigSchema = z.object({
   products: ProductsSchema,
   featureFlags: FeatureFlagsSchema.optional().default({}),
-  earnVaults: EarnVaultListSchema.optional().default([]),
-  earnInfoBanner: EarnInfoBannerSchema,
-  earnAllocation: EarnAllocationSchema,
   geo: GeoSchema,
   wallets: WalletsConfigSchema,
   api: ApiSchema.optional().default({}),

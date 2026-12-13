@@ -90,42 +90,47 @@ describe('ManifestSchema', () => {
         integration: 'cowswap',
         enabled: true,
       });
-      expect(config?.earnVaults).toEqual([]);
-      expect(config?.earnAllocation).toEqual({
-        labelAllowList: [],
-        hiddenIds: [],
-      });
       expect(config?.featureFlags).toEqual({});
-      expect(config?.products.earn).toEqual({ disabled: false });
+      expect(config?.products.earn).toEqual({
+        disabled: false,
+        vaults: [],
+        allocation: { labelAllowList: [], hiddenIds: [] },
+        smartSuggest: { enabled: false },
+        banners: { infoBanner: { enabled: false } },
+      });
     });
   });
 
-  describe('baseConfig.earnAllocation.labelAllowList', () => {
+  describe('baseConfig.products.earn.allocation.labelAllowList', () => {
     it('normalizes words and removes duplicates', () => {
       const result = parseManifest({
         baseConfig: {
-          earnAllocation: {
-            labelAllowList: ['Aave', 'aave', 'wstETH'],
+          products: {
+            earn: {
+              allocation: {
+                labelAllowList: ['Aave', 'aave', 'wstETH'],
+              },
+            },
           },
         },
         '1': validEntry,
       });
 
-      expect(result.baseConfig.earnAllocation.labelAllowList).toEqual([
-        'aave',
-        'wsteth',
-      ]);
-      expect(result['1']?.config.earnAllocation.labelAllowList).toEqual([
-        'aave',
-        'wsteth',
-      ]);
+      expect(result.baseConfig.products.earn.allocation.labelAllowList).toEqual(
+        ['aave', 'wsteth'],
+      );
+      expect(
+        result['1']?.config.products.earn.allocation.labelAllowList,
+      ).toEqual(['aave', 'wsteth']);
     });
 
     it('rejects entries containing multiple words or slash separators', () => {
       expect(() =>
         parseManifest({
           baseConfig: {
-            earnAllocation: { labelAllowList: ['Aave levered'] },
+            products: {
+              earn: { allocation: { labelAllowList: ['Aave levered'] } },
+            },
           },
           '1': validEntry,
         }),
@@ -134,7 +139,9 @@ describe('ManifestSchema', () => {
       expect(() =>
         parseManifest({
           baseConfig: {
-            earnAllocation: { labelAllowList: ['wstETH/ETH'] },
+            products: {
+              earn: { allocation: { labelAllowList: ['wstETH/ETH'] } },
+            },
           },
           '1': validEntry,
         }),
@@ -142,18 +149,22 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('baseConfig.earnAllocation.hiddenIds', () => {
+  describe('baseConfig.products.earn.allocation.hiddenIds', () => {
     it('trims IDs and removes duplicates', () => {
       const result = parseManifest({
         baseConfig: {
-          earnAllocation: {
-            hiddenIds: [' vault-a ', 'vault-a', 'vault-b'],
+          products: {
+            earn: {
+              allocation: {
+                hiddenIds: [' vault-a ', 'vault-a', 'vault-b'],
+              },
+            },
           },
         },
         '1': validEntry,
       });
 
-      expect(result['1']?.config.earnAllocation.hiddenIds).toEqual([
+      expect(result['1']?.config.products.earn.allocation.hiddenIds).toEqual([
         'vault-a',
         'vault-b',
       ]);
@@ -162,7 +173,9 @@ describe('ManifestSchema', () => {
     it('rejects empty IDs', () => {
       expect(() =>
         parseManifest({
-          baseConfig: { earnAllocation: { hiddenIds: ['  '] } },
+          baseConfig: {
+            products: { earn: { allocation: { hiddenIds: ['  '] } } },
+          },
           '1': validEntry,
         }),
       ).toThrow();
@@ -170,25 +183,33 @@ describe('ManifestSchema', () => {
   });
 
   describe('baseConfig overrides', () => {
-    it('recursively merges partial earnAllocation overrides', () => {
+    it('recursively merges partial earn allocation overrides', () => {
       const result = parseManifest({
         baseConfig: {
-          earnAllocation: {
-            labelAllowList: ['base-label'],
-            hiddenIds: ['base-id'],
+          products: {
+            earn: {
+              allocation: {
+                labelAllowList: ['base-label'],
+                hiddenIds: ['base-id'],
+              },
+            },
           },
         },
         '1': {
           ...validEntry,
           config: {
-            earnAllocation: {
-              hiddenIds: ['network-id'],
+            products: {
+              earn: {
+                allocation: {
+                  hiddenIds: ['network-id'],
+                },
+              },
             },
           },
         },
       });
 
-      expect(result['1']?.config.earnAllocation).toEqual({
+      expect(result['1']?.config.products.earn.allocation).toEqual({
         labelAllowList: ['base-label'],
         hiddenIds: ['network-id'],
       });
@@ -225,19 +246,19 @@ describe('ManifestSchema', () => {
     it('replaces base arrays with network arrays', () => {
       const result = parseManifest({
         baseConfig: {
-          earnVaults: [{ name: 'eth' }, { name: 'usd' }],
+          products: { earn: { vaults: [{ name: 'eth' }, { name: 'usd' }] } },
         },
         '1': {
           ...validEntry,
           config: {
-            earnVaults: [{ name: 'usd' }],
+            products: { earn: { vaults: [{ name: 'usd' }] } },
           },
         },
       });
 
-      expect(result['1']?.config.earnVaults.map(({ name }) => name)).toEqual([
-        'usd',
-      ]);
+      expect(
+        result['1']?.config.products.earn.vaults.map(({ name }) => name),
+      ).toEqual(['usd']);
     });
 
     it('inherits baseConfig when a network config is omitted', () => {
@@ -329,25 +350,32 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('config.earnVaults', () => {
+  describe('config.products.earn.vaults', () => {
     const validVault = { name: 'eth' };
 
     it('accepts valid vault entries', () => {
       const result = parseManifest({
-        '1': { ...validEntry, config: { earnVaults: [validVault] } },
+        '1': {
+          ...validEntry,
+          config: { products: { earn: { vaults: [validVault] } } },
+        },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(1);
-      expect(result['1']?.config?.earnVaults[0].name).toBe('eth');
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(1);
+      expect(result['1']?.config?.products.earn.vaults[0].name).toBe('eth');
     });
 
     it('filters out entries with unknown vault names (forward compatibility)', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { earnVaults: [validVault, { name: 'future-vault-type' }] },
+          config: {
+            products: {
+              earn: { vaults: [validVault, { name: 'future-vault-type' }] },
+            },
+          },
         },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(1);
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(1);
     });
 
     it('throws on duplicate vault names', () => {
@@ -355,7 +383,9 @@ describe('ManifestSchema', () => {
         parseManifest({
           '1': {
             ...validEntry,
-            config: { earnVaults: [validVault, validVault] },
+            config: {
+              products: { earn: { vaults: [validVault, validVault] } },
+            },
           },
         }),
       ).toThrow();
@@ -363,9 +393,12 @@ describe('ManifestSchema', () => {
 
     it('applies defaults for optional vault fields', () => {
       const result = parseManifest({
-        '1': { ...validEntry, config: { earnVaults: [{ name: 'eth' }] } },
+        '1': {
+          ...validEntry,
+          config: { products: { earn: { vaults: [{ name: 'eth' }] } } },
+        },
       });
-      const vault = result['1']?.config?.earnVaults[0];
+      const vault = result['1']?.config?.products.earn.vaults[0];
       expect(vault?.deposit).toBe(true);
       expect(vault?.withdraw).toBe(true);
       expect(vault?.showNew).toBe(false);
@@ -379,20 +412,28 @@ describe('ManifestSchema', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { earnVaults: names.map((name) => ({ name })) },
+          config: {
+            products: { earn: { vaults: names.map((name) => ({ name })) } },
+          },
         },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(5);
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(5);
     });
 
     it('accepts valid apy types', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { earnVaults: [{ name: 'eth', apy: { type: 'daily' } }] },
+          config: {
+            products: {
+              earn: { vaults: [{ name: 'eth', apy: { type: 'daily' } }] },
+            },
+          },
         },
       });
-      expect(result['1']?.config?.earnVaults[0].apy?.type).toBe('daily');
+      expect(result['1']?.config?.products.earn.vaults[0].apy?.type).toBe(
+        'daily',
+      );
     });
 
     it('filters out vault when apy object has invalid type', () => {
@@ -402,11 +443,15 @@ describe('ManifestSchema', () => {
         '1': {
           ...validEntry,
           config: {
-            earnVaults: [{ name: 'eth', apy: { type: 'invalid-type' } }],
+            products: {
+              earn: {
+                vaults: [{ name: 'eth', apy: { type: 'invalid-type' } }],
+              },
+            },
           },
         },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(0);
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(0);
     });
 
     it('filters out vault when text field exceeds max length', () => {
@@ -416,11 +461,15 @@ describe('ManifestSchema', () => {
         '1': {
           ...validEntry,
           config: {
-            earnVaults: [{ name: 'eth', depositPauseReasonText: longText }],
+            products: {
+              earn: {
+                vaults: [{ name: 'eth', depositPauseReasonText: longText }],
+              },
+            },
           },
         },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(0);
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(0);
     });
 
     it('accepts text fields at max length boundary', () => {
@@ -430,7 +479,11 @@ describe('ManifestSchema', () => {
           '1': {
             ...validEntry,
             config: {
-              earnVaults: [{ name: 'eth', depositPauseReasonText: maxText }],
+              products: {
+                earn: {
+                  vaults: [{ name: 'eth', depositPauseReasonText: maxText }],
+                },
+              },
             },
           },
         }),
@@ -442,15 +495,19 @@ describe('ManifestSchema', () => {
         '1': {
           ...validEntry,
           config: {
-            earnVaults: [
-              { name: 'eth' },
-              { name: 'usd', deposit: 'not-a-boolean' },
-            ],
+            products: {
+              earn: {
+                vaults: [
+                  { name: 'eth' },
+                  { name: 'usd', deposit: 'not-a-boolean' },
+                ],
+              },
+            },
           },
         },
       });
-      expect(result['1']?.config?.earnVaults).toHaveLength(1);
-      expect(result['1']?.config?.earnVaults[0].name).toBe('eth');
+      expect(result['1']?.config?.products.earn.vaults).toHaveLength(1);
+      expect(result['1']?.config?.products.earn.vaults[0].name).toBe('eth');
     });
   });
 
@@ -519,46 +576,78 @@ describe('ManifestSchema', () => {
     });
   });
 
-  describe('config.earnInfoBanner', () => {
-    it('defaults to empty object when omitted', () => {
-      const result = parseManifest({ '1': validEntry });
-      expect(result['1']?.config?.earnInfoBanner).toEqual({});
+  describe('config.products.earn.banners.infoBanner', () => {
+    const parseInfoBanner = (infoBanner: unknown) =>
+      parseManifest({
+        '1': {
+          ...validEntry,
+          config: { products: { earn: { banners: { infoBanner } } } },
+        },
+      })['1']?.config.products.earn.banners.infoBanner;
+
+    it('stays off without texts when omitted', () => {
+      expect(parseInfoBanner(undefined)).toEqual({ enabled: false });
     });
 
-    it('accepts title and text at max length boundary', () => {
+    it('takes the switch, the title and the text', () => {
       const maxText = 'a'.repeat(250);
-      const result = parseManifest({
-        '1': {
-          ...validEntry,
-          config: { earnInfoBanner: { title: maxText, text: maxText } },
-        },
-      });
-      expect(result['1']?.config?.earnInfoBanner).toEqual({
-        title: maxText,
-        text: maxText,
+      expect(
+        parseInfoBanner({ enabled: true, title: maxText, text: maxText }),
+      ).toEqual({ enabled: true, title: maxText, text: maxText });
+    });
+
+    it('keeps the default for a malformed switch', () => {
+      expect(parseInfoBanner({ enabled: 'yes', text: 'Text' })).toEqual({
+        enabled: false,
+        text: 'Text',
       });
     });
 
-    it('drops the section when text exceeds max length', () => {
-      const result = parseManifest({
-        '1': {
-          ...validEntry,
-          config: {
-            earnInfoBanner: { title: 'Title', text: 'a'.repeat(251) },
-          },
-        },
+    it.each([
+      [
+        'the text exceeds max length',
+        { title: 'Title', text: 'a'.repeat(251) },
+      ],
+      ['a field has a non-string value', { title: 42, text: 'Text' }],
+    ])('drops the texts but keeps the switch when %s', (_, texts) => {
+      expect(parseInfoBanner({ enabled: true, ...texts })).toEqual({
+        enabled: true,
       });
-      expect(result['1']?.config?.earnInfoBanner).toEqual({});
     });
 
-    it('drops the section when a field has a non-string value', () => {
+    it('keeps the defaults for a malformed section', () => {
+      const earn = parseManifest({
+        '1': {
+          ...validEntry,
+          config: { products: { earn: { disabled: true, banners: 'on' } } },
+        },
+      })['1']?.config.products.earn;
+      expect(earn?.disabled).toBe(true);
+      expect(earn?.banners.infoBanner).toEqual({ enabled: false });
+    });
+  });
+
+  describe('config.products.earn.smartSuggest', () => {
+    it('takes an explicit switch', () => {
       const result = parseManifest({
         '1': {
           ...validEntry,
-          config: { earnInfoBanner: { title: 42, text: 'Text' } },
+          config: { products: { earn: { smartSuggest: { enabled: true } } } },
         },
       });
-      expect(result['1']?.config?.earnInfoBanner).toEqual({});
+      expect(result['1']?.config.products.earn.smartSuggest.enabled).toBe(true);
+    });
+
+    it('stays off for a malformed switch', () => {
+      const result = parseManifest({
+        '1': {
+          ...validEntry,
+          config: { products: { earn: { smartSuggest: true } } },
+        },
+      });
+      expect(result['1']?.config.products.earn.smartSuggest.enabled).toBe(
+        false,
+      );
     });
   });
 
@@ -897,7 +986,7 @@ describe('baseConfig.products', () => {
       expect(stake[part].disabledReason).toBeUndefined();
     }
     expect(stake.withdrawals.forceAllowance).toBe(false);
-    expect(earn).toEqual({ disabled: false });
+    expect(earn.disabled).toBe(false);
     expect(swap).toEqual({ disabled: false, perChain: {} });
   });
 

@@ -5,6 +5,10 @@ import { LossProtectionBanner } from '../loss-protection-banner';
 
 const state = vi.hoisted(() => ({ isDismissed: false }));
 
+vi.mock('config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('config')>()),
+  useConfig: () => ({ externalConfig: { products: {} } }),
+}));
 vi.mock('shared/hooks/useSsrMode', () => ({ useSsrMode: () => false }));
 vi.mock('shared/hooks/use-local-storage', () => ({
   useLocalStorage: () => [state.isDismissed, vi.fn()],

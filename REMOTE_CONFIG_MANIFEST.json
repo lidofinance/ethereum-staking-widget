@@ -25,7 +25,33 @@
           "exploreEarnBanner": { "enabled": true }
         }
       },
-      "earn": { "disabled": false },
+      "earn": {
+        "disabled": false,
+        "vaults": [
+          { "name": "eth" },
+          { "name": "usd" },
+          { "name": "strategy", "deprecated": true },
+          {
+            "name": "ggv",
+            "apy": { "type": "weekly_moving_average" },
+            "deprecated": true,
+            "depositPauseReasonText": "The Lido GGV vault has been sunset. GGV positions are held in WETH, and withdrawals are available in WETH only."
+          },
+          { "name": "dvv", "deprecated": true }
+        ],
+        "allocation": {
+          "labelAllowList": [],
+          "hiddenIds": []
+        },
+        "smartSuggest": { "enabled": true },
+        "banners": {
+          "infoBanner": {
+            "enabled": false,
+            "title": "EarnETH and EarnUSD now have two layers of loss protection:",
+            "text": "Firelight absorbs eligible and approved losses first, followed by the Lido DAO’s loss protection."
+          }
+        }
+      },
       "swap": { "disabled": false },
       "portfolio": { "disabled": true },
       "lend": { "disabled": false, "showNew": true }
@@ -35,30 +61,8 @@
       "enabled": true
     },
     "multiChainBanner": [10, 42161, 8453, 59144, 56, 130],
-    "earnVaults": [
-      { "name": "eth" },
-      { "name": "usd" },
-      { "name": "strategy", "deprecated": true },
-      {
-        "name": "ggv",
-        "apy": { "type": "weekly_moving_average" },
-        "deprecated": true,
-        "depositPauseReasonText": "The Lido GGV vault has been sunset. GGV positions are held in WETH, and withdrawals are available in WETH only."
-      },
-      { "name": "dvv", "deprecated": true }
-    ],
     "featureFlags": {
-      "holidayDecorEnabled": false,
-      "ggvBulkWithdrawEnabled": true,
-      "earnSmartSuggestEnabled": true
-    },
-    "earnInfoBanner": {
-      "title": "EarnETH and EarnUSD now have two layers of loss protection:",
-      "text": "Firelight absorbs eligible and approved losses first, followed by the Lido DAO’s loss protection."
-    },
-    "earnAllocation": {
-      "labelAllowList": [],
-      "hiddenIds": []
+      "holidayDecorEnabled": false
     },
     "geo": {
       "limited": ["US", "PA"]
@@ -73,9 +77,6 @@
     "cid": "bafybeiecvujvs74xvxgpwctmbfkcucazyaudmwuiw4wfv6ys7uio7o376u",
     "leastSafeVersion": "0.147.0",
     "config": {
-      "featureFlags": {
-        "earnInfoBannerEnabled": true
-      },
       "api": {
         "validation": {
           "version": "2"
@@ -88,10 +89,8 @@
     "leastSafeVersion": "0.147.0",
     "config": {
       "products": {
+        "earn": { "banners": { "infoBanner": { "enabled": true } } },
         "portfolio": { "disabled": false }
-      },
-      "featureFlags": {
-        "earnInfoBannerEnabled": true
       }
     }
   },
@@ -114,8 +113,7 @@
       },
       "multiChainBanner": [],
       "featureFlags": {
-        "ledgerLiveL2": true,
-        "earnSmartSuggestEnabled": false
+        "ledgerLiveL2": true
       }
     }
   },

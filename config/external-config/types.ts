@@ -13,7 +13,7 @@ export type ManifestEntry = NonNullable<Manifest[ManifestKey]>;
 export type ManifestConfig = ManifestEntry['config'];
 
 export type ManifestConfigVaultEntry =
-  ManifestEntry['config']['earnVaults'][number];
+  ManifestConfig['products']['earn']['vaults'][number];
 
 export type ManifestConfigEarnVault = ManifestConfigVaultEntry['name'];
 
@@ -27,9 +27,6 @@ export type StakeFeaturePart = Exclude<
   keyof StakeProductConfig,
   'disabled' | 'banners'
 >;
-
-/** the stake pages' promo banner switches */
-export type StakeBannersConfig = StakeProductConfig['banners'];
 
 export type ManifestConfigDexIntegration =
   (typeof ManifestConfigWithdrawalDexIntegrations)[keyof typeof ManifestConfigWithdrawalDexIntegrations];

@@ -1,8 +1,9 @@
 import styled from 'styled-components';
 import { CloseButton } from '@lidofinance/lido-app-ui';
 
-import { Glow } from '../core';
 import { MOBILE_MEDIA } from 'styles/constants';
+
+import { Glow } from '../glow';
 
 // beside the page in its corner; in the page flow with the mobile navigation
 export const Card = styled.aside`

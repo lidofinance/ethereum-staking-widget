@@ -45,7 +45,7 @@ describe('defineBanner', () => {
   describe('switched off in the manifest', () => {
     const decides = vi.fn();
     const Switched = defineBanner('Switched', {
-      manifestSwitch: 'swapBanner',
+      manifestSwitch: { product: 'stake', banner: 'swapBanner' },
       useDecision: ({ decision }: Props) => {
         decides();
         return decision;

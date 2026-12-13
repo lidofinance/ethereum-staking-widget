@@ -4,9 +4,12 @@ import GlowSrc from 'assets/banners/explore-earn-glow.svg';
 import { VaultEthIcon } from 'assets/earn';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useEthVaultPromo } from 'features/earn/promo';
+import {
+  BANNER_PENDING,
+  defineBanner,
+  useBannerDismissal,
+} from 'shared/banners';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-
-import { BANNER_PENDING, defineBanner, useBannerDismissal } from '../core';
 
 import {
   Card,
@@ -54,7 +57,7 @@ const ExploreEarnView = ({ href, onDismiss }: ExploreEarnViewProps) => (
 
 /** EarnETH while it takes deposits; a dismissal lasts a week */
 export const ExploreEarnBanner = defineBanner('ExploreEarnBanner', {
-  manifestSwitch: 'exploreEarnBanner',
+  manifestSwitch: { product: 'stake', banner: 'exploreEarnBanner' },
   useDecision: () => {
     const { isAvailable, href } = useEthVaultPromo();
     const { isDismissed, dismiss } = useBannerDismissal(DISMISSAL);

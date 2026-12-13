@@ -216,12 +216,12 @@ const SmartSuggestContent: FC<SmartSuggestContentProps> = ({ address }) => {
 };
 
 export const SmartSuggest: FC = () => {
-  const { featureFlags } = useConfig().externalConfig;
+  const { smartSuggest } = useConfig().externalConfig.products.earn;
   const { isDappActive, address } = useDappStatus();
   const { isDepositGeoAvailable } = useEarnGeoGate();
 
   if (
-    featureFlags.earnSmartSuggestEnabled !== true ||
+    !smartSuggest.enabled ||
     !isDappActive ||
     !address ||
     !isDepositGeoAvailable

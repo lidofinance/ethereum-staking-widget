@@ -61,7 +61,7 @@ const useGGVTvl = () => {
 };
 
 export const useGGVApy = () => {
-  const ggvAPYType = useConfig().externalConfig.earnVaults.find(
+  const ggvAPYType = useConfig().externalConfig.products.earn.vaults.find(
     (vault) => vault.name === EARN_VAULT_GGV_SLUG,
   )?.apy?.type;
 

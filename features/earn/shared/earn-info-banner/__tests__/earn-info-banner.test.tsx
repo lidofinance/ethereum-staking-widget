@@ -16,11 +16,15 @@ const state = vi.hoisted<State>(() => ({
   dismissedText: null,
 }));
 
-vi.mock('config', () => ({
+vi.mock('config', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('config')>()),
   useConfig: () => ({
     externalConfig: {
-      featureFlags: { earnInfoBannerEnabled: state.enabled },
-      earnInfoBanner: state.banner,
+      products: {
+        earn: {
+          banners: { infoBanner: { enabled: state.enabled, ...state.banner } },
+        },
+      },
     },
   }),
 }));
@@ -47,7 +51,7 @@ describe('EarnInfoBanner', () => {
   });
 
   it.each([
-    ['the flag is off', () => (state.enabled = false)],
+    ['the manifest switches it off', () => (state.enabled = false)],
     ['there is no text', () => (state.banner = { title: 'Title' })],
     ['this text was dismissed', () => (state.dismissedText = 'Text')],
   ])('renders nothing when %s', (_, arrange) => {
