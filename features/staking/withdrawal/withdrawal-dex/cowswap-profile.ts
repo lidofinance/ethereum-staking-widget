@@ -3,7 +3,7 @@ import { COWSWAP_NETWORKS, createCowswapProfile } from 'modules/dexes/cowswap';
 
 // TODO: GITHUB_RAW_MAIN_PATH once the lists with the L2 entries are on main
 const TOKEN_LISTS_URL =
-  'https://raw.githubusercontent.com/lidofinance/ethereum-staking-widget/feature/superapp-stake/public/token-lists';
+  'https://raw.githubusercontent.com/lidofinance/ethereum-staking-widget/feature/superapp/public/token-lists';
 
 export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
   appCode: 'Lido dApp Staking',
