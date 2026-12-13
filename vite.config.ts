@@ -9,6 +9,7 @@ import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 
 import { configManifestEmbedPlugin } from './scripts/vite/config-manifest-embed-plugin';
 import { emitImportMapCspHashPlugin } from './scripts/vite/emit-import-map-csp-hash-plugin';
+import { emitNginxRoutesPlugin } from './scripts/vite/emit-nginx-routes-plugin';
 import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
 import { prerenderedHtmlPlugin } from './scripts/vite/prerendered-html-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
@@ -76,8 +77,8 @@ export default defineConfig({
     configManifestEmbedPlugin(root, isIpfs),
     // SEO. Web build: per-route index.html with its own <head> and static
     // text in #root (never hydrated: the app replaces it) + sitemap.xml +
-    // JSON-LD. IPFS build: single index.html with static head defaults +
-    // CSP meta.
+    // JSON-LD + nginx routes config. IPFS build: single index.html with
+    // static head defaults + CSP meta.
     ...(isIpfs
       ? [ipfsHeadDefaultsPlugin()]
       : [
@@ -88,6 +89,7 @@ export default defineConfig({
           emitSitemapPlugin(),
           prerenderedHtmlPlugin(root),
           emitImportMapCspHashPlugin(root),
+          emitNginxRoutesPlugin(root),
         ]),
     // SVGs:
     //   `import url from 'foo.svg'`             → URL string (Vite default)

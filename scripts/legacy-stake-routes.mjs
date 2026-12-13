@@ -1,6 +1,6 @@
 // The stake pages before the staking rework, and the pre-release /stake index.
-// Plain ESM: next.config redirects them on the server, before anything renders;
-// the IPFS build has no server and redirects them in the app
+// Plain ESM: nginx redirects them on the server (scripts/nginx/routes-conf.ts);
+// the app redirects them too, the IPFS build has no server
 // (features/staking/routing/legacy-routes).
 
 /**
@@ -18,11 +18,10 @@ export const LEGACY_STAKE_ROUTES = {
   '/rewards': { path: '/stake/rewards' },
 };
 
-/** next.config redirects; the request's query is passed through */
+/** Server redirect targets; nginx appends the request's query */
 export const LEGACY_STAKE_REDIRECTS = Object.entries(LEGACY_STAKE_ROUTES).map(
   ([source, { path, query }]) => ({
     source,
     destination: query ? `${path}?${new URLSearchParams(query)}` : path,
-    permanent: false,
   }),
 );

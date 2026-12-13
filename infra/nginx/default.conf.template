@@ -10,12 +10,24 @@ upstream staking_widget_api {
   keepalive 16;
 }
 
+# Request query appended after a legacy redirect's own query (routes.conf)
+map $args $legacy_redirect_args {
+  ""      "";
+  default "&$args";
+}
+
 server {
   listen 8080 default_server;
   server_name _;
 
   root /usr/share/nginx/html;
   index index.html;
+
+  # Relative Location headers: TLS terminates in front of this pod on 8080
+  absolute_redirect off;
+
+  # Build-generated legacy redirects + app-shell routes; first, so its regexes win
+  include /etc/nginx/routes.conf;
 
   # Unhashed public/ files keep their URL across releases — short cache, same
   # as pages. Must precede the immutable regex below (first regex match wins).
@@ -76,11 +88,8 @@ server {
     # security-headers plugin) — duplicating them would double every header.
   }
 
-  # HTML and SPA fallback.
-  # Prerendered routes are static per-route index.html files; everything
-  # else falls back to /index.html so React Router handles it client-side.
-  # Unknown URLs therefore return 200 with the home shell — deduped for
-  # SEO via each page's <link rel="canonical">.
+  # Prerendered pages; unknown URLs get status 404 with the /index.html shell
+  # (error_page without `=` keeps the status), the app renders its not-found page
   location / {
     include /var/cache/nginx/security-headers.conf;
     # `s-maxage` (NOT `s-max-age` — the PoC shipped that typo and shared
@@ -103,7 +112,8 @@ server {
     # setups use application/xml — include both defensively); robots.txt
     # is text/plain (carries the Sitemap: line).
     sub_filter_types text/xml application/xml text/plain;
-    try_files $uri $uri.html $uri/index.html /index.html;
+    try_files $uri $uri.html $uri/index.html =404;
+    error_page 404 /index.html;
   }
 
   # Runtime env JSON for the SSI include in location / — written by

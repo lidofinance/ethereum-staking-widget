@@ -81,7 +81,7 @@ export const pageMeta = (
 // ---- Route → meta map: the prerender route list + per-page head ----
 
 // legacy vaults are closed for deposits: their deposit page redirects
-const EARN_VAULT_ACTIONS = {
+export const EARN_VAULT_ACTIONS = {
   eth: ['deposit', 'withdraw'],
   usd: ['deposit', 'withdraw'],
   ggv: ['withdraw'],
