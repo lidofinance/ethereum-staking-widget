@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import styled from 'styled-components';
+import { Button, Stack } from '@lidofinance/lido-app-ui';
 
 import {
   DEFAULT_LIQUID_PARAMS,
@@ -12,8 +13,8 @@ import {
 } from './liquid-params';
 import { QUALITY_LEVELS, rememberLevel, useLiquidStatus } from './liquid-perf';
 
-// tuning panel for the liquid background (stands too): values print as a
-// ready-to-paste DEFAULT_LIQUID_PARAMS literal, with the renderer status
+// tuning section for the liquid background in the QA drawer: values print
+// as a ready-to-paste DEFAULT_LIQUID_PARAMS literal, with the renderer status
 
 type NumericKey = {
   [K in keyof LiquidParams]: LiquidParams[K] extends number ? K : never;
@@ -116,7 +117,6 @@ const toLiteral = (params: LiquidParams) =>
 export const LiquidControls = () => {
   const params = useLiquidParams();
   const status = useLiquidStatus();
-  const [isOpen, setIsOpen] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
 
   const copy = async () => {
@@ -129,21 +129,8 @@ export const LiquidControls = () => {
     }
   };
 
-  if (!isOpen) {
-    return (
-      <Panel>
-        <Button onClick={() => setIsOpen(true)}>Liquid controls</Button>
-      </Panel>
-    );
-  }
-
   return (
     <Panel>
-      <Header>
-        <strong>Liquid controls</strong>
-        <Button onClick={() => setIsOpen(false)}>Hide</Button>
-      </Header>
-
       <Status>
         <span>state</span>
         <strong>{status.state}</strong>
@@ -164,7 +151,7 @@ export const LiquidControls = () => {
             : 'measuring…'}
         </span>
       </Status>
-      <Button onClick={() => rememberLevel(0)}>
+      <Button size="small" variant="outline" onClick={() => rememberLevel(0)}>
         Forget remembered quality (applies on reload)
       </Button>
 
@@ -226,7 +213,7 @@ export const LiquidControls = () => {
         return (
           <Row key={key} $changed={isChanged}>
             <Name name={key} />
-            <input
+            <Range
               type="range"
               min={min}
               max={max}
@@ -247,26 +234,20 @@ export const LiquidControls = () => {
 
       <Literal>{toLiteral(params)}</Literal>
 
-      <Header>
-        <Button onClick={copy}>{isCopied ? 'Copied' : 'Copy values'}</Button>
-        <Button onClick={resetLiquidParams}>Reset</Button>
-      </Header>
+      <Stack direction="row" gap={8}>
+        <Button size="small" variant="outline" onClick={copy}>
+          {isCopied ? 'Copied' : 'Copy values'}
+        </Button>
+        <Button size="small" variant="outline" onClick={resetLiquidParams}>
+          Reset
+        </Button>
+      </Stack>
       <Hint>Double-click a slider to reset it. Bold = changed.</Hint>
     </Panel>
   );
 };
 
 const Panel = styled.div`
-  position: fixed;
-  z-index: var(--lido-app-ui-z-index-popover);
-  left: 16px;
-  bottom: 16px;
-  width: 320px;
-  max-height: calc(100vh - 32px);
-  overflow: auto;
-  padding: 12px;
-  border-radius: 12px;
-
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -275,30 +256,21 @@ const Panel = styled.div`
     12px/1.4 ui-monospace,
     Menlo,
     monospace;
-  color: #e6e6e6;
-  background: rgba(20, 20, 24, 0.92);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
-`;
-
-const Header = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
 `;
 
 const Row = styled.div<{ $changed?: boolean }>`
   position: relative;
   display: grid;
-  grid-template-columns: 96px 1fr 48px;
+  grid-template-columns: 96px 1fr 56px;
   align-items: center;
   gap: 8px;
   font-weight: ${({ $changed }) => ($changed ? 700 : 400)};
-  color: ${({ $changed }) => ($changed ? '#7faaff' : 'inherit')};
+  color: ${({ $changed }) =>
+    $changed ? 'var(--lido-app-ui-color-text-active)' : 'inherit'};
+`;
 
-  & > input[type='range'] {
-    width: 100%;
-  }
+const Range = styled.input`
+  width: 100%;
 `;
 
 const NameCell = styled.span`
@@ -315,13 +287,13 @@ const Popover = styled.span`
   left: 0;
   right: 0;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--lido-app-ui-border-radius-md);
 
   font-weight: 400;
   white-space: normal;
-  color: #e6e6e6;
-  background: #2c2c34;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  color: var(--lido-app-ui-color-text-default);
+  background: var(--lido-app-ui-color-background-surface);
+  box-shadow: var(--lido-app-ui-shadow-default);
 
   visibility: hidden;
   opacity: 0;
@@ -350,8 +322,8 @@ const Status = styled.div`
   grid-template-columns: 64px 1fr;
   gap: 2px 8px;
   padding: 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--lido-app-ui-border-radius-md);
+  background: var(--lido-app-ui-color-background-secondary);
   overflow-wrap: anywhere;
 `;
 
@@ -362,22 +334,12 @@ const Value = styled.span`
 const Literal = styled.pre`
   margin: 6px 0 0;
   padding: 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--lido-app-ui-border-radius-md);
+  background: var(--lido-app-ui-color-background-secondary);
   white-space: pre;
   user-select: all;
 `;
 
-const Button = styled.button`
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 6px;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-`;
-
 const Hint = styled.span`
-  opacity: 0.6;
+  color: var(--lido-app-ui-color-text-secondary);
 `;

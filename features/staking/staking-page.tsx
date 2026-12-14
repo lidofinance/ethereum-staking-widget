@@ -15,7 +15,7 @@ import {
 import { AmountBanner, ExploreEarnBanner } from './banners';
 import { Stake } from './stake';
 import { Stats } from './stats';
-import { AnimatedCard, LiquidControls } from './utils';
+import { AnimatedCard } from './utils';
 import { ClaimProvider, WithdrawalRequest } from './withdrawal';
 import { Wrap, WrapLinkCard } from './wrap';
 import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
@@ -76,8 +76,6 @@ const Staking = () => {
         <WrapLinkCard />
         <RewardsLinkCard />
       </LinkCards>
-      {/* tuning panel for the card background, on stands too */}
-      <LiquidControls />
     </>
   );
 };

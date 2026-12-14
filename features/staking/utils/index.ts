@@ -22,7 +22,6 @@ export {
   toStethHoldings,
 } from './chain-reads/steth-holdings';
 export { AnimatedCard } from './components/animated-card/animated-card';
-export { LiquidControls } from './components/animated-card/liquid-controls';
 export { cardButton, cardButtonInteractive } from './components/card-row';
 export { StyledFormController, TabContent } from './components/form-layout';
 export { errorTexts } from './error-texts';
