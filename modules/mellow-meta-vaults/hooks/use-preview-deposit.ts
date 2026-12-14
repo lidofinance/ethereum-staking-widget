@@ -1,15 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
-import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
-import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
-import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
-import { useEthUsd } from 'shared/hooks/use-eth-usd';
-import { useStETHByWstETH } from 'modules/web3/hooks/use-stETH-by-wstETH';
 import { TOKENS } from 'consts/tokens';
+import { useDappStatus, useStETHByWstETH } from 'modules/web3';
+import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
+import { useEthUsd } from 'shared/hooks/use-eth-usd';
+import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+
 import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import { CollectorContract, DepositQueueContract } from '../types/contracts';
 import { readDepositQuote, type VaultQuote } from '../utils/quote';
+
+import type {
+  CollectorContract,
+  DepositQueueContract,
+} from '../types/contracts';
 
 type UsePreviewDepositArgs<DepositToken extends string> = {
   depositQueue: DepositQueueContract;

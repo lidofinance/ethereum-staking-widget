@@ -1,15 +1,22 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { Address, encodeAbiParameters, isAddressEqual, keccak256 } from 'viem';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import invariant from 'tiny-invariant';
+import {
+  type Address,
+  encodeAbiParameters,
+  isAddressEqual,
+  keccak256,
+  type PublicClient,
+} from 'viem';
+
+import { getTokenAddress } from 'config/networks/token-address';
+import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { standardFetcher } from 'utils/standardFetcher';
 
 import { getGGVQueueContract, getGGVVaultContract } from '../../contracts';
-import { getTokenAddress } from 'config/networks/token-address';
-
-import { WQ_API_RESPONSE_SCHEMA, type WQApiResponse } from '../types';
-import { standardFetcher } from 'utils/standardFetcher';
 import { GGV_QUERY_SCOPE, GGV_STATS_ORIGIN } from '../../consts';
-import { TOKENS } from 'consts/tokens';
+import { WQ_API_RESPONSE_SCHEMA, type WQApiResponse } from '../types';
 
 export type GGVWithdrawalRequestsResponse = ReturnType<
   typeof transformAPIResponse
@@ -96,19 +103,15 @@ const transformAPIResponse = (response: WQApiResponse) => {
   };
 };
 
-export const useGGVWithdrawalRequests = () => {
-  const { address } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
-
-  return useQuery({
-    queryKey: [
-      GGV_QUERY_SCOPE,
-      'withdrawal-requests',
-      { address: address as Address },
-    ] as const,
-    enabled: !!address,
-    queryFn: async ({ queryKey }) => {
-      const address = queryKey[2].address;
+/** the account's GG withdrawal requests that still exist on chain */
+const ggvWithdrawalRequestsQueryOptions = (
+  publicClientMainnet: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: [GGV_QUERY_SCOPE, 'withdrawal-requests', { address }] as const,
+    queryFn: async () => {
+      invariant(address, 'needs an account');
 
       const vault = getGGVVaultContract(publicClientMainnet);
       const wstethAddress = getTokenAddress(
@@ -142,5 +145,14 @@ export const useGGVWithdrawalRequests = () => {
 
       return { requests };
     },
+  });
+
+export const useGGVWithdrawalRequests = () => {
+  const { address } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+
+  return useQuery({
+    ...ggvWithdrawalRequestsQueryOptions(publicClientMainnet, address),
+    enabled: !!address,
   });
 };

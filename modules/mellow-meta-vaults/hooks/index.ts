@@ -1,4 +1,5 @@
 export * from './use-active-fees';
+export { useVaultTotals } from './use-collect';
 export * from './use-deposit-cancel';
 export * from './use-deposit-claim';
 export * from './use-deposit-eth-gas-limit';

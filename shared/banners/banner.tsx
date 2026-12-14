@@ -1,6 +1,6 @@
 import { Collapse } from 'shared/motion';
 
-import { useBannerEnabled, type StakeBannerKey } from './use-banner-enabled';
+import { useBannerEnabled, type BannerSwitch } from './use-banner-enabled';
 
 import type { ComponentType, ReactElement, ReactNode } from 'react';
 
@@ -14,8 +14,8 @@ export const BANNER_PENDING = 'pending';
 export type BannerDecision<TView> = TView | null | typeof BANNER_PENDING;
 
 type BannerDefinition<TProps, TView> = {
-  /** its `products.stake.banners` switch; `null`: none */
-  manifestSwitch: StakeBannerKey | null;
+  /** its `products.<product>.banners` switch; `null`: none */
+  manifestSwitch: BannerSwitch | null;
   /** a hook: reads everything the banner depends on and decides */
   useDecision: (props: TProps) => BannerDecision<TView>;
   View: ComponentType<TView>;

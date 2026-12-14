@@ -7,8 +7,9 @@ export {
   available,
   requiredAmount,
   validAmount,
+  withinBalance,
 } from './amount';
-export { parseOrThrow, REQUIRED_ERROR } from './parse';
+export { isBalanceError, parseOrThrow, REQUIRED_ERROR } from './parse';
 export { spendChecks, spendMaxAmount } from './spend';
 export { tokenOnChain } from './token';
 export {

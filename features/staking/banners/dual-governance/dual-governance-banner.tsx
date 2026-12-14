@@ -5,7 +5,7 @@ import {
   TextLink,
 } from '@lidofinance/lido-app-ui';
 
-import { BANNER_PENDING, defineBanner } from '../core';
+import { BANNER_PENDING, defineBanner } from 'shared/banners';
 
 import {
   DG_WARNING_TRIGGER_PERCENT,

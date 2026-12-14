@@ -8,9 +8,9 @@ import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import {
   amountSchema,
   atLeast,
-  atMost,
   atMostWith,
   validAmount,
+  withinBalance,
   type AmountCheck,
 } from 'shared/validation';
 import { isOneOf } from 'utils/is-one-of';
@@ -43,7 +43,6 @@ import { submitRequest } from './submit';
 import type { WithdrawalRoute } from '../../types';
 import type { RequestContext } from './types';
 
-const general = errorTexts.general.form;
 const withdrawal = errorTexts.withdrawal.form;
 
 const isWithdrawalToken = isOneOf(WITHDRAWAL_TOKENS);
@@ -172,10 +171,7 @@ export const requestRoute: WithdrawalRoute<
           withdrawal.minAmount(formatEther(context.minPerRequest), symbol),
         ),
         splittable(context),
-        atMost(
-          context.balance,
-          general.insufficientBalance(context.balance, symbol),
-        ),
+        withinBalance(context.balance, symbol),
       ),
     });
   },

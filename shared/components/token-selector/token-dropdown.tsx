@@ -1,11 +1,10 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Typography } from '@lidofinance/lido-app-ui';
 
 import { getPrettyChainName } from 'modules/web3';
-import { TokenChainIcon } from 'shared/components/token-chain-icon';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 
-import { Chevron, SelectorPopover, SingleToken, Trigger } from './styles';
+import { Chevron, SelectorPopover, Trigger } from './styles';
+import { TokenChip, TokenChipContent } from './token-chip';
 
 import type { TokenOnChain } from 'utils/token-on-chain';
 
@@ -17,6 +16,7 @@ type TokenDropdownProps = {
   ariaLabel?: string;
   /** nothing to pick: plain chip content, no button, no popover */
   isStatic?: boolean;
+  disabled?: boolean;
   /** accessible name of the popover */
   popoverLabel: string;
   /** popover content; it owns its padding, the panel has none */
@@ -30,6 +30,7 @@ export const TokenDropdown = ({
   label,
   ariaLabel,
   isStatic = false,
+  disabled = false,
   popoverLabel,
   children,
   'data-testid': testId,
@@ -37,18 +38,8 @@ export const TokenDropdown = ({
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
-  const tokenLabel = getTokenSymbol(value.token);
-  const content = (
-    <>
-      <TokenChainIcon token={tokenLabel} chainId={value.chainId} size={24} />
-      <Typography as="span" variant="bodyLarge" weight="semibold">
-        {label ?? tokenLabel}
-      </Typography>
-    </>
-  );
-
   if (isStatic) {
-    return <SingleToken data-testid={testId}>{content}</SingleToken>;
+    return <TokenChip value={value} label={label} data-testid={testId} />;
   }
 
   return (
@@ -56,14 +47,16 @@ export const TokenDropdown = ({
       <Trigger
         ref={triggerRef}
         type="button"
+        disabled={disabled}
         aria-expanded={isOpen}
         data-testid={testId}
         aria-label={
-          ariaLabel ?? `${tokenLabel} on ${getPrettyChainName(value.chainId)}`
+          ariaLabel ??
+          `${getTokenSymbol(value.token)} on ${getPrettyChainName(value.chainId)}`
         }
         onClick={() => setIsOpen(!isOpen)}
       >
-        {content}
+        <TokenChipContent value={value} label={label} />
         <Chevron data-open={isOpen} />
       </Trigger>
       <SelectorPopover

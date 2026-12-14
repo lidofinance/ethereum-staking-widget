@@ -5,10 +5,7 @@ import { useWatch } from 'react-hook-form';
 import { FormatPrice, FormatToken } from 'shared/formatters';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { AmountCard } from 'shared/components/amount-card';
-import {
-  TokenDropdown,
-  TokenSelectField,
-} from 'shared/components/token-selector';
+import { TokenChip, TokenSelectField } from 'shared/components/token-selector';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 
 import {
@@ -70,11 +67,7 @@ export const WrapAmounts = () => {
         readOnly
         placeholder="0"
         value={amount && quote ? formatEther(quote.amountOut) : ''}
-        tokenSelector={
-          <TokenDropdown value={tokenOut} isStatic popoverLabel={symbolOut}>
-            {() => null}
-          </TokenDropdown>
-        }
+        tokenSelector={<TokenChip value={tokenOut} />}
         // a conversion keeps the value: the same as what goes in
         secondaryValue={<FormatPrice amount={amountInUsd} />}
         balance={

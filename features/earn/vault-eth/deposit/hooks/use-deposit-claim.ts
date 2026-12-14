@@ -5,10 +5,12 @@ import {
   getVaultRefetchScope,
   useDepositClaim,
 } from 'modules/mellow-meta-vaults';
-import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3/web3-provider';
+import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import { getVaultWritableContract } from '../../contracts';
-import { ETH_VAULT_TOKEN_SYMBOL, ETH_VAULT_QUERY_SCOPE } from '../../consts';
+import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
 
 export const useEthVaultDepositClaim = (onRetry?: () => void) => {
   const { core } = useLidoSDK();

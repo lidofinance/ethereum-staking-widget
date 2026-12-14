@@ -3,9 +3,10 @@ import {
   useDepositCancel,
 } from 'modules/mellow-meta-vaults';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import { getLegacyAsyncDepositQueueWritableContract } from '../../contracts';
 import { EthDepositTokenForm } from '../../types';
-import { ETH_VAULT_QUERY_SCOPE } from '../../consts';
 
 export const useEthVaultDepositCancel = (onRetry?: () => void) => {
   return useDepositCancel<EthDepositTokenForm>({

@@ -1,4 +1,4 @@
-import { BANNER_PENDING, defineBanner } from '../core';
+import { BANNER_PENDING, defineBanner } from 'shared/banners';
 
 import { AmountBannerView } from './amount-banner-view';
 import { useAmountBannerVisibility } from './use-amount-banner-visibility';
@@ -6,7 +6,7 @@ import { useStethHoldings } from './use-steth-holdings';
 
 /** the large-staker offer while the wallet holds enough stETH and wstETH, until dismissed */
 export const AmountBanner = defineBanner('AmountBanner', {
-  manifestSwitch: 'amountBanner',
+  manifestSwitch: { product: 'stake', banner: 'amountBanner' },
   useDecision: () => {
     const balance = useStethHoldings();
     const { shouldShow, isPending, bannerConfig, dismiss } =
@@ -31,7 +31,7 @@ export type AfterStakeAmountBannerProps = {
 
 /** the offer once a stake takes the stETH holdings over the threshold */
 export const AfterStakeAmountBanner = defineBanner('AfterStakeAmountBanner', {
-  manifestSwitch: 'amountBanner',
+  manifestSwitch: { product: 'stake', banner: 'amountBanner' },
   useDecision: ({
     stakedAmount,
     holdingsBefore,

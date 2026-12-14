@@ -6,12 +6,12 @@ import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
 import { useSwapPromo } from 'features/swap/promo';
 import { useCowswapRate } from 'modules/dexes/cowswap';
+import { BANNER_PENDING, defineBanner } from 'shared/banners';
 import { StripLink } from 'shared/components/strip-link';
 import { FormatPercent } from 'shared/formatters';
 import { overrideWithQAMockNumber } from 'utils/qa';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
-import { BANNER_PENDING, defineBanner } from '../core';
 import { useDualGovernanceWarning } from '../dual-governance';
 import { SWAP_BANNER_MIN_GAIN_PERCENT, getSwapGainPercent } from './swap-gain';
 
@@ -45,7 +45,7 @@ const SwapView = ({ gainPercent, href }: SwapViewProps) => (
 
 /** while stETH is cheaper on CoW than staking; gives way to the governance warning */
 export const SwapBanner = defineBanner('SwapBanner', {
-  manifestSwitch: 'swapBanner',
+  manifestSwitch: { product: 'stake', banner: 'swapBanner' },
   useDecision: ({ tokenOut }: SwapBannerProps) => {
     const swap = useSwapPromo(tokenOut.chainId);
     const dualGovernance = useDualGovernanceWarning();

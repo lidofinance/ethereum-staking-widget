@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
-import { requiredAmount, validAmount } from 'shared/validation';
+import { requiredAmount, validAmount, withinBalance } from 'shared/validation';
 import {
   buildVaultFormResolver,
-  vaultBalance,
-  vaultDust,
+  vaultRoundingMinimum,
 } from 'features/earn/shared/vault-form-resolver';
 
 import { ETH_VAULT_DEPOSIT_TOKEN_SYMBOLS_FORM } from '../../consts';
@@ -23,7 +22,7 @@ export const ethVaultDepositFormResolver = buildVaultFormResolver({
   amountChecks: ({ balances }: ETHDepositFormData, { token }) => [
     validAmount(token),
     // eth/stETH/wstETH conversion on chain rounds dust to zero
-    vaultDust(),
-    vaultBalance(balances[token], token),
+    vaultRoundingMinimum(),
+    withinBalance(balances[token], token),
   ],
 });

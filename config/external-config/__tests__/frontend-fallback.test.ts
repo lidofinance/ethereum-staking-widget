@@ -12,8 +12,12 @@ describe('getFallbackedManifestEntry', () => {
     const entry = getFallbackedManifestEntry(
       {
         baseConfig: {
-          earnAllocation: {
-            labelAllowList: ['Aave', 'wstETH'],
+          products: {
+            earn: {
+              allocation: {
+                labelAllowList: ['Aave', 'wstETH'],
+              },
+            },
           },
         },
         '1': validEntry,
@@ -21,7 +25,7 @@ describe('getFallbackedManifestEntry', () => {
       '1',
     );
 
-    expect(entry.config.earnAllocation.labelAllowList).toEqual([
+    expect(entry.config.products.earn.allocation.labelAllowList).toEqual([
       'aave',
       'wsteth',
     ]);
@@ -33,7 +37,7 @@ describe('getFallbackedManifestEntry', () => {
       '1',
     );
 
-    expect(entry.config.earnAllocation.labelAllowList).toEqual([]);
+    expect(entry.config.products.earn.allocation.labelAllowList).toEqual([]);
   });
 
   it.each([
@@ -52,19 +56,23 @@ describe('getFallbackedManifestEntry', () => {
     const entry = getFallbackedManifestEntry(
       {
         baseConfig: {
-          earnAllocation: { labelAllowList: ['base-value'] },
+          products: {
+            earn: { allocation: { labelAllowList: ['base-value'] } },
+          },
         },
         '1': {
           ...validEntry,
           config: {
-            earnAllocation: { labelAllowList: ['network-value'] },
+            products: {
+              earn: { allocation: { labelAllowList: ['network-value'] } },
+            },
           },
         },
       },
       '1',
     );
 
-    expect(entry.config.earnAllocation.labelAllowList).toEqual([
+    expect(entry.config.products.earn.allocation.labelAllowList).toEqual([
       'network-value',
     ]);
   });
@@ -73,16 +81,20 @@ describe('getFallbackedManifestEntry', () => {
     const entry = getFallbackedManifestEntry(
       {
         baseConfig: {
-          earnAllocation: { labelAllowList: ['base-value'] },
+          products: {
+            earn: { allocation: { labelAllowList: ['base-value'] } },
+          },
         },
         '1': {
           ...validEntry,
-          config: { earnAllocation: { labelAllowList: [] } },
+          config: {
+            products: { earn: { allocation: { labelAllowList: [] } } },
+          },
         },
       },
       '1',
     );
 
-    expect(entry.config.earnAllocation.labelAllowList).toEqual([]);
+    expect(entry.config.products.earn.allocation.labelAllowList).toEqual([]);
   });
 });

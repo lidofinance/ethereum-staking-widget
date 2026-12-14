@@ -1,5 +1,4 @@
 import { VaultForm } from 'features/earn/shared/vault-form';
-import { VaultFormSummary } from 'features/earn/shared/vault-form-ui';
 
 import { UsdVaultDepositFormProvider } from './form-context';
 import { UsdVaultDepositWillReceive } from './deposit-will-receive';
@@ -10,10 +9,10 @@ import { UsdVaultDepositTimeRow } from './deposit-time-row';
 export const UsdVaultDepositForm = () => (
   <UsdVaultDepositFormProvider>
     <VaultForm data-testid="deposit-form" $gap={20}>
-      <VaultFormSummary input={<UsdVaultDepositInputGroup />}>
+      <UsdVaultDepositInputGroup>
         <UsdVaultDepositWillReceive />
         <UsdVaultDepositTimeRow />
-      </VaultFormSummary>
+      </UsdVaultDepositInputGroup>
       <UsdVaultDepositSubmitButton />
     </VaultForm>
   </UsdVaultDepositFormProvider>

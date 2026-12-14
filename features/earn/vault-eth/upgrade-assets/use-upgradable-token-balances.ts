@@ -6,12 +6,13 @@ import { erc20abi } from '@lidofinance/lido-ethereum-sdk/erc20';
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
-import { ETH_VAULT_QUERY_SCOPE } from '../consts';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { getSTGVaultContract } from 'features/earn/vault-stg/contracts';
 
 import { getLegacyAsyncDepositQueueContract } from '../contracts';
-import { EthDepositToken } from '../types';
 import { useEthVaultAvailable } from '../hooks/use-vault-available';
-import { getSTGVaultContract } from 'features/earn/vault-stg/contracts';
+
+import type { EthDepositToken } from '../types';
 
 export const UPGRADABLE_TOKEN_BALANCES_QUERY_KEY = 'upgradable-token-balances';
 

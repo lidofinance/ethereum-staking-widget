@@ -1,5 +1,5 @@
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
-import { useQuery } from '@tanstack/react-query';
 
 import { getContractAddress } from 'config/networks/contract-address';
 import { CHAINS } from 'consts/chains';
@@ -11,7 +11,10 @@ import {
   getMellowUserPointsWei,
   type MellowClaimReward,
 } from 'features/earn/shared/api/mellow-points';
+
 import { DVV_QUERY_SCOPE, DVV_STATS_ORIGIN } from '../consts';
+
+import type { Address } from 'viem';
 
 const transformPoints = (reward?: MellowClaimReward) => {
   const claimable = maxBN(
@@ -27,14 +30,11 @@ const transformPoints = (reward?: MellowClaimReward) => {
   };
 };
 
-export const useDVVPoints = () => {
-  const { address } = useDappStatus();
-
-  return useQuery({
+/** the account's Mellow points and the OBOL and SSV rewards for the DVV vault */
+const dvvPointsQueryOptions = (address: Address | undefined) =>
+  queryOptions({
     queryKey: [DVV_QUERY_SCOPE, 'points', { address }] as const,
-    enabled: !!address,
-    queryFn: async ({ queryKey }) => {
-      const { address } = queryKey[2];
+    queryFn: async () => {
       invariant(address, 'No address provided');
       const dvvVault = getContractAddress(CHAINS.Mainnet, 'dvvVault');
       invariant(dvvVault, 'No DVV vault address found');
@@ -60,4 +60,9 @@ export const useDVVPoints = () => {
       };
     },
   });
+
+export const useDVVPoints = () => {
+  const { address } = useDappStatus();
+
+  return useQuery({ ...dvvPointsQueryOptions(address), enabled: !!address });
 };

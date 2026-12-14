@@ -22,13 +22,17 @@ export const Trigger = styled.button`
   cursor: pointer;
   transition: var(--lido-app-ui-transition-colors);
 
-  &:hover {
+  &:hover:enabled {
     background-color: var(--lido-app-ui-color-background-default-hover);
   }
 
-  &:active,
+  &:active:enabled,
   &[aria-expanded='true'] {
     background-color: var(--lido-app-ui-color-background-default-pressed);
+  }
+
+  &:disabled {
+    cursor: default;
   }
 
   &:focus-visible {

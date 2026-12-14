@@ -1,58 +1,52 @@
-import { useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 import { useDappStatus } from 'modules/web3';
-import { TOKENS } from 'consts/tokens';
-import { FormatPrice } from 'shared/formatters/format-price';
-import { FormatToken } from 'shared/formatters/format-token';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { useStableToUsd } from 'shared/hooks/use-stable-to-usd';
+import { AmountCard } from 'shared/components/amount-card';
 import { getTokenDecimals } from 'utils/token-decimals';
+import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import {
-  VaultAmountInput,
-  VaultTokenChip,
-} from 'features/earn/shared/vault-form-ui';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
-import type { UsdVaultWithdrawFormValues } from './form-context/types';
 import { useUsdVaultPreviewWithdraw } from './hooks/use-preview-withdraw';
 import { useUsdVaultPosition } from '../hooks/use-position';
 import { USD_VAULT_TOKEN_SYMBOL } from '../consts';
 
-export const UsdVaultWithdrawInput = () => {
-  const amount = useWatch<UsdVaultWithdrawFormValues, 'amount'>({
-    name: 'amount',
-  });
-  const { earnusdSharesBalance: maxAmount } = useUsdVaultPosition();
+import type { PropsWithChildren } from 'react';
+import type { UsdVaultWithdrawFormValues } from './form-context/types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const UsdVaultWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<UsdVaultWithdrawFormValues>();
+  const amount = useWatch({ control, name: 'amount' });
+  const { earnusdSharesBalance } = useUsdVaultPosition();
   const { isWalletConnected } = useDappStatus();
   // the USD value stays USDC-based for any payout token
-  const { data: preview } = useUsdVaultPreviewWithdraw({
-    shares: amount,
-    token: TOKENS.usdc,
-  });
+  const { data: preview, isLoading: isPreviewLoading } =
+    useUsdVaultPreviewWithdraw({ shares: amount, token: TOKENS.usdc });
+  // USDC is 1:1 to USD
+  const { usdAmount } = useStableToUsd(
+    preview.assets,
+    getTokenDecimals(TOKENS.usdc),
+  );
+  // the preview has no assets without a wallet
+  const assetsInUsd = preview.assets === undefined ? undefined : usdAmount;
 
   return (
-    <VaultAmountInput
+    <AmountCard
+      control={control}
+      name="amount"
       label="Withdraw amount"
+      symbol={USD_VAULT_TOKEN_SYMBOL}
       decimals={getTokenDecimals(USD_VAULT_TOKEN_SYMBOL)}
-      maxAmount={maxAmount}
-      testId="withdraw-input"
+      maxAmount={isWalletConnected ? earnusdSharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalMax}
+      amountInUsd={amount ? assetsInUsd : 0}
+      isUsdLoading={!!amount && isPreviewLoading}
+      inputTestId="withdraw-input"
       tokenSelector={<VaultTokenChip token={USD_VAULT_TOKEN_SYMBOL} />}
-      secondaryValue={
-        // the preview has no price without a wallet
-        <FormatPrice amount={amount ? preview.usd : 0} fallback="-" />
-      }
-      balance={
-        isWalletConnected ? (
-          <FormatToken
-            trimEllipsis
-            amount={maxAmount}
-            symbol={USD_VAULT_TOKEN_SYMBOL}
-            decimals={getTokenDecimals(USD_VAULT_TOKEN_SYMBOL)}
-          />
-        ) : undefined
-      }
-      onMaxClick={() => {
-        trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalMax);
-      }}
-    />
+    >
+      {children}
+    </AmountCard>
   );
 };

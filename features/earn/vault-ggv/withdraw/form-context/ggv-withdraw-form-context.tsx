@@ -2,7 +2,11 @@ import { useMemo, type PropsWithChildren } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import {
+  readPublicQuery,
+  useDappStatus,
+  useMainnetOnlyWagmi,
+} from 'modules/web3';
 import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
   FormControllerProvider,
@@ -23,7 +27,7 @@ import {
 import { useGGVWithdrawBlockedMessage } from '../ggv-withdraw-blocked-message';
 import { useGGVBulkWithdraw } from '../hooks/use-ggv-bulk-withdraw';
 import {
-  ggvBulkWithdrawalStateQueryOptions,
+  publicGGVBulkWithdrawalStateQuery,
   useGGVBulkWithdrawalState,
 } from '../hooks/use-ggv-bulk-withdrawal-state';
 import { ggvWithdrawalFormResolver } from './validation';
@@ -61,13 +65,11 @@ export const GGVWithdrawFormProvider = ({ children }: PropsWithChildren) => {
                   ...ggvPositionQueryOptions(publicClientMainnet, address),
                   staleTime: 'static',
                 }),
-                queryClient.query({
-                  ...ggvBulkWithdrawalStateQueryOptions(
-                    publicClientMainnet,
-                    address,
-                  ),
-                  staleTime: 'static',
-                }),
+                readPublicQuery(
+                  queryClient,
+                  publicGGVBulkWithdrawalStateQuery(publicClientMainnet),
+                  'static',
+                ),
               ]);
               return {
                 sharesBalance: position.sharesBalance,

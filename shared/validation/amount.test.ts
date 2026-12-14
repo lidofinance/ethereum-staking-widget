@@ -9,8 +9,10 @@ import {
   requiredAmount,
   tokenWithEthGas,
   validAmount,
+  withinBalance,
 } from './amount';
-import { parseOrThrow } from './parse';
+import { isBalanceError, parseOrThrow, REQUIRED_ERROR } from './parse';
+import { ValidationError } from './validation-error';
 
 import type { z } from 'zod';
 
@@ -138,5 +140,67 @@ describe('amount checks', () => {
         general.insufficientGas(GAS),
       );
     });
+  });
+});
+
+// what a resolver puts on the field: parseOrThrow's ValidationError
+const reportedError = (schema: z.ZodType, value: unknown) => {
+  try {
+    parseOrThrow(schema, value);
+    return undefined;
+  } catch (error) {
+    if (!(error instanceof ValidationError)) throw error;
+    const { message, type, payload } = error;
+    return { message, type, payload };
+  }
+};
+
+describe('balance errors', () => {
+  it('withinBalance: over the balance is a balance error', () => {
+    expect(
+      reportedError(amountSchema(withinBalance(ONE, 'ETH')), ONE),
+    ).toBeUndefined();
+    const over = reportedError(
+      amountSchema(withinBalance(ONE, 'ETH')),
+      2n * ONE,
+    );
+    expect(over?.message).toBe(general.insufficientBalance(ONE, 'ETH'));
+    expect(isBalanceError(over)).toBe(true);
+  });
+
+  it('the balance checks of a spend are balance errors', () => {
+    const gas = { etherBalance: ONE, gasCost: GAS, isSmartAccount: false };
+
+    expect(
+      isBalanceError(reportedError(amountSchema(ethWithGas(gas)), 2n * ONE)),
+    ).toBe(true);
+    expect(
+      isBalanceError(
+        reportedError(
+          amountSchema(
+            tokenWithEthGas({ ...gas, symbol: 'WETH', balance: ONE }),
+          ),
+          2n * ONE,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it('the gas reserve and other limits are not balance errors', () => {
+    const gas = { etherBalance: ONE, gasCost: GAS, isSmartAccount: false };
+    const reserve = reportedError(amountSchema(ethWithGas(gas)), ONE);
+
+    expect(reserve?.message).toBe(general.gasReserve(ONE - GAS));
+    expect(isBalanceError(reserve)).toBe(false);
+    expect(
+      isBalanceError(reportedError(amountSchema(atMost(ONE, 'cap')), 2n * ONE)),
+    ).toBe(false);
+  });
+
+  it('a missing amount keeps its own type and is no balance error', () => {
+    const error = reportedError(requiredAmount(), null);
+
+    expect(error?.type).toBe(REQUIRED_ERROR);
+    expect(isBalanceError(error)).toBe(false);
   });
 });

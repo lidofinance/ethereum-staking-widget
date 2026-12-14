@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { Glow } from '../core';
+import { Glow } from '../glow';
 
 // dark in both themes: lido-app-ui's dark tokens apply inside (data-lido-theme)
 export const Root = styled.div`

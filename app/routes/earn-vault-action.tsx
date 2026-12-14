@@ -3,18 +3,22 @@ import { Helmet } from 'react-helmet-async';
 import { PageContent } from '@lidofinance/lido-app-ui';
 
 import { EARN_PATH } from 'consts/urls';
-import { VaultPageDVV, VaultPageGGV, VaultPageSTG } from 'features/earn';
+import {
+  EthVaultPage,
+  useEarnVaultGuard,
+  VaultPageDVV,
+  VaultPageGGV,
+  VaultPageSTG,
+  VaultPageUSD,
+} from 'features/earn';
 import {
   type EarnLegacyVaultKey,
   type EarnVaultKey,
   EARN_VAULTS,
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
+  isLegacyVault,
 } from 'features/earn/consts';
-import { EthVaultPage } from 'features/earn/vault-eth';
-import { VaultPageUSD } from 'features/earn/vault-usd';
-import { useEarnVaultGuard } from 'features/earn/shared/hooks/use-earn-vault-guard';
-import { isLegacyVault } from 'features/earn/shared/utils/is-legacy-vault';
 
 import NotFoundPage from './not-found';
 

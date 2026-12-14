@@ -1,21 +1,23 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-} from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 import {
   erc20Abi,
   getAbiItem,
   toFunctionSelector,
-  zeroAddress,
   type Address,
   type PublicClient,
 } from 'viem';
 
 import { getTokenAddress } from 'config/networks/token-address';
-import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { TOKENS } from 'consts/tokens';
+import {
+  publicQueryOptions,
+  useDappStatus,
+  useMainnetOnlyWagmi,
+  type PublicQuery,
+} from 'modules/web3';
 
 import {
   GGV_TELLER_ABI,
@@ -24,9 +26,9 @@ import {
   getGGVTellerContract,
   getGGVVaultContract,
 } from '../../contracts';
-import type { GGVWithdrawStoppedReason } from '../types';
-import { TOKENS } from 'consts/tokens';
 import { GGV_QUERY_SCOPE } from '../../consts';
+
+import type { GGVWithdrawStoppedReason } from '../types';
 
 const BULK_WITHDRAW_SELECTOR = toFunctionSelector(
   getAbiItem({ abi: GGV_TELLER_ABI, name: 'bulkWithdraw' }),
@@ -43,15 +45,14 @@ export type GGVBulkWithdrawalStateData = {
   withdrawCapacity: bigint | null;
 };
 
-// Pure reader, kept apart from React Query so the reasons are easy to test
+// Pure reader, kept apart from React Query so the reasons are easy to test.
+// The account check is a separate read, see withBulkWithdrawPermission
 export const fetchGGVBulkWithdrawalState = async (
   publicClient: PublicClient,
-  address: Address | undefined,
 ): Promise<GGVBulkWithdrawalStateData> => {
   const teller = getGGVTellerContract(publicClient);
   const accountant = getGGVAccountantContract(publicClient);
   const vault = getGGVVaultContract(publicClient);
-  const authority = getGGVAuthorityContract(publicClient);
   const wethAddress = getTokenAddress(publicClient.chain!.id, TOKENS.weth);
   invariant(wethAddress, 'WETH address is required');
 
@@ -59,18 +60,12 @@ export const fetchGGVBulkWithdrawalState = async (
     isTellerPaused,
     assetData,
     accountantState,
-    canCall,
     shareDecimals,
     vaultWethBalance,
   ] = await Promise.all([
     teller.read.isPaused(),
     teller.read.assetData([wethAddress]),
     accountant.read.accountantState(),
-    authority.read.canCall([
-      address ?? zeroAddress,
-      teller.address,
-      BULK_WITHDRAW_SELECTOR,
-    ]),
     vault.read.decimals(),
     publicClient.readContract({
       address: wethAddress,
@@ -98,8 +93,6 @@ export const fetchGGVBulkWithdrawalState = async (
   if (vaultWethBalance === 0n || withdrawCapacity === 0n)
     reason = 'withdrawal-zero-capacity';
   if (!allowWithdraws) reason = 'withdrawal-stopped';
-  // Teller reverts with UNAUTHORIZED until Veda opens bulkWithdraw
-  if (!canCall) reason = 'bulk-withdraw-unavailable';
   if (isTellerPaused || isAccountantPaused) reason = 'paused';
 
   return {
@@ -112,23 +105,78 @@ export const fetchGGVBulkWithdrawalState = async (
   };
 };
 
+// Teller reverts with UNAUTHORIZED until Veda opens bulkWithdraw for the
+// account. Only a pause has a higher priority than a closed method.
+export const withBulkWithdrawPermission = (
+  state: GGVBulkWithdrawalStateData,
+  canCall: boolean | undefined,
+): GGVBulkWithdrawalStateData =>
+  canCall === false && state.reason !== 'paused'
+    ? { ...state, canWithdraw: false, reason: 'bulk-withdraw-unavailable' }
+    : state;
+
 /** the vault limits; the withdraw form validates against the same cache */
-export const ggvBulkWithdrawalStateQueryOptions = (
+export const publicGGVBulkWithdrawalStateQuery = (
+  publicClient: PublicClient,
+): PublicQuery<GGVBulkWithdrawalStateData> => ({
+  queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state'],
+  queryFn: () => fetchGGVBulkWithdrawalState(publicClient),
+});
+
+/** can the account call bulkWithdraw on the Teller */
+export const ggvBulkWithdrawPermissionQueryOptions = (
   publicClient: PublicClient,
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state', { address }] as const,
-    queryFn: () => fetchGGVBulkWithdrawalState(publicClient, address),
+    queryKey: [
+      GGV_QUERY_SCOPE,
+      'bulk-withdraw-permission',
+      { address },
+    ] as const,
+    queryFn: () => {
+      invariant(address, 'needs an account');
+      const teller = getGGVTellerContract(publicClient);
+      const authority = getGGVAuthorityContract(publicClient);
+
+      return authority.read.canCall([
+        address,
+        teller.address,
+        BULK_WITHDRAW_SELECTOR,
+      ]);
+    },
   });
 
 export const useGGVBulkWithdrawalState = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   const { address } = useDappStatus();
 
-  return useQuery({
-    ...ggvBulkWithdrawalStateQueryOptions(publicClientMainnet, address),
-    // Keep the form on screen when the wallet connects and the key changes
-    placeholderData: keepPreviousData,
+  const stateQuery = useQuery(
+    publicQueryOptions(publicGGVBulkWithdrawalStateQuery(publicClientMainnet)),
+  );
+  const permissionQuery = useQuery({
+    ...ggvBulkWithdrawPermissionQueryOptions(publicClientMainnet, address),
+    // No placeholder data. The previous data is the permission of another account.
+    enabled: !!address,
   });
+
+  const canCall = permissionQuery.data;
+  // With a wallet, the state is complete only with the account check
+  const isPermissionUnknown = !!address && canCall === undefined;
+  const stateData = stateQuery.data;
+
+  // A closed method gives a new object. Keep it stable for the consumers' memos.
+  const data = useMemo(
+    () =>
+      stateData && !isPermissionUnknown
+        ? withBulkWithdrawPermission(stateData, canCall)
+        : undefined,
+    [stateData, isPermissionUnknown, canCall],
+  );
+
+  return {
+    data,
+    isLoading: stateQuery.isLoading || permissionQuery.isLoading,
+    isError: stateQuery.isError || permissionQuery.isError,
+  };
 };

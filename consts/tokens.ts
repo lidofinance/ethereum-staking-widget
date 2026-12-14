@@ -42,3 +42,9 @@ export const TOKEN_SYMBOLS = {
 
 export type TokenSymbols = typeof TOKEN_SYMBOLS;
 export type TokenSymbol = (typeof TOKEN_SYMBOLS)[Token];
+
+// Tokens not listed here have 18 decimals
+export const TOKEN_DECIMALS = {
+  usdc: 6,
+  usdt: 6,
+} as const satisfies Partial<Record<Token, number>>;

@@ -9,7 +9,7 @@ import {
 import { useConfig } from 'config';
 import { isRouteDisabled } from 'config/external-config/disabled-path';
 import { FormatPrice } from 'shared/formatters';
-import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
+import { getChainIcon } from 'shared/chain-icon';
 
 import { TRANSACTIONS_TTL_MS } from '../../consts';
 import type { PortfolioRow } from '../../types';
@@ -238,7 +238,7 @@ const NetworkDistribution: FC<{ row: PortfolioRow }> = ({ row }) => (
       Asset network distribution
     </Typography>
     {row.chains.map((chain) => {
-      const ChainIcon = getAllocationChainIcon(chain.slug);
+      const ChainIcon = getChainIcon(chain.slug);
       return (
         <ChainRow key={`${chain.slug}-${chain.name}`}>
           <ChainName>

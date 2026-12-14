@@ -1,3 +1,1 @@
-export * from './vault-page-stg';
-
-export * from './hooks/use-stg-usd';
+export { VaultPageSTG } from './vault-page-stg';

@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { getAllocationChainIcon } from 'features/earn/shared/vault-allocation/protocol-icon';
+import { getChainIcon } from 'shared/chain-icon';
 
 import type { PortfolioRow } from '../../types';
 import { PortfolioTokenGlyph } from '../../utils';
@@ -18,7 +18,7 @@ export const TokenIcon: FC<TokenIconProps> = ({
   size = 32,
 }) => {
   const [firstChain] = chains;
-  const ChainIcon = firstChain ? getAllocationChainIcon(firstChain.slug) : null;
+  const ChainIcon = firstChain ? getChainIcon(firstChain.slug) : null;
 
   return (
     <IconBox $size={size}>

@@ -19,6 +19,10 @@ export const EARN_VAULTS = [
   EARN_VAULT_USD_SLUG,
 ] as const;
 
+// The first item of all EarnETH query keys. Legacy vault txs refetch it too,
+// because their tokens upgrade to EarnETH
+export const ETH_VAULT_QUERY_SCOPE = 'earn-vault-eth';
+
 export const EARN_LEGACY_VAULTS = [
   EARN_VAULT_GGV_SLUG,
   EARN_VAULT_DVV_SLUG,
@@ -44,6 +48,11 @@ export type EarnVaultKey = EnsureSameType<
 >;
 
 export type EarnLegacyVaultKey = (typeof EARN_LEGACY_VAULTS)[number];
+
+export const isLegacyVault = (
+  vault: EarnVaultKey,
+): vault is EarnLegacyVaultKey =>
+  EARN_LEGACY_VAULTS.includes(vault as EarnLegacyVaultKey);
 
 // shown on the "Upgrading" tag in the vault list and on the legacy vault pages
 export const LEGACY_VAULT_UPGRADING_TOOLTIP =

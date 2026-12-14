@@ -187,7 +187,6 @@ vi.mock('features/earn/vault-eth/contracts', () => ({
   getLegacyAsyncDepositQueueWritableContract: () => state.queues.async,
 }));
 vi.mock('features/earn/vault-eth/consts', () => ({
-  ETH_VAULT_QUERY_SCOPE: 'eth-vault',
   ETH_VAULT_TOKEN_SYMBOL: 'strETH',
 }));
 vi.mock('config/networks/token-address', () => ({
