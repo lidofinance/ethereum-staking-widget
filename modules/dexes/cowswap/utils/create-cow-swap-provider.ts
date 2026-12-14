@@ -10,7 +10,7 @@ import {
   toHex,
   UnauthorizedProviderError,
   UserRejectedRequestError,
-  hexToNumber,
+  hexToBigInt,
   isHex,
   type Account,
   type Address,
@@ -55,14 +55,16 @@ const SWITCH_CHAIN_DENIED_ERROR = {
   message: 'Network switching is not available',
 };
 
-// the chain id of a wallet_switchEthereumChain request
-const readSwitchTarget = (params: unknown[]): number | undefined => {
-  const [param] = params;
+// the chain id of a wallet_switchEthereumChain request; undefined when malformed
+const readSwitchTarget = (params: unknown): number | undefined => {
+  const [param] = Array.isArray(params) ? params : [];
   const chainId =
     param && typeof param === 'object' && 'chainId' in param
       ? param.chainId
       : undefined;
-  return isHex(chainId) ? hexToNumber(chainId) : undefined;
+  if (!isHex(chainId, { strict: true }) || chainId === '0x') return undefined;
+  const value = hexToBigInt(chainId);
+  return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : undefined;
 };
 
 // checked on entry and after every await: an ended session never reaches the wallet

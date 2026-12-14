@@ -6,7 +6,6 @@ import {
 } from '@cowprotocol/widget-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { ethAddress, isAddress, isAddressEqual } from 'viem';
-import { mainnet, sepolia } from 'viem/chains';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
 import { debounce } from 'lodash';
@@ -39,7 +38,11 @@ import type {
   CowswapProfile,
   CowswapTokenList,
 } from './profile';
-import { createTokenPairTracker, shouldRefreshForSellToken } from './utils';
+import {
+  createTokenPairTracker,
+  getWidgetChainId,
+  resolveTradeParamsChange,
+} from './utils';
 import { DexWrapper, LoaderCover } from './styles';
 import { COWSWAP_WIDGET_STYLE } from './theme';
 
@@ -96,12 +99,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   const { address, chainId, isTestnet, supportedChainIds, requestChangeChain } =
     useDappStatus();
-  // dapp chain if enabled, else mainnet (sepolia on testnets)
-  const widgetChainId = chainIds.includes(chainId)
-    ? chainId
-    : isTestnet
-      ? sepolia.id
-      : mainnet.id;
+  const widgetChainId = getWidgetChainId({ chainId, chainIds, isTestnet });
   const networkTxConfig = getNetworkTxConfig(widgetChainId);
   // set for every enabled network by createCowswapProfile
   const defaultPair = getDefaultPair(widgetChainId);
@@ -122,8 +120,11 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       if (!switchableChainIds.includes(targetChainId)) {
         throw new Error(`Swap is not available on chain ${targetChainId}`);
       }
-      // the widget remounts on the app's new chain
-      await requestChangeChain(targetChainId);
+      // the app moves only with the wallet; the widget remounts on its new chain
+      const isSwitched = await requestChangeChain(targetChainId, {
+        forceChainStateChange: false,
+      });
+      if (!isSwitched) throw new Error('The wallet did not switch');
     },
     [switchableChainIds, requestChangeChain],
   );
@@ -189,6 +190,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
 
   const widgetStyle =
     COWSWAP_WIDGET_STYLE[themeName === 'dark' ? 'dark' : 'light'];
+  // one widget per chain and account
+  const widgetKey = `${chainId}:${address ?? ''}`;
 
   const params = useMemo<CowSwapWidgetParams>(() => {
     const picked = pickedPairRef.current;
@@ -307,8 +310,8 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
           return true;
         },
       },
-      //ignored by widget but triggers refresh
-      __EXTERNAL_REFRESH_ID__: refreshId,
+      // ignored by the widget: a change sends the params again; a new widget opens on the pair picked last
+      __EXTERNAL_REFRESH_ID__: `${refreshId}:${widgetKey}`,
     };
   }, [
     appCode,
@@ -323,6 +326,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     cardShadow,
     hasNetworkSelector,
     switchableChainIds,
+    widgetKey,
     refreshId,
     validateApproval,
     validateTrade,
@@ -368,25 +372,19 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         event: CowWidgetEvents.ON_CHANGE_TRADE_PARAMS,
         handler: (payload: OnTradeParamsPayload) => {
           trackQuoteViewed(payload);
-          // Force widget refresh to reset token selection outside the profile
-          if (shouldRefreshForSellToken(payload, sellTokens)) {
-            triggerRefresh();
-            return;
-          }
           const { chainId: pairChainId, sellToken, buyToken } = payload;
-          // no bridging: a buy token on another network goes back to the last pair
-          if (sellToken && buyToken && sellToken.chainId !== buyToken.chainId) {
+          const action = resolveTradeParamsChange(payload, {
+            widgetChainId,
+            switchableChainIds,
+            hasProvider: !!provider,
+            sellTokens,
+          });
+          if (action === 'refresh') {
             triggerRefresh();
             return;
           }
-          // the widget on another network: a chain the app does not offer goes back, even after the wallet
-          // declined it; without a wallet the app follows the widget, with one it follows the wallet's switch
-          if (pairChainId && pairChainId !== widgetChainId) {
-            if (!switchableChainIds.includes(pairChainId)) {
-              triggerRefresh();
-            } else if (!address) {
-              void requestChangeChain(pairChainId);
-            }
+          if (action === 'follow') {
+            if (pairChainId) void requestChangeChain(pairChainId);
             return;
           }
           if (pairChainId && sellToken && buyToken) {
@@ -416,7 +414,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     reportTradeParams,
     triggerRefresh,
     onTokenPairChange,
-    address,
+    provider,
     widgetChainId,
     switchableChainIds,
     requestChangeChain,
@@ -430,7 +428,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         {!isProviderPending && (
           <CowSwapWidget
             // remount with the loader reset: READY fires once per widget, params updates don't recreate it
-            key={`${chainId}:${address ?? ''}`}
+            key={widgetKey}
             provider={provider}
             params={params}
             listeners={listeners}

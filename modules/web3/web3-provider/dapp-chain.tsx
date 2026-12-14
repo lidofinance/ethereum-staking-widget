@@ -28,11 +28,20 @@ import { LidoSDKProvider } from './lido-sdk';
 import { LidoSDKL2Provider } from './lido-sdk-l2';
 import { useSwitchChain } from './switch-chain';
 
+type RequestChangeChainOptions = {
+  // false: the app stays on its chain when the wallet declines or fails the switch
+  forceChainStateChange?: boolean;
+};
+
 type DappChainContextValue = {
   // Current DApp chain ID (may not match with wallet chain)
   chainId: number;
   setChainId: React.Dispatch<React.SetStateAction<number>>;
-  requestChangeChain: (newChainId: number) => Promise<void>;
+  // resolves whether the app moved to `newChainId`
+  requestChangeChain: (
+    newChainId: number,
+    options?: RequestChangeChainOptions,
+  ) => Promise<boolean>;
   isSwitchChainPending: boolean;
   canSwitchChain: boolean;
   chainType: DAPP_CHAIN_TYPE;
@@ -139,12 +148,17 @@ const useSupportedChainLogic = (
 
   // callback that requests a chain change, soft syncing on edge-cases
   const requestChangeChain = useCallback(
-    async (newChainId: number) => {
+    async (
+      newChainId: number,
+      { forceChainStateChange = true }: RequestChangeChainOptions = {},
+    ) => {
       if (canSwitchChain) {
-        // wallet-state sync does not fire when the wallet is already on newChainId, so set it explicitly
-        await trySwitchChain(newChainId);
+        const { success } = await trySwitchChain(newChainId);
+        if (!success && !forceChainStateChange) return false;
       }
+      // wallet-state sync does not fire when the wallet is already on newChainId, so set it explicitly
       setChainId(newChainId);
+      return true;
     },
     [trySwitchChain, canSwitchChain],
   );

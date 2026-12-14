@@ -13,7 +13,7 @@ import {
   withdrawalRouting,
   type WithdrawalRouteSpec,
 } from '../withdrawal-routes';
-import { getDefaultMode, useModeFollowsChain } from './form-features';
+import { getDefaultMode, useModeFollowsDexSwitch } from './form-features';
 import { withdrawalFormResolver } from './validation';
 
 import type { FC, PropsWithChildren } from 'react';
@@ -60,7 +60,7 @@ export const WithdrawalFormContext: FC<PropsWithChildren> = ({ children }) => {
   // withdrawals are on L1s: the token follows the wallet to another L1
   useTokenFollowsChain({ form, name: 'tokenIn', tokenList: 'withdrawable' });
   useQueryParamsAmountForm(form);
-  useModeFollowsChain(form);
+  useModeFollowsDexSwitch(form);
 
   return <RoutedFormProvider {...routedForm}>{children}</RoutedFormProvider>;
 };

@@ -1,31 +1,13 @@
 import type { ReactNode } from 'react';
 import { useConnect } from 'wagmi';
 import { interceptLedgerError, useConnectorInfo } from 'reef-knot';
-import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { LIDO_MULTICHAIN_CHAINS } from 'consts/chains';
 import { getPrettyChainName, useDappStatus } from 'modules/web3';
+import { SwitchNetworkLink } from 'shared/wallet';
 import { joinWithOr } from 'utils/join-with-or';
 
 import { SwapErrorBox } from './styles';
-
-type SwitchNetworkLinkProps = { chainId: number; children: ReactNode };
-
-// moves the wallet to `chainId`; plain text for a wallet that cannot switch
-const SwitchNetworkLink = ({ chainId, children }: SwitchNetworkLinkProps) => {
-  const { requestChangeChain, isSwitchChainPending, canSwitchChain } =
-    useDappStatus();
-  if (!canSwitchChain) return <>{children}</>;
-  return (
-    <TextLink
-      size="inherit"
-      disabled={isSwitchChainPending}
-      onClick={() => void requestChangeChain(chainId)}
-    >
-      {children}
-    </TextLink>
-  );
-};
 
 // what keeps the wallet from swapping: its network, or a failed connect
 const useSwapWalletError = (): ReactNode => {

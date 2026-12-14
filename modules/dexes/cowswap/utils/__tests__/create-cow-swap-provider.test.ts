@@ -209,11 +209,30 @@ describe('request — network switch', () => {
     });
   });
 
-  it('declines a malformed chain id', async () => {
+  it.each([
+    ['a name', [{ chainId: 'base' }]],
+    ['an empty hex', [{ chainId: '0x' }]],
+    ['an unsafe integer', [{ chainId: `0x${'f'.repeat(20)}` }]],
+    ['no params object', []],
+  ])('declines a switch to %s', async (_, params) => {
     const switchChain = vi.fn();
     const { provider } = setup({ switchChain });
 
-    await expect(provider.request(switchTo('base'))).rejects.toMatchObject({
+    await expect(
+      provider.request(rpc('wallet_switchEthereumChain', params)),
+    ).rejects.toMatchObject({ code: UserRejectedRequestError.code });
+    expect(switchChain).not.toHaveBeenCalled();
+  });
+
+  it('declines params that are not a list', async () => {
+    const switchChain = vi.fn();
+    const { provider } = setup({ switchChain });
+    const request = {
+      ...rpc('wallet_switchEthereumChain'),
+      params: undefined,
+    } as unknown as JsonRpcRequest;
+
+    await expect(provider.request(request)).rejects.toMatchObject({
       code: UserRejectedRequestError.code,
     });
     expect(switchChain).not.toHaveBeenCalled();
