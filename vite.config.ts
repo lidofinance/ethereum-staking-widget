@@ -14,7 +14,6 @@ import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
 import { prerenderedHtmlPlugin } from './scripts/vite/prerendered-html-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
 import { rawMarkdownPlugin } from './scripts/vite/raw-markdown-plugin';
-import { shimUsageReporterPlugin } from './scripts/vite/shim-usage-reporter-plugin';
 import { themeScriptPlugin } from './scripts/vite/theme-script-plugin';
 import { windowEnvPlugin } from './scripts/vite/window-env-plugin';
 
@@ -67,7 +66,6 @@ export default defineConfig({
       ],
     }),
     rawMarkdownPlugin(),
-    shimUsageReporterPlugin(root),
     // Runtime env: inlines window.__env__ in dev/IPFS; web builds keep the
     // index.html placeholder for the nginx entrypoint (see the plugin for
     // the full contract).
@@ -142,12 +140,6 @@ export default defineConfig({
         'types',
         'utils',
       ].map((dir) => ({ find: dir, replacement: resolve(root, dir) })),
-      // Drop-in shims for Next.js modules. App code no longer imports
-      // `next/*` — these remain for dependency-side specifiers, incl.
-      // `next/link.js` (e.g. @lidofinance/lido-ui's DynamicLink).
-      { find: /^next\/router(\.js)?$/, replacement: shim('next-router.tsx') },
-      { find: /^next\/link(\.js)?$/, replacement: shim('next-link.tsx') },
-      { find: /^next\/head(\.js)?$/, replacement: shim('next-head.tsx') },
       // Optional wallet connectors the legacy webpack config stubbed via
       // `resolve.fallback: false` — keep them out of the bundle.
       {

@@ -37,12 +37,6 @@
       "types/*": ["./types/*"],
       "utils": ["./utils/index.ts"],
       "utils/*": ["./utils/*"],
-      "@lidofinance/lido-ui": [
-        "./node_modules/@lidofinance/lido-ui/dist/types/index.d.ts"
-      ],
-      "next/router": ["./shims/next-router.tsx"],
-      "next/link": ["./shims/next-link.tsx"],
-      "next/head": ["./shims/next-head.tsx"],
       "IPFS.json": ["./IPFS.json"],
       "REMOTE_CONFIG_MANIFEST.json": ["./REMOTE_CONFIG_MANIFEST.json"],
       "build-info.json": ["./build-info.json"]

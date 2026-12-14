@@ -25,14 +25,6 @@ const projectAliases = [
   replacement: resolve(projectRoot, dirName),
 }));
 
-// Same shims the Vite build uses (vite.config.ts) — kept only for
-// dependency-side specifiers (e.g. `next/link.js` in @lidofinance/lido-ui);
-// app code imports react-router / react-helmet-async directly.
-const nextShims = ['router', 'link', 'head'].map((mod) => ({
-  find: new RegExp(`^next/${mod}(\\.js)?$`),
-  replacement: resolve(projectRoot, 'shims', `next-${mod}.tsx`),
-}));
-
 export default defineConfig({
   plugins: [
     react(),
@@ -51,7 +43,6 @@ export default defineConfig({
   resolve: {
     alias: [
       ...projectAliases,
-      ...nextShims,
       {
         find: 'assets',
         replacement: resolve(projectRoot, 'assets'),
