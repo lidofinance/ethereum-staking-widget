@@ -14,6 +14,7 @@ import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
 import { prerenderedHtmlPlugin } from './scripts/vite/prerendered-html-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
 import { rawMarkdownPlugin } from './scripts/vite/raw-markdown-plugin';
+import { svgComponentsPurePlugin } from './scripts/vite/svg-components-pure-plugin';
 import { themeScriptPlugin } from './scripts/vite/theme-script-plugin';
 import { windowEnvPlugin } from './scripts/vite/window-env-plugin';
 
@@ -95,6 +96,7 @@ export default defineConfig({
     // The `import { ReactComponent }` sites (@svgr/webpack convention) are
     // migrated to the `?react` suffix form.
     svgrPlugin(),
+    svgComponentsPurePlugin(),
     // runtimePatchDynamicLinks (default true) prepends an SRI runtime + a map
     // of ALL other assets' hashes into every entry chunk AFTER Rollup has
     // fixed the content-hashed filenames. Entry filenames then no longer
@@ -115,7 +117,11 @@ export default defineConfig({
       // full-graph coverage in every SRI-capable browser, at the cost of
       // eager-fetching the graph. Web keeps the import map (lazy loading
       // preserved); its CSP hash is emitted by emitImportMapCspHashPlugin.
-      ...(isIpfs ? { importMapIntegrity: false } : {}),
+      // Web: the import map carries the lazy chunks' integrity, so preloading
+      // them only fetches every route and wallet SDK on the first page
+      ...(isIpfs
+        ? { importMapIntegrity: false }
+        : { preloadDynamicChunks: false }),
     }),
   ],
   resolve: {
@@ -147,6 +153,15 @@ export default defineConfig({
         replacement: shim('empty-module.ts'),
       },
       { find: /^porto$/, replacement: shim('empty-module.ts') },
+      // safe-apps-provider is CommonJS and requires the SDK, whose CJS build
+      // pulls viem's CJS build next to the ESM one: one viem, the ESM one
+      {
+        find: /^@safe-global\/safe-apps-sdk$/,
+        replacement: resolve(
+          root,
+          'node_modules/@safe-global/safe-apps-sdk/dist/esm/index.js',
+        ),
+      },
       { find: /^@gemini-wallet\/core$/, replacement: shim('empty-module.ts') },
       {
         find: /^@react-native-async-storage\/async-storage$/,

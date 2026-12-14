@@ -4,7 +4,8 @@ import {
   COWSWAP_WIDGET_STYLES_DELAY_MS,
 } from '../consts';
 import { createDelayedCall } from '../utils';
-import { debounce, uniqueId } from 'lodash';
+import debounce from 'lodash/debounce';
+import uniqueId from 'lodash/uniqueId';
 import { useDappStatus } from 'modules/web3';
 
 // widgetKey changes whenever the widget is recreated without a remount, e.g. the provider

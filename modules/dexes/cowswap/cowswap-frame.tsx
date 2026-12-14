@@ -8,7 +8,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { ethAddress, isAddress, isAddressEqual } from 'viem';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import { CowWidgetEvents, OnTradeParamsPayload } from '@cowprotocol/events';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 import { Spinner, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
