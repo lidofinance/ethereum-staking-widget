@@ -7,7 +7,7 @@ import { TokenDvstethIcon, TokenStrethIcon } from 'assets/earn';
 import { FormatToken } from 'shared/formatters/format-token';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { MELLOW_VAULTS_QUERY_SCOPE } from 'modules/mellow-meta-vaults/consts';
+import { getVaultRefetchScope } from 'modules/mellow-meta-vaults/consts';
 import { QA_KEYS } from 'consts/qa-keys';
 import { overrideWithQAMockBigInt } from 'utils/qa';
 import { useReferralQueryValue } from 'shared/hooks/use-query-values-form';
@@ -104,17 +104,15 @@ export const UpgradeAssetsBlock: FC = () => {
             trackMatomoEvent(matomoEvent);
           }
           await fetchBalances().catch(() => undefined);
-          await Promise.all([
-            queryClient.refetchQueries(
-              { queryKey: [MELLOW_VAULTS_QUERY_SCOPE] },
-              { cancelRefetch: true, throwOnError: false },
+          // the vault position, requests and TVL
+          await Promise.all(
+            getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE).map((queryKey) =>
+              queryClient.refetchQueries(
+                { queryKey },
+                { cancelRefetch: true, throwOnError: false },
+              ),
             ),
-            // for refetching the vault user balance
-            queryClient.refetchQueries(
-              { queryKey: [ETH_VAULT_QUERY_SCOPE] },
-              { cancelRefetch: true, throwOnError: false },
-            ),
-          ]);
+          );
         }
       } finally {
         setIsUpgrading(false);

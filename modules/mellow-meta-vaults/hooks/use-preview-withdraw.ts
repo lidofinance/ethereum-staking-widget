@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
 
+import { TOKENS, type Token } from 'consts/tokens';
+import { publicQueryOptions, useDappStatus } from 'modules/web3';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
-import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+
 import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
 import { readWithdrawQuote, type VaultQuote } from '../utils/quote';
-import {
-  CollectorContract,
+
+import type {
   AsyncRedeemQueueContract,
+  CollectorContract,
 } from '../types/contracts';
-import { TOKENS, type Token } from 'consts/tokens';
 
 type UsePreviewWithdrawArgs = {
   redeemQueue: AsyncRedeemQueueContract;
@@ -25,35 +26,33 @@ export const usePreviewWithdraw = ({
   collector,
   shares,
 }: UsePreviewWithdrawArgs) => {
-  const { isDappActive, address: userAddress } = useDappStatus();
+  const { isDappActive } = useDappStatus();
 
   const isEnabled = isDappActive && shares != null;
 
-  const debouncedStrethShares = useDebouncedValue(shares, 500);
-  const isDebounced = isEnabled && shares !== debouncedStrethShares;
+  const debouncedShares = useDebouncedValue(shares, 500);
+  const isDebounced = isEnabled && shares !== debouncedShares;
 
   const query = useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'preview-widthdraw',
-      collector.address,
-      redeemQueue.address,
-      {
-        amount: isEnabled ? debouncedStrethShares?.toString() : null,
+    ...publicQueryOptions({
+      queryKey: [
+        MELLOW_VAULTS_QUERY_SCOPE,
+        'preview-withdraw',
+        collector.address,
+        redeemQueue.address,
+        { amount: isEnabled ? debouncedShares?.toString() : null },
+      ],
+      queryFn: async (): Promise<VaultQuote> => {
+        if (!debouncedShares) return { amountIn: 0n, amountOut: 0n };
+
+        return readWithdrawQuote({
+          collector,
+          redeemQueue,
+          shares: debouncedShares,
+        });
       },
-    ] as const,
+    }),
     enabled: isEnabled,
-    queryFn: async (): Promise<VaultQuote> => {
-      invariant(userAddress, 'User address is not available');
-
-      if (!debouncedStrethShares) return { amountIn: 0n, amountOut: 0n };
-
-      return readWithdrawQuote({
-        collector,
-        redeemQueue,
-        shares: debouncedStrethShares,
-      });
-    },
   });
 
   // Actual if redeeming wstETH

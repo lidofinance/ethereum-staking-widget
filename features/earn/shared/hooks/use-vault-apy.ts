@@ -1,25 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+
+import { publicQueryOptions, type PublicQuery } from 'modules/web3';
 
 const APY_STALE_THRESHOLD_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
 
-type VaultApyData = {
+export type VaultApyData = {
   apy: number;
   apyLastUpdate: number;
 };
 
-export const useVaultApy = ({
-  queryScope,
-  queryFn,
-}: {
-  queryScope: string;
-  queryFn: () => Promise<VaultApyData>;
-}) => {
-  const { data, isLoading } = useQuery({
-    queryKey: [queryScope, 'apy'],
-    ...STRATEGY_CONSTANT,
-    queryFn,
-  });
+export const useVaultApy = (apyQuery: PublicQuery<VaultApyData>) => {
+  const { data, isLoading } = useQuery(publicQueryOptions(apyQuery));
 
   const apyUpdateTimestampMs =
     data?.apyLastUpdate != null ? data.apyLastUpdate * 1000 : undefined;
