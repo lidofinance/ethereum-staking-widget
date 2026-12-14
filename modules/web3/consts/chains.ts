@@ -1,15 +1,35 @@
-import * as wagmiChains from 'wagmi/chains';
-import { Chain } from 'wagmi/chains';
+import {
+  arbitrum,
+  base,
+  hoodi,
+  linea,
+  mainnet,
+  optimism,
+  optimismSepolia,
+  sepolia,
+  unichain,
+  unichainSepolia,
+  type Chain,
+} from 'wagmi/chains';
 
-import { CHAINS } from 'consts/chains';
+import { CHAINS, type CHAIN_ID } from 'consts/chains';
 
-export const wagmiChainMap = Object.values(wagmiChains).reduce(
-  (acc, chain) => {
-    acc[chain.id] = chain;
-    return acc;
-  },
-  {} as Record<number, Chain>,
-);
+// named imports only: the full wagmi chain list costs ~66 KB gz in the entry
+const KNOWN_WAGMI_CHAINS = {
+  [CHAINS.Mainnet]: mainnet,
+  [CHAINS.Hoodi]: hoodi,
+  [CHAINS.Sepolia]: sepolia,
+  [CHAINS.Optimism]: optimism,
+  [CHAINS.OptimismSepolia]: optimismSepolia,
+  [CHAINS.Unichain]: unichain,
+  [CHAINS.UnichainSepolia]: unichainSepolia,
+  [CHAINS.Base]: base,
+  [CHAINS.Linea]: linea,
+  [CHAINS.Arbitrum]: arbitrum,
+} satisfies Record<CHAIN_ID, Chain>;
+
+/** the app's chains (`CHAINS`) by id; config drops any other id */
+export const wagmiChainMap: Record<number, Chain> = KNOWN_WAGMI_CHAINS;
 
 export const CHAIN_SWITCH_TIMEOUT = 10_000; // 10 seconds
 

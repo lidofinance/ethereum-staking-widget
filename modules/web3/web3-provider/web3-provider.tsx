@@ -18,8 +18,7 @@ import {
   fallback,
   type Config,
 } from 'wagmi';
-import * as wagmiChains from 'wagmi/chains';
-import { Chain } from 'wagmi/chains';
+import { mainnet, type Chain } from 'wagmi/chains';
 
 import {
   ReefKnotProvider,
@@ -132,7 +131,7 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
 
   const mainnetConfig = useMemo(() => {
     return createConfig({
-      chains: [wagmiChains.mainnet],
+      chains: [mainnet],
       ssr: true,
       ccipRead: false,
       connectors: [],
@@ -141,7 +140,7 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
       },
       pollingInterval: config.PROVIDER_POLLING_INTERVAL,
       transports: {
-        [wagmiChains.mainnet.id]: fallback(
+        [mainnet.id]: fallback(
           createHttpTransports(getRpcUrlByChainId(CHAINS.Mainnet)),
           // one pass over the stack per request, no transport-level retries:
           // see the note in runtime-mutable-transport.ts

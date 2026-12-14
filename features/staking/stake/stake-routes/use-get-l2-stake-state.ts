@@ -3,9 +3,9 @@ import { parseEther } from 'viem';
 
 import { useConfig } from 'config';
 import type { CHAIN_ID } from 'consts/chains';
-import { getPrettyChainName, useIsLedgerLive } from 'modules/web3';
+import { getPrettyChainName } from 'modules/web3';
 
-import { errorTexts } from '../../utils';
+import { errorTexts, useIsLedgerLiveL2Blocked } from '../../utils';
 
 import type { L2StakeState } from './types';
 
@@ -14,9 +14,8 @@ import type { L2StakeState } from './types';
  * Live without the L2 flag), and the pool liquidity target
  */
 export const useGetL2StakeState = () => {
-  const { products, featureFlags } = useConfig().externalConfig;
-  const l2Stake = products.stake.staking.l2;
-  const isLedgerLive = useIsLedgerLive();
+  const l2Stake = useConfig().externalConfig.products.stake.staking.l2;
+  const isLedgerLiveL2Blocked = useIsLedgerLiveL2Blocked();
 
   return useCallback(
     (chainId: number): L2StakeState => {
@@ -30,7 +29,7 @@ export const useGetL2StakeState = () => {
           chainState.disableReason ??
           errorTexts.stake.form.chainUnavailable(chain);
       }
-      if (isLedgerLive && !featureFlags?.ledgerLiveL2) {
+      if (isLedgerLiveL2Blocked) {
         unavailableReason = errorTexts.stake.form.ledgerLiveUnavailable(chain);
       }
 
@@ -43,6 +42,6 @@ export const useGetL2StakeState = () => {
 
       return { unavailableReason, liquidityTargetEth };
     },
-    [l2Stake, featureFlags?.ledgerLiveL2, isLedgerLive],
+    [l2Stake, isLedgerLiveL2Blocked],
   );
 };

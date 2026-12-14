@@ -26,6 +26,7 @@ export { cardButton, cardButtonInteractive } from './components/card-row';
 export { StyledFormController, TabContent } from './components/form-layout';
 export { errorTexts } from './error-texts';
 export { useStakeFeatureState } from './feature-switch';
+export { useIsLedgerLiveL2Blocked } from './ledger-live-l2';
 export { createRouteRegistry } from './form-routes/registry';
 export {
   chainOfTokenIn,

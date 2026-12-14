@@ -1,7 +1,9 @@
+import { useMemo } from 'react';
+
 import {
   chainOfTokenIn,
   tokenOfTokenIn,
-  useNoPublicEnvironment,
+  useIsLedgerLiveL2Blocked,
   useWalletEnvironment,
   useTxSubmitToolsWithL2,
   withTokenInAA,
@@ -10,7 +12,12 @@ import {
 } from '../../utils';
 
 import { resolveWrapRoute } from './registry';
-import type { WrapRouteSpec } from './types';
+import type { WrapPublicEnvironment, WrapRouteSpec } from './types';
+
+const useWrapPublicEnvironment = (): WrapPublicEnvironment => {
+  const isLedgerLiveL2Blocked = useIsLedgerLiveL2Blocked();
+  return useMemo(() => ({ isLedgerLiveL2Blocked }), [isLedgerLiveL2Blocked]);
+};
 
 /** how the wrap form reaches its routes; see useFormRouting */
 export const wrapRouting: FormRoutingConfig<WrapRouteSpec, WalletEnvironment> =
@@ -21,7 +28,7 @@ export const wrapRouting: FormRoutingConfig<WrapRouteSpec, WalletEnvironment> =
     resolve: resolveWrapRoute,
     chainOf: chainOfTokenIn,
     tokenOf: tokenOfTokenIn,
-    usePublicEnvironment: useNoPublicEnvironment,
+    usePublicEnvironment: useWrapPublicEnvironment,
     useWalletEnvironment,
     // L2 routes send with the L2 SDK
     useSubmitTools: useTxSubmitToolsWithL2,

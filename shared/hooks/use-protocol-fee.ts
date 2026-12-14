@@ -13,7 +13,6 @@ export const useProtocolFee = () => {
   return useQuery({
     queryKey: ['staking-fee-aggregate-distribution', core.chainId],
     ...STRATEGY_CONSTANT,
-    refetchInterval: 60000, // 1 minute
     enabled: !!core.chainId,
     queryFn: async () => {
       const address = await core.getContractAddress(

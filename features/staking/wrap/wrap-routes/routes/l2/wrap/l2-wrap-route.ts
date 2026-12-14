@@ -7,6 +7,7 @@ import { wstethBySteth, type ShareTotals } from '../../../../../utils';
 import type { WrapRoute } from '../../../types';
 import {
   l2ShareTotalsQuery,
+  l2UnavailableReason,
   l2StethEstimateTx,
   tokenConvertContextQuery,
   tokenConvertMaxAmount,
@@ -30,6 +31,8 @@ export const l2WrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
 
   matches: ({ tokenIn }) =>
     isSupportedL2WrapChain(tokenIn.chainId) && tokenIn.token === TOKENS.steth,
+
+  getUnavailableReason: l2UnavailableReason,
 
   publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     l2ShareTotalsQuery(wagmiConfig, tokenIn.chainId),
