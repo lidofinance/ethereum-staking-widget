@@ -11,35 +11,5 @@ export const STAKE_PATHS = Object.values(STAKE_PATH);
 
 export type StakePath = (typeof STAKE_PATH)[keyof typeof STAKE_PATH];
 
-type StakePageConfig = {
-  /** wide: the page column and its container are wider */
-  layout: 'narrow' | 'wide';
-  /** the document title, before "| Lido" */
-  title: string;
-  /** the page marks an APR with *: its footnote under the page */
-  hasAprFootnote?: boolean;
-};
-
-export const STAKE_PAGES: Record<StakePath, StakePageConfig> = {
-  [STAKE_PATH.stake]: {
-    layout: 'narrow',
-    title: 'Stake',
-  },
-  [STAKE_PATH.withdraw]: {
-    layout: 'narrow',
-    title: 'Withdraw',
-  },
-  [STAKE_PATH.wrap]: {
-    layout: 'narrow',
-    title: 'Wrap',
-  },
-  // the history table needs the width
-  [STAKE_PATH.rewards]: {
-    layout: 'wide',
-    title: 'Reward History',
-    hasAprFootnote: true,
-  },
-};
-
 export const isStakePath = (path: string): path is StakePath =>
   (STAKE_PATHS as readonly string[]).includes(path);

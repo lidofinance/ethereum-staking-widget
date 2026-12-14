@@ -1,6 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import invariant from 'tiny-invariant';
-import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  useQueries,
+  useQueryClient,
+  type QueryKey,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { erc20Abi, type Address } from 'viem';
 import { useConfig, useConnection, type Config } from 'wagmi';
 import { getPublicClient } from 'wagmi/actions';
@@ -8,6 +13,7 @@ import { getPublicClient } from 'wagmi/actions';
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 
+import { useDappChain } from '../../web3-provider/dapp-chain';
 import { getPositionSlots, type PositionSlot } from './token-list';
 import type { PositionConverters } from './use-position-converters';
 
@@ -81,18 +87,26 @@ type UseCrossChainBalancesArgs = Pick<
   chainIds: readonly number[];
 };
 
+type ChainSlots = {
+  chainId: number;
+  slots: readonly PositionSlot[];
+};
+
+// the chain the user works on is polled; the others change only through the
+// user's moves elsewhere: read once, then again on the tx refresh or when stale
+const ACTIVE_CHAIN_POLLING_MS = config.PROVIDER_POLLING_INTERVAL * 2;
+const OTHER_CHAIN_STALE_MS = 5 * 60 * 1000;
+
 /**
  * ETH, WETH, stETH and wstETH balances of the connected account on every
- * chain in `chainIds`, read in one query.
+ * chain in `chainIds`, one query per chain; only the dapp chain polls.
  * Tokens a chain has no address for are skipped; a read that never
- * succeeded is dropped rather than shown as zero. Tokens come in
- * chain/token config order; sorting is a view concern of the caller.
+ * succeeded (a whole chain included) is dropped rather than shown as zero.
+ * Tokens come in chain/token config order; sorting is a view concern of
+ * the caller. `data` waits for every chain's first read.
  *
- * The key sits under `['balance']`, so tx flows that refresh account reads
+ * The keys sit under `['balance']`, so tx flows that refresh account reads
  * (ACCOUNT_READ_QUERY_KEYS) refresh the position too.
- *
- * `refetchPosition()` refetches every chain; `refetchPosition(chainId)`
- * re-reads only that chain and patches its slots into the cached result.
  */
 export const useCrossChainBalances = ({
   toEth,
@@ -100,104 +114,82 @@ export const useCrossChainBalances = ({
   chainIds,
 }: UseCrossChainBalancesArgs) => {
   const { address } = useConnection();
+  const { chainId: activeChainId } = useDappChain();
   const wagmiConfig = useConfig();
   const queryClient = useQueryClient();
 
-  const slots = useMemo(() => getPositionSlots(chainIds), [chainIds]);
-
-  const queryKey = useMemo<QueryKey>(
-    () => [
-      'balance',
-      'cross-staking-chain-position',
-      { account: address, chainIds },
-    ],
-    [address, chainIds],
+  const chainSlots = useMemo(
+    () =>
+      chainIds.flatMap((chainId): ChainSlots[] => {
+        const slots = getPositionSlots([chainId]);
+        return slots.length > 0 ? [{ chainId, slots }] : [];
+      }),
+    [chainIds],
   );
 
-  const select = useCallback(
-    (results: BalanceReadResult): CrossStakingChainPosition => {
-      let totalEthValue = 0n;
+  const combine = useCallback(
+    (results: UseQueryResult<BalanceReadResult>[]) => {
+      const isLoading = results.some((result) => result.isLoading);
+      const hasData = results.some((result) => result.data !== undefined);
+      const failed = results.length > 0 && results.every((r) => r.error);
 
-      const tokens = slots.flatMap(
-        (slot, index): CrossStakingChainPositionToken[] => {
-          const balance = results[index];
-          if (balance === undefined) return [];
+      let data: CrossStakingChainPosition | undefined;
+      if (!isLoading && hasData) {
+        let totalEthValue = 0n;
+        const tokens = chainSlots.flatMap(({ slots }, chainIndex) =>
+          slots.flatMap((slot, index): CrossStakingChainPositionToken[] => {
+            const balance = results[chainIndex]?.data?.[index];
+            if (balance === undefined) return [];
 
-          const ethValue = toEth(slot.token, balance, slot.chainId);
-          if (ethValue !== undefined) totalEthValue += ethValue;
-
-          return [
-            {
-              ...slot,
-              balance,
-              ethValue,
-              usdValue: ethValue === undefined ? undefined : ethToUsd(ethValue),
-            },
-          ];
-        },
-      );
-
-      return {
-        tokens,
-        totalEthValue,
+            const ethValue = toEth(slot.token, balance, slot.chainId);
+            if (ethValue !== undefined) totalEthValue += ethValue;
+            const usdValue =
+              ethValue === undefined ? undefined : ethToUsd(ethValue);
+            return [{ ...slot, balance, ethValue, usdValue }];
+          }),
+        );
         // from the ETH total, not a sum of per-token floats
-        totalUsdValue: ethToUsd(totalEthValue),
-      };
-    },
-    [slots, toEth, ethToUsd],
-  );
-
-  const query = useQuery({
-    queryKey,
-    enabled: !!address && slots.length > 0,
-    queryFn: () => {
-      invariant(address, 'Account is required');
-      return readBalances(
-        wagmiConfig,
-        slots,
-        address,
-        queryClient.getQueryData<BalanceReadResult>(queryKey),
-      );
-    },
-    select,
-    staleTime: config.PROVIDER_POLLING_INTERVAL * 2,
-    refetchInterval: config.PROVIDER_POLLING_INTERVAL * 2,
-  });
-
-  const { refetch } = query;
-
-  const refetchPosition = useCallback(
-    async (chainId?: number) => {
-      const cached = queryClient.getQueryData<BalanceReadResult>(queryKey);
-      // nothing to patch yet: a full fetch is the only option
-      if (chainId === undefined || !cached || !address) {
-        await refetch();
-        return;
+        data = {
+          tokens,
+          totalEthValue,
+          totalUsdValue: ethToUsd(totalEthValue),
+        };
       }
 
-      const indexes = slots.flatMap((slot, index) =>
-        slot.chainId === chainId ? [index] : [],
-      );
-      if (indexes.length === 0) return;
-
-      const results = await readBalances(
-        wagmiConfig,
-        indexes.map((index) => slots[index]),
-        address,
-        indexes.map((index) => cached[index]),
-      );
-
-      queryClient.setQueryData<BalanceReadResult>(queryKey, (old) => {
-        if (!old) return old;
-        const next = [...old];
-        indexes.forEach((slotIndex, resultIndex) => {
-          next[slotIndex] = results[resultIndex];
-        });
-        return next;
-      });
+      return {
+        data,
+        isLoading,
+        isFetching: results.some((result) => result.isFetching),
+        error: failed ? results[0].error : null,
+      };
     },
-    [address, queryClient, queryKey, refetch, slots, wagmiConfig],
+    [chainSlots, toEth, ethToUsd],
   );
 
-  return { ...query, refetchPosition };
+  return useQueries({
+    queries: chainSlots.map(({ chainId, slots }) => {
+      const queryKey: QueryKey = [
+        'balance',
+        'cross-staking-chain-position',
+        { account: address, chainId },
+      ];
+      const isActive = chainId === activeChainId;
+      return {
+        queryKey,
+        enabled: !!address,
+        queryFn: () => {
+          invariant(address, 'Account is required');
+          return readBalances(
+            wagmiConfig,
+            slots,
+            address,
+            queryClient.getQueryData<BalanceReadResult>(queryKey),
+          );
+        },
+        staleTime: isActive ? ACTIVE_CHAIN_POLLING_MS : OTHER_CHAIN_STALE_MS,
+        refetchInterval: isActive ? ACTIVE_CHAIN_POLLING_MS : false,
+      };
+    }),
+    combine,
+  });
 };

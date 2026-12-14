@@ -58,6 +58,5 @@ export const useCrossStakingChainPosition = ({
     isFetching: balances.isFetching,
     isError: !!error,
     error,
-    refetchPosition: balances.refetchPosition,
   };
 };

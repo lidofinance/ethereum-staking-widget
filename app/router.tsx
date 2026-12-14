@@ -8,8 +8,8 @@ import {
 import {
   LEGACY_PATHS,
   STAKE_PATH,
-  STAKE_PATHS,
-  StakingRoute,
+  StakeCardPage,
+  StakingLayout,
   getLegacyRedirectUrl,
 } from 'features/staking';
 import { IPFSInfoBox } from 'features/ipfs';
@@ -19,7 +19,7 @@ import { hasTrailingSlash, stripTrailingSlashLoader } from './trailing-slash';
 
 import type { ComponentType } from 'react';
 
-// a lazy chunk per page: staking is the landing page, it stays in the entry chunk
+// a lazy chunk per page; the stake card is the landing page, it stays in the entry chunk
 const lazyRoute =
   (load: () => Promise<{ default: ComponentType }>) => async () => ({
     Component: (await load()).default,
@@ -31,13 +31,23 @@ const createRouter = __IPFS_MODE__ ? createHashRouter : createBrowserRouter;
 
 const stakingNotice = __IPFS_MODE__ ? <IPFSInfoBox /> : undefined;
 
-// `/` is the stake form, the other staking pages sit under /stake
-const stakingRoutes: RouteObject[] = STAKE_PATHS.map((path) => {
-  const element = <StakingRoute path={path} notice={stakingNotice} />;
-  return path === STAKE_PATH.stake
-    ? { index: true, element }
-    : { path: path.slice(1), element };
-});
+// `/` is the stake form, the other staking pages sit under /stake; the
+// layout keeps their chain set mounted between them
+const stakingRoute: RouteObject = {
+  element: <StakingLayout notice={stakingNotice} />,
+  children: [
+    { index: true, Component: StakeCardPage },
+    { path: STAKE_PATH.withdraw.slice(1), Component: StakeCardPage },
+    {
+      path: STAKE_PATH.wrap.slice(1),
+      lazy: lazyRoute(() => import('./routes/stake-wrap')),
+    },
+    {
+      path: STAKE_PATH.rewards.slice(1),
+      lazy: lazyRoute(() => import('./routes/stake-rewards')),
+    },
+  ],
+};
 
 // the pages before the staking rework go to their staking page, query kept
 const legacyRoutes: RouteObject[] = LEGACY_PATHS.map((legacyPath) => ({
@@ -62,7 +72,7 @@ export const router = createRouter([
     // the served body is empty until the app mounts (head-only prerender)
     HydrateFallback: () => null,
     children: [
-      ...stakingRoutes,
+      stakingRoute,
       ...legacyRoutes,
       { path: 'swap', lazy: lazyRoute(() => import('./routes/swap')) },
       { path: 'earn', lazy: lazyRoute(() => import('./routes/earn')) },
