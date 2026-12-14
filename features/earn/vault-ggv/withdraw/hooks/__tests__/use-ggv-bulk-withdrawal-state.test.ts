@@ -1,4 +1,4 @@
-import { zeroAddress, type PublicClient } from 'viem';
+import { zeroAddress, type Address, type PublicClient } from 'viem';
 
 const { ACCOUNT, TELLER, VAULT, WETH } = vi.hoisted(() => ({
   ACCOUNT: '0x00000000000000000000000000000000000000aa' as const,
@@ -19,11 +19,25 @@ const state = vi.hoisted(() => ({
   getRate: vi.fn(),
   canCall: vi.fn(),
   readContract: vi.fn(),
+  // the hook: the account and the two query results
+  address: undefined as string | undefined,
+  queries: [] as object[],
 }));
 
-vi.mock('modules/web3', () => ({
-  useDappStatus: () => ({}),
+vi.mock('modules/web3', async () => ({
+  // the GGV consts build their refetch scope from these on load
+  ACCOUNT_READ_QUERY_KEYS: (await import('modules/web3/consts/query-keys'))
+    .ACCOUNT_READ_QUERY_KEYS,
+  publicQueryKey: (await import('modules/web3/utils/public-query'))
+    .publicQueryKey,
+  publicQueryOptions: (query: unknown) => query,
+  useDappStatus: () => ({ address: state.address }),
   useMainnetOnlyWagmi: () => ({}),
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  // the vault state first, then the permission
+  useQuery: vi.fn(() => state.queries.shift()),
 }));
 vi.mock('config/networks/token-address', () => ({
   getTokenAddress: () => WETH,
@@ -50,7 +64,16 @@ vi.mock('../../../contracts', async () => {
   };
 });
 
-import { fetchGGVBulkWithdrawalState } from '../use-ggv-bulk-withdrawal-state';
+import { useQuery } from '@tanstack/react-query';
+
+import { renderHook } from 'shared/test-utils/tx-test-utils';
+
+import {
+  fetchGGVBulkWithdrawalState,
+  ggvBulkWithdrawPermissionQueryOptions,
+  useGGVBulkWithdrawalState,
+  withBulkWithdrawPermission,
+} from '../use-ggv-bulk-withdrawal-state';
 
 const publicClient = {
   chain: { id: 1 },
@@ -61,7 +84,15 @@ const publicClient = {
 const accountantState = (isPaused: boolean) =>
   [zeroAddress, 0n, 0n, 0n, 0n, 0, 0, 0n, isPaused, 0, 0, 0] as const;
 
-const fetchState = () => fetchGGVBulkWithdrawalState(publicClient, ACCOUNT);
+const fetchState = () => fetchGGVBulkWithdrawalState(publicClient);
+
+const readPermission = (address: Address | undefined) => {
+  const { queryFn } = ggvBulkWithdrawPermissionQueryOptions(
+    publicClient,
+    address,
+  );
+  return (queryFn as () => Promise<boolean>)();
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -105,7 +136,7 @@ describe('fetchGGVBulkWithdrawalState', () => {
 
   describe('permission gate', () => {
     it('asks the authority about bulkWithdraw on the Teller for the user', async () => {
-      await fetchState();
+      await readPermission(ACCOUNT);
 
       expect(state.canCall).toHaveBeenCalledWith([
         ACCOUNT,
@@ -114,23 +145,31 @@ describe('fetchGGVBulkWithdrawalState', () => {
       ]);
     });
 
-    it('uses the zero address without a wallet, so only a public method passes', async () => {
-      await fetchGGVBulkWithdrawalState(publicClient, undefined);
+    it('does not ask the authority without an account', async () => {
+      expect(() => readPermission(undefined)).toThrow('needs an account');
 
-      expect(state.canCall).toHaveBeenCalledWith([
-        zeroAddress,
-        TELLER,
-        BULK_WITHDRAW_SELECTOR,
-      ]);
+      expect(state.canCall).not.toHaveBeenCalled();
+    });
+
+    it('does not read the permission with the vault state', async () => {
+      await fetchState();
+
+      expect(state.canCall).not.toHaveBeenCalled();
     });
 
     it('stops the withdraw until the method is open', async () => {
-      state.canCall.mockResolvedValue(false);
-
-      const result = await fetchState();
+      const result = withBulkWithdrawPermission(await fetchState(), false);
 
       expect(result.canWithdraw).toBe(false);
       expect(result.reason).toBe('bulk-withdraw-unavailable');
+    });
+
+    it('keeps the vault state while the permission is unknown', async () => {
+      const vaultState = await fetchState();
+
+      expect(withBulkWithdrawPermission(vaultState, undefined)).toBe(
+        vaultState,
+      );
     });
   });
 
@@ -161,9 +200,10 @@ describe('fetchGGVBulkWithdrawalState', () => {
 
     it('reports pause before a closed method', async () => {
       state.isTellerPaused.mockResolvedValue(true);
-      state.canCall.mockResolvedValue(false);
 
-      expect((await fetchState()).reason).toBe('paused');
+      expect(withBulkWithdrawPermission(await fetchState(), false).reason).toBe(
+        'paused',
+      );
     });
   });
 
@@ -204,15 +244,158 @@ describe('fetchGGVBulkWithdrawalState', () => {
 
     it('reports a closed method before zero liquidity', async () => {
       state.readContract.mockResolvedValue(0n);
-      state.canCall.mockResolvedValue(false);
 
-      expect((await fetchState()).reason).toBe('bulk-withdraw-unavailable');
+      expect(withBulkWithdrawPermission(await fetchState(), false).reason).toBe(
+        'bulk-withdraw-unavailable',
+      );
     });
   });
 
   it('fails when a read fails, so the form does not show stale data', async () => {
-    state.canCall.mockRejectedValue(new Error('Address not allowed'));
+    state.assetData.mockRejectedValue(new Error('RPC error'));
 
-    await expect(fetchState()).rejects.toThrow('Address not allowed');
+    await expect(fetchState()).rejects.toThrow('RPC error');
+  });
+});
+
+type QueryResult = { data?: unknown; isLoading?: boolean; isError?: boolean };
+
+describe('useGGVBulkWithdrawalState', () => {
+  type RenderArgs = {
+    address?: string;
+    stateQuery?: QueryResult;
+    permissionQuery?: QueryResult;
+  };
+
+  const render = async ({
+    address,
+    stateQuery,
+    permissionQuery = {},
+  }: RenderArgs) => {
+    state.address = address;
+    // a settled read unless the test says otherwise
+    const settled = { isLoading: false, isError: false };
+    state.queries = [
+      { ...settled, ...(stateQuery ?? { data: await fetchState() }) },
+      { ...settled, ...permissionQuery },
+    ];
+    return renderHook(() => useGGVBulkWithdrawalState());
+  };
+
+  describe('data', () => {
+    it('gives the vault state without a wallet', async () => {
+      const result = await render({});
+
+      expect(result.data).toEqual(await fetchState());
+    });
+
+    it('applies the permission of the connected account', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { data: false },
+      });
+
+      expect(result.data).toMatchObject({
+        canWithdraw: false,
+        reason: 'bulk-withdraw-unavailable',
+      });
+    });
+
+    it('gives the vault state when the account can call the method', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { data: true },
+      });
+
+      expect(result.data).toEqual(await fetchState());
+    });
+
+    it('gives no state until the account check is read', async () => {
+      const result = await render({ address: ACCOUNT });
+
+      expect(result.data).toBeUndefined();
+    });
+
+    it('gives no state until the vault state is read', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        stateQuery: { isLoading: true },
+        permissionQuery: { data: true },
+      });
+
+      expect(result.data).toBeUndefined();
+    });
+  });
+
+  describe('permission read', () => {
+    const permissionOptions = () => vi.mocked(useQuery).mock.calls[1]?.[0];
+
+    it('does not read the permission without a wallet', async () => {
+      await render({});
+
+      expect(permissionOptions()).toMatchObject({ enabled: false });
+    });
+
+    it('does not show the previous account permission to the next account', async () => {
+      await render({ address: ACCOUNT, permissionQuery: { data: true } });
+
+      expect(permissionOptions()).toMatchObject({ enabled: true });
+      expect(permissionOptions()).not.toHaveProperty('placeholderData');
+    });
+  });
+
+  describe('isLoading', () => {
+    it('loads while the vault state loads', async () => {
+      const result = await render({
+        stateQuery: { isLoading: true },
+      });
+
+      expect(result.isLoading).toBe(true);
+    });
+
+    it('loads while the account check loads', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { isLoading: true },
+      });
+
+      expect(result.isLoading).toBe(true);
+    });
+
+    it('does not load when both reads are done', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { data: true },
+      });
+
+      expect(result.isLoading).toBe(false);
+    });
+  });
+
+  describe('isError', () => {
+    it('fails when the vault state read fails', async () => {
+      const result = await render({ stateQuery: { isError: true } });
+
+      expect(result.isError).toBe(true);
+    });
+
+    it('fails without a state when the account check fails', async () => {
+      // the withdrawal state then shows 'state-unavailable'
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { isError: true },
+      });
+
+      expect(result).toMatchObject({ isError: true, data: undefined });
+    });
+
+    it('does not fail when both reads succeed', async () => {
+      const result = await render({
+        address: ACCOUNT,
+        permissionQuery: { data: true },
+      });
+
+      expect(result.isError).toBe(false);
+    });
   });
 });

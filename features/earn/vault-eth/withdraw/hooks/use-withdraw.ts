@@ -9,13 +9,14 @@ import {
 } from 'modules/mellow-meta-vaults';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import {
   getCollectorContract,
   getOracleContract,
   getRedeemQueueWritableContractWSTETH,
   getSyncRedeemQueueWritableContractWSTETH,
 } from '../../contracts';
-import { ETH_VAULT_QUERY_SCOPE } from '../../consts';
 
 type UseEthVaultWithdrawArgs = {
   onRetry: () => void;

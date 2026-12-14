@@ -1,6 +1,6 @@
 import type { QueryKey } from '@tanstack/react-query';
 
-import { ACCOUNT_READ_QUERY_KEYS } from 'modules/web3';
+import { ACCOUNT_READ_QUERY_KEYS, publicQueryKey } from 'modules/web3';
 
 export const COLLECTOR_CONFIG = {
   baseAssetFallback: '0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE',
@@ -11,13 +11,15 @@ export const COLLECTOR_CONFIG = {
 export const MELLOW_VAULTS_QUERY_SCOPE = 'mellow-meta-vault';
 
 // What a vault deposit or withdrawal whose outcome could not be read leaves
-// stale: the vault's own queries, the shared queue and request reads under
-// this scope, and the account's wagmi reads
+// stale: the vault's own queries, the shared queue, request and TVL reads
+// under this scope (public and wallet ones), and the account's wagmi reads
 export const getVaultRefetchScope = (
   vaultQueryScope: string,
 ): readonly QueryKey[] => [
   [vaultQueryScope],
+  publicQueryKey([vaultQueryScope]),
   [MELLOW_VAULTS_QUERY_SCOPE],
+  publicQueryKey([MELLOW_VAULTS_QUERY_SCOPE]),
   ...ACCOUNT_READ_QUERY_KEYS,
 ];
 

@@ -1,5 +1,4 @@
 import { VaultForm } from 'features/earn/shared/vault-form';
-import { VaultFormSummary } from 'features/earn/shared/vault-form-ui';
 
 import { UsdVaultWithdrawFormProvider } from './form-context';
 import { UsdVaultWithdrawInput } from './withdraw-input';
@@ -9,10 +8,10 @@ import { UsdVaultWithdrawSubmitButton } from './withdraw-submit-button';
 
 const UsdVaultWithdrawFormContent = () => (
   <VaultForm data-testid="withdraw-form" $gap={20}>
-    <VaultFormSummary input={<UsdVaultWithdrawInput />}>
+    <UsdVaultWithdrawInput>
       <UsdVaultWithdrawWillReceive />
       <UsdVaultWithdrawWaitingTime />
-    </VaultFormSummary>
+    </UsdVaultWithdrawInput>
     <UsdVaultWithdrawSubmitButton />
   </VaultForm>
 );

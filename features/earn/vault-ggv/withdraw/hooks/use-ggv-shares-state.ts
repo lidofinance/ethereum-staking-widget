@@ -1,8 +1,7 @@
-import invariant from 'tiny-invariant';
 import { queryOptions, useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
+import invariant from 'tiny-invariant';
 
-import { useDappStatus } from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
 
 import { getGGVTellerContract } from '../../contracts';
 import { useGGVAvailable } from '../../hooks/use-ggv-available';
@@ -11,15 +10,14 @@ import { GGV_QUERY_SCOPE } from '../../consts';
 import type { Address, PublicClient } from 'viem';
 
 export const ggvUserShareStateQueryOptions = (
-  publicClient: PublicClient | undefined,
+  publicClientMainnet: PublicClient,
   address: Address | undefined,
 ) =>
   queryOptions({
     queryKey: [GGV_QUERY_SCOPE, 'share-state', { address }] as const,
     queryFn: async () => {
-      invariant(publicClient);
       invariant(address);
-      const teller = getGGVTellerContract(publicClient);
+      const teller = getGGVTellerContract(publicClientMainnet);
       const [
         denyFrom,
         denyTo,
@@ -40,11 +38,11 @@ export const ggvUserShareStateQueryOptions = (
 
 export const useGGVUserShareState = () => {
   const { address } = useDappStatus();
-  const publicClient = usePublicClient();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
   const { isGGVAvailable } = useGGVAvailable();
 
   return useQuery({
-    ...ggvUserShareStateQueryOptions(publicClient, address),
+    ...ggvUserShareStateQueryOptions(publicClientMainnet, address),
     enabled: !!address && isGGVAvailable,
   });
 };

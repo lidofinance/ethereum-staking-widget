@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-import { requiredAmount } from 'shared/validation';
+import { requiredAmount, withinBalance } from 'shared/validation';
 
-import { vaultBalance, vaultDust } from './amount-checks';
+import { vaultRoundingMinimum } from './amount-checks';
 import { buildVaultFormResolver } from './build-vault-form-resolver';
 
 vi.mock('@lidofinance/lido-app-ui', async (importOriginal) => ({
@@ -14,8 +14,8 @@ const resolver = buildVaultFormResolver({
   formName: 'TestVaultForm',
   schema: z.object({ amount: requiredAmount() }),
   amountChecks: ({ balance }: { balance: bigint }) => [
-    vaultDust(),
-    vaultBalance(balance, 'earnETH'),
+    vaultRoundingMinimum(),
+    withinBalance(balance, 'earnETH'),
   ],
 });
 

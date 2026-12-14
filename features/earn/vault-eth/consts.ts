@@ -40,8 +40,6 @@ export const ETH_VAULT_DEPOSIT_TOKENS = [
   ...ETH_VAULT_DEPOSIT_TOKENS_LEGACY,
 ] as const;
 
-export const ETH_VAULT_QUERY_SCOPE = 'earn-vault-eth';
-
 export const ETH_VAULT_STATS_ORIGIN = 'https://api.mellow.finance';
 
 export const ETH_VAULT_ROUTES = [

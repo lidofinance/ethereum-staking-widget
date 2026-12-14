@@ -1,17 +1,19 @@
 import { useMemo } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { formatUnits } from 'viem';
-import type { Address } from 'viem';
 
-import { unixTimestampToMs } from 'utils/unix-timestamp-to-ms';
-import { useEthUsd } from 'shared/hooks/use-eth-usd';
 import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { publicQueryOptions } from 'modules/web3';
+import { useEthUsd } from 'shared/hooks/use-eth-usd';
+import { unixTimestampToMs } from 'utils/unix-timestamp-to-ms';
 import { useEthVaultStats } from 'features/earn/vault-eth/hooks/use-vault-stats';
 import { useUsdVaultStats } from 'features/earn/vault-usd/hooks/use-vault-stats';
 
 import { fetchMetavaultChartData } from '../apy-data/metavault-apy';
 import { METAVAULT_QUERY_SCOPE } from '../consts';
 import { isChartTimestampMs } from '../utils';
+
+import type { Address } from 'viem';
 
 export type NormalizedVaultChartPoint = {
   timestampMs: number;
@@ -40,20 +42,22 @@ export const useMetavaultChartData = ({
     isError,
     isPlaceholderData,
   } = useQuery({
-    queryKey: [
-      METAVAULT_QUERY_SCOPE,
-      'chart-data',
-      vaultAddress,
-      fromTimestamp,
-    ],
-    ...STRATEGY_CONSTANT,
+    ...publicQueryOptions({
+      queryKey: [
+        METAVAULT_QUERY_SCOPE,
+        'chart-data',
+        vaultAddress,
+        fromTimestamp,
+      ],
+      queryFn: async () => {
+        if (!vaultAddress) return null;
+
+        return fetchMetavaultChartData(vaultAddress, fromTimestamp);
+      },
+      strategy: STRATEGY_CONSTANT,
+    }),
     // Keep the old range on screen while a longer range loads
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      if (!vaultAddress) return null;
-
-      return fetchMetavaultChartData(vaultAddress, fromTimestamp);
-    },
     enabled: !!vaultAddress,
   });
 

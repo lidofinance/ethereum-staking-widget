@@ -1,16 +1,16 @@
 import { useEthUsd } from 'shared/hooks/use-eth-usd';
-import { useSTGCollect } from './use-stg-collect';
+
+import { useSTGTotals } from './use-stg-collect';
 
 export const useSTGStats = () => {
-  const { data: collectorData, isLoading: isCollectorLoading } =
-    useSTGCollect();
+  const { data: totals, isLoading: isTotalsLoading } = useSTGTotals();
 
   const { usdAmount: totalTvlUsd, isLoading: isEthUsdLoading } = useEthUsd(
-    collectorData?.totalTvlWei,
+    totals?.totalTvlWei,
   );
 
   return {
-    isLoading: isCollectorLoading || isEthUsdLoading,
+    isLoading: isTotalsLoading || isEthUsdLoading,
     totalTvlUsd,
   } as const;
 };

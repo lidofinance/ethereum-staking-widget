@@ -1,8 +1,9 @@
+import { defineBannerRouter } from 'shared/banners';
+
 import {
   AfterStakeAmountBanner,
   type AfterStakeAmountBannerProps,
 } from './amount';
-import { defineBannerRouter } from './core';
 import { EarnUpToBanner } from './earn-up-to';
 
 export type AfterStakeBannerProps = AfterStakeAmountBannerProps;

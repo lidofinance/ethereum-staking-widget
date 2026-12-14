@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 
 import { useLidoApr } from 'shared/hooks/useLidoApr';
-import { useEthVaultApy } from 'features/earn/vault-eth/hooks/use-vault-apy';
-import { useUsdVaultApy } from 'features/earn/vault-usd/hooks/use-vault-apy';
+import { useEthVaultApy, useUsdVaultApy } from 'features/earn/vault-reads';
 
 import type { OpportunityRates } from '../utils';
 

@@ -30,7 +30,7 @@ import { maskedError } from './masked-error.js';
  *
  * The schema here is intentionally loose (`config` block passed through as
  * received) — full Zod validation of the manifest lives with the frontend;
- * the server only reads `api.validation.version`, `earnVaults` and `geo`.
+ * the server only reads `api.validation.version` and `geo`.
  */
 const GITHUB_RAW_MAIN_PATH =
   'https://raw.githubusercontent.com/lidofinance/ethereum-staking-widget/main';
@@ -41,15 +41,8 @@ const FILE_TTL_MS = 60 * 1000; // CACHE_EXTERNAL_CONFIG_FILE_TTL = 1m
 const FETCH_TIMEOUT_MS = 5_000;
 const RETRIES = 3;
 
-export interface ManifestEarnVault {
-  name: string;
-  apy?: { type?: string };
-  [key: string]: unknown;
-}
-
 export interface ManifestEntryConfig {
   api?: { validation?: { version?: string } };
-  earnVaults?: ManifestEarnVault[];
   // untrusted as received; routes/geo.ts narrows it defensively
   geo?: unknown;
   [key: string]: unknown;

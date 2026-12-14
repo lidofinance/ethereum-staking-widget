@@ -1,9 +1,14 @@
 import { useMemo } from 'react';
+import { isAddressEqual } from 'viem';
+import { useQuery } from '@tanstack/react-query';
+
 import { getTokenAddress } from 'config/networks/token-address';
-import { useDappStatus } from 'modules/web3/hooks';
 import { type Token } from 'consts/tokens';
-import { CollectorContract, VaultContract } from '../types/contracts';
-import { useCollect } from './use-collect';
+import { useDappStatus } from 'modules/web3';
+
+import { depositRequestsQueryOptions } from './use-collect';
+
+import type { CollectorContract, VaultContract } from '../types/contracts';
 
 export type DepositRequest = {
   createdTimestamp: bigint;
@@ -30,16 +35,13 @@ export const useDepositRequests = ({
   totalClaimableShares: bigint;
   isLoading: boolean;
 } => {
-  const { chainId } = useDappStatus();
+  const { address, chainId } = useDappStatus();
 
-  // Fetch deposit request data from the Collector contract
-  const { data: collectedData, isLoading: isLoadingCollectedData } = useCollect(
-    {
-      collector,
-      vault,
-    },
-  );
-  const collectedRequests = collectedData?.deposits;
+  const { data: collectedRequests, isLoading: isLoadingCollectedData } =
+    useQuery({
+      ...depositRequestsQueryOptions({ collector, vault }, address),
+      enabled: !!address,
+    });
 
   return useMemo(() => {
     if (!collectedRequests || collectedRequests.length === 0) {
@@ -54,10 +56,11 @@ export const useDepositRequests = ({
 
     const requests = depositTokens
       .map((token) => {
-        const collectedRequest = collectedRequests.find(
-          (request) =>
-            request.asset.toLowerCase() ===
-            getTokenAddress(chainId, token)?.toLowerCase(),
+        const tokenAddress = getTokenAddress(chainId, token);
+        if (!tokenAddress) return null;
+
+        const collectedRequest = collectedRequests.find((request) =>
+          isAddressEqual(request.asset, tokenAddress),
         );
 
         if (!collectedRequest) return null;

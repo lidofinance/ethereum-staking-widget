@@ -1,10 +1,12 @@
-import invariant from 'tiny-invariant';
 import { useMemo } from 'react';
-import { useCollect } from 'modules/mellow-meta-vaults/hooks/use-collect';
+import invariant from 'tiny-invariant';
+
+import { useVaultTotals } from 'modules/mellow-meta-vaults';
 import { useMainnetOnlyWagmi } from 'modules/web3';
+
 import { getCollectorContract, getVaultContract } from '../contracts';
 
-export const useEthVaultCollect = () => {
+export const useUsdVaultTotals = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
   const collector = useMemo(
@@ -16,8 +18,5 @@ export const useEthVaultCollect = () => {
     [publicClientMainnet],
   );
 
-  return useCollect({
-    collector,
-    vault,
-  });
+  return useVaultTotals({ collector, vault });
 };

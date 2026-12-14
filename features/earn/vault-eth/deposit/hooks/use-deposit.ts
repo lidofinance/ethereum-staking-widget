@@ -7,15 +7,18 @@ import {
   type VaultQuote,
 } from 'modules/mellow-meta-vaults';
 import { useMainnetOnlyWagmi } from 'modules/web3';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { TOKENS } from 'consts/tokens';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+
 import {
   getCollectorContract,
   getSyncDepositQueueWritableContract,
 } from '../../contracts';
-import { ETH_VAULT_QUERY_SCOPE, ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
-import type { EthDepositToken } from '../../types';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { TOKENS } from 'consts/tokens';
+import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
 import { useEthVaultDepositSteth } from './use-deposit-steth';
+
+import type { EthDepositToken } from '../../types';
 
 type UseEthVaultDepositArgs = {
   onRetry?: () => void;

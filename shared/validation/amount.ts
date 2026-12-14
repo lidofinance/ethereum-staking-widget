@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { generalErrorTexts } from 'shared/error-texts';
 
-import { REQUIRED_ISSUE } from './parse';
+import { BALANCE_ISSUE, REQUIRED_ISSUE } from './parse';
 
 // zod refinements chained in order: the first failing check is reported
 
@@ -58,6 +58,19 @@ export const atMostWith =
         ctx.addIssue({ code: 'custom', message: messageFor(amount) });
     });
 
+/** the input shows the balance in red on this error */
+export const withinBalance =
+  (balance: bigint, symbol: string): AmountCheck =>
+  (schema) =>
+    schema.superRefine((amount, ctx) => {
+      if (amount > balance)
+        ctx.addIssue({
+          code: 'custom',
+          message: generalErrorTexts.form.insufficientBalance(balance, symbol),
+          params: BALANCE_ISSUE,
+        });
+    });
+
 /** null `reason` lets everything through */
 export const available =
   (reason: string | null): AmountCheck =>
@@ -75,10 +88,7 @@ type GasArgs = {
 export const ethWithGas =
   ({ etherBalance, gasCost, isSmartAccount }: GasArgs): AmountCheck =>
   (schema) => {
-    const withBalance = schema.max(
-      etherBalance,
-      generalErrorTexts.form.insufficientBalance(etherBalance, 'ETH'),
-    );
+    const withBalance = withinBalance(etherBalance, 'ETH')(schema);
     if (isSmartAccount) return withBalance;
 
     const gasPaddedBalance = etherBalance - gasCost;
@@ -101,10 +111,7 @@ export const tokenWithEthGas =
     ...gas
   }: GasArgs & { symbol: string; balance: bigint }): AmountCheck =>
   (schema) => {
-    const withBalance = schema.max(
-      balance,
-      generalErrorTexts.form.insufficientBalance(balance, symbol),
-    );
+    const withBalance = withinBalance(balance, symbol)(schema);
     if (gas.isSmartAccount) return withBalance;
     return withBalance.refine(
       () => gas.gasCost <= gas.etherBalance,

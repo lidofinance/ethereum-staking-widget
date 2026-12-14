@@ -23,7 +23,8 @@ import {
  * - **enabled**: Earn is fully enabled (default for all integrations except Ledger Live)
  */
 export const useEarnState = () => {
-  const { products, earnVaults } = useConfig().externalConfig;
+  const { products } = useConfig().externalConfig;
+  const earnVaults = products.earn.vaults;
 
   // useIsLedgerLive adds the Wagmi connector check on top of the appFlag-based check in
   // useEarnRuntimeState. Both are needed: the flag persists across iframe rerenders,

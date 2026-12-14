@@ -1,38 +1,35 @@
+import { useFormContext } from 'react-hook-form';
+
 import { useDappStatus } from 'modules/web3';
-import { FormatToken } from 'shared/formatters/format-token';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { AmountCard } from 'shared/components/amount-card';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import {
-  VaultAmountInput,
-  VaultTokenChip,
-} from 'features/earn/shared/vault-form-ui';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
 import { STG_TOKEN_SYMBOL } from '../consts';
 import { useSTGPosition } from '../hooks/use-stg-position';
 
-export const STGWithdrawInput = () => {
-  const { strethSharesBalance: maxAmount } = useSTGPosition();
+import type { PropsWithChildren } from 'react';
+import type { STGWithdrawFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const STGWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<STGWithdrawFormValues>();
+  const { strethSharesBalance } = useSTGPosition();
   const { isWalletConnected } = useDappStatus();
 
   return (
-    <VaultAmountInput
+    <AmountCard
+      control={control}
+      name="amount"
       label="Withdraw amount"
-      decimals={18}
-      maxAmount={maxAmount}
-      testId="withdraw-input"
+      symbol={STG_TOKEN_SYMBOL}
+      maxAmount={isWalletConnected ? strethSharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalMax}
+      showUsd={false}
+      inputTestId="withdraw-input"
       tokenSelector={<VaultTokenChip token={STG_TOKEN_SYMBOL} />}
-      balance={
-        isWalletConnected ? (
-          <FormatToken
-            trimEllipsis
-            amount={maxAmount}
-            symbol={STG_TOKEN_SYMBOL}
-          />
-        ) : undefined
-      }
-      onMaxClick={() => {
-        trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalMax);
-      }}
-    />
+    >
+      {children}
+    </AmountCard>
   );
 };

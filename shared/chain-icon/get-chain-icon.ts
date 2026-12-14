@@ -16,11 +16,8 @@ import FallbackIcon from 'assets/earn/allocation/chain/fallback.svg?react';
 
 type ChainIcon = FC<ComponentProps<'svg'>>;
 
-const createIconLibrary = <T extends Record<string, ChainIcon>>(icons: T): T =>
-  icons;
-
-// Keys match the `chain` field returned by the Mellow allocation API.
-export const ALLOCATION_CHAIN_ICONS = createIconLibrary({
+// Keys are lowercase chain slugs: the Mellow allocation `chain` field and the portfolio chain slug
+const CHAIN_ICONS = {
   arbitrum: ArbitrumIcon,
   avalanche: AvalancheIcon,
   base: BaseIcon,
@@ -32,12 +29,9 @@ export const ALLOCATION_CHAIN_ICONS = createIconLibrary({
   optimism: OptimismIcon,
   plasma: PlasmaIcon,
   robinhood: RobinhoodIcon,
-});
+} satisfies Record<string, ChainIcon>;
 
-export const getAllocationChainIcon = (chain?: string): ChainIcon => {
+export const getChainIcon = (chain?: string): ChainIcon => {
   const key = chain?.trim().toLowerCase();
-  return (
-    (key ? getOwnProperty(ALLOCATION_CHAIN_ICONS, key) : undefined) ??
-    FallbackIcon
-  );
+  return (key ? getOwnProperty(CHAIN_ICONS, key) : undefined) ?? FallbackIcon;
 };

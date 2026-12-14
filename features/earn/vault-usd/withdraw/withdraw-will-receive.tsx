@@ -1,18 +1,19 @@
 import { useMemo } from 'react';
 import { useController, useFormState, useWatch } from 'react-hook-form';
 import styled from 'styled-components';
-import { TokenSelector, type SelectOption } from '@lidofinance/lido-app-ui';
+import {
+  DataListRow,
+  type SelectOption,
+  TokenSelector,
+} from '@lidofinance/lido-app-ui';
 
 import { CHAINS } from 'consts/chains';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { getContractAddress } from 'config/networks/contract-address';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-import {
-  VaultFormSummaryRow,
-  VaultTokenIcon,
-  useVaultFormError,
-} from 'features/earn/shared/vault-form-ui';
+import { TokenChainIcon } from 'shared/components/token-chain-icon';
+import { useVaultAmountError } from 'features/earn/shared/vault-form-ui';
 
 import { USD_VAULT_WITHDRAW_TOKENS } from '../consts';
 import { USD_ASYNC_REDEEM_QUEUE_CONTRACT_NAMES } from '../contracts';
@@ -52,7 +53,7 @@ export const UsdVaultWithdrawWillReceive = () => {
     name: 'token',
   });
   const { disabled, isSubmitting } = useFormState();
-  const { field: amountError } = useVaultFormError();
+  const amountError = useVaultAmountError();
   const amount = useWatch<UsdVaultWithdrawFormValues, 'amount'>({
     name: 'amount',
   });
@@ -81,39 +82,42 @@ export const UsdVaultWithdrawWillReceive = () => {
         symbol,
       }),
       textValue: symbol,
-      icon: <VaultTokenIcon token={token} />,
+      icon: (
+        <TokenChainIcon token={symbol} chainId={CHAINS.Mainnet} size={24} />
+      ),
       dataTestId: { root: symbol },
     };
   });
 
   return (
-    <VaultFormSummaryRow
+    <DataListRow
       label="Receive"
-      tooltip={`The estimated ${field.value} amount may change with the vault share price.`}
-      testId="will-receive"
-    >
-      <SelectBox>
-        <TokenSelector
-          ref={field.ref}
-          size="small"
-          value={field.value}
-          options={options}
-          // one payout queue leaves nothing to choose
-          single={options.length < 2}
-          disabled={disabled || isSubmitting}
-          listLabel="Receive token"
-          dataTestId={{ trigger: 'will-receive-token-select' }}
-          onChange={(value) => {
-            // Only the payout token changes — the entered earnUSD amount is kept.
-            field.onChange(value);
-            trackMatomoEvent(
-              MATOMO_EVENTS[
-                asUsdWithdrawToken(value as UsdWithdrawTokenSymbol)
-              ],
-            );
-          }}
-        />
-      </SelectBox>
-    </VaultFormSummaryRow>
+      info={`The estimated ${field.value} amount may change with the vault share price.`}
+      dataTestId={{ root: 'will-receive' }}
+      value={
+        <SelectBox>
+          <TokenSelector
+            ref={field.ref}
+            size="small"
+            value={field.value}
+            options={options}
+            // one payout queue leaves nothing to choose
+            single={options.length < 2}
+            disabled={disabled || isSubmitting}
+            listLabel="Receive token"
+            dataTestId={{ trigger: 'will-receive-token-select' }}
+            onChange={(value) => {
+              // Only the payout token changes — the entered earnUSD amount is kept.
+              field.onChange(value);
+              trackMatomoEvent(
+                MATOMO_EVENTS[
+                  asUsdWithdrawToken(value as UsdWithdrawTokenSymbol)
+                ],
+              );
+            }}
+          />
+        </SelectBox>
+      }
+    />
   );
 };

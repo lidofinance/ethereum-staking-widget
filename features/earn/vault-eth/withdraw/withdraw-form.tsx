@@ -1,8 +1,6 @@
+import { DataListRow } from '@lidofinance/lido-app-ui';
+
 import { VaultForm } from 'features/earn/shared/vault-form';
-import {
-  VaultFormSummary,
-  VaultFormSummaryRow,
-} from 'features/earn/shared/vault-form-ui';
 import { WITHDRAWAL_WAITING_TIME_TOOLTIP } from 'modules/mellow-meta-vaults';
 
 import { EthVaultWithdrawFormProvider } from './form-context';
@@ -12,16 +10,15 @@ import { EthVaultWithdrawSubmitButton } from './withdraw-submit-button';
 
 const EthVaultWithdrawFormContent = () => (
   <VaultForm data-testid="withdraw-form" $gap={20}>
-    <VaultFormSummary input={<EthVaultWithdrawInput />}>
+    <EthVaultWithdrawInput>
       <EthVaultWithdrawWillReceive />
-      <VaultFormSummaryRow
+      <DataListRow
         label="Waiting time"
-        tooltip={WITHDRAWAL_WAITING_TIME_TOOLTIP}
-        testId="waiting-time"
-      >
-        Instant or up to 72 hours
-      </VaultFormSummaryRow>
-    </VaultFormSummary>
+        info={WITHDRAWAL_WAITING_TIME_TOOLTIP}
+        dataTestId={{ root: 'waiting-time' }}
+        value="Instant or up to 72 hours"
+      />
+    </EthVaultWithdrawInput>
     <EthVaultWithdrawSubmitButton />
   </VaultForm>
 );

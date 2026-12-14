@@ -6,6 +6,7 @@ export {
   type CapabilitiesByChain,
 } from './capabilities';
 export {
+  publicQueryKey,
   publicQueryOptions,
   readFreshPublicQuery,
   readPublicQuery,

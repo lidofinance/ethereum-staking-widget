@@ -2,11 +2,10 @@ import styled from 'styled-components';
 
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useEthVaultPromo, useEthVaultPromoApy } from 'features/earn/promo';
+import { defineBanner } from 'shared/banners';
 import { StripLink } from 'shared/components/strip-link';
 import { FormatPercent } from 'shared/formatters';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
-
-import { defineBanner } from '../core';
 
 // across the modal's bottom edge: out through its padding (lido-app-ui's own)
 const ModalEdgeStrip = styled(StripLink)`
@@ -36,7 +35,7 @@ const EarnUpToView = ({ apy, href }: EarnUpToViewProps) => (
 
 /** EarnETH after a stake, while it takes deposits */
 export const EarnUpToBanner = defineBanner('EarnUpToBanner', {
-  manifestSwitch: 'earnUpToBanner',
+  manifestSwitch: { product: 'stake', banner: 'earnUpToBanner' },
   useDecision: () => {
     const { isAvailable, href } = useEthVaultPromo();
     const apy = useEthVaultPromoApy();

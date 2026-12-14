@@ -6,8 +6,7 @@ import { TOKENS, type Token } from 'consts/tokens';
 import { useLidoApr } from 'shared/hooks/useLidoApr';
 import { useEthUsd } from 'shared/hooks/use-eth-usd';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
-import { useEthVaultApy } from 'features/earn/vault-eth/hooks/use-vault-apy';
-import { useUsdVaultApy } from 'features/earn/vault-usd/hooks/use-vault-apy';
+import { useEthVaultApy, useUsdVaultApy } from 'features/earn/vault-reads';
 import {
   TOKEN_NAMES,
   getMainnetAddress,

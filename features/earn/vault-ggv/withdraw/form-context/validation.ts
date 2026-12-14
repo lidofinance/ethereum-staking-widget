@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-import { requiredAmount, validAmount } from 'shared/validation';
+import { requiredAmount, validAmount, withinBalance } from 'shared/validation';
 import {
   buildVaultFormResolver,
-  vaultBalance,
   vaultCapacity,
   vaultMinimum,
 } from 'features/earn/shared/vault-form-resolver';
@@ -22,7 +21,7 @@ export const ggvWithdrawalFormResolver = buildVaultFormResolver({
   }: GGVWithdrawalFormData) => [
     validAmount(GGV_TOKEN_SYMBOL),
     vaultMinimum({ limit: minimumShares, symbol: GGV_TOKEN_SYMBOL }),
-    vaultBalance(sharesBalance, GGV_TOKEN_SYMBOL),
+    withinBalance(sharesBalance, GGV_TOKEN_SYMBOL),
     // No limit is known while the accountant is paused. A zero capacity
     // already blocks the form with its own reason.
     ...(withdrawCapacity

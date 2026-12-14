@@ -59,7 +59,7 @@ vi.mock('../../hooks/use-ggv-shares-state', () => ({
 }));
 vi.mock('../../hooks/use-is-unlocked', () => ({ useIsUnlocked: () => false }));
 vi.mock('../../hooks/use-ggv-bulk-withdrawal-state', () => ({
-  ggvBulkWithdrawalStateQueryOptions: vi.fn(),
+  publicGGVBulkWithdrawalStateQuery: vi.fn(),
   useGGVBulkWithdrawalState: () => state.stateQuery,
 }));
 vi.mock('../../hooks/use-ggv-bulk-withdraw', () => ({

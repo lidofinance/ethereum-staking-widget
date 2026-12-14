@@ -40,9 +40,10 @@ import { getReferralAddress } from 'utils/get-referral-address';
 import { ErrorMessage } from 'utils/getErrorMessage';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
 
 import { getSyncDepositQueueWritableContract } from '../../contracts';
-import { ETH_VAULT_QUERY_SCOPE, ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
+import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
 
 // The steps of a stETH deposit: the queue takes wstETH, so the stETH is
 // wrapped first. The approvals only for an allowance short of the amount

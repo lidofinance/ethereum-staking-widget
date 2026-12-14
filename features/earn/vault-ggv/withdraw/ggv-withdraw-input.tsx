@@ -1,39 +1,35 @@
+import { useFormContext } from 'react-hook-form';
+
 import { useDappStatus } from 'modules/web3';
-import { FormatToken } from 'shared/formatters/format-token';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import {
-  VaultAmountInput,
-  VaultTokenChip,
-} from 'features/earn/shared/vault-form-ui';
+import { AmountCard } from 'shared/components/amount-card';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
 import { useGGVPosition } from '../hooks/use-ggv-position';
 import { GGV_TOKEN_SYMBOL } from '../consts';
 
-export const GGVWithdrawInput = () => {
+import type { PropsWithChildren } from 'react';
+import type { GGVWithdrawalFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const GGVWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<GGVWithdrawalFormValues>();
   const { isWalletConnected } = useDappStatus();
   const { data } = useGGVPosition();
 
   return (
-    <VaultAmountInput
+    <AmountCard
+      control={control}
+      name="amount"
       label="Withdraw amount"
-      decimals={18}
-      maxAmount={data?.sharesBalance}
-      // the vault liquidity changes without a change in the user balance
-      testId="withdraw-input"
+      symbol={GGV_TOKEN_SYMBOL}
+      maxAmount={isWalletConnected ? data?.sharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.ggvWithdrawInputMaxClick}
+      showUsd={false}
+      inputTestId="withdraw-input"
       tokenSelector={<VaultTokenChip token={GGV_TOKEN_SYMBOL} />}
-      balance={
-        isWalletConnected ? (
-          <FormatToken
-            trimEllipsis
-            amount={data?.sharesBalance}
-            symbol={GGV_TOKEN_SYMBOL}
-          />
-        ) : undefined
-      }
-      onMaxClick={() => {
-        trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.ggvWithdrawInputMaxClick);
-      }}
-    />
+    >
+      {children}
+    </AmountCard>
   );
 };

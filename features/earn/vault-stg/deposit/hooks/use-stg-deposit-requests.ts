@@ -1,7 +1,11 @@
 import { useMemo } from 'react';
+import { isAddressEqual } from 'viem';
+import { useQuery } from '@tanstack/react-query';
+
 import { getTokenAddress } from 'config/networks/token-address';
-import { useDappStatus } from 'modules/web3/hooks';
-import { useSTGCollect } from '../../hooks/use-stg-collect';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+
+import { stgDepositRequestsQueryOptions } from '../../hooks/use-stg-collect';
 import { STG_DEPOSIT_TOKENS, type STGDepositTokens } from '../../consts';
 
 export type DepositRequest = {
@@ -21,12 +25,14 @@ export const useDepositRequests = (): {
   totalClaimableStrethShares: bigint;
   isLoading: boolean;
 } => {
-  const { chainId } = useDappStatus();
+  const { address, chainId } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
 
-  // Fetch deposit request data from the Collector contract
-  const { data: collectedData, isLoading: isLoadingCollectedData } =
-    useSTGCollect();
-  const collectedRequests = collectedData?.deposits;
+  const { data: collectedRequests, isLoading: isLoadingCollectedData } =
+    useQuery({
+      ...stgDepositRequestsQueryOptions(publicClientMainnet, address),
+      enabled: !!address,
+    });
 
   return useMemo(() => {
     if (!collectedRequests || collectedRequests.length === 0) {
@@ -40,10 +46,11 @@ export const useDepositRequests = (): {
     }
 
     const requests = STG_DEPOSIT_TOKENS.map((token) => {
-      const collectedRequest = collectedRequests.find(
-        (request) =>
-          request.asset.toLowerCase() ===
-          getTokenAddress(chainId, token)?.toLowerCase(),
+      const tokenAddress = getTokenAddress(chainId, token);
+      if (!tokenAddress) return null;
+
+      const collectedRequest = collectedRequests.find((request) =>
+        isAddressEqual(request.asset, tokenAddress),
       );
 
       if (!collectedRequest) return null;
