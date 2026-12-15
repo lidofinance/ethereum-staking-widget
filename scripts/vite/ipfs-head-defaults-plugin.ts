@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
+import { THEME_SCRIPT_HASH } from '@lidofinance/lido-app-ui';
 
 import { metaTagsToHtml, pageMeta } from '../../shared/seo';
 import { parseHtml, requireHead } from './parse-html';
 import { WINDOW_ENV_LOADER_CSP_HASH } from './window-env-plugin';
 import { resolveCowswapBaseUrl } from '../csp/content-security-policy.mjs';
-import { THEME_SCRIPT_HASH } from '../csp/theme-script.mjs';
 
 /**
  * IPFS serves a single `index.html` (no path-based routing), so the

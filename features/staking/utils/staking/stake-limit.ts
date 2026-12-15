@@ -4,7 +4,7 @@ import { StethAbi } from '@lidofinance/lido-ethereum-sdk/stake';
 import { config } from 'config';
 import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
-import { LIMIT_LEVEL } from 'types';
+import type { LimitLevel } from 'types';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 
 import { getClient, getTokenAddressOrThrow } from '../chain-reads';
@@ -21,16 +21,19 @@ export type StakeLimitInfo = {
   /** 0 while paused or exhausted */
   currentStakeLimit: bigint;
   maxStakeLimit: bigint;
-  level: LIMIT_LEVEL;
+  level: LimitLevel;
 };
 
 // below a quarter of the max: almost exhausted
 const WARN_THRESHOLD_RATIO = 4n;
 
-export const getLimitLevel = (maxLimit: bigint, currentLimit: bigint) => {
-  if (currentLimit === 0n) return LIMIT_LEVEL.REACHED;
-  if (maxLimit / currentLimit >= WARN_THRESHOLD_RATIO) return LIMIT_LEVEL.WARN;
-  return LIMIT_LEVEL.SAFE;
+export const getLimitLevel = (
+  maxLimit: bigint,
+  currentLimit: bigint,
+): LimitLevel => {
+  if (currentLimit === 0n) return 'reached';
+  if (maxLimit / currentLimit >= WARN_THRESHOLD_RATIO) return 'warn';
+  return 'safe';
 };
 
 // QA helpers: the QA_KEYS.stakeLimitFullInfo localStorage entry overrides the read, e.g.
@@ -89,7 +92,7 @@ export const withinStakeLimit =
   (schema) =>
     schema
       .refine(
-        () => level !== LIMIT_LEVEL.REACHED,
+        () => level !== 'reached',
         errorTexts.stake.form.stakeLimitReached(),
       )
       .max(

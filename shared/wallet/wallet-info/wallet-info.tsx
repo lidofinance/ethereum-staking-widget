@@ -13,7 +13,6 @@ import {
 } from '@lidofinance/lido-app-ui';
 import { useDisconnect } from 'reef-knot';
 
-import { config } from 'config';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { useDappStatus } from 'modules/web3';
 import { getEtherscanAddressLink } from 'utils/etherscan';
@@ -36,7 +35,7 @@ type WalletInfoProps = {
 
 /** the connected account: address, copy, Etherscan, disconnect */
 export const WalletInfo = ({ open, onClose, anchorRef }: WalletInfoProps) => {
-  const { address = '', walletChainId } = useDappStatus();
+  const { address = '', chainId } = useDappStatus();
   const { disconnect } = useDisconnect();
 
   const handleDisconnect = () => {
@@ -76,10 +75,7 @@ export const WalletInfo = ({ open, onClose, anchorRef }: WalletInfoProps) => {
             <Copy text={address} data-testid="copyAddressBtn" />
             <TextLink
               variant="secondary"
-              href={getEtherscanAddressLink(
-                walletChainId ?? config.defaultChain,
-                address,
-              )}
+              href={address && getEtherscanAddressLink(chainId, address)}
               aria-label="View on Etherscan"
               dataTestId={{ root: 'etherscanBtn' }}
             >

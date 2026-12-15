@@ -19,7 +19,7 @@ import { config } from 'config';
 
 import {
   getChainTypeByChainId,
-  DAPP_CHAIN_TYPE,
+  DappChainType,
   SupportedChainLabels,
   wagmiChainMap,
 } from '../consts';
@@ -44,7 +44,7 @@ type DappChainContextValue = {
   ) => Promise<boolean>;
   isSwitchChainPending: boolean;
   canSwitchChain: boolean;
-  chainType: DAPP_CHAIN_TYPE;
+  chainType: DappChainType;
 
   // the configured default chain when this page supports it, else the page's first chain
   defaultChainId: number;
@@ -76,11 +76,11 @@ export const useDappChain = (): UseDappChainValue => {
         (chainType, index, array) =>
           // duplicate/invalid pruning + stable order
           chainType && array.indexOf(chainType) === index,
-      ) as DAPP_CHAIN_TYPE[];
+      ) as DappChainType[];
 
     const MAINNET = 'Mainnet';
 
-    const getChainLabelByType = (chainType: DAPP_CHAIN_TYPE) => {
+    const getChainLabelByType = (chainType: DappChainType) => {
       // all chain names for chainType
       const chainNamesForType = context.supportedChainIds
         .filter((id) => chainType == getChainTypeByChainId(id))
@@ -199,7 +199,7 @@ const useSupportedChainLogic = (
     () => ({
       chainId,
       setChainId,
-      chainType: getChainTypeByChainId(chainId) ?? DAPP_CHAIN_TYPE.Ethereum,
+      chainType: getChainTypeByChainId(chainId) ?? 'Ethereum',
       requestChangeChain,
       isSwitchChainPending,
       canSwitchChain,

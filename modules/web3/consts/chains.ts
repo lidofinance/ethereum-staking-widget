@@ -33,17 +33,11 @@ export const wagmiChainMap: Record<number, Chain> = KNOWN_WAGMI_CHAINS;
 
 export const CHAIN_SWITCH_TIMEOUT = 10_000; // 10 seconds
 
-export enum DAPP_CHAIN_TYPE {
-  Ethereum = 'Ethereum',
-  Optimism = 'Optimism',
-  Unichain = 'Unichain',
-  Base = 'Base',
-  Arbitrum = 'Arbitrum',
-  Linea = 'Linea',
-}
+export type DappChainType =
+  'Ethereum' | 'Optimism' | 'Unichain' | 'Base' | 'Arbitrum' | 'Linea';
 
 export type SupportedChainLabels = {
-  [key in DAPP_CHAIN_TYPE]: string;
+  [key in DappChainType]: string;
 };
 
 export const ETHEREUM_CHAINS = new Set([
@@ -68,19 +62,18 @@ export const ARBITRUM_CHAINS = new Set([CHAINS.Arbitrum]);
 
 export const LINEA_CHAINS = new Set([CHAINS.Linea]);
 
-export const CHAIN_MAP = new Map<number, DAPP_CHAIN_TYPE>([
-  ...[...ETHEREUM_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Ethereum] as const),
-  ...[...OPTIMISM_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Optimism] as const),
-  ...[...UNICHAIN_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Unichain] as const),
-  ...[...BASE_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Base] as const),
-  ...[...ARBITRUM_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Arbitrum] as const),
-  ...[...LINEA_CHAINS].map((id) => [id, DAPP_CHAIN_TYPE.Linea] as const),
+export const CHAIN_MAP = new Map<number, DappChainType>([
+  ...[...ETHEREUM_CHAINS].map((id) => [id, 'Ethereum'] as const),
+  ...[...OPTIMISM_CHAINS].map((id) => [id, 'Optimism'] as const),
+  ...[...UNICHAIN_CHAINS].map((id) => [id, 'Unichain'] as const),
+  ...[...BASE_CHAINS].map((id) => [id, 'Base'] as const),
+  ...[...ARBITRUM_CHAINS].map((id) => [id, 'Arbitrum'] as const),
+  ...[...LINEA_CHAINS].map((id) => [id, 'Linea'] as const),
 ]);
 
 export const getChainTypeByChainId = (
   chainId?: number,
-): DAPP_CHAIN_TYPE | null =>
-  chainId ? (CHAIN_MAP.get(chainId) ?? null) : null;
+): DappChainType | null => (chainId ? (CHAIN_MAP.get(chainId) ?? null) : null);
 
 export const CHAIN_NAME_OVERRIDE: Record<number, string> = {
   [CHAINS.Optimism]: 'Optimism',

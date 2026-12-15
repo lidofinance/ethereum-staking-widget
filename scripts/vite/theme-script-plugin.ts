@@ -1,8 +1,7 @@
 import type { Plugin } from 'vite';
+import { THEME_SCRIPT } from '@lidofinance/lido-app-ui';
 
-import { THEME_SCRIPT } from '../csp/theme-script.mjs';
-
-/** puts the theme bootstrap first in <head>, so the first paint has the theme */
+/** puts lido-app-ui's theme bootstrap first in <head>, so the first paint has the theme */
 export const themeScriptPlugin = (): Plugin => ({
   name: 'theme-script',
   transformIndexHtml: () => [

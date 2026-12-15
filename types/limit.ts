@@ -1,5 +1,1 @@
-export enum LIMIT_LEVEL {
-  SAFE = 1,
-  WARN,
-  REACHED,
-}
+export type LimitLevel = 'safe' | 'warn' | 'reached';

@@ -13,19 +13,18 @@ import {
 import { useUserConfig } from 'config/user-config';
 import { wagmiChainMap } from 'modules/web3/consts/chains';
 import {
-  RPCErrorType,
   checkRpcUrl,
   getRpcCheckAddress,
+  type RPCErrorType,
 } from 'utils/check-rpc-url';
 
 import type { CHAIN_ID } from 'consts/chains';
 
 const RPC_ERROR_TEXTS = {
-  [RPCErrorType.URL_IS_NOT_VALID]: 'Given string is not valid url',
-  [RPCErrorType.URL_IS_NOT_WORKING]: 'Given url is not working',
-  [RPCErrorType.NETWORK_DOES_NOT_MATCH]:
-    'Url is working, but network does not match',
-};
+  URL_IS_NOT_VALID: 'Given string is not valid url',
+  URL_IS_NOT_WORKING: 'Given url is not working',
+  NETWORK_DOES_NOT_MATCH: 'Url is working, but network does not match',
+} satisfies Record<RPCErrorType, string>;
 
 type RpcUrlFormValues = {
   rpcUrl: string;

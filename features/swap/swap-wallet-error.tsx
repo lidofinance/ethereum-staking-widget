@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useConnect } from 'wagmi';
 import { interceptLedgerError, useConnectorInfo } from 'reef-knot';
 
-import { LIDO_MULTICHAIN_CHAINS } from 'consts/chains';
+import { LIDO_MULTICHAIN_CHAIN_NAMES } from 'consts/chains';
 import { getPrettyChainName, useDappStatus } from 'modules/web3';
 import { SwitchNetworkLink } from 'shared/wallet';
 import { joinWithOr } from 'utils/join-with-or';
@@ -38,7 +38,7 @@ const useSwapWalletError = (): ReactNode => {
   }
   if (!isSupportedChain) {
     const multichainName =
-      walletChainId && LIDO_MULTICHAIN_CHAINS[walletChainId];
+      walletChainId && LIDO_MULTICHAIN_CHAIN_NAMES[walletChainId];
     return multichainName ? (
       <>
         Swap isn&apos;t available on {multichainName}.

@@ -55,7 +55,7 @@ export const cspInputsFromEnv = (env = process.env) => ({
  * @param {string} inputs.cowswapBaseUrl - the CoW swap widget base URL the DEX frame loads, from resolveCowswapBaseUrl
  * @param {boolean} inputs.developmentMode - allows HMR: 'unsafe-eval' and ws:
  * @param {boolean} inputs.ipfsMode - <meta> delivery, which ignores the header-only directives
- * @param {string} inputs.themeScriptHash - hash of the theme bootstrap inline script (scripts/csp/theme-script.mjs)
+ * @param {string} inputs.themeScriptHash - hash of the theme bootstrap inline script (lido-app-ui THEME_SCRIPT_HASH)
  * @param {string} [inputs.ipfsBaseScriptHash] - hash of the IPFS bootstrap inline script
  */
 const buildContentSecurityPolicy = ({

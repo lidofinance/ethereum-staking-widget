@@ -1,6 +1,5 @@
 import { parseEther } from 'viem';
 
-import { LIMIT_LEVEL } from 'types';
 import { amountSchema } from 'shared/validation';
 
 import { errorTexts } from '../error-texts';
@@ -38,10 +37,7 @@ describe('withinStakeLimit', () => {
     expect(
       firstMessage(
         amountSchema(
-          withinStakeLimit(
-            { level: LIMIT_LEVEL.REACHED, currentStakeLimit: 0n },
-            'ETH',
-          ),
+          withinStakeLimit({ level: 'reached', currentStakeLimit: 0n }, 'ETH'),
         ),
         ONE,
       ),
@@ -49,10 +45,7 @@ describe('withinStakeLimit', () => {
     expect(
       firstMessage(
         amountSchema(
-          withinStakeLimit(
-            { level: LIMIT_LEVEL.SAFE, currentStakeLimit: ONE },
-            'WETH',
-          ),
+          withinStakeLimit({ level: 'safe', currentStakeLimit: ONE }, 'WETH'),
         ),
         2n * ONE,
       ),
@@ -61,10 +54,7 @@ describe('withinStakeLimit', () => {
 
   it('lets the current limit itself through', () => {
     const schema = amountSchema(
-      withinStakeLimit(
-        { level: LIMIT_LEVEL.SAFE, currentStakeLimit: ONE },
-        'ETH',
-      ),
+      withinStakeLimit({ level: 'safe', currentStakeLimit: ONE }, 'ETH'),
     );
     expect(firstMessage(schema, ONE)).toBeNull();
     expect(firstMessage(schema, ONE + 1n)).toBe(
@@ -75,10 +65,10 @@ describe('withinStakeLimit', () => {
 
 describe('getLimitLevel', () => {
   it('is reached at zero, warns at a quarter or less, else safe', () => {
-    expect(getLimitLevel(100n, 0n)).toBe(LIMIT_LEVEL.REACHED);
-    expect(getLimitLevel(100n, 25n)).toBe(LIMIT_LEVEL.WARN);
-    expect(getLimitLevel(100n, 26n)).toBe(LIMIT_LEVEL.SAFE);
-    expect(getLimitLevel(100n, 100n)).toBe(LIMIT_LEVEL.SAFE);
+    expect(getLimitLevel(100n, 0n)).toBe('reached');
+    expect(getLimitLevel(100n, 25n)).toBe('warn');
+    expect(getLimitLevel(100n, 26n)).toBe('safe');
+    expect(getLimitLevel(100n, 100n)).toBe('safe');
   });
 });
 

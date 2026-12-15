@@ -1,36 +1,36 @@
 import invariant from 'tiny-invariant';
+import type { Address, Hash } from 'viem';
+
 import { wagmiChainMap } from 'modules/web3';
 
-export enum ETHERSCAN_ENTITIES {
-  TX = 'tx',
-  TOKEN = 'token',
-  ADDRESS = 'address',
-}
+/** what each explorer page takes */
+type EtherscanTargets = {
+  tx: Hash;
+  token: Address;
+  address: Address;
+};
 
-export const getEtherscanLink = (
+export type EtherscanEntity = keyof EtherscanTargets;
+
+export const getEtherscanLink = <E extends EtherscanEntity>(
   chainId: number,
-  hash: string,
-  entity: ETHERSCAN_ENTITIES,
+  target: EtherscanTargets[E],
+  entity: E,
 ): string => {
-  const wagmiChain = wagmiChainMap[chainId];
-  invariant(wagmiChain, `chainId ${chainId} is unknown by wagmiChainMap`);
-  return `${wagmiChain?.blockExplorers?.default?.url}/${entity}/${hash}`;
+  const explorerUrl = wagmiChainMap[chainId]?.blockExplorers?.default.url;
+  invariant(explorerUrl, `chain ${chainId} has no block explorer`);
+  return `${explorerUrl}/${entity}/${target}`;
 };
 
-export const getEtherscanTxLink = (chainId: number, hash: string): string => {
-  return getEtherscanLink(chainId, hash, ETHERSCAN_ENTITIES.TX);
-};
+export const getEtherscanTxLink = (chainId: number, hash: Hash): string =>
+  getEtherscanLink(chainId, hash, 'tx');
 
 export const getEtherscanTokenLink = (
   chainId: number,
-  hash: string,
-): string => {
-  return getEtherscanLink(chainId, hash, ETHERSCAN_ENTITIES.TOKEN);
-};
+  address: Address,
+): string => getEtherscanLink(chainId, address, 'token');
 
 export const getEtherscanAddressLink = (
   chainId: number,
-  hash: string,
-): string => {
-  return getEtherscanLink(chainId, hash, ETHERSCAN_ENTITIES.ADDRESS);
-};
+  address: Address,
+): string => getEtherscanLink(chainId, address, 'address');
