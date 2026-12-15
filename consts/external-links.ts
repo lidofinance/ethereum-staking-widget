@@ -6,9 +6,6 @@ export const LINK_ADD_NFT_GUIDE = `${config.helpOrigin}/en/articles/7858367-how-
 
 export const LEND_URL = 'https://lend.lido.fi';
 
-export const OPEN_OCEAN_REFERRAL_ADDRESS =
-  '0xbb1263222b2c020f155d409dba05c4a3861f18f8';
-
 export const GITHUB_RAW_MAIN_PATH =
   'https://raw.githubusercontent.com/lidofinance/ethereum-staking-widget/main';
 

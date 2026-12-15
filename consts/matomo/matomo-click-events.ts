@@ -10,8 +10,7 @@ export const enum MATOMO_CLICK_EVENTS_TYPES {
   clickExploreDeFi = 'clickExploreDeFi',
 
   // Staking page
-  openOceanDiscount = 'openOceanDiscount',
-  oneInchDiscount = 'oneInchDiscount',
+  swapDiscount = 'swapDiscount',
   viewEtherscanOnStakePage = 'viewEtherscanOnStakePage',
   lidoOnLidoMultichainOpportunities = 'lidoOnLidoMultichainOpportunities',
   vaultsBannerLearnMore = 'vaultsBannerLearnMore',
@@ -141,15 +140,10 @@ export const MATOMO_CLICK_EVENTS: Record<
     'eth_widget_banner_defi_explore',
   ],
   // / page
-  [MATOMO_CLICK_EVENTS_TYPES.openOceanDiscount]: [
+  [MATOMO_CLICK_EVENTS_TYPES.swapDiscount]: [
     'Ethereum_Staking_Widget',
-    'Push "Get discount" on OpenOcean banner on widget',
-    'eth_widget_openocean_discount',
-  ],
-  [MATOMO_CLICK_EVENTS_TYPES.oneInchDiscount]: [
-    'Ethereum_Staking_Widget',
-    'Push "Get discount" on 1inch banner on widget',
-    'eth_widget_oneinch_discount',
+    'Push "Get discount" on swap banner on widget',
+    'eth_widget_swap_discount',
   ],
   [MATOMO_CLICK_EVENTS_TYPES.viewEtherscanOnStakePage]: [
     'Ethereum_Staking_Widget',

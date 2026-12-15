@@ -7,9 +7,9 @@ export const HowDoISwap: React.FC = () => {
       id="howDoISwap"
     >
       <p>
-        In the Lido UI, select the DEX option powered by CowSwap, choose the
-        token you want to receive, and confirm the transaction in your wallet.
-        The swap will be executed without a withdrawal waiting period.
+        In the Lido interface, open Instant Swap, enter the amount, choose the
+        token you want to receive, and confirm in your wallet. There&apos;s no
+        withdrawal waiting period.
       </p>
     </AccordionNavigatable>
   );

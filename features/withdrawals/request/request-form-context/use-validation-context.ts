@@ -5,6 +5,7 @@ import {
 } from 'features/withdrawals/withdrawals-constants';
 import { useAwaiter } from 'shared/hooks/use-awaiter';
 import { useDappStatus, useIsLedgerLive } from 'modules/web3';
+import { useWithdrawalDex } from 'features/dex-withdrawals/use-withdrawal-dex';
 import type {
   RequestFormDataType,
   RequestFormValidationAsyncContextType,
@@ -17,6 +18,7 @@ export const useValidationContext = (
   setIntermediateValidationResults: RequestFormValidationContextType['setIntermediateValidationResults'],
 ): RequestFormValidationContextType => {
   const { isDappActive } = useDappStatus();
+  const { enabled: isWithdrawalDexEnabled } = useWithdrawalDex();
   const isLedgerLive = useIsLedgerLive();
   const maxRequestCount = isLedgerLive
     ? MAX_REQUESTS_COUNT_LEDGER_LIMIT
@@ -68,6 +70,7 @@ export const useValidationContext = (
 
   return {
     isWalletActive: isDappActive,
+    isWithdrawalDexEnabled,
     asyncContext,
     setIntermediateValidationResults,
   };

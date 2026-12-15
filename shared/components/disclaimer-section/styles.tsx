@@ -1,6 +1,9 @@
 import styled from 'styled-components';
 
-export const DisclaimerSectionStyled = styled.section`
+// data-winter-veil: the holiday theme lays a veil under the text
+export const DisclaimerSectionStyled = styled.section.attrs({
+  'data-winter-veil': true,
+})`
   display: flex;
   flex-direction: column;
   gap: ${({ theme }) => theme.spaceMap.lg}px;

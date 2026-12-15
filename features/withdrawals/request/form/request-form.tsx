@@ -5,7 +5,10 @@ import { BunkerInfo } from './bunker-info';
 import { PausedInfo } from './paused-info';
 import { useWithdrawals } from 'features/withdrawals/contexts/withdrawals-context';
 import { useWatch } from 'react-hook-form';
-import { RequestFormInputType } from 'features/withdrawals/request/request-form-context';
+import {
+  RequestFormInputType,
+  getEffectiveRequestMode,
+} from 'features/withdrawals/request/request-form-context';
 
 import { FormController } from 'shared/hook-form/form-controller';
 import { TokenSelectRequest } from './controls/token-select-request';
@@ -29,7 +32,7 @@ export const RequestForm = () => {
   const modeForm = useWatch<RequestFormInputType, 'mode'>({ name: 'mode' });
   const { enabled: isWithdrawalDexEnabled } = useWithdrawalDex();
 
-  const mode = isWithdrawalDexEnabled ? modeForm : 'lido';
+  const mode = getEffectiveRequestMode(modeForm, isWithdrawalDexEnabled);
 
   return (
     <Block data-testid="requestForm" data-snow-surface="card">
@@ -47,7 +50,7 @@ export const RequestForm = () => {
           <SubmitButtonRequest {...submitButtonProps} />
           <TransactionInfo />
         </Hidden>
-        {mode === 'dex' && isWithdrawalDexEnabled && <DexWithdrawal />}
+        {mode === 'dex' && <DexWithdrawal />}
       </FormController>
     </Block>
   );

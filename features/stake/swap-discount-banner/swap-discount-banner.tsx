@@ -1,43 +1,36 @@
 import { Button } from '@lidofinance/lido-ui';
-import { trackEvent } from '@lidofinance/analytics-matomo';
+
+import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
+import { SWAP_PATH } from 'consts/urls';
+import { useIsSwapAvailable } from 'features/swap/promo';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { useSwapDiscount } from './use-swap-discount';
 import { Wrap, TextWrap, OverlayLink } from './styles';
 
 export const SwapDiscountBanner = ({ children }: React.PropsWithChildren) => {
-  const { data, isLoading } = useSwapDiscount();
+  const isSwapAvailable = useIsSwapAvailable();
+  const { data: discountPercent, isLoading } = useSwapDiscount();
 
   if (isLoading) return null;
 
-  if (!data || !data.shouldShowDiscount) return <>{children}</>;
+  // cached data outlives `enabled`, e.g. when URL params disable swap after the fetch
+  if (!isSwapAvailable || discountPercent == null) return <>{children}</>;
 
-  const {
-    BannerText,
-    Icon,
-    discountPercent,
-    matomoEvent,
-    linkHref,
-    CustomLink,
-  } = data;
-  const Link = CustomLink ?? OverlayLink;
   return (
     <Wrap data-testid="oneInchDiscountBanner">
-      <Icon />
       <TextWrap>
-        <BannerText discountPercent={discountPercent} />
+        Get a <b>{discountPercent.toFixed(2)}% discount</b> by swapping to
+        stETH&nbsp;on the <b>swap tab</b>
       </TextWrap>
-      <Link
-        target="_blank"
-        rel="noreferrer"
-        href={linkHref}
-        onClick={() => {
-          trackEvent(...matomoEvent);
-        }}
+      <OverlayLink
+        href={SWAP_PATH}
+        onClick={() => trackMatomoEvent(MATOMO_CLICK_EVENTS_TYPES.swapDiscount)}
       >
         <Button fullwidth size="xs">
           Get discount
         </Button>
-      </Link>
+      </OverlayLink>
     </Wrap>
   );
 };

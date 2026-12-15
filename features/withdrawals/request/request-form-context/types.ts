@@ -14,6 +14,7 @@ export type RequestFormInputType = {
 
 export type RequestFormValidationContextType = {
   isWalletActive: boolean;
+  isWithdrawalDexEnabled: boolean;
   asyncContext: Promise<RequestFormValidationAsyncContextType>;
   setIntermediateValidationResults: Dispatch<SetStateAction<ValidationResults>>;
 };

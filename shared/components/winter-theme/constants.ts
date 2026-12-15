@@ -2,6 +2,9 @@ export const WINTER_STORAGE_KEY = 'lido-winter-theme';
 
 // Elements opt in to a snow drift with data-snow-surface="card" | "block" | "button"
 export const SNOW_SURFACE_ATTR = 'data-snow-surface';
+// Text that sits right on the scene, not in a card, opts in to a veil under
+// it with data-winter-veil, so it stays readable over the landscape
+export const WINTER_VEIL_ATTR = 'data-winter-veil';
 // On a list (FAQ): every item of its content gets a drift of this kind
 export const SNOW_ITEMS_ATTR = 'data-snow-items';
 // No drifts inside (collapsible content: hidden cards would carry snow)
