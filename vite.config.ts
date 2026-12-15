@@ -10,7 +10,7 @@ import { vitePrerenderPlugin } from 'vite-prerender-plugin';
 import { configManifestEmbedPlugin } from './scripts/vite/config-manifest-embed-plugin';
 import { emitImportMapCspHashPlugin } from './scripts/vite/emit-import-map-csp-hash-plugin';
 import { emitNginxRoutesPlugin } from './scripts/vite/emit-nginx-routes-plugin';
-import { emitSitemapPlugin } from './scripts/vite/emit-sitemap-plugin';
+import { emitCrawlerFilesPlugin } from './scripts/vite/emit-crawler-files-plugin';
 import { prerenderedHtmlPlugin } from './scripts/vite/prerendered-html-plugin';
 import { ipfsHeadDefaultsPlugin } from './scripts/vite/ipfs-head-defaults-plugin';
 import { rawMarkdownPlugin } from './scripts/vite/raw-markdown-plugin';
@@ -75,7 +75,7 @@ export default defineConfig({
     // Live config manifest: nginx SSI in web builds, emptied in dev/IPFS
     configManifestEmbedPlugin(root, isIpfs),
     // SEO. Web build: per-route index.html with its own <head> and static
-    // text in #root (never hydrated: the app replaces it) + sitemap.xml +
+    // text in #root (never hydrated: the app replaces it) + sitemap.xml, llms.txt +
     // JSON-LD + nginx routes config. IPFS build: single index.html with
     // static head defaults + CSP meta.
     ...(isIpfs
@@ -85,7 +85,7 @@ export default defineConfig({
             renderTarget: '#root',
             prerenderScript: resolve(root, 'scripts/prerender.ts'),
           }),
-          emitSitemapPlugin(),
+          emitCrawlerFilesPlugin(),
           prerenderedHtmlPlugin(root),
           emitImportMapCspHashPlugin(root),
           emitNginxRoutesPlugin(root),

@@ -48,6 +48,9 @@ export const DEFAULT_DESCRIPTION =
   'Liquid staking with Lido. Stake Ether with Lido to get daily rewards ' +
   'while keeping full control of your staked tokens. Start receiving ' +
   'rewards in just a few clicks.';
+export const SWAP_DESCRIPTION =
+  'Swap tokens on Ethereum, Base and Arbitrum through CoW Protocol, ' +
+  'including stETH and wstETH.';
 
 /**
  * Build the per-route head tags. `path` (e.g. `'/stake/wrap'`) drives the
@@ -142,6 +145,7 @@ export const ROUTE_META: Record<string, PageMetaInput> = {
   },
   '/swap': {
     title: 'Swap | Lido',
+    description: SWAP_DESCRIPTION,
   },
   '/earn': {
     title: 'Lido Earn | Lido',
@@ -180,6 +184,64 @@ export const sitemapXml = (): string => {
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
 </urlset>
+`;
+};
+
+const toLlmsLink = (path: string) => {
+  const { title = DEFAULT_TITLE, description = DEFAULT_DESCRIPTION } =
+    ROUTE_META[path] ?? {};
+  // the section heading carries the rest: "ETH deposit | Earn | Lido" → "ETH deposit"
+  const name = title.split(' | ')[0];
+  return `- [${name}](__PUBLIC_ORIGIN__${path}): ${description}`;
+};
+
+const isLegacyVaultPath = (path: string) =>
+  Object.entries(EARN_VAULT_ACTIONS).some(
+    ([vault, actions]) =>
+      !(actions as readonly string[]).includes('deposit') &&
+      path.startsWith(`/earn/${vault}/`),
+  );
+
+const isStakingPath = (path: string) =>
+  path === '/' || path.startsWith('/stake/');
+const isEarnPath = (path: string) => path.startsWith('/earn');
+
+const llmsSection = (title: string, paths: string[]) =>
+  `## ${title}\n\n${paths.map(toLlmsLink).join('\n')}`;
+
+/**
+ * Build `llms.txt` (llmstxt.org) from `ROUTE_META`: what the app is, then
+ * its pages. Withdraw-only legacy vaults go under "Optional". URLs use the
+ * same `__PUBLIC_ORIGIN__` placeholder as the sitemap.
+ */
+export const llmsTxt = (): string => {
+  const paths = Object.keys(ROUTE_META);
+
+  return `# Lido
+
+> Lido is a liquid staking protocol for Ethereum. This app stakes ETH for stETH, wraps stETH into wstETH, withdraws stETH and wstETH back to ETH, and deposits into DeFi vaults through Lido Earn.
+
+Every transaction is signed in the user's own wallet: the app never holds funds. Check contract addresses against the Lido documentation before interacting.
+
+${llmsSection('Staking', paths.filter(isStakingPath))}
+
+${llmsSection(
+  'Earn',
+  paths.filter((path) => isEarnPath(path) && !isLegacyVaultPath(path)),
+)}
+
+${llmsSection(
+  'More',
+  paths.filter((path) => !isStakingPath(path) && !isEarnPath(path)),
+)}
+
+## Docs
+
+- [Lido documentation](https://docs.lido.fi): the protocol, stETH and wstETH, integrations
+- [Deployed contracts](https://docs.lido.fi/deployed-contracts): official contract addresses on every network
+- [Help center](https://help.lido.fi): answers to common questions
+
+${llmsSection('Optional', paths.filter(isLegacyVaultPath))}
 `;
 };
 
