@@ -7,7 +7,9 @@ import type {
 import { LIDO_L2_CONTRACT_ADDRESSES } from '@lidofinance/lido-ethereum-sdk/common';
 
 import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
-import { useLidoSDK, useLidoSDKL2 } from 'modules/web3';
+
+import { useLidoSDK } from '../web3-provider/lido-sdk';
+import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
 
 export const useContractAddress = (
   contractName: LIDO_CONTRACT_NAMES | LIDO_L2_CONTRACT_NAMES,

@@ -9,12 +9,14 @@ import {
 } from 'wagmi';
 import type { GetBalanceData } from 'wagmi/query';
 
-import { useDappStatus, useLidoSDK } from 'modules/web3';
 import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
 import { Token, TOKEN_SYMBOLS } from 'consts/tokens';
 import { useStableToUsd } from 'shared/hooks/use-stable-to-usd';
 import { getTokenDecimals } from 'utils/token-decimals';
+
+import { useLidoSDK } from '../web3-provider/lido-sdk';
+import { useDappStatus } from './use-dapp-status';
 
 const selectBalance = (data: GetBalanceData) => data.value;
 
@@ -53,7 +55,7 @@ type UseBalanceProps = {
   shouldSubscribeToUpdates?: boolean;
 };
 
-export const Erc20EventsAbi = [
+const Erc20EventsAbi = [
   {
     type: 'event',
     name: 'Transfer',
@@ -184,7 +186,7 @@ export const useTokenTransferSubscription = () => {
   return subscribe;
 };
 
-export const useTokenBalance = (
+const useTokenBalance = (
   contractAddress?: Address,
   address?: Address,
   shouldSubscribe = true,

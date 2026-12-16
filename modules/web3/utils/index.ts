@@ -1,5 +1,14 @@
-export * from './apply-round-up-gas-limit';
-export * from './errors';
+export {
+  applyRoundUpTxParameter,
+  withRoundUpGasLimit,
+} from './apply-round-up-gas-limit';
+export {
+  QuoteMismatchError,
+  TransactionRevertedError,
+  TxSentDataUnavailableError,
+  TxSettledError,
+  TxStaleError,
+} from './errors';
 export {
   isAtomicBatchSupported,
   isContractCode,

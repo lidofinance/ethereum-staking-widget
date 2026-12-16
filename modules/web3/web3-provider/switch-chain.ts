@@ -1,12 +1,13 @@
 import { useCallback } from 'react';
-
-import { useSwitchChain as useWagmiSwitchChain } from 'wagmi';
-import { CHAIN_SWITCH_TIMEOUT } from '../consts';
 import { UserRejectedRequestError } from 'viem';
+import { useSwitchChain as useWagmiSwitchChain } from 'wagmi';
 import { toast } from '@lidofinance/lido-app-ui';
+
+import { useConfig } from 'config';
+
+import { CHAIN_SWITCH_TIMEOUT } from '../consts/chains';
 // the concrete file, not the hooks barrel: that one leads back here
 import { useIsLedgerLive, useIsSafeWallet } from '../hooks/use-is-wallet';
-import { useConfig } from 'config';
 
 export class SwitchChainTimeoutError extends Error {
   constructor() {

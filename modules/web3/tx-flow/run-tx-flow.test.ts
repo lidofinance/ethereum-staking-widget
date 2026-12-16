@@ -13,7 +13,7 @@ import {
   TxStaleError,
 } from '../utils/errors';
 import { runTxFlow } from './run-tx-flow';
-import { isStepDone, isStepSent, isStepSettled } from './context';
+import { isStepSent, isStepSettled } from './context';
 import type {
   AACall,
   LegacyTxFlowArgs,
@@ -815,7 +815,7 @@ describe('runTxFlow', () => {
       ]);
       // the stake's stages see the unwrap done, their own step as it goes
       const stakeSign = cb.onSign.mock.calls[1]?.[0].ctx;
-      expect(isStepDone(stakeSign, 'unwrap')).toBe(true);
+      expect(stakeSign.status.unwrap).toBe('done');
       expect(isStepSent(stakeSign, 'stake')).toBe(false);
       expect(ctx.status).toEqual({ unwrap: 'done', stake: 'done' });
       expect(ctx.calls).toEqual(steps);
@@ -917,7 +917,7 @@ describe('runTxFlow', () => {
 
       expect(reportedError(cb.onFailure)).toBeInstanceOf(TxSettledError);
       expect(isStepSettled(ctx, 'unwrap')).toBe(true);
-      expect(isStepDone(ctx, 'unwrap')).toBe(false);
+      expect(ctx.status.unwrap).not.toBe('done');
     });
 
     it('rejects when there is no onFailure, like a legacy flow', async () => {

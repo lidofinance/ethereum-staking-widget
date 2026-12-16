@@ -1,7 +1,10 @@
 import invariant from 'tiny-invariant';
 import { useQuery } from '@tanstack/react-query';
-import { useLidoSDK, useLidoSDKL2 } from 'modules/web3';
+
 import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+
+import { useLidoSDK } from '../web3-provider/lido-sdk';
+import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
 
 export const useStETHByWstETH = (wsteth?: bigint | null) => {
   const { wrap } = useLidoSDK();

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
+
 import { useAddressValidation } from 'providers/address-validation-provider';
-import { useDappStatus } from 'modules/web3';
 
 import { useAA } from '../hooks/use-aa';
+import { useDappStatus } from '../hooks/use-dapp-status';
 // the concrete files, not the provider barrel: that one leads back here
 import { useLidoSDK } from '../web3-provider/lido-sdk';
 import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
@@ -14,7 +15,8 @@ import { runTxFlow } from './run-tx-flow';
 import { useTransactionManager } from '../transaction-manager';
 import { waitForBlock } from './tx-block';
 import { resultOfError, resultOfFlow } from './transaction-result';
-import { TxFlowArgs, type TxFlow } from './types';
+
+import type { TxFlow, TxFlowArgs } from './types';
 
 type UseTxFlowArgs = {
   // Before a flow reads anything, wait until the RPC serves the block of the

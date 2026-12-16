@@ -40,29 +40,19 @@ export type SupportedChainLabels = {
   [key in DappChainType]: string;
 };
 
-export const ETHEREUM_CHAINS = new Set([
-  CHAINS.Mainnet,
-  CHAINS.Hoodi,
-  CHAINS.Sepolia,
-]);
+const ETHEREUM_CHAINS = new Set([CHAINS.Mainnet, CHAINS.Hoodi, CHAINS.Sepolia]);
 
-export const OPTIMISM_CHAINS = new Set([
-  CHAINS.Optimism,
-  CHAINS.OptimismSepolia,
-]);
+const OPTIMISM_CHAINS = new Set([CHAINS.Optimism, CHAINS.OptimismSepolia]);
 
-export const UNICHAIN_CHAINS = new Set([
-  CHAINS.Unichain,
-  CHAINS.UnichainSepolia,
-]);
+const UNICHAIN_CHAINS = new Set([CHAINS.Unichain, CHAINS.UnichainSepolia]);
 
-export const BASE_CHAINS = new Set([CHAINS.Base]);
+const BASE_CHAINS = new Set([CHAINS.Base]);
 
-export const ARBITRUM_CHAINS = new Set([CHAINS.Arbitrum]);
+const ARBITRUM_CHAINS = new Set([CHAINS.Arbitrum]);
 
-export const LINEA_CHAINS = new Set([CHAINS.Linea]);
+const LINEA_CHAINS = new Set([CHAINS.Linea]);
 
-export const CHAIN_MAP = new Map<number, DappChainType>([
+const CHAIN_MAP = new Map<number, DappChainType>([
   ...[...ETHEREUM_CHAINS].map((id) => [id, 'Ethereum'] as const),
   ...[...OPTIMISM_CHAINS].map((id) => [id, 'Optimism'] as const),
   ...[...UNICHAIN_CHAINS].map((id) => [id, 'Unichain'] as const),
@@ -75,7 +65,7 @@ export const getChainTypeByChainId = (
   chainId?: number,
 ): DappChainType | null => (chainId ? (CHAIN_MAP.get(chainId) ?? null) : null);
 
-export const CHAIN_NAME_OVERRIDE: Record<number, string> = {
+const CHAIN_NAME_OVERRIDE: Record<number, string> = {
   [CHAINS.Optimism]: 'Optimism',
   [CHAINS.Unichain]: 'Unichain',
   [CHAINS.Base]: 'Base',

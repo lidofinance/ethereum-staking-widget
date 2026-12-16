@@ -10,7 +10,7 @@ import {
 } from './token-list';
 import { usePositionSource } from './use-position-source';
 
-export type TokenListItem = PositionSlot & {
+type TokenListItem = PositionSlot & {
   // set once the connected account's position has loaded
   balance?: bigint;
   decimals?: number;

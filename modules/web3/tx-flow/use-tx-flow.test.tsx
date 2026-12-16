@@ -34,9 +34,7 @@ const state = vi.hoisted(() => ({
 vi.mock('providers/address-validation-provider', () => ({
   useAddressValidation: () => ({ validateAddress: state.validateAddress }),
 }));
-// the error classes too: the error texts read them from the barrel
-vi.mock('modules/web3', async () => ({
-  ...(await import('../utils/errors')),
+vi.mock('../hooks/use-dapp-status', () => ({
   useDappStatus: () => ({
     address: state.address,
     chainId: state.dappChainId ?? (state.isL2 ? 10 : state.l1ChainId),

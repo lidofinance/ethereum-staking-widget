@@ -11,7 +11,7 @@ import {
 } from '@lidofinance/lido-app-ui';
 
 import { useUserConfig } from 'config/user-config';
-import { wagmiChainMap } from 'modules/web3/consts/chains';
+import { wagmiChainMap } from 'modules/web3';
 import {
   checkRpcUrl,
   getRpcCheckAddress,

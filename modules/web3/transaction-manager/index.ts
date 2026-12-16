@@ -7,11 +7,8 @@ export {
 export {
   isTransacting,
   type TransactionDescription,
-  type TransactionHandle,
   type TransactionManagerState,
   type TransactionRecord,
   type TransactionResult,
-  type TransactionSentIds,
   type TransactionStatus,
-  type TransactionType,
 } from './transaction-store';

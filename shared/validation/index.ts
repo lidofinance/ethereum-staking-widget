@@ -9,6 +9,7 @@ export {
   validAmount,
   withinBalance,
 } from './amount';
+export { getMaxAmount } from './max-amount';
 export { isBalanceError, parseOrThrow, REQUIRED_ERROR } from './parse';
 export { spendChecks, spendMaxAmount } from './spend';
 export { tokenOnChain } from './token';
