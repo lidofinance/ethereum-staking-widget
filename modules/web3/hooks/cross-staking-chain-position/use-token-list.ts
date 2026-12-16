@@ -8,6 +8,7 @@ import {
   type PositionSlot,
   type PositionTokenList,
 } from './token-list';
+import { usePositionChainIds } from './use-position-chain-ids';
 import { usePositionSource } from './use-position-source';
 
 type TokenListItem = PositionSlot & {
@@ -21,6 +22,26 @@ type UseTokenListArgs = {
   tokenList?: PositionTokenList;
   /** only the tokens on this chain; every provider chain when omitted */
   chainId?: number;
+};
+
+/**
+ * Tokens of `tokenList` on the provider's chains, or only on `chainId`, in
+ * the default order; no reads, so no re-render on a balance or price poll
+ */
+export const useTokenSlots = ({
+  tokenList = 'all',
+  chainId,
+}: UseTokenListArgs = {}) => {
+  const chainIds = usePositionChainIds();
+  return useMemo(
+    () =>
+      getPositionSlots(chainIds).filter(
+        (slot) =>
+          isInTokenList(tokenList, slot) &&
+          (chainId === undefined || slot.chainId === chainId),
+      ),
+    [chainIds, tokenList, chainId],
+  );
 };
 
 /**
@@ -54,15 +75,7 @@ export const useTokenList = ({
   );
   const isLoading = balances.isLoading || usdGate.isLoading;
 
-  const slots = useMemo(
-    () =>
-      getPositionSlots(chainIds).filter(
-        (slot) =>
-          isInTokenList(tokenList, slot) &&
-          (chainId === undefined || slot.chainId === chainId),
-      ),
-    [chainIds, tokenList, chainId],
-  );
+  const slots = useTokenSlots({ tokenList, chainId });
 
   const tokens = useMemo((): TokenListItem[] => {
     if (!position || usdGate.isLoading) return slots;

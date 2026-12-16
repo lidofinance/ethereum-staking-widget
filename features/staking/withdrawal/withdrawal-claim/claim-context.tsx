@@ -1,6 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
+  useEffect,
+  useMemo,
   useState,
   type FC,
   type PropsWithChildren,
@@ -8,8 +11,12 @@ import {
 import invariant from 'tiny-invariant';
 
 import { useDappStatus, useIsTransacting } from 'modules/web3';
-import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
+import {
+  TransactionStageModalProvider,
+  useTransactionStageModal,
+} from 'shared/transaction-stage-modal';
 import { useModalRoutingState } from 'shared/hooks';
+import { useFormControllerRetry } from 'shared/hook-form/form-controller';
 
 import { MODAL_PARAM } from '../../routing';
 import { useStakeFeatureState } from '../../utils';
@@ -112,7 +119,10 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const chainId = useRequestsChainId();
   const isChainMatched = walletChainId === chainId;
   const maxCount = useMaxRequestCount();
-  const claim = useClaimRequests();
+  // a failed claim's Try again claims through this state, as it is by then
+  const { retryEvent, retryFire } = useFormControllerRetry();
+  const claim = useClaimRequests({ retry: retryFire });
+  const { dispatchTransactionModal } = useTransactionStageModal();
   const isTransacting = useIsTransacting();
   const isClaiming = useIsClaiming();
   const { isDisabled: isClaimDisabled, disabledReason: claimDisabledReason } =
@@ -148,7 +158,10 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
     if (!isModalOpen) setPicked(null);
   }
 
-  const ready = requests?.sortedClaimableRequests ?? [];
+  const ready = useMemo(
+    () => requests?.sortedClaimableRequests ?? [],
+    [requests],
+  );
   // a pick keeps only still-ready requests (one claimed in another tab
   // would hold a slot); while claiming, the claimed set, none after a remount
   const shown = isClaiming ? (submitted ?? NONE) : picked;
@@ -163,11 +176,29 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
   const canClaimAll = ready.length > 0 && !isTransacting && !isClaimDisabled;
 
   // the claim goes on in its tx modal: this one closes
-  const send = (claimed: RequestStatusClaimable[]) => {
-    setSubmitted(new Set(claimed.map(({ stringId }) => stringId)));
-    modal.close();
-    void claim(claimed);
-  };
+  const { close: closeModal, open: openModal } = modal;
+  const send = useCallback(
+    (claimed: RequestStatusClaimable[]) => {
+      setSubmitted(new Set(claimed.map(({ stringId }) => stringId)));
+      closeModal();
+      void claim(claimed);
+    },
+    [closeModal, claim],
+  );
+
+  // claims the failed claim's requests that are still ready; none once the
+  // account or chain changed (that resets `submitted`): the modal just closes
+  const canRetry = !isTransacting && !isClaimDisabled;
+  const retrySubmitted = useCallback(() => {
+    const stillReady =
+      submitted && canRetry ? pickSelected(ready, submitted) : [];
+    if (stillReady.length > 0) send(stillReady);
+    else dispatchTransactionModal({ type: 'close' });
+  }, [submitted, canRetry, ready, send, dispatchTransactionModal]);
+  useEffect(
+    () => retryEvent.subscribe(retrySubmitted),
+    [retryEvent, retrySubmitted],
+  );
 
   const state: ClaimState = {
     requests,
@@ -183,8 +214,8 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
     canSubmit,
     canClaimAll,
     isModalOpen,
-    openModal: () => modal.open(),
-    closeModal: modal.close,
+    openModal: () => openModal(),
+    closeModal,
     toggle: (stringId) =>
       setPicked(toggleSelected(selection, stringId, maxCount)),
     toggleAll: () =>
@@ -197,7 +228,7 @@ const ClaimStateProvider: FC<PropsWithChildren> = ({ children }) => {
       const all = selectFirst(ready, maxCount);
       if (!isChainMatched || ready.length > maxCount) {
         setPicked(all);
-        modal.open();
+        openModal();
       } else {
         send(pickSelected(ready, all));
       }

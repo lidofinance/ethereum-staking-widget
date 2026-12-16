@@ -10,6 +10,10 @@ export { useRevalidateOnChange } from './use-revalidate-on-change';
 export { DATA_UNAVAILABLE_ERROR, useSubmitError } from './use-submit-error';
 export { useTokenFollowsChain } from './use-token-follows-chain';
 export {
+  useUnavailableChainName,
+  type FormTokens,
+} from './use-unavailable-chain-name';
+export {
   FormStatusContext,
   useFormStatus,
   type FormStatus,

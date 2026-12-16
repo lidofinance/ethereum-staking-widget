@@ -10,16 +10,16 @@ import {
 
 import { useIsMobile } from 'shared/hooks';
 
-import { useRewards } from './rewards-context';
+import { useRewardsAddress } from './rewards-context';
 import { AddressCardStyled } from './styles';
 
 /** Copy shares a link to these rewards; Paste fills an empty field */
 const AddressAction = () => {
-  const { address } = useRewards();
-  const { copy, copied } = useCopy(address.shareLink ?? '');
+  const addressInput = useRewardsAddress();
+  const { copy, copied } = useCopy(addressInput.shareLink ?? '');
 
-  if (address.isResolving) return <Spinner size="sm" label="Resolving" />;
-  if (address.shareLink) {
+  if (addressInput.isResolving) return <Spinner size="sm" label="Resolving" />;
+  if (addressInput.shareLink) {
     return (
       <Tag
         onClick={() => void copy()}
@@ -30,13 +30,13 @@ const AddressAction = () => {
       </Tag>
     );
   }
-  if (address.input) return null;
+  if (addressInput.input) return null;
   return (
     <Tag
       onClick={() => {
         navigator.clipboard
           .readText()
-          .then(address.enterAddress)
+          .then(addressInput.enterAddress)
           // no clipboard permission: the user pastes by hand
           .catch(() => {});
       }}
@@ -50,13 +50,13 @@ const AddressAction = () => {
 const ADDRESS_SYMBOLS_ON_PHONE = 8;
 
 export const AddressCard = () => {
-  const { address } = useRewards();
+  const addressInput = useRewardsAddress();
   const isMobile = useIsMobile();
   const [isFocused, setIsFocused] = useState(false);
   const shown =
-    isMobile && !isFocused && isAddress(address.input)
-      ? trimHex(address.input, ADDRESS_SYMBOLS_ON_PHONE)
-      : address.input;
+    isMobile && !isFocused && isAddress(addressInput.input)
+      ? trimHex(addressInput.input, ADDRESS_SYMBOLS_ON_PHONE)
+      : addressInput.input;
 
   return (
     <AddressCardStyled padding={0} data-testid="inputSection">
@@ -64,12 +64,12 @@ export const AddressCard = () => {
         value={shown}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        onChange={(event) => address.enterAddress(event.target.value)}
+        onChange={(event) => addressInput.enterAddress(event.target.value)}
         placeholder="Ethereum address or ENS"
         aria-label="Ethereum address or ENS"
         spellCheck={false}
         autoComplete="off"
-        error={address.error ?? undefined}
+        error={addressInput.error ?? undefined}
         trailing={<AddressAction />}
       />
     </AddressCardStyled>

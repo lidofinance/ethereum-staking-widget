@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { zeroAddress } from 'viem';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -42,8 +42,7 @@ const buildWalletDeps = (pair: TestSpec['pair']): TestWalletDeps => ({
   isAA: false,
 });
 
-const createRequester = () => {
-  const queryClient = new QueryClient();
+const createRequester = (queryClient = new QueryClient()) => {
   const requester = createRouteRequester<TestSpec>({
     form: 'test',
     queryClient,
@@ -154,5 +153,95 @@ describe('route wallet context', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('createRouteRequester.request', () => {
+  const pair = { chainId: 1 };
+
+  // a wallet context read whose answers are queued: an Error rejects
+  const createContextRoute = (answers: unknown[]) => {
+    const readContext = vi.fn(async () => {
+      const answer = answers.shift();
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+    const route = {
+      id: 'test',
+      walletContextQuery: () => ({ queryFn: readContext }),
+    } as unknown as FormRoute<TestSpec>;
+    return { route, readContext };
+  };
+
+  const contextQueryOptions = (route: FormRoute<TestSpec>) =>
+    routeWalletContextQueryOptions({
+      form: 'test',
+      route,
+      pair,
+      deps: buildWalletDeps(pair),
+    });
+
+  // what a mounted form polls with: the observer's retries
+  const startPoll = (queryClient: QueryClient, route: FormRoute<TestSpec>) =>
+    new QueryObserver(queryClient, {
+      ...contextQueryOptions(route),
+      retry: 2,
+      retryDelay: 10,
+    }).subscribe(() => {});
+
+  it('joins the poll in flight', async () => {
+    const queryClient = new QueryClient();
+    const { route, readContext } = createContextRoute(['context']);
+    const stopPoll = startPoll(queryClient, route);
+
+    await expect(
+      createRequester(queryClient).request(route, pair),
+    ).resolves.toBe('context');
+    expect(readContext).toHaveBeenCalledTimes(1);
+    stopPoll();
+  });
+
+  it('waits through the poll it joined: a retry that works resolves it', async () => {
+    const queryClient = new QueryClient();
+    const { route, readContext } = createContextRoute([
+      new Error('rpc'),
+      'context',
+    ]);
+    const stopPoll = startPoll(queryClient, route);
+
+    await expect(
+      createRequester(queryClient).request(route, pair),
+    ).resolves.toBe('context');
+    expect(readContext).toHaveBeenCalledTimes(2);
+    stopPoll();
+  });
+
+  it('fails with the poll it joined, once the poll errors after its retries', async () => {
+    const queryClient = new QueryClient();
+    const failure = new Error('rpc');
+    const { route, readContext } = createContextRoute([
+      failure,
+      failure,
+      failure,
+    ]);
+    const stopPoll = startPoll(queryClient, route);
+
+    await expect(
+      createRequester(queryClient).request(route, pair),
+    ).rejects.toBe(failure);
+    expect(readContext).toHaveBeenCalledTimes(3);
+    // the observer sees the error, so the next read that works re-validates
+    expect(
+      queryClient.getQueryState(contextQueryOptions(route).queryKey)?.status,
+    ).toBe('error');
+    stopPoll();
+    queryClient.clear();
+  });
+
+  it('fails when its own read fails', async () => {
+    const failure = new Error('rpc');
+    const { route } = createContextRoute([failure]);
+
+    await expect(createRequester().request(route, pair)).rejects.toBe(failure);
   });
 });

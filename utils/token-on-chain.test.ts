@@ -1,4 +1,5 @@
 import {
+  followChain,
   isSameTokenOnChain,
   keepOrFirst,
   pickTokenOnChain,
@@ -58,5 +59,46 @@ describe('pickTokenOnChain', () => {
     expect(
       pickTokenOnChain(list, { token: 'steth', chainId: 1 }, 42161),
     ).toBeUndefined();
+  });
+});
+
+describe('followChain', () => {
+  // L1 and Optimism have stETH and wstETH, Base (8453) neither
+  const list = [
+    { token: 'steth', chainId: 1 },
+    { token: 'wsteth', chainId: 1 },
+    { token: 'steth', chainId: 10 },
+    { token: 'wsteth', chainId: 10 },
+  ];
+  const toOptimism = { chainId: 10, defaultChainId: 1 };
+  const toBase = { chainId: 8453, defaultChainId: 1 };
+
+  it('moves the token to the new chain', () => {
+    expect(
+      followChain(list, { token: 'wsteth', chainId: 1 }, toOptimism),
+    ).toEqual({ token: 'wsteth', chainId: 10 });
+  });
+
+  it('keeps a token already on the chain as the same object', () => {
+    const current = { token: 'eth', chainId: 10 };
+    expect(followChain(list, current, toOptimism)).toBe(current);
+  });
+
+  it('goes to the default chain when the new one has none of the tokens', () => {
+    expect(followChain(list, { token: 'wsteth', chainId: 10 }, toBase)).toEqual(
+      { token: 'wsteth', chainId: 1 },
+    );
+  });
+
+  it('keeps a token already on the default chain as the same object', () => {
+    const current = { token: 'steth', chainId: 1 };
+    expect(followChain(list, current, toBase)).toBe(current);
+  });
+
+  it('stays when neither chain has any of the tokens', () => {
+    const current = { token: 'steth', chainId: 10 };
+    expect(
+      followChain(list, current, { chainId: 8453, defaultChainId: 42161 }),
+    ).toBe(current);
   });
 });

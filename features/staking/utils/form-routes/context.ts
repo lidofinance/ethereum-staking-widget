@@ -45,7 +45,8 @@ export const routeWalletContextQueryOptions = <
 
 export type RouteRequester<S extends FormRouteSpec> = {
   /**
-   * from cache while fresh; rejects when the read fails or there is no account
+   * from cache while fresh; rejects when the read fails (a poll in flight it
+   * joins, after the poll's retries) or there is no account
    */
   request<TContext>(
     route: FormRoute<S, TContext>,

@@ -1,9 +1,10 @@
 import { getPrettyChainName } from 'modules/web3';
+import { FormSubmitButton, useUnavailableChainName } from 'shared/hook-form';
 
-import { FormSubmitButton } from 'shared/hook-form';
-
+import { errorTexts } from '../utils';
 import {
   useStakeRouteState,
+  useStakeFormTokens,
   type StakeFormInputValues,
 } from './stake-form-context';
 
@@ -12,9 +13,14 @@ const ERROR_FIELDS = ['amount', 'tokenOut', 'tokenIn', 'referral'] as const;
 
 export const Submit = () => {
   const { route, chainId, info } = useStakeRouteState();
-  const warning =
+  const unavailableChain = useUnavailableChainName(useStakeFormTokens());
+  const chainWarning =
+    unavailableChain &&
+    errorTexts.stake.form.chainUnavailable(unavailableChain);
+  const poolWarning =
     info?.isPoolRefilling &&
     `There isn’t enough liquidity in the pool on ${getPrettyChainName(chainId)} for this amount right now. You can wait ~1 hour for the pool to be refilled with wstETH.`;
+  const warning = poolWarning || chainWarning;
   return (
     <FormSubmitButton<StakeFormInputValues>
       errorFields={ERROR_FIELDS}

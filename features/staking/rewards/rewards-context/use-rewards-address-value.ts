@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getAddress, isAddress, type Address } from 'viem';
@@ -23,7 +23,7 @@ const ADDRESS_ERRORS = {
   ensNotFound: "The ENS name entered couldn't be found",
 } as const;
 
-type RewardsAddress = {
+export type RewardsAddressInput = {
   input: string;
   enterAddress: (value: string) => void;
   /** whose history shows: the input as an address, or its ENS name resolved */
@@ -37,7 +37,7 @@ type RewardsAddress = {
  * Filled from `?address=`, else the wallet; a typed address or ENS name
  * resolves once typing pauses
  */
-export const useRewardsAddress = (): RewardsAddress => {
+export const useRewardsAddressValue = (): RewardsAddressInput => {
   const [input, setInput] = useState('');
   const [isTyped, setIsTyped] = useState(false);
   const debounced = useDebouncedValue(input, RESOLVE_DELAY_MS);
@@ -90,13 +90,17 @@ export const useRewardsAddress = (): RewardsAddress => {
     error = ADDRESS_ERRORS.invalid;
   }
 
-  return {
-    input,
-    enterAddress,
-    address,
-    error,
-    isResolving: !!ensName && ens.isFetching,
-    // an address only exists after mount: the link reads window.location
-    shareLink: address ? getRewardsShareLink(address) : null,
-  };
+  const isResolving = !!ensName && ens.isFetching;
+  return useMemo(
+    () => ({
+      input,
+      enterAddress,
+      address,
+      error,
+      isResolving,
+      // an address only exists after mount: the link reads window.location
+      shareLink: address ? getRewardsShareLink(address) : null,
+    }),
+    [input, enterAddress, address, error, isResolving],
+  );
 };

@@ -23,6 +23,7 @@ export const errorTexts = {
   },
   wrap: {
     form: {
+      chainUnavailable: (chain: string) => `Wrap is not available on ${chain}`,
       ledgerLiveUnavailable: (chain: string) =>
         `Wrap is not available on ${chain}`,
     },

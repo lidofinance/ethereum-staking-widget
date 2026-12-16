@@ -45,8 +45,8 @@ export const getStakeDefaultValues = (
 });
 
 /**
- * tokenIn stays one some route takes: a chain switch or a link can bring an
- * unroutable one (ETH on a wrap-only L2); the resolver fixes it too
+ * tokenIn stays one some route takes: a link or a narrower chain set can
+ * bring an unroutable one (ETH on a wrap-only L2); the resolver fixes it too
  */
 export const useKeepTokenInRoutable = (
   form: StakeForm,

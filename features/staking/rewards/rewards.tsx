@@ -16,7 +16,7 @@ const RewardsContent = () => {
   return (
     <Stack gap={8}>
       <AddressCard />
-      {address.address && (
+      {address && (
         <>
           <StatsCard />
           <HistoryTable />

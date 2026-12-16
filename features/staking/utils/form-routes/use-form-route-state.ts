@@ -13,7 +13,10 @@ type UseFormRouteStateArgs<S extends FormRouteSpec> = {
   /** keep it memoized */
   pair: S['pair'];
   amount: bigint | null;
-  /** new context data only, not a poll that read the same; keep it memoized */
+  /**
+   * new context data, or a read that works again after failing; not a poll
+   * that read the same. Keep it memoized
+   */
   onContextChange?: () => void;
 };
 
@@ -27,10 +30,13 @@ export const useFormRouteState = <S extends FormRouteSpec>({
   const chainId = routing.chainOf(pair);
   const { context, maxAmount } = useRouteContext(routing, route, pair);
   // stable between renders: memoized pair, structurally shared data
-  const { data } = context;
+  const { data, isError } = context;
+  // a failed read leaves its data-unavailable error on the form: the read
+  // that works again re-validates, even with the same data
+  const readData = isError ? undefined : data;
   useEffect(() => {
-    if (data !== undefined) onContextChange?.();
-  }, [data, onContextChange]);
+    if (readData !== undefined) onContextChange?.();
+  }, [readData, onContextChange]);
   const info = useMemo(
     () =>
       route && data !== undefined
