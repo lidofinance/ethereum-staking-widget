@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { type Address, ethAddress } from 'viem';
-import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, mainnet, sepolia } from 'viem/chains';
 
 import mainnetNetwork from 'networks/mainnet.json';
 import arbitrumNetwork from 'networks/l2/arbitrum.json';
@@ -120,12 +120,9 @@ describe('SWAP_COWSWAP_PROFILE', () => {
   });
 
   // no partner fee recipient in config, see ADR 0006
-  it.each([
-    ['linea', linea.id],
-    ['sepolia', sepolia.id],
-  ])('keeps %s disabled', (_, chainId) => {
-    expect(COWSWAP_NETWORKS[chainId]).toBeDefined();
-    expect(profile.getNetworkTxConfig(chainId)).toBeUndefined();
+  it('keeps sepolia disabled', () => {
+    expect(COWSWAP_NETWORKS[sepolia.id]).toBeDefined();
+    expect(profile.getNetworkTxConfig(sepolia.id)).toBeUndefined();
   });
 
   it.each([

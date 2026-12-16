@@ -1,6 +1,6 @@
 import { config } from 'config';
 // import { GITHUB_RAW_MAIN_PATH } from 'consts/external-links';
-import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, mainnet, sepolia } from 'viem/chains';
 import { resolveCowswapBaseUrl } from 'scripts/csp/content-security-policy.mjs';
 
 export const COWSWAP_WIDGET_ALLOWED_RPC_METHODS = new Set([
@@ -45,7 +45,6 @@ export const COWSWAP_API_NETWORKS: Record<number, string> = {
   [sepolia.id]: 'sepolia',
   [arbitrum.id]: 'arbitrum_one',
   [base.id]: 'base',
-  [linea.id]: 'linea',
 };
 
 // the same form the CSP frame-src source uses (server header and IPFS meta tag)

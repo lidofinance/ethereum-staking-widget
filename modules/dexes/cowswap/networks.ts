@@ -1,10 +1,9 @@
-import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, mainnet, sepolia } from 'viem/chains';
 
 import mainnetNetwork from 'networks/mainnet.json';
 import sepoliaNetwork from 'networks/sepolia.json';
 import arbitrumNetwork from 'networks/l2/arbitrum.json';
 import baseNetwork from 'networks/l2/base.json';
-import lineaNetwork from 'networks/l2/linea.json';
 
 import type { CowswapNetwork } from './guards/tx/utils/types';
 
@@ -70,7 +69,6 @@ const NETWORK_CONTRACTS: Record<number, NetworkContracts> = {
   [sepolia.id]: sepoliaNetwork.contracts,
   [arbitrum.id]: arbitrumNetwork.contracts,
   [base.id]: baseNetwork.contracts,
-  [linea.id]: lineaNetwork.contracts,
 };
 
 // Networks with CoW contracts in config; swap also needs partnerFeeRecipient
