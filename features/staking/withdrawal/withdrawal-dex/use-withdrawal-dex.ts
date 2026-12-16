@@ -23,7 +23,7 @@ export const useWithdrawalDex = () => {
     /** off only by the remote switch: on another chain the swap offers its own networks */
     isAvailable: enabled,
     chainIds,
-    /** where the swap opens: the app's chain, else Ethereum */
+    /** where the swap opens: the app's chain, else Ethereum (Sepolia on testnets) */
     swapChainId: getWidgetChainId({ chainId, chainIds, isTestnet }),
   };
 };

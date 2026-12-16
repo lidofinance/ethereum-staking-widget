@@ -6,7 +6,8 @@ import { shouldRefreshForSellToken } from './should-refresh-for-sell-token';
 /**
  * - `accept`: a pair the widget may trade on its chain
  * - `refresh`: back to the last accepted pair on the widget's chain
- * - `follow`: the app moves to the widget's network
+ * - `follow`: the app moves to the widget's network, with a connected wallet
+ *   only if the wallet switches too
  */
 export type TradeParamsAction = 'accept' | 'refresh' | 'follow';
 

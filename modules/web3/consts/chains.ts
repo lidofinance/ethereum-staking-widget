@@ -12,7 +12,11 @@ import {
   type Chain,
 } from 'wagmi/chains';
 
-import { CHAINS, type CHAIN_ID } from 'consts/chains';
+import {
+  CHAINS,
+  LIDO_MULTICHAIN_CHAIN_NAMES,
+  type CHAIN_ID,
+} from 'consts/chains';
 
 // named imports only: the full wagmi chain list costs ~66 KB gz in the entry
 const KNOWN_WAGMI_CHAINS = {
@@ -81,11 +85,15 @@ const CHAIN_NAME_OVERRIDE: Record<number, string> = {
 // - Ethereum(Sepolia)
 export const getPrettyChainName = (chainId: number): string => {
   const chainType = getChainTypeByChainId(chainId);
-  const chain = wagmiChainMap[chainId];
+  const chain: Chain | undefined = wagmiChainMap[chainId];
 
-  if (!chainType) return chain.name;
+  if (!chainType) {
+    return (
+      chain?.name ?? LIDO_MULTICHAIN_CHAIN_NAMES[chainId] ?? `chain ${chainId}`
+    );
+  }
 
   if (CHAIN_NAME_OVERRIDE[chainId]) return CHAIN_NAME_OVERRIDE[chainId];
 
-  return chain.testnet ? `${chainType}(${chain.name})` : chainType;
+  return chain?.testnet ? `${chainType}(${chain.name})` : chainType;
 };

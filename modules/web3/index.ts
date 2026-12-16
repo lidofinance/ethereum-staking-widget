@@ -2,6 +2,7 @@ export * from './consts';
 export * from './tx-flow';
 // the read side: transactions start and finish through the tx flow
 export {
+  useIsCurrentTransactionPending,
   useIsTransacting,
   useTransactionState,
   type TransactionManagerState,

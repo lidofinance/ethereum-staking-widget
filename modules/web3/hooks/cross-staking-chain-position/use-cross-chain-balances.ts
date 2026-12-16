@@ -107,13 +107,29 @@ type ChainSlots = {
 const ACTIVE_CHAIN_POLLING_MS = config.PROVIDER_POLLING_INTERVAL * 2;
 const OTHER_CHAIN_STALE_MS = 5 * 60 * 1000;
 
+type ChainReadState = Pick<
+  UseQueryResult<BalanceReadResult>,
+  'data' | 'isLoading' | 'failureCount'
+>;
+
+/**
+ * Waits on every chain's first attempt. A chain whose attempt failed drops
+ * out while it retries, unless no chain has data yet.
+ */
+export const isAwaitingChainReads = (results: readonly ChainReadState[]) => {
+  const hasData = results.some((result) => result.data !== undefined);
+  return results.some(
+    (result) => result.isLoading && (result.failureCount === 0 || !hasData),
+  );
+};
+
 /**
  * ETH, WETH, stETH and wstETH balances of the connected account on every
  * chain in `chainIds`, one query per chain; only the dapp chain polls.
  * Tokens a chain has no address for are skipped; a read that never
  * succeeded (a whole chain included) is dropped rather than shown as zero.
  * Tokens come in chain/token config order; sorting is a view concern of
- * the caller. `data` waits for every chain's first read.
+ * the caller. `data` waits as `isAwaitingChainReads` says.
  */
 export const useCrossChainBalances = ({
   toEth,
@@ -136,7 +152,7 @@ export const useCrossChainBalances = ({
 
   const combine = useCallback(
     (results: UseQueryResult<BalanceReadResult>[]) => {
-      const isLoading = results.some((result) => result.isLoading);
+      const isLoading = isAwaitingChainReads(results);
       const hasData = results.some((result) => result.data !== undefined);
       const failed = results.length > 0 && results.every((r) => r.error);
 

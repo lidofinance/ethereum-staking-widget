@@ -2,7 +2,7 @@ import { useEffect, useId } from 'react';
 import { useBlocker } from 'react-router';
 import { Body, Button, Modal, Stack, TxStatus } from '@lidofinance/lido-app-ui';
 
-import { useIsTransacting } from 'modules/web3';
+import { useIsCurrentTransactionPending } from 'modules/web3';
 
 /**
  * Asks before leaving the page while a transaction is on its way: the flow
@@ -10,29 +10,29 @@ import { useIsTransacting } from 'modules/web3';
  * after a WETH unwrap)
  */
 export const NavigationGuard = () => {
-  const isTransacting = useIsTransacting();
+  const isPending = useIsCurrentTransactionPending();
   const titleId = useId();
 
   // query-only changes (FAQ, claim modal, token pick) keep the page mounted
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isTransacting && currentLocation.pathname !== nextLocation.pathname,
+      isPending && currentLocation.pathname !== nextLocation.pathname,
   );
   const isBlocked = blocker.state === 'blocked';
 
   // the flow ended while the question was open: nothing is left to lose
   useEffect(() => {
-    if (isBlocked && !isTransacting) blocker.proceed();
-  }, [blocker, isBlocked, isTransacting]);
+    if (isBlocked && !isPending) blocker.proceed();
+  }, [blocker, isBlocked, isPending]);
 
   // reload, closing the tab, an external URL; attached only while needed,
   // as a beforeunload listener keeps the page out of the back/forward cache
   useEffect(() => {
-    if (!isTransacting) return;
+    if (!isPending) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', onBeforeUnload);
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
-  }, [isTransacting]);
+  }, [isPending]);
 
   return (
     <Modal

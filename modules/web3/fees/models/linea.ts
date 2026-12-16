@@ -1,7 +1,6 @@
 import { hexToBigInt, toHex } from 'viem';
 import type { Hex } from 'viem';
 
-import { GAS_FEE_MODEL } from '../model';
 import { withBufferPercent, type FeeParams } from '../params';
 import type {
   FeeClient,
@@ -58,7 +57,7 @@ export const getLineaQuote = async (
 };
 
 export const lineaFeeModel: FeeModelDefinition = {
-  model: GAS_FEE_MODEL.Linea,
+  model: 'linea',
   // without a tx there is nothing better than the fee history
   getMaxFee: getFeeHistoryMaxFee,
   // the quote replaces the chain-wide price; its tip is buffered since it

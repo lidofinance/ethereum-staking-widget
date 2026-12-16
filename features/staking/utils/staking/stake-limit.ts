@@ -4,7 +4,6 @@ import { StethAbi } from '@lidofinance/lido-ethereum-sdk/stake';
 import { config } from 'config';
 import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
-import type { LimitLevel } from 'types';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 import { stakingKeys } from 'features/staking/query-keys';
 
@@ -22,19 +21,6 @@ export type StakeLimitInfo = {
   /** 0 while paused or exhausted */
   currentStakeLimit: bigint;
   maxStakeLimit: bigint;
-  level: LimitLevel;
-};
-
-// below a quarter of the max: almost exhausted
-const WARN_THRESHOLD_RATIO = 4n;
-
-export const getLimitLevel = (
-  maxLimit: bigint,
-  currentLimit: bigint,
-): LimitLevel => {
-  if (currentLimit === 0n) return 'reached';
-  if (maxLimit / currentLimit >= WARN_THRESHOLD_RATIO) return 'warn';
-  return 'safe';
 };
 
 // QA helpers: the QA_KEYS.stakeLimitFullInfo localStorage entry overrides the read, e.g.
@@ -45,14 +31,11 @@ const readStakeLimitMock = (): StakeLimitInfo | null => {
   if (!mock) return null;
   try {
     const parsed = JSON.parse(mock);
-    const currentStakeLimit = parseEther(String(parsed.currentStakeLimit));
-    const maxStakeLimit = parseEther(String(parsed.maxStakeLimit));
     return {
       isStakingPaused: !!parsed.isStakingPaused,
       isStakingLimitSet: parsed.isStakingLimitSet ?? true,
-      currentStakeLimit,
-      maxStakeLimit,
-      level: getLimitLevel(maxStakeLimit, currentStakeLimit),
+      currentStakeLimit: parseEther(String(parsed.currentStakeLimit)),
+      maxStakeLimit: parseEther(String(parsed.maxStakeLimit)),
     };
   } catch (error) {
     console.warn('[staking] stake limit mock is not valid JSON', error);
@@ -78,22 +61,18 @@ const readStakeLimitInfo = async (
     isStakingLimitSet,
     currentStakeLimit,
     maxStakeLimit,
-    level: getLimitLevel(maxStakeLimit, currentStakeLimit),
   };
 };
 
 export const withinStakeLimit =
   (
-    {
-      level,
-      currentStakeLimit,
-    }: Pick<StakeLimitInfo, 'level' | 'currentStakeLimit'>,
+    { currentStakeLimit }: Pick<StakeLimitInfo, 'currentStakeLimit'>,
     symbol: string,
   ): AmountCheck =>
   (schema) =>
     schema
       .refine(
-        () => level !== 'reached',
+        () => currentStakeLimit > 0n,
         errorTexts.stake.form.stakeLimitReached(),
       )
       .max(

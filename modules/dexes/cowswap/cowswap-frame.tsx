@@ -384,7 +384,13 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
             return;
           }
           if (action === 'follow') {
-            if (pairChainId) void requestChangeChain(pairChainId);
+            if (!pairChainId) return;
+            // a connected wallet that declines the switch keeps the app's chain
+            void requestChangeChain(pairChainId, {
+              forceChainStateChange: !address,
+            }).then((isSwitched) => {
+              if (!isSwitched) triggerRefresh();
+            });
             return;
           }
           if (pairChainId && sellToken && buyToken) {
@@ -415,6 +421,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     triggerRefresh,
     onTokenPairChange,
     provider,
+    address,
     widgetChainId,
     switchableChainIds,
     requestChangeChain,

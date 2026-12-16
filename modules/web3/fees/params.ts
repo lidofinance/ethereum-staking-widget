@@ -1,4 +1,4 @@
-import { GAS_FEE_MODEL, getGasFeeModel } from './model';
+import { getGasFeeModel, type GasFeeModel } from './model';
 
 /**
  * Every tunable the fee models apply. No fee values live here: prices are
@@ -30,10 +30,10 @@ export const DEFAULT_FEE_PARAMS: FeeParams = {
 // Per-model overrides of the defaults. Measured against real stakes, these
 // put the quote at roughly 1.3-1.5x of what was paid
 export const MODEL_FEE_PARAMS: Partial<
-  Record<GAS_FEE_MODEL, Partial<FeeParams>>
+  Record<GasFeeModel, Partial<FeeParams>>
 > = {
   // 2s blocks with a base fee near its floor: half the Ethereum headroom
-  [GAS_FEE_MODEL.OpStack]: { baseFeeBufferPercent: 50n },
+  'op-stack': { baseFeeBufferPercent: 50n },
 };
 
 // Per-chain overrides, applied on top of the model's

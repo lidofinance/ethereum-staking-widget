@@ -1,7 +1,6 @@
 import { useMatch } from 'react-router';
 import { SegmentedControl } from '@lidofinance/lido-app-ui';
 
-import { useIsTransacting } from 'modules/web3';
 import { useLocalNavigate } from 'shared/components/local-link';
 import { isOneOf } from 'utils/is-one-of';
 
@@ -20,6 +19,10 @@ import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
 // the staking card's tabs are pages: each its own path
 const TAB_PATHS = [STAKE_PATH.stake, STAKE_PATH.withdraw] as const;
 const isTabPath = isOneOf(TAB_PATHS);
+const TABS = [
+  { value: STAKE_PATH.stake, label: 'Stake' },
+  { value: STAKE_PATH.withdraw, label: 'Withdraw' },
+];
 
 /** `/` and `/stake/withdraw`: the staking card, its tabs are the two paths */
 export const StakeCardPage = () => {
@@ -28,20 +31,6 @@ export const StakeCardPage = () => {
     ? STAKE_PATH.withdraw
     : STAKE_PATH.stake;
   const navigate = useLocalNavigate();
-  // leaving the form mid-flow would drop its next step (stake after unwrap)
-  const isTransacting = useIsTransacting();
-  const tabs = [
-    {
-      value: STAKE_PATH.stake,
-      label: 'Stake',
-      disabled: isTransacting && path !== STAKE_PATH.stake,
-    },
-    {
-      value: STAKE_PATH.withdraw,
-      label: 'Withdraw',
-      disabled: isTransacting && path !== STAKE_PATH.withdraw,
-    },
-  ];
 
   return (
     <StakingPage title={path === STAKE_PATH.withdraw ? 'Withdraw' : 'Stake'}>
@@ -55,7 +44,7 @@ export const StakeCardPage = () => {
             <TabsSizer>
               <SegmentedControl
                 aria-label="Staking action"
-                items={tabs}
+                items={TABS}
                 value={path}
                 onChange={(value) => {
                   if (isTabPath(value)) void navigate(value, { scroll: false });

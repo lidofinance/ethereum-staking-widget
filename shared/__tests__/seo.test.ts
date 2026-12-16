@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { llmsTxt, ROUTE_META, sitemapXml } from '../seo';
+import { EARN_VAULT_ACTIONS, llmsTxt, ROUTE_META, sitemapXml } from '../seo';
 
 describe('not-found page SEO', () => {
   it('has no route meta for a 404 page', () => {
@@ -26,11 +26,18 @@ describe('llms.txt', () => {
     }
   });
 
-  it('lists withdraw-only vaults under Optional, the last section', () => {
-    const optional = text.slice(text.indexOf('## Optional'));
-    expect(text.lastIndexOf('## ')).toBe(text.indexOf('## Optional'));
-    expect(optional).toContain('/earn/ggv/withdraw');
-    expect(optional).not.toContain('/earn/eth/');
+  it('lists the routes of vaults without deposits under Optional, the last section', () => {
+    const optionalStart = text.indexOf('## Optional');
+    const optional = text.slice(optionalStart);
+    expect(text.lastIndexOf('## ')).toBe(optionalStart);
+
+    for (const [vault, actions] of Object.entries(EARN_VAULT_ACTIONS)) {
+      const hasDeposit = (actions as readonly string[]).includes('deposit');
+      for (const action of actions) {
+        const link = `](__PUBLIC_ORIGIN__/earn/${vault}/${action})`;
+        expect(optional.includes(link), link).toBe(!hasDeposit);
+      }
+    }
   });
 
   it('opens with the title and a summary', () => {

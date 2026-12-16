@@ -4,7 +4,6 @@ import { amountSchema } from 'shared/validation';
 
 import { errorTexts } from '../error-texts';
 import {
-  getLimitLevel,
   stakeLimitChecks,
   withinStakeLimit,
   type StakeLimitInfo,
@@ -36,17 +35,13 @@ describe('withinStakeLimit', () => {
   it('reports the limit reached first, then the limit', () => {
     expect(
       firstMessage(
-        amountSchema(
-          withinStakeLimit({ level: 'reached', currentStakeLimit: 0n }, 'ETH'),
-        ),
+        amountSchema(withinStakeLimit({ currentStakeLimit: 0n }, 'ETH')),
         ONE,
       ),
     ).toBe(stake.stakeLimitReached());
     expect(
       firstMessage(
-        amountSchema(
-          withinStakeLimit({ level: 'safe', currentStakeLimit: ONE }, 'WETH'),
-        ),
+        amountSchema(withinStakeLimit({ currentStakeLimit: ONE }, 'WETH')),
         2n * ONE,
       ),
     ).toBe(stake.stakeLimitExceeded(ONE, 'WETH'));
@@ -54,21 +49,12 @@ describe('withinStakeLimit', () => {
 
   it('lets the current limit itself through', () => {
     const schema = amountSchema(
-      withinStakeLimit({ level: 'safe', currentStakeLimit: ONE }, 'ETH'),
+      withinStakeLimit({ currentStakeLimit: ONE }, 'ETH'),
     );
     expect(firstMessage(schema, ONE)).toBeNull();
     expect(firstMessage(schema, ONE + 1n)).toBe(
       stake.stakeLimitExceeded(ONE, 'ETH'),
     );
-  });
-});
-
-describe('getLimitLevel', () => {
-  it('is reached at zero, warns at a quarter or less, else safe', () => {
-    expect(getLimitLevel(100n, 0n)).toBe('reached');
-    expect(getLimitLevel(100n, 25n)).toBe('warn');
-    expect(getLimitLevel(100n, 26n)).toBe('safe');
-    expect(getLimitLevel(100n, 100n)).toBe('safe');
   });
 });
 
@@ -79,7 +65,6 @@ describe('stakeLimitChecks as schema issues', () => {
     isStakingLimitSet: true,
     currentStakeLimit,
     maxStakeLimit: 100n * ONE,
-    level: getLimitLevel(100n * ONE, currentStakeLimit),
   });
   const issue = (current: bigint, amount: bigint | null) =>
     firstIssue(stakeLimitChecks(limit(current), pair), amount);

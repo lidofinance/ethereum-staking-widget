@@ -5,20 +5,20 @@ import {
   useState,
   useCallback,
 } from 'react';
-
-import { useQuery } from '@tanstack/react-query';
-import { config } from 'config';
-import { z } from 'zod';
+import { Address } from 'viem';
 import invariant from 'tiny-invariant';
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
+
+import { config } from 'config';
+import { STRATEGY_CONSTANT } from 'modules/query';
+import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
+import { sharedKeys } from 'shared/query-keys';
 import {
   AddressValidationFile,
   validateAddressLocally,
 } from 'utils/address-validation';
-import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
-import { sharedKeys } from 'shared/query-keys';
 import { standardFetcher } from 'utils/standardFetcher';
-import { Address } from 'viem';
-import { STRATEGY_CONSTANT } from 'modules/query';
 
 const StaticValidationFileSchema = z.object({
   addresses: z.array(z.string()),

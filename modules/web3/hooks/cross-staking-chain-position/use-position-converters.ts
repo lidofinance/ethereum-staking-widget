@@ -6,9 +6,9 @@ import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 import { STRATEGY_CONSTANT } from 'modules/query';
-import { useEthUsd } from '../use-eth-usd';
 import { bnAmountToNumber } from 'utils/bn';
 
+import { useEthUsd } from '../use-eth-usd';
 import { convertToEth, type PositionToken } from './conversion';
 
 const ETH_DECIMALS = 18n;

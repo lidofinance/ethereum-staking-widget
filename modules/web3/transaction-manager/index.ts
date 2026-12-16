@@ -1,5 +1,6 @@
 export {
   TransactionManagerProvider,
+  useIsCurrentTransactionPending,
   useIsTransacting,
   useTransactionManager,
   useTransactionState,

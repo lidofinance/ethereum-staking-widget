@@ -22,6 +22,9 @@ export const ethBalanceQueryOptions = (
   ...getBalanceQueryOptions(wagmiConfig, { address: account, chainId }),
   staleTime: config.PROVIDER_POLLING_INTERVAL,
   refetchInterval: config.PROVIDER_POLLING_INTERVAL,
+  // the next poll is the retry: a tx context reading this entry joins a
+  // poll in flight and must wait for one read, not a chain of retries
+  retry: false,
 });
 
 type ReadEthBalanceArgs = {

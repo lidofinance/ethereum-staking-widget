@@ -93,6 +93,13 @@ export const isTransacting = (state: TransactionManagerState) => {
   return false;
 };
 
+/** the transaction the UI follows is on its way: its owner is still mounted */
+export const isCurrentTransactionPending = ({
+  transactions,
+  currentId,
+}: TransactionManagerState) =>
+  !!currentId && transactions.get(currentId)?.status === 'pending';
+
 // drops the oldest finished records past the cap
 const prune = (transactions: Map<string, TransactionRecord>) => {
   let finished = 0;

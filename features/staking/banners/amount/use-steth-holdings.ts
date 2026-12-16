@@ -1,27 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 
-import {
-  useCrossStakingChainPosition,
-  useDappStatus,
-  type CrossStakingChainPositionToken,
-} from 'modules/web3';
+import { useCrossStakingChainPosition, useDappStatus } from 'modules/web3';
 import { publicQueryOptions } from 'modules/query';
-import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 
 import { getL1ChainOf, shareTotalsQuery, toStethHoldings } from '../../utils';
-
-type HoldingToken = typeof TOKENS.steth | typeof TOKENS.wsteth;
-
-// a token the chain does not have counts as none; a failed read is unknown
-const balanceOn = (
-  tokens: readonly CrossStakingChainPositionToken[],
-  chainId: number,
-  token: HoldingToken,
-) =>
-  tokens.find((held) => held.chainId === chainId && held.token === token)
-    ?.balance ?? (getTokenAddress(chainId, token) ? undefined : 0n);
+import { findHeldBalance } from './held-balance';
 
 /**
  * The wallet's stETH holdings on the dapp chain, wstETH counted as stETH
@@ -31,17 +16,16 @@ const balanceOn = (
 export const useStethHoldings = (): bigint | undefined => {
   const wagmiConfig = useConfig();
   const { chainId } = useDappStatus();
-  // the wrappable list keeps an L2's stETH, which the staked list drops
   const { data: position } = useCrossStakingChainPosition({
-    tokenList: 'wrappable',
+    tokenList: 'lido',
   });
   const { data: totals } = useQuery(
     publicQueryOptions(shareTotalsQuery(wagmiConfig, getL1ChainOf(chainId))),
   );
 
   if (!position || !totals) return undefined;
-  const steth = balanceOn(position.tokens, chainId, TOKENS.steth);
-  const wsteth = balanceOn(position.tokens, chainId, TOKENS.wsteth);
+  const steth = findHeldBalance(position.tokens, chainId, TOKENS.steth);
+  const wsteth = findHeldBalance(position.tokens, chainId, TOKENS.wsteth);
   return steth === undefined || wsteth === undefined
     ? undefined
     : toStethHoldings(steth, wsteth, totals);

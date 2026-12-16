@@ -10,7 +10,7 @@ import {
   estimateTxFees,
   hasTxSpecificFees,
 } from '../estimate';
-import { GAS_FEE_MODEL, getGasFeeModel } from '../model';
+import { getGasFeeModel } from '../model';
 import {
   feeHistoryToMaxFee,
   withPriorityFeeFloor,
@@ -41,15 +41,15 @@ const lineaClient = (result: Record<string, Hex>, fail = false) => {
 
 describe('getGasFeeModel', () => {
   it('maps chains to fee models and defaults to ethereum', () => {
-    expect(getGasFeeModel(CHAINS.Mainnet)).toBe(GAS_FEE_MODEL.Ethereum);
-    expect(getGasFeeModel(CHAINS.Hoodi)).toBe(GAS_FEE_MODEL.Ethereum);
-    expect(getGasFeeModel(CHAINS.Optimism)).toBe(GAS_FEE_MODEL.OpStack);
-    expect(getGasFeeModel(CHAINS.Base)).toBe(GAS_FEE_MODEL.OpStack);
-    expect(getGasFeeModel(CHAINS.Unichain)).toBe(GAS_FEE_MODEL.OpStack);
-    expect(getGasFeeModel(CHAINS.Arbitrum)).toBe(GAS_FEE_MODEL.Arbitrum);
-    expect(getGasFeeModel(CHAINS.Linea)).toBe(GAS_FEE_MODEL.Linea);
-    expect(getGasFeeModel(undefined)).toBe(GAS_FEE_MODEL.Ethereum);
-    expect(getGasFeeModel(999999)).toBe(GAS_FEE_MODEL.Ethereum);
+    expect(getGasFeeModel(CHAINS.Mainnet)).toBe('ethereum');
+    expect(getGasFeeModel(CHAINS.Hoodi)).toBe('ethereum');
+    expect(getGasFeeModel(CHAINS.Optimism)).toBe('op-stack');
+    expect(getGasFeeModel(CHAINS.Base)).toBe('op-stack');
+    expect(getGasFeeModel(CHAINS.Unichain)).toBe('op-stack');
+    expect(getGasFeeModel(CHAINS.Arbitrum)).toBe('arbitrum');
+    expect(getGasFeeModel(CHAINS.Linea)).toBe('linea');
+    expect(getGasFeeModel(undefined)).toBe('ethereum');
+    expect(getGasFeeModel(999999)).toBe('ethereum');
   });
 
   it('flags chains that price txs individually', () => {
@@ -62,8 +62,8 @@ describe('getGasFeeModel', () => {
 
 describe('getFeeParams', () => {
   it('layers chain overrides over model overrides over the defaults', () => {
-    const opStackParams = MODEL_FEE_PARAMS[GAS_FEE_MODEL.OpStack];
-    MODEL_FEE_PARAMS[GAS_FEE_MODEL.OpStack] = { l1CostBufferPercent: 50n };
+    const opStackParams = MODEL_FEE_PARAMS['op-stack'];
+    MODEL_FEE_PARAMS['op-stack'] = { l1CostBufferPercent: 50n };
     CHAIN_FEE_PARAMS[CHAINS.Optimism] = { baseFeeBufferPercent: 200n };
     try {
       expect(getFeeParams(CHAINS.Mainnet)).toEqual(DEFAULT_FEE_PARAMS);
@@ -77,7 +77,7 @@ describe('getFeeParams', () => {
         baseFeeBufferPercent: 200n,
       });
     } finally {
-      MODEL_FEE_PARAMS[GAS_FEE_MODEL.OpStack] = opStackParams;
+      MODEL_FEE_PARAMS['op-stack'] = opStackParams;
       delete CHAIN_FEE_PARAMS[CHAINS.Optimism];
     }
   });
