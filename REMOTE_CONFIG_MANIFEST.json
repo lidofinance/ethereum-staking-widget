@@ -103,7 +103,8 @@
         "stake": {
           "withdrawals": { "disabled": true, "dex": { "enabled": false } },
           "claim": { "disabled": true },
-          "rewards": { "disabled": true }
+          "rewards": { "disabled": true },
+          "banners": { "amountBanner": { "enabled": false } }
         },
         "earn": { "disabled": true },
         "swap": { "disabled": true }
