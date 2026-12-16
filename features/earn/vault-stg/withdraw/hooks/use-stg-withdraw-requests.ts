@@ -1,10 +1,9 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getSTGRedeemQueueContractWSTETH } from '../../contracts';
-import { STG_QUERY_SCOPE } from '../../consts';
 
 import type { Address, PublicClient } from 'viem';
 import type { WithdrawRequestData } from '../types';
@@ -15,20 +14,22 @@ const stgWithdrawRequestsQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [STG_QUERY_SCOPE, 'withdraw-requests-of', { address }] as const,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
+    queryKey: address
+      ? earnKeys.stg.withdrawRequests({ account: address })
+      : earnKeys.stg.withdrawRequests.all,
+    queryFn: address
+      ? async () => {
+          const redeemQueueContract =
+            getSTGRedeemQueueContractWSTETH(publicClientMainnet);
 
-      const redeemQueueContract =
-        getSTGRedeemQueueContractWSTETH(publicClientMainnet);
-
-      // Fetch the first 100 requests (see limit). Pagination is not implemented.
-      return (await redeemQueueContract.read.requestsOf([
-        address, // account
-        0n, // offset
-        100n, // limit
-      ])) as WithdrawRequestData[];
-    },
+          // Fetch the first 100 requests (see limit). Pagination is not implemented.
+          return (await redeemQueueContract.read.requestsOf([
+            address, // account
+            0n, // offset
+            100n, // limit
+          ])) as WithdrawRequestData[];
+        }
+      : skipToken,
   });
 
 export const useSTGWithdrawRequests = () => {
@@ -42,6 +43,6 @@ export const useSTGWithdrawRequests = () => {
       const pendingRequests = data.filter((item) => !item.isClaimable);
       return { requests: data, claimableRequests, pendingRequests };
     },
-    enabled: isDappActive && !!address,
+    enabled: isDappActive,
   });
 };

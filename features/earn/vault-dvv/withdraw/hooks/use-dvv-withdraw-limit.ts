@@ -1,14 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { publicQueryOptions, useMainnetOnlyWagmi } from 'modules/web3';
+import { useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getDVVVaultContract } from '../../contracts';
-import { DVV_QUERY_SCOPE } from '../../consts';
 
 import type { PublicClient } from 'viem';
 
 const publicDVVWithdrawLimitQuery = (publicClientMainnet: PublicClient) => ({
-  queryKey: [DVV_QUERY_SCOPE, 'withdraw-limit'],
+  queryKey: earnKeys.dvv.withdrawLimit(),
   queryFn: async () => {
     const vault = getDVVVaultContract(publicClientMainnet);
     const isWithdrawalPaused = await vault.read.withdrawalPause();

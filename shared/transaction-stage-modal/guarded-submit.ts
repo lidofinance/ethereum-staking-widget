@@ -2,6 +2,7 @@ import invariant from 'tiny-invariant';
 import { toast } from '@lidofinance/lido-app-ui';
 import { getConnection } from 'wagmi/actions';
 
+import { invalidateBalanceReads } from 'modules/query';
 import { getErrorMessage } from 'utils/getErrorMessage';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
@@ -9,11 +10,6 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Config } from 'wagmi';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import type { ModalDispatchers } from './types';
-
-/**
- * refreshed after any submit: an earlier step (approve, unwrap) may have landed
- */
-const ACCOUNT_READS: readonly QueryKey[] = [['balance']];
 
 type GuardedSubmitOptions = {
   name: string;
@@ -82,7 +78,9 @@ export const runGuardedSubmit = async <T extends SubmitResult>(
     return { isSuccess: false };
   } finally {
     endRun();
-    for (const queryKey of [...ACCOUNT_READS, ...alsoRefetch]) {
+    // an earlier step (approve, unwrap) may have landed even if this failed
+    void invalidateBalanceReads(queryClient);
+    for (const queryKey of alsoRefetch) {
       void queryClient.invalidateQueries({ queryKey });
     }
   }

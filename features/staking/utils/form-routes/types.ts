@@ -1,8 +1,9 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import type { Address } from 'viem';
 import type { Config } from 'wagmi';
 import type { z } from 'zod';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
-import type { PublicQuery } from 'modules/web3';
+import type { PublicQuery } from 'modules/query';
 import type { ModalDispatchers } from 'shared/transaction-stage-modal';
 
 /** chain-explicit clients: reads never depend on the wallet's chain */
@@ -18,7 +19,7 @@ export type FormRouteSpec = {
   pair: object;
   values: { amount: bigint };
   /** what wallet reads need: the account and its environment */
-  walletDeps: object;
+  walletDeps: RouteWalletKeyDeps;
   quote: object;
   /** hook-backed tools for submit: routes cannot call hooks; the run's
    * stages show in its modal */
@@ -34,17 +35,21 @@ export type FormRouteSpec = {
 
 export type NoPublicEnvironment = Record<never, never>;
 
+/** the wallet side of every route context key */
+type RouteWalletKeyDeps = {
+  account: Address;
+  isAA: boolean;
+};
+
 /** what public reads (no wallet) get: quotes and status show before connecting */
 export type RoutePublicDeps<S extends FormRouteSpec> = S['pair'] &
   RouteClients &
   S['publicEnvironment'];
 
-/**
- * `contextQueryKeyDeps` is not a full query key: only what the read
- * depends on; see routeWalletContextQueryOptions
- */
+/** keyed by the framework: the form, the route, the pair, the account and AA */
 export type WalletContextQuery<TData> = {
-  contextQueryKeyDeps: QueryKey;
+  /** what else the read depends on, e.g. remote config */
+  keyInputs?: QueryKey;
   queryFn: () => Promise<TData>;
 };
 
@@ -101,7 +106,10 @@ export type FormRoute<
   analytics: RouteAnalytics<S['info']>;
   matches(pair: S['pair']): boolean;
   walletContextQuery(deps: S['walletDeps']): WalletContextQuery<TContext>;
-  publicRateQuery(deps: RoutePublicDeps<S>): PublicQuery<TRate>;
+  /** null for a quote that needs no read: `quote` gets null */
+  publicRateQuery:
+    | ((deps: RoutePublicDeps<S>) => PublicQuery<TRate>)
+    | (null extends TRate ? null : never);
   /** synchronous: no read per amount */
   quote(rate: TRate, amount: bigint, pair: S['pair']): S['quote'];
   /** blocks the route whatever the wallet (e.g. off by remote config): the

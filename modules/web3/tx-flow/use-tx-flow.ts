@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
+import { invalidateBalanceReads } from 'modules/query';
 import { useAddressValidation } from 'providers/address-validation-provider';
 
 import { useAA } from '../hooks/use-aa';
@@ -95,9 +96,9 @@ export const useTxFlow = ({
       };
 
       // A transaction that was sent but never read back may have changed
-      // balances, allowances and requests under the forms: refetch what the
-      // caller scoped, or everything the UI holds, so the state is current
-      // even before the reload it asks for
+      // balances, allowances and requests under the forms: refetch the
+      // balances and what the caller scoped, or everything the UI holds, so
+      // the state is current even before the reload it asks for
       const refetchOnUnknownOutcome = (error: unknown) => {
         if (!(error instanceof TxSentDataUnavailableError)) return;
         const { refetchScope } = args;
@@ -105,6 +106,7 @@ export const useTxFlow = ({
           void queryClient.invalidateQueries();
           return;
         }
+        void invalidateBalanceReads(queryClient);
         for (const queryKey of refetchScope) {
           void queryClient.invalidateQueries({ queryKey });
         }

@@ -15,9 +15,10 @@ import {
   validateAddressLocally,
 } from 'utils/address-validation';
 import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
+import { sharedKeys } from 'shared/query-keys';
 import { standardFetcher } from 'utils/standardFetcher';
 import { Address } from 'viem';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT } from 'modules/query';
 
 const StaticValidationFileSchema = z.object({
   addresses: z.array(z.string()),
@@ -136,7 +137,7 @@ export const AddressValidationProvider = ({
   // Static blocklist from the web pod (nginx), NOT from the api pod — it
   // must stay reachable when the api is down. Prefetched once per session.
   const { data: staticBlocklist } = useQuery<AddressValidationFile>({
-    queryKey: ['validation-static-file'],
+    queryKey: sharedKeys.addressValidation.staticFile(),
     enabled: !config.ipfsMode && config.useValidationFile,
     ...STRATEGY_CONSTANT,
     retry: 1,

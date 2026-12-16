@@ -1,16 +1,16 @@
 import { useMemo } from 'react';
 import { getContract, type Address } from 'viem';
-import invariant from 'tiny-invariant';
 import { CHAINS } from '@lidofinance/lido-ethereum-sdk/common';
-import { useQuery } from '@tanstack/react-query';
-
-import { useMainnetOnlyWagmi } from '../web3-provider/web3-provider';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { AggregatorAbi } from 'abi/aggregator-abi';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
 import { bnAmountToNumber } from 'utils/bn';
+import { web3Keys } from 'modules/web3/query-keys';
+
+import { useMainnetOnlyWagmi } from '../web3-provider/web3-provider';
 
 const ETH_DECIMALS = 18n;
 
@@ -24,37 +24,32 @@ export const useEthUsd = (amount?: bigint) => {
     refetch,
     isFetching,
   } = useQuery({
-    queryKey: ['eth-usd-price', publicClientMainnet],
-    enabled: !!publicClientMainnet,
+    queryKey: web3Keys.ethUsdPrice(),
     ...STRATEGY_LAZY,
-    // the async is needed here because the decimals will be requested soon
-    queryFn: async () => {
-      invariant(
-        publicClientMainnet,
-        '[useEthUsd] The "publicClientMainnet" must be define',
-      );
+    queryFn: publicClientMainnet
+      ? async () => {
+          const contract = getContract({
+            address: getContractAddress(
+              CHAINS.Mainnet,
+              CONTRACT_NAMES.aggregatorEthUsdPriceFeed,
+            ) as Address,
+            abi: AggregatorAbi,
+            client: {
+              public: publicClientMainnet,
+            },
+          });
 
-      const contract = getContract({
-        address: getContractAddress(
-          CHAINS.Mainnet,
-          CONTRACT_NAMES.aggregatorEthUsdPriceFeed,
-        ) as Address,
-        abi: AggregatorAbi,
-        client: {
-          public: publicClientMainnet,
-        },
-      });
+          const [latestAnswer, decimals] = await Promise.all([
+            contract.read.latestAnswer(),
+            contract.read.decimals(),
+          ]);
 
-      const [latestAnswer, decimals] = await Promise.all([
-        contract.read.latestAnswer(),
-        contract.read.decimals(),
-      ]);
-
-      return {
-        latestAnswer,
-        decimals: BigInt(decimals),
-      };
-    },
+          return {
+            latestAnswer,
+            decimals: BigInt(decimals),
+          };
+        }
+      : skipToken,
   });
 
   const usdAmount = useMemo(() => {

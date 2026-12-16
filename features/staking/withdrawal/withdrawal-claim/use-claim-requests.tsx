@@ -18,10 +18,10 @@ import {
   TxAmount,
   txFlowModalStages,
 } from 'shared/transaction-stage-modal';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { useTxSubmitTools, type TxSubmitTools } from '../../utils';
 import {
-  WITHDRAWAL_REQUESTS_QUERY_KEY,
   useRequestsChainId,
   type RequestStatusClaimable,
   type WithdrawalRequests,
@@ -51,7 +51,10 @@ const claimRequests = async (
   const claimed = new Set(requests.map(({ stringId }) => stringId));
   // an in-flight read predates the claim: cancelled, so it can't bring the
   // claimed requests back
-  const requestsKey = [WITHDRAWAL_REQUESTS_QUERY_KEY, tools.account, chainId];
+  const requestsKey = stakingKeys.withdrawal.requests({
+    chainId,
+    account: tools.account,
+  });
   const dropClaimed = async () => {
     await queryClient.cancelQueries({ queryKey: requestsKey });
     queryClient.setQueriesData<WithdrawalRequests>(
@@ -148,7 +151,7 @@ const claimRequests = async (
   // ready again
   if (!isLanded) {
     void queryClient.invalidateQueries({
-      queryKey: [WITHDRAWAL_REQUESTS_QUERY_KEY],
+      queryKey: stakingKeys.withdrawal.requests.all,
     });
   }
   return result;

@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
 import { useMemo } from 'react';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 import {
   erc20Abi,
@@ -12,12 +12,9 @@ import {
 
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
-import {
-  publicQueryOptions,
-  useDappStatus,
-  useMainnetOnlyWagmi,
-  type PublicQuery,
-} from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import {
   GGV_TELLER_ABI,
@@ -26,7 +23,6 @@ import {
   getGGVTellerContract,
   getGGVVaultContract,
 } from '../../contracts';
-import { GGV_QUERY_SCOPE } from '../../consts';
 
 import type { GGVWithdrawStoppedReason } from '../types';
 
@@ -119,7 +115,7 @@ export const withBulkWithdrawPermission = (
 export const publicGGVBulkWithdrawalStateQuery = (
   publicClient: PublicClient,
 ): PublicQuery<GGVBulkWithdrawalStateData> => ({
-  queryKey: [GGV_QUERY_SCOPE, 'bulk-withdrawal-state'],
+  queryKey: earnKeys.ggv.bulkWithdrawState(),
   queryFn: () => fetchGGVBulkWithdrawalState(publicClient),
 });
 
@@ -129,22 +125,21 @@ export const ggvBulkWithdrawPermissionQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [
-      GGV_QUERY_SCOPE,
-      'bulk-withdraw-permission',
-      { address },
-    ] as const,
-    queryFn: () => {
-      invariant(address, 'needs an account');
-      const teller = getGGVTellerContract(publicClient);
-      const authority = getGGVAuthorityContract(publicClient);
+    queryKey: address
+      ? earnKeys.ggv.bulkWithdrawPermission({ account: address })
+      : earnKeys.ggv.bulkWithdrawPermission.all,
+    queryFn: address
+      ? () => {
+          const teller = getGGVTellerContract(publicClient);
+          const authority = getGGVAuthorityContract(publicClient);
 
-      return authority.read.canCall([
-        address,
-        teller.address,
-        BULK_WITHDRAW_SELECTOR,
-      ]);
-    },
+          return authority.read.canCall([
+            address,
+            teller.address,
+            BULK_WITHDRAW_SELECTOR,
+          ]);
+        }
+      : skipToken,
   });
 
 export const useGGVBulkWithdrawalState = () => {
@@ -154,11 +149,10 @@ export const useGGVBulkWithdrawalState = () => {
   const stateQuery = useQuery(
     publicQueryOptions(publicGGVBulkWithdrawalStateQuery(publicClientMainnet)),
   );
-  const permissionQuery = useQuery({
-    ...ggvBulkWithdrawPermissionQueryOptions(publicClientMainnet, address),
-    // No placeholder data. The previous data is the permission of another account.
-    enabled: !!address,
-  });
+  // No placeholder data. The previous data is the permission of another account.
+  const permissionQuery = useQuery(
+    ggvBulkWithdrawPermissionQueryOptions(publicClientMainnet, address),
+  );
 
   const canCall = permissionQuery.data;
   // With a wallet, the state is complete only with the account check

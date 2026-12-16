@@ -2,6 +2,7 @@ export {
   cachedRead,
   getClient,
   getTokenAddressOrThrow,
+  getL1ChainOf,
   readAllowance,
   readIsSmartAccount,
   readMaxTxCost,
@@ -9,7 +10,6 @@ export {
   readTokenBalance,
   type SpendBalances,
 } from './chain-reads/chain-reads';
-export { NO_RATE } from './chain-reads/rates';
 export {
   type ShareTotals,
   shareTotalsQuery,
@@ -17,7 +17,6 @@ export {
   wstethBySteth,
 } from './chain-reads/share-rate';
 export {
-  holdingsRateChainId,
   readStethHoldings,
   toStethHoldings,
 } from './chain-reads/steth-holdings';

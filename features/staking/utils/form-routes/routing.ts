@@ -6,7 +6,7 @@ import { useConfig } from 'wagmi';
 import { runGuardedSubmit } from 'shared/transaction-stage-modal';
 import { useFormControllerRetry } from 'shared/hook-form/form-controller';
 import { weiToEth } from 'utils/weiToEth';
-import { publicQueryOptions } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
 
 import { useStakeFeatureState } from '../feature-switch';
 import {
@@ -81,10 +81,11 @@ export type FormRouting<S extends FormRouteSpec> = {
     route: FormRoute<S>,
     pair: S['pair'],
   ) => ReturnType<typeof routeWalletContextQueryOptions> | null;
+  /** null for a route whose quote needs no read */
   publicRateQueryOptions: (
     route: FormRoute<S>,
     pair: S['pair'],
-  ) => ReturnType<typeof publicQueryOptions>;
+  ) => (ReturnType<typeof publicQueryOptions> & { enabled: boolean }) | null;
   /** null for a route without a status */
   publicStatusQueryOptions: (
     route: FormRoute<S>,
@@ -216,12 +217,17 @@ export const useFormRouting = <S extends FormRouteSpec, TWalletEnvironment>(
       getPublicDeps,
       walletContextQueryOptions: (route, pair) => {
         const deps = blockedReasonOf(route, pair) ? null : getWalletDeps(pair);
-        return deps ? routeWalletContextQueryOptions(name, route, deps) : null;
+        return deps
+          ? routeWalletContextQueryOptions({ form: name, route, pair, deps })
+          : null;
       },
-      publicRateQueryOptions: (route, pair) => ({
-        ...publicQueryOptions(route.publicRateQuery(getPublicDeps(pair))),
-        enabled: !blockedReasonOf(route, pair),
-      }),
+      publicRateQueryOptions: (route, pair) =>
+        route.publicRateQuery
+          ? {
+              ...publicQueryOptions(route.publicRateQuery(getPublicDeps(pair))),
+              enabled: !blockedReasonOf(route, pair),
+            }
+          : null,
       publicStatusQueryOptions: (route, pair) =>
         route.publicStatusQuery
           ? {

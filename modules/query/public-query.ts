@@ -1,4 +1,4 @@
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from './strategies';
 
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
@@ -17,19 +17,13 @@ export type PublicQuery<T> = {
   strategy?: PublicQueryStrategy;
 };
 
-/** the cache key of a public read; a prefix of it refetches all reads under it */
-export const publicQueryKey = (queryKey: QueryKey): QueryKey => [
-  'public',
-  ...queryKey,
-];
-
 /** polled while shown */
 export const publicQueryOptions = <T>({
   queryKey,
   queryFn,
   strategy = STRATEGY_LAZY,
 }: PublicQuery<T>) => ({
-  queryKey: publicQueryKey(queryKey),
+  queryKey,
   queryFn,
   ...strategy,
 });

@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import {
   type Address,
   encodeAbiParameters,
@@ -12,10 +11,11 @@ import {
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
 import { standardFetcher } from 'utils/standardFetcher';
 
 import { getGGVQueueContract, getGGVVaultContract } from '../../contracts';
-import { GGV_QUERY_SCOPE, GGV_STATS_ORIGIN } from '../../consts';
+import { GGV_STATS_ORIGIN } from '../../consts';
 import { WQ_API_RESPONSE_SCHEMA, type WQApiResponse } from '../types';
 
 export type GGVWithdrawalRequestsResponse = ReturnType<
@@ -109,50 +109,51 @@ const ggvWithdrawalRequestsQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [GGV_QUERY_SCOPE, 'withdrawal-requests', { address }] as const,
-    queryFn: async () => {
-      invariant(address, 'needs an account');
+    queryKey: address
+      ? earnKeys.ggv.withdrawRequests({ account: address })
+      : earnKeys.ggv.withdrawRequests.all,
+    queryFn: address
+      ? async () => {
+          const vault = getGGVVaultContract(publicClientMainnet);
+          const wstethAddress = getTokenAddress(
+            publicClientMainnet.chain!.id,
+            TOKENS.wsteth,
+          );
+          const queue = getGGVQueueContract(publicClientMainnet);
 
-      const vault = getGGVVaultContract(publicClientMainnet);
-      const wstethAddress = getTokenAddress(
-        publicClientMainnet.chain!.id,
-        TOKENS.wsteth,
-      );
-      const queue = getGGVQueueContract(publicClientMainnet);
+          const url = `${GGV_STATS_ORIGIN}/boringQueue/ethereum/${vault.address}/${address}?string_values=true`;
 
-      const url = `${GGV_STATS_ORIGIN}/boringQueue/ethereum/${vault.address}/${address}?string_values=true`;
+          const response = WQ_API_RESPONSE_SCHEMA.parse(
+            await standardFetcher<unknown>(url),
+          );
 
-      const response = WQ_API_RESPONSE_SCHEMA.parse(
-        await standardFetcher<unknown>(url),
-      );
+          const requests = transformAPIResponse(response);
 
-      const requests = transformAPIResponse(response);
+          // filter out non-wsteth requests
+          requests.openRequests = requests.openRequests.filter((request) =>
+            isAddressEqual(request.wantToken, wstethAddress!),
+          );
+          requests.fulfilledRequests = requests.fulfilledRequests.filter(
+            ({ request }) => isAddressEqual(request.wantToken, wstethAddress!),
+          );
 
-      // filter out non-wsteth requests
-      requests.openRequests = requests.openRequests.filter((request) =>
-        isAddressEqual(request.wantToken, wstethAddress!),
-      );
-      requests.fulfilledRequests = requests.fulfilledRequests.filter(
-        ({ request }) => isAddressEqual(request.wantToken, wstethAddress!),
-      );
+          // filter out requests that don't exist on chain
+          const existingRequestIds = await queue.read.getRequestIds();
+          const existingRequestIdsSet = new Set(existingRequestIds);
+          requests.openRequests = requests.openRequests.filter((request) =>
+            existingRequestIdsSet.has(getRequestId(request)),
+          );
 
-      // filter out requests that don't exist on chain
-      const existingRequestIds = await queue.read.getRequestIds();
-      const existingRequestIdsSet = new Set(existingRequestIds);
-      requests.openRequests = requests.openRequests.filter((request) =>
-        existingRequestIdsSet.has(getRequestId(request)),
-      );
-
-      return { requests };
-    },
+          return { requests };
+        }
+      : skipToken,
   });
 
 export const useGGVWithdrawalRequests = () => {
   const { address } = useDappStatus();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
-  return useQuery({
-    ...ggvWithdrawalRequestsQueryOptions(publicClientMainnet, address),
-    enabled: !!address,
-  });
+  return useQuery(
+    ggvWithdrawalRequestsQueryOptions(publicClientMainnet, address),
+  );
 };

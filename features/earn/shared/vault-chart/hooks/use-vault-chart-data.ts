@@ -1,16 +1,15 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { formatUnits } from 'viem';
 
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { publicQueryOptions } from 'modules/web3';
+import { STRATEGY_CONSTANT } from 'modules/query';
 import { useEthUsd } from 'shared/hooks/use-eth-usd';
 import { unixTimestampToMs } from 'utils/unix-timestamp-to-ms';
+import { earnKeys } from 'features/earn/query-keys';
 import { useEthVaultStats } from 'features/earn/vault-eth/hooks/use-vault-stats';
 import { useUsdVaultStats } from 'features/earn/vault-usd/hooks/use-vault-stats';
 
 import { fetchMetavaultChartData } from '../apy-data/metavault-apy';
-import { METAVAULT_QUERY_SCOPE } from '../consts';
 import { isChartTimestampMs } from '../utils';
 
 import type { Address } from 'viem';
@@ -42,23 +41,15 @@ export const useMetavaultChartData = ({
     isError,
     isPlaceholderData,
   } = useQuery({
-    ...publicQueryOptions({
-      queryKey: [
-        METAVAULT_QUERY_SCOPE,
-        'chart-data',
-        vaultAddress,
-        fromTimestamp,
-      ],
-      queryFn: async () => {
-        if (!vaultAddress) return null;
-
-        return fetchMetavaultChartData(vaultAddress, fromTimestamp);
-      },
-      strategy: STRATEGY_CONSTANT,
-    }),
+    queryKey: vaultAddress
+      ? earnKeys.charts.metavault({ vault: vaultAddress, fromTimestamp })
+      : earnKeys.charts.metavault.all,
+    queryFn: vaultAddress
+      ? () => fetchMetavaultChartData(vaultAddress, fromTimestamp)
+      : skipToken,
+    ...STRATEGY_CONSTANT,
     // Keep the old range on screen while a longer range loads
     placeholderData: keepPreviousData,
-    enabled: !!vaultAddress,
   });
 
   // ETH price is used to show a USD equivalent in the TVL tooltip for ETH vaults.

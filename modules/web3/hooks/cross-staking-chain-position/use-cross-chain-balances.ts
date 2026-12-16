@@ -1,9 +1,10 @@
 import { useCallback, useMemo } from 'react';
 import invariant from 'tiny-invariant';
 import {
+  skipToken,
   useQueries,
   useQueryClient,
-  type QueryKey,
+  type QueryClient,
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { erc20Abi, type Address } from 'viem';
@@ -12,7 +13,10 @@ import { getPublicClient } from 'wagmi/actions';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
+import { BALANCE_READ_META } from 'modules/query';
+import { web3Keys } from 'modules/web3/query-keys';
 
+import { readEthBalance } from '../../utils/eth-balance';
 import { useDappChain } from '../../web3-provider/dapp-chain';
 import { getPositionSlots, type PositionSlot } from './token-list';
 import type { PositionConverters } from './use-position-converters';
@@ -33,22 +37,28 @@ export type CrossStakingChainPosition = {
 
 type BalanceReadResult = (bigint | undefined)[];
 
+type BalanceReadClients = {
+  queryClient: QueryClient;
+  wagmiConfig: Config;
+};
+
 const readSlotBalance = (
-  wagmiConfig: Config,
+  { queryClient, wagmiConfig }: BalanceReadClients,
   slot: PositionSlot,
   account: Address,
 ) => {
-  const client = getPublicClient(wagmiConfig, { chainId: slot.chainId });
-  invariant(client, `No public client for chain ${slot.chainId}`);
-
-  return slot.token === TOKENS.eth
-    ? client.getBalance({ address: account })
-    : client.readContract({
-        address: slot.tokenAddress,
-        abi: erc20Abi,
-        functionName: 'balanceOf',
-        args: [account],
-      });
+  const { chainId } = slot;
+  if (slot.token === TOKENS.eth) {
+    return readEthBalance({ queryClient, wagmiConfig, chainId, account });
+  }
+  const client = getPublicClient(wagmiConfig, { chainId });
+  invariant(client, `No public client for chain ${chainId}`);
+  return client.readContract({
+    address: slot.tokenAddress,
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [account],
+  });
 };
 
 /**
@@ -61,13 +71,13 @@ const readSlotBalance = (
  * Only a pass where every read fails rejects, so the query can retry.
  */
 const readBalances = async (
-  wagmiConfig: Config,
+  clients: BalanceReadClients,
   slots: readonly PositionSlot[],
   account: Address,
   previous?: BalanceReadResult,
 ): Promise<BalanceReadResult> => {
   const settled = await Promise.allSettled(
-    slots.map((slot) => readSlotBalance(wagmiConfig, slot, account)),
+    slots.map((slot) => readSlotBalance(clients, slot, account)),
   );
 
   const failure = settled.find((read) => read.status === 'rejected');
@@ -104,9 +114,6 @@ const OTHER_CHAIN_STALE_MS = 5 * 60 * 1000;
  * succeeded (a whole chain included) is dropped rather than shown as zero.
  * Tokens come in chain/token config order; sorting is a view concern of
  * the caller. `data` waits for every chain's first read.
- *
- * The keys sit under `['balance']`, so tx flows that refresh account reads
- * (ACCOUNT_READ_QUERY_KEYS) refresh the position too.
  */
 export const useCrossChainBalances = ({
   toEth,
@@ -168,24 +175,23 @@ export const useCrossChainBalances = ({
 
   return useQueries({
     queries: chainSlots.map(({ chainId, slots }) => {
-      const queryKey: QueryKey = [
-        'balance',
-        'cross-staking-chain-position',
-        { account: address, chainId },
-      ];
+      const queryKey = web3Keys.crossChainPosition({
+        account: address,
+        chainId,
+      });
       const isActive = chainId === activeChainId;
       return {
         queryKey,
-        enabled: !!address,
-        queryFn: () => {
-          invariant(address, 'Account is required');
-          return readBalances(
-            wagmiConfig,
-            slots,
-            address,
-            queryClient.getQueryData<BalanceReadResult>(queryKey),
-          );
-        },
+        queryFn: address
+          ? () =>
+              readBalances(
+                { queryClient, wagmiConfig },
+                slots,
+                address,
+                queryClient.getQueryData<BalanceReadResult>(queryKey),
+              )
+          : skipToken,
+        meta: BALANCE_READ_META,
         staleTime: isActive ? ACTIVE_CHAIN_POLLING_MS : OTHER_CHAIN_STALE_MS,
         refetchInterval: isActive ? ACTIVE_CHAIN_POLLING_MS : false,
       };

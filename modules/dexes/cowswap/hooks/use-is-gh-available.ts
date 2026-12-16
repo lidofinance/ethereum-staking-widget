@@ -1,20 +1,22 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
-import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
+import { skipToken, useQuery } from '@tanstack/react-query';
+
+import { STRATEGY_IMMUTABLE } from 'modules/query';
+import { dexesKeys } from 'modules/dexes/query-keys';
 
 // false without a published list: the self-hosted one is pinned
 export const useIsGhAvailable = (list: string | undefined) => {
   const { data: isGithubAvailable = true } = useQuery({
-    queryKey: ['dex-token-list-availability', list],
-    enabled: !!list,
+    queryKey: list
+      ? dexesKeys.cowswap.tokenListAvailability({ url: list })
+      : dexesKeys.cowswap.tokenListAvailability.all,
     ...STRATEGY_IMMUTABLE,
     placeholderData: true,
-    queryFn: () => {
-      invariant(list, 'token list availability query needs a list url');
-      return fetch(list, { method: 'HEAD' })
-        .then((res) => res.ok)
-        .catch(() => false);
-    },
+    queryFn: list
+      ? () =>
+          fetch(list, { method: 'HEAD' })
+            .then((res) => res.ok)
+            .catch(() => false)
+      : skipToken,
   });
 
   return !!list && isGithubAvailable;

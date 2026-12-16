@@ -2,11 +2,8 @@ import { useMemo, type PropsWithChildren } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 
-import {
-  readPublicQuery,
-  useDappStatus,
-  useMainnetOnlyWagmi,
-} from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { readPublicQuery } from 'modules/query';
 import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
 import {
   FormControllerProvider,

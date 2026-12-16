@@ -14,10 +14,4 @@ export {
   isContractCode,
   type CapabilitiesByChain,
 } from './capabilities';
-export {
-  publicQueryKey,
-  publicQueryOptions,
-  readFreshPublicQuery,
-  readPublicQuery,
-  type PublicQuery,
-} from './public-query';
+export { readEthBalance } from './eth-balance';

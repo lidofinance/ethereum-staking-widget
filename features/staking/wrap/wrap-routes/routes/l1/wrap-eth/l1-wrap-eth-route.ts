@@ -12,7 +12,7 @@ import {
   type WrapEthContext,
   isEthLike,
 } from '../../../../../utils';
-import { readBalanceOut, routeContextKeyDeps } from '../../shared';
+import { readBalanceOut } from '../../shared';
 import { submitL1WrapEth } from './submit';
 
 import type { WrapRoute } from '../../../types';
@@ -49,7 +49,6 @@ export const l1WrapEthRoute: WrapRoute<L1WrapEthContext, ShareTotals> = {
   // the ETH is staked on the way
 
   walletContextQuery: (deps) => ({
-    contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: async () => {
       const [context, balanceOut] = await Promise.all([
         readWrapEthContext(deps),

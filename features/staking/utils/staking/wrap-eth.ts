@@ -11,7 +11,7 @@ import {
   validAmount,
 } from 'shared/validation';
 import { getTokenSymbol } from 'utils/get-token-symbol';
-import { readFreshPublicQuery } from 'modules/web3';
+import { readFreshPublicQuery } from 'modules/query';
 
 import {
   readIsSmartAccount,
@@ -65,7 +65,7 @@ export const readWrapEthContext = async ({
       ? config.WRAP_ETH_GASLIMIT_FALLBACK + WETH_UNWRAP_GAS_LIMIT
       : config.WRAP_ETH_GASLIMIT_FALLBACK;
   const [balances, stakeLimit, gasCost, isSmartAccount] = await Promise.all([
-    readSpendBalances(wagmiConfig, tokenIn, account),
+    readSpendBalances({ queryClient, wagmiConfig, tokenIn, account }),
     readFreshPublicQuery(
       queryClient,
       stakeLimitStatusQuery({ wagmiConfig, tokenIn }),

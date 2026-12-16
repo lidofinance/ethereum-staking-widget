@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useWatch } from 'react-hook-form';
 import { formatEther } from 'viem';
 
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
 import { useDebouncedValue } from 'shared/hooks';
 import { FetcherError } from 'utils/fetcherError';
 import { standardFetcher } from 'utils/standardFetcher';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { useStakeFeatureState } from '../../utils';
 
@@ -32,12 +33,10 @@ const useWaitingDays = (amount: bigint | null, chainId: number) => {
   const apiUrl = getWqApiUrl(chainId);
   const { isDisabled } = useStakeFeatureState('withdrawals');
   return useQuery({
-    queryKey: [
-      'staking',
-      'withdrawal-waiting-time',
+    queryKey: stakingKeys.withdrawal.waitingTime({
       chainId,
-      debouncedAmount?.toString(),
-    ],
+      amount: debouncedAmount?.toString(),
+    }),
     // withdrawals off remotely: no reads
     enabled: !!apiUrl && !isDisabled,
     ...STRATEGY_LAZY,

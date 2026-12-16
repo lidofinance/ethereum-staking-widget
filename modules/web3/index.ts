@@ -12,3 +12,4 @@ export * from './hooks';
 export * from './utils';
 export * from './fees';
 export * from './web3-provider';
+export { web3Keys } from './query-keys';

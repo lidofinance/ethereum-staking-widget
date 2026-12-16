@@ -1,16 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 
-import {
-  publicQueryOptions,
-  useDappStatus,
-  useMainnetOnlyWagmi,
-} from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { useDVVAvailable } from '../../hooks/use-dvv-available';
 import { getDVVVaultContract } from '../../contracts';
-import { DVV_QUERY_SCOPE } from '../../consts';
 
 export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
@@ -24,11 +21,9 @@ export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
 
   const query = useQuery({
     ...publicQueryOptions({
-      queryKey: [
-        DVV_QUERY_SCOPE,
-        'preview-withdrawal',
-        { amount: isEnabled ? debouncedAmount?.toString() : null },
-      ],
+      queryKey: earnKeys.dvv.previewWithdraw({
+        amount: isEnabled ? debouncedAmount?.toString() : null,
+      }),
       queryFn: async () => {
         const vault = getDVVVaultContract(publicClientMainnet);
 

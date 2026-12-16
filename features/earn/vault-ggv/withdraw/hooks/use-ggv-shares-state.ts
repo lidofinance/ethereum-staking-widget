@@ -1,11 +1,10 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getGGVTellerContract } from '../../contracts';
 import { useGGVAvailable } from '../../hooks/use-ggv-available';
-import { GGV_QUERY_SCOPE } from '../../consts';
 
 import type { Address, PublicClient } from 'viem';
 
@@ -14,26 +13,29 @@ export const ggvUserShareStateQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [GGV_QUERY_SCOPE, 'share-state', { address }] as const,
-    queryFn: async () => {
-      invariant(address);
-      const teller = getGGVTellerContract(publicClientMainnet);
-      const [
-        denyFrom,
-        denyTo,
-        denyOperator,
-        permissionedOperator,
-        shareUnlockTime,
-      ] = await teller.read.beforeTransferData([address]);
+    queryKey: address
+      ? earnKeys.ggv.shareState({ account: address })
+      : earnKeys.ggv.shareState.all,
+    queryFn: address
+      ? async () => {
+          const teller = getGGVTellerContract(publicClientMainnet);
+          const [
+            denyFrom,
+            denyTo,
+            denyOperator,
+            permissionedOperator,
+            shareUnlockTime,
+          ] = await teller.read.beforeTransferData([address]);
 
-      return {
-        denyFrom,
-        denyTo,
-        denyOperator,
-        permissionedOperator,
-        shareUnlockTime,
-      };
-    },
+          return {
+            denyFrom,
+            denyTo,
+            denyOperator,
+            permissionedOperator,
+            shareUnlockTime,
+          };
+        }
+      : skipToken,
   });
 
 export const useGGVUserShareState = () => {
@@ -43,6 +45,6 @@ export const useGGVUserShareState = () => {
 
   return useQuery({
     ...ggvUserShareStateQueryOptions(publicClientMainnet, address),
-    enabled: !!address && isGGVAvailable,
+    enabled: isGGVAvailable,
   });
 };

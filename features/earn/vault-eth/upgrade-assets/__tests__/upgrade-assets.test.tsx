@@ -24,6 +24,9 @@ vi.mock('modules/web3', () => ({
   }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }));
+vi.mock('modules/mellow-meta-vaults', () => ({
+  getVaultRefetchScope: () => [],
+}));
 vi.mock('../use-upgradable-token-balances', () => ({
   useUpgradableTokenBalances: () => ({
     balances: state.balances,

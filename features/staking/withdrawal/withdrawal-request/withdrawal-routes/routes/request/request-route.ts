@@ -15,7 +15,7 @@ import {
 } from 'shared/validation';
 import { isOneOf } from 'utils/is-one-of';
 import { getTokenSymbol } from 'utils/get-token-symbol';
-import { readFreshPublicQuery, readPublicQuery } from 'modules/web3';
+import { readFreshPublicQuery, readPublicQuery } from 'modules/query';
 
 import {
   errorTexts,
@@ -107,7 +107,7 @@ export const requestRoute: WithdrawalRoute<
     const { maxRequestCount } = deps;
     const { chainId } = tokenIn;
     return {
-      contextQueryKeyDeps: [{ tokenIn, account, isAA, maxRequestCount }],
+      keyInputs: [maxRequestCount],
       queryFn: async () => {
         const [balance, limits, shareTotals, modes, allowance, isSmartAccount] =
           await Promise.all([

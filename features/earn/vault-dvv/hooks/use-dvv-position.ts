@@ -1,11 +1,10 @@
-import invariant from 'tiny-invariant';
-import { queryOptions, useQuery } from '@tanstack/react-query';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getDVVVaultContract } from '../contracts';
-import { DVV_QUERY_SCOPE } from '../consts';
 
 import type { Address, PublicClient } from 'viem';
 
@@ -15,20 +14,25 @@ export const dvvPositionQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [DVV_QUERY_SCOPE, 'position', { address }] as const,
-    queryFn: async () => {
-      invariant(address, 'needs an account');
-      const vault = getDVVVaultContract(publicClient);
+    queryKey: address
+      ? earnKeys.dvv.position({ account: address })
+      : earnKeys.dvv.position.all,
+    queryFn: address
+      ? async () => {
+          const vault = getDVVVaultContract(publicClient);
 
-      const sharesBalance = await vault.read.balanceOf([address]);
-      const wstethBalance = await vault.read.convertToAssets([sharesBalance]);
+          const sharesBalance = await vault.read.balanceOf([address]);
+          const wstethBalance = await vault.read.convertToAssets([
+            sharesBalance,
+          ]);
 
-      return {
-        sharesBalance,
-        wstethBalance,
-        dvvTokenAddress: vault.address,
-      };
-    },
+          return {
+            sharesBalance,
+            wstethBalance,
+            dvvTokenAddress: vault.address,
+          };
+        }
+      : skipToken,
   });
 
 export const useDVVPosition = () => {
@@ -39,7 +43,7 @@ export const useDVVPosition = () => {
 
   const query = useQuery({
     ...dvvPositionQueryOptions(publicClientMainnet, address),
-    enabled: isEnabled,
+    enabled: isDappActive,
   });
 
   const data = isEnabled ? query.data : undefined;

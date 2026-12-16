@@ -2,9 +2,9 @@ import { useConfig } from 'config';
 import { isSupportedL2StakingChain, type CHAIN_ID } from 'consts/chains';
 import { useDappStatus } from 'modules/web3';
 import { FaqDrawer } from 'shared/faq';
-import { useProtocolFee } from 'shared/hooks/use-protocol-fee';
 
 import { LIDO_RISKS_LEGACY_ANCHORS } from '../../faq';
+import { useProtocolFee } from '../use-protocol-fee';
 import { StakeFaqList } from './stake-faq-list';
 
 /** the staking FAQ; direct staking shows while an L2 staking chain is picked */

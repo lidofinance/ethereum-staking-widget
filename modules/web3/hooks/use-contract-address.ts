@@ -6,7 +6,8 @@ import type {
 } from '@lidofinance/lido-ethereum-sdk/common';
 import { LIDO_L2_CONTRACT_ADDRESSES } from '@lidofinance/lido-ethereum-sdk/common';
 
-import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
+import { STRATEGY_IMMUTABLE } from 'modules/query';
+import { web3Keys } from 'modules/web3/query-keys';
 
 import { useLidoSDK } from '../web3-provider/lido-sdk';
 import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
@@ -18,7 +19,11 @@ export const useContractAddress = (
   const { isL2 } = useLidoSDKL2();
 
   return useQuery<Address | null>({
-    queryKey: ['use-contract-address', core.chainId, isL2, contractName],
+    queryKey: web3Keys.contractAddress({
+      chainId: core.chainId,
+      isL2,
+      contractName,
+    }),
     enabled: !!core && !!core.chainId,
     ...STRATEGY_IMMUTABLE,
     queryFn: () => {

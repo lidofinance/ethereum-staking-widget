@@ -2,19 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 
 import {
-  publicQueryOptions,
   useCrossStakingChainPosition,
   useDappStatus,
   type CrossStakingChainPositionToken,
 } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 
-import {
-  holdingsRateChainId,
-  shareTotalsQuery,
-  toStethHoldings,
-} from '../../utils';
+import { getL1ChainOf, shareTotalsQuery, toStethHoldings } from '../../utils';
 
 type HoldingToken = typeof TOKENS.steth | typeof TOKENS.wsteth;
 
@@ -40,9 +36,7 @@ export const useStethHoldings = (): bigint | undefined => {
     tokenList: 'wrappable',
   });
   const { data: totals } = useQuery(
-    publicQueryOptions(
-      shareTotalsQuery(wagmiConfig, holdingsRateChainId(chainId)),
-    ),
+    publicQueryOptions(shareTotalsQuery(wagmiConfig, getL1ChainOf(chainId))),
   );
 
   if (!position || !totals) return undefined;

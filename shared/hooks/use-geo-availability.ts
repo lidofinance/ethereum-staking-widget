@@ -5,7 +5,8 @@ import { config, useConfig } from 'config';
 import { API_ROUTES, getApiPath } from 'consts/api';
 import { GEO_AVAILABILITY, type GeoResponse } from 'consts/geo';
 import { QA_KEYS } from 'consts/qa-keys';
-import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
+import { STRATEGY_IMMUTABLE } from 'modules/query';
+import { sharedKeys } from 'shared/query-keys';
 import { getGeoAvailability, resolveGeoAvailability } from 'utils/geo';
 import { standardFetcher } from 'utils/standardFetcher';
 
@@ -74,7 +75,7 @@ export const useGeoAvailability = (): UseGeoAvailabilityResult => {
   const { geo } = useConfig().externalConfig;
 
   const { data, fetchStatus, isPending, isError } = useQuery<GeoResponse>({
-    queryKey: ['geo-availability'],
+    queryKey: sharedKeys.geoAvailability(),
     enabled: IS_QUERY_ENABLED,
     ...STRATEGY_IMMUTABLE,
     // failing closed means a blip costs the visitor the full experience for the

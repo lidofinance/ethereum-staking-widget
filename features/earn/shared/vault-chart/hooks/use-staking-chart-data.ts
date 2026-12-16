@@ -1,10 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { publicQueryOptions } from 'modules/web3';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { fetchStakingApyData } from '../apy-data/staking-apy';
-import { STAKING_CHART_QUERY_SCOPE } from '../consts';
 
 export const useStakingChartData = (
   fromTimestamp: number,
@@ -12,7 +11,7 @@ export const useStakingChartData = (
 ) => {
   return useQuery({
     ...publicQueryOptions({
-      queryKey: [STAKING_CHART_QUERY_SCOPE, 'chart-data', fromTimestamp],
+      queryKey: earnKeys.charts.stakingApy({ fromTimestamp }),
       queryFn: () => fetchStakingApyData(fromTimestamp),
       strategy: STRATEGY_CONSTANT,
     }),

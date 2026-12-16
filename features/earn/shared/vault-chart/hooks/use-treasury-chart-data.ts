@@ -1,10 +1,9 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { publicQueryOptions } from 'modules/web3';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { fetchTreasuryChartData } from '../apy-data/treasury-apy';
-import { TREASURY_CHART_QUERY_SCOPE } from '../consts';
 
 export const useTreasuryChartData = (
   fromTimestamp: number,
@@ -12,7 +11,7 @@ export const useTreasuryChartData = (
 ) => {
   return useQuery({
     ...publicQueryOptions({
-      queryKey: [TREASURY_CHART_QUERY_SCOPE, 'chart-data', fromTimestamp],
+      queryKey: earnKeys.charts.treasuryApy({ fromTimestamp }),
       queryFn: () => fetchTreasuryChartData(fromTimestamp),
       strategy: STRATEGY_CONSTANT,
     }),

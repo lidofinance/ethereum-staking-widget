@@ -29,10 +29,7 @@ export const useDepositRequests = (): {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   const { data: collectedRequests, isLoading: isLoadingCollectedData } =
-    useQuery({
-      ...stgDepositRequestsQueryOptions(publicClientMainnet, address),
-      enabled: !!address,
-    });
+    useQuery(stgDepositRequestsQueryOptions(publicClientMainnet, address));
 
   return useMemo(() => {
     if (!collectedRequests || collectedRequests.length === 0) {

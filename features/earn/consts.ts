@@ -19,10 +19,6 @@ export const EARN_VAULTS = [
   EARN_VAULT_USD_SLUG,
 ] as const;
 
-// The first item of all EarnETH query keys. Legacy vault txs refetch it too,
-// because their tokens upgrade to EarnETH
-export const ETH_VAULT_QUERY_SCOPE = 'earn-vault-eth';
-
 export const EARN_LEGACY_VAULTS = [
   EARN_VAULT_GGV_SLUG,
   EARN_VAULT_DVV_SLUG,

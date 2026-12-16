@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { TOKENS, type Token } from 'consts/tokens';
-import { publicQueryOptions, useDappStatus } from 'modules/web3';
+import { useDappStatus } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
 import { readWithdrawQuote, type VaultQuote } from '../utils/quote';
 
 import type {
@@ -35,13 +36,11 @@ export const usePreviewWithdraw = ({
 
   const query = useQuery({
     ...publicQueryOptions({
-      queryKey: [
-        MELLOW_VAULTS_QUERY_SCOPE,
-        'preview-withdraw',
-        collector.address,
-        redeemQueue.address,
-        { amount: isEnabled ? debouncedShares?.toString() : null },
-      ],
+      queryKey: mellowMetaVaultsKeys.previewWithdraw({
+        collector: collector.address,
+        redeemQueue: redeemQueue.address,
+        amount: isEnabled ? debouncedShares?.toString() : null,
+      }),
       queryFn: async (): Promise<VaultQuote> => {
         if (!debouncedShares) return { amountIn: 0n, amountOut: 0n };
 

@@ -1,10 +1,10 @@
 import { FC, PropsWithChildren } from 'react';
 import { CookieThemeProvider } from '@lidofinance/lido-app-ui';
-import { QueryClientProvider } from '@tanstack/react-query';
 
 import { GlobalStyle } from 'styles';
 import { ConfigProvider } from 'config';
 
+import { QueryProvider } from 'modules/query';
 import { Web3Provider } from 'modules/web3';
 
 import { AppFlagProvider } from './app-flag';
@@ -13,7 +13,6 @@ import { InpageNavigationProvider } from './inpage-navigation';
 import { ExternalForbiddenRouteProvider } from './external-forbidden-route';
 import { AddressValidationProvider } from './address-validation-provider';
 import { LidoAppUiProvider } from './lido-app-ui-provider';
-import { queryClient } from './query-client';
 
 type ProvidersProps = {
   prefetchedManifest?: unknown;
@@ -23,7 +22,7 @@ export const Providers: FC<PropsWithChildren<ProvidersProps>> = ({
   children,
   prefetchedManifest,
 }) => (
-  <QueryClientProvider client={queryClient}>
+  <QueryProvider>
     <AppFlagProvider>
       <ConfigProvider prefetchedManifest={prefetchedManifest}>
         <CookieThemeProvider>
@@ -44,5 +43,5 @@ export const Providers: FC<PropsWithChildren<ProvidersProps>> = ({
         </CookieThemeProvider>
       </ConfigProvider>
     </AppFlagProvider>
-  </QueryClientProvider>
+  </QueryProvider>
 );

@@ -13,7 +13,7 @@ import {
   type WrapEthContext,
   isEthLike,
 } from '../../../../utils';
-import { isSameChain, routeContextKeyDeps } from '../shared';
+import { isSameChain } from '../shared';
 import { submitWrapEth } from './submit';
 
 import type { StakeRoute } from '../../types';
@@ -46,7 +46,6 @@ export const wrapEthRoute: StakeRoute<WrapEthContext, ShareTotals> = {
   // the ETH is staked on the way
 
   walletContextQuery: (deps) => ({
-    contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: () => readWrapEthContext(deps),
   }),
   getMaxAmount: wrapEthMaxAmount,

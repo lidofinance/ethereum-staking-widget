@@ -1,34 +1,45 @@
 import { config } from 'config';
-import { readPublicQuery } from 'modules/web3';
+import { BALANCE_READ_META, readPublicQuery } from 'modules/query';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import type { QueryClient } from '@tanstack/react-query';
 import type { FormRoute, FormRouteSpec, RoutePublicDeps } from './types';
 
-// fresh enough to validate every keystroke from cache; polled while shown
-const ROUTE_CONTEXT_STALE_TIME = config.PROVIDER_POLLING_INTERVAL;
-const ROUTE_CONTEXT_REFETCH_INTERVAL = config.PROVIDER_POLLING_INTERVAL * 2;
+// polled while shown; fresh until the next poll, so validation reads the cache
+const ROUTE_CONTEXT_POLLING_INTERVAL = config.PROVIDER_POLLING_INTERVAL * 2;
 
-/** under `['balance']`: tx flows that refresh account reads refresh it too */
+type RouteWalletContextQueryOptionsArgs<S extends FormRouteSpec, TContext> = {
+  form: string;
+  route: FormRoute<S, TContext>;
+  pair: S['pair'];
+  deps: S['walletDeps'];
+};
+
 export const routeWalletContextQueryOptions = <
   S extends FormRouteSpec,
   TContext,
->(
-  form: string,
-  route: FormRoute<S, TContext>,
-  deps: S['walletDeps'],
-) => {
-  const { contextQueryKeyDeps, queryFn } = route.walletContextQuery(deps);
+>({
+  form,
+  route,
+  pair,
+  deps,
+}: RouteWalletContextQueryOptionsArgs<S, TContext>) => {
+  const { keyInputs = [], queryFn } = route.walletContextQuery(deps);
+  const { account, isAA } = deps;
   return {
-    queryKey: [
-      'balance',
-      'staking-route',
+    queryKey: stakingKeys.route.context({
       form,
-      route.id,
-      ...contextQueryKeyDeps,
-    ],
+      route: route.id,
+      pair,
+      account,
+      isAA,
+      inputs: keyInputs,
+    }),
     queryFn,
-    staleTime: ROUTE_CONTEXT_STALE_TIME,
-    refetchInterval: ROUTE_CONTEXT_REFETCH_INTERVAL,
+    // holds the wallet's balances: refreshed after every tx
+    meta: BALANCE_READ_META,
+    staleTime: ROUTE_CONTEXT_POLLING_INTERVAL,
+    refetchInterval: ROUTE_CONTEXT_POLLING_INTERVAL,
   };
 };
 
@@ -68,14 +79,21 @@ export const createRouteRequester = <S extends FormRouteSpec>({
 }: CreateRouteRequesterArgs<S>): RouteRequester<S> => ({
   request: async (route, pair) =>
     queryClient.query(
-      routeWalletContextQueryOptions(form, route, getWalletDeps(pair)),
+      routeWalletContextQueryOptions({
+        form,
+        route,
+        pair,
+        deps: getWalletDeps(pair),
+      }),
     ),
   requestQuote: async (route, pair, amount, { fresh = false } = {}) => {
-    const rate = await readPublicQuery(
-      queryClient,
-      route.publicRateQuery(getPublicDeps(pair)),
-      fresh ? 0 : 'static',
-    );
+    const rate = route.publicRateQuery
+      ? await readPublicQuery(
+          queryClient,
+          route.publicRateQuery(getPublicDeps(pair)),
+          fresh ? 0 : 'static',
+        )
+      : null;
     return route.quote(rate, amount, pair);
   },
 });

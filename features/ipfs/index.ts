@@ -1,4 +1,7 @@
-export { IPFS_INFO_URL } from './rpc-availability-check-result-box';
+export {
+  IPFS_INFO_URL,
+  useRpcAvailability,
+} from './rpc-availability-check-result-box';
 export {
   SecurityStatusBanner,
   useRemoteVersion,

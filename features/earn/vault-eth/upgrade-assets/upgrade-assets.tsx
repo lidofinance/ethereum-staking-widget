@@ -1,17 +1,17 @@
 import { type FC, useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Tag, TextLink, Typography } from '@lidofinance/lido-app-ui';
-import { useDappStatus } from 'modules/web3';
+
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
-import { TokenDvstethIcon, TokenStrethIcon } from 'assets/earn';
-import { FormatToken } from 'shared/formatters/format-token';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { getVaultRefetchScope } from 'modules/mellow-meta-vaults/consts';
 import { QA_KEYS } from 'consts/qa-keys';
-import { overrideWithQAMockBigInt } from 'utils/qa';
+import { useDappStatus } from 'modules/web3';
+import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
+import { FormatToken } from 'shared/formatters/format-token';
 import { useReferralQueryValue } from 'shared/hooks/use-query-values-form';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { overrideWithQAMockBigInt } from 'utils/qa';
+import { earnKeys } from 'features/earn/query-keys';
 import { useEarnGeoGate } from 'features/earn/shared/hooks/use-earn-geo-gate';
 
 import {
@@ -27,7 +27,9 @@ import { ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE } from '../consts';
 import { useEthVaultDrawer } from '../drawer-context';
 import { useEthVaultAvailable } from '../hooks/use-vault-available';
 import { useEthVaultDeposit } from '../deposit/hooks';
-import { EthDepositTokenUpgradable } from '../types';
+
+import { TokenDvstethIcon, TokenStrethIcon } from 'assets/earn';
+import type { EthDepositTokenUpgradable } from '../types';
 
 const TOKEN_ICON_MAP = {
   [TOKENS.streth]: <TokenStrethIcon />,
@@ -106,7 +108,7 @@ export const UpgradeAssetsBlock: FC = () => {
           await fetchBalances().catch(() => undefined);
           // the vault position, requests and TVL
           await Promise.all(
-            getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE).map((queryKey) =>
+            getVaultRefetchScope(earnKeys.ethVault.all).map((queryKey) =>
               queryClient.refetchQueries(
                 { queryKey },
                 { cancelRefetch: true, throwOnError: false },

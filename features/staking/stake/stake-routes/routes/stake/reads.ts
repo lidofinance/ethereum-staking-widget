@@ -6,6 +6,7 @@ import type { Config } from 'wagmi';
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { ESTIMATE_AMOUNT } from 'modules/web3';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import {
   cachedRead,
@@ -24,7 +25,7 @@ export const readSubmitGasLimit = (
 ) =>
   cachedRead(
     queryClient,
-    ['staking', 'submit-gas-limit', { chainId }],
+    stakingKeys.stake.submitGasLimit({ chainId }),
     () =>
       getClient(wagmiConfig, chainId)
         .estimateGas({

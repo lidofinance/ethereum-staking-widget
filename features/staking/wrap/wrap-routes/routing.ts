@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { stakingKeys } from 'features/staking/query-keys';
+
 import {
   chainOfTokenIn,
   tokenOfTokenIn,
@@ -35,4 +37,6 @@ export const wrapRouting: FormRoutingConfig<WrapRouteSpec, WalletEnvironment> =
     toWalletDeps: withTokenInAA,
     // stETH is valued 1:1 in ETH: the quote's stETH side is the amount's value
     amountInEth: (_amount, quote) => quote?.stethAmount ?? null,
+    // wrapping ETH stakes it
+    alsoRefetchAfterSubmit: [stakingKeys.stake.limit.all],
   };

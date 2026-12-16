@@ -1,21 +1,8 @@
-import type { QueryKey } from '@tanstack/react-query';
-
 import { getPrettyChainName } from 'modules/web3';
 
 import { errorTexts } from '../../../../utils';
 
-import type {
-  WrapPublicEnvironment,
-  WrapRoutePair,
-  WrapWalletDeps,
-} from '../../types';
-
-/** a wrap route's context key deps: tokenIn, the account and AA */
-export const routeContextKeyDeps = ({
-  tokenIn,
-  account,
-  isAA,
-}: WrapWalletDeps): QueryKey => [{ tokenIn, account, isAA }];
+import type { WrapPublicEnvironment, WrapRoutePair } from '../../types';
 
 type L2UnavailableReasonArgs = WrapRoutePair & WrapPublicEnvironment;
 

@@ -6,9 +6,10 @@ import { useConfig } from 'config';
 import { getContractAddress } from 'config/networks/contract-address';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { CHAINS } from 'consts/chains';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
 import { EARN_VAULT_GGV_SLUG } from 'features/earn/consts';
-import { publicQueryOptions, useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
+import { useMainnetOnlyWagmi } from 'modules/web3';
 
 import {
   getGGVAccountantContract,
@@ -16,14 +17,13 @@ import {
   getGGVVaultContract,
 } from '../contracts';
 import { calculateGGVIncentivesAPY, getGGVApy } from '../utils';
-import { GGV_QUERY_SCOPE } from '../consts';
 
 const useGGVTvl = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   return useQuery(
     publicQueryOptions({
-      queryKey: [GGV_QUERY_SCOPE, 'stats', 'tvl'],
+      queryKey: earnKeys.ggv.stats.tvl(),
       strategy: STRATEGY_CONSTANT,
       queryFn: async () => {
         const lens = getGGVLensContract(publicClientMainnet);
@@ -70,7 +70,7 @@ export const useGGVApy = () => {
 
   return useQuery(
     publicQueryOptions({
-      queryKey: [GGV_QUERY_SCOPE, 'stats', 'apy', ggvAPYType],
+      queryKey: earnKeys.ggv.stats.apy({ apyType: ggvAPYType }),
       strategy: STRATEGY_CONSTANT,
       queryFn: async () => {
         const lens = getGGVLensContract(publicClientMainnet);

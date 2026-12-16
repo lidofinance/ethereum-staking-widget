@@ -1,14 +1,17 @@
 import { useCallback, useMemo } from 'react';
 import { WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
+
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
 import { useWithdrawClaim } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getRedeemQueueWritableContract } from '../../contracts';
+
 import type { UsdWithdrawToken } from '../../types';
-import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 
 const useUsdVaultWithdrawClaimForToken = (
   token: UsdWithdrawToken,
@@ -34,7 +37,7 @@ const useUsdVaultWithdrawClaimForToken = (
     redeemQueue,
     token: tokenSymbol,
     onRetry,
-    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.usdVault.all),
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalClaim,
   });
 };

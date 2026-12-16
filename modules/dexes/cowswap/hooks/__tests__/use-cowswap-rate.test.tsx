@@ -1,15 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { skipToken } from '@tanstack/react-query';
 
 import { getTokenAddress } from 'config/networks/token-address';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
 import { TOKENS } from 'consts/tokens';
+import { dexesKeys } from 'modules/dexes/query-keys';
 import { FetcherError } from 'utils/fetcherError';
 
 const state = vi.hoisted(() => ({
   options: undefined as any,
 }));
 
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: (options: unknown) => {
     state.options = options;
     return {};
@@ -48,7 +51,13 @@ describe('useCowswapRate', () => {
     const options = renderOptions(1);
 
     expect(options.enabled).toBe(true);
-    expect(options.queryKey).toEqual(['cowswap-rate', 1, 'steth', 'eth']);
+    expect(options.queryKey).toEqual(
+      dexesKeys.cowswap.rate({
+        chainId: 1,
+        sellToken: TOKENS.steth,
+        buyToken: TOKENS.eth,
+      }),
+    );
   });
 
   it('refetches on window focus, overriding the lazy strategy', () => {
@@ -79,12 +88,12 @@ describe('useCowswapRate', () => {
     },
   );
 
-  it('is disabled on a CoW chain without a stETH address', () => {
+  it('skips the quote on a CoW chain without a stETH address', () => {
     expect(getTokenAddress(42161, 'steth')).toBeUndefined();
     const options = renderOptions(42161);
 
-    expect(options.enabled).toBe(false);
-    expect(options.queryKey).toContain(42161);
+    expect(options.queryFn).toBe(skipToken);
+    expect(options.queryKey.at(-1)).toMatchObject({ chainId: 42161 });
   });
 
   describe('retry', () => {

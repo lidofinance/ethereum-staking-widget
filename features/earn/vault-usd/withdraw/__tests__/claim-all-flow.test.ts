@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { TransactionCallbackStage as Stage } from '@lidofinance/lido-ethereum-sdk/core';
 import { SendCallsError } from 'modules/web3/utils/errors';
+import { earnKeys } from 'features/earn/query-keys';
 import type { TxCallbackProps } from 'modules/web3/tx-flow/types';
 import type { Hash, TransactionReceipt } from 'viem';
 import type { TokenClaim } from '../claim-all-utils';
@@ -38,7 +39,7 @@ vi.mock('utils', () => ({
 }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 vi.mock('modules/mellow-meta-vaults', () => ({
-  getVaultRefetchScope: (scope: string) => [[scope]],
+  getVaultRefetchScope: (vaultScope: readonly unknown[]) => [vaultScope],
 }));
 vi.mock('../../contracts', async () => ({
   getRedeemQueueWritableContract: (
@@ -198,7 +199,7 @@ describe('sequential claims', () => {
     expect(resultOptions()).toMatchObject({ error: undefined });
     // The vault reads refresh once, after the run.
     expect(mocks.invalidate).toHaveBeenCalledWith({
-      queryKey: ['earn-vault-usd'],
+      queryKey: earnKeys.usdVault.all,
     });
   });
 

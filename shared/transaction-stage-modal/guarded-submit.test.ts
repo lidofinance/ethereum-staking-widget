@@ -1,4 +1,7 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { QueryClient } from '@tanstack/react-query';
+
+import { BALANCE_READ_META } from 'modules/query';
+
 import type { Config } from 'wagmi';
 
 const state = vi.hoisted(() => ({
@@ -59,5 +62,35 @@ describe('runGuardedSubmit analytics', () => {
     await runGuardedSubmit(options, send);
     expect(send).not.toHaveBeenCalled();
     expect(state.tracked.map(({ event }) => event)).toEqual(['stakingStart']);
+  });
+});
+
+describe('runGuardedSubmit refetch', () => {
+  it('invalidates the balance reads and the keys it is given, even after a failed run', async () => {
+    const queryClient = new QueryClient();
+    const seed = (queryKey: unknown[], meta?: Record<string, unknown>) =>
+      queryClient
+        .getQueryCache()
+        .build(queryClient, { queryKey, meta })
+        .setData(0);
+    seed(['balance', { chainId: 1 }]);
+    seed(['feature', 'balance'], BALANCE_READ_META);
+    seed(['feature', 'limit']);
+    seed(['feature', 'rate']);
+
+    await runGuardedSubmit(
+      { ...options, queryClient, alsoRefetch: [['feature', 'limit']] },
+      async () => ({ isSuccess: false }),
+    );
+
+    const invalidated = queryClient
+      .getQueryCache()
+      .findAll({ predicate: (query) => query.state.isInvalidated })
+      .map((query) => query.queryKey);
+    expect(invalidated).toEqual([
+      ['balance', { chainId: 1 }],
+      ['feature', 'balance'],
+      ['feature', 'limit'],
+    ]);
   });
 });

@@ -5,7 +5,6 @@ export {
   type DappChainType,
   type SupportedChainLabels,
 } from './chains';
-export { ACCOUNT_READ_QUERY_KEYS } from './query-keys';
 export {
   ESTIMATE_AMOUNT,
   ESTIMATE_AMOUNT_L2,

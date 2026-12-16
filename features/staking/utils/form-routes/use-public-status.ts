@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { skipToken, useQuery } from '@tanstack/react-query';
 
+import { stakingKeys } from 'features/staking/query-keys';
+
 import type { FormRouting } from './routing';
 import type { FormRoute, FormRouteSpec } from './types';
 
@@ -19,7 +21,7 @@ export const usePublicStatus = <S extends FormRouteSpec>({
   const options = route ? routing.publicStatusQueryOptions(route, pair) : null;
   const { data: status } = useQuery({
     ...options,
-    queryKey: options?.queryKey ?? ['form-route-public-status', null],
+    queryKey: options?.queryKey ?? stakingKeys.route.noStatus(),
     queryFn: options?.queryFn ?? skipToken,
   });
 

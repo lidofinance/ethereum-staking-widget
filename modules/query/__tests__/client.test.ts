@@ -2,16 +2,16 @@ import { getWalletClientQueryOptions } from 'wagmi/query';
 import { createConfig, http } from 'wagmi';
 import { mainnet } from 'viem/chains';
 
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
-
-import { queryClient } from './query-client';
+import { createQueryClient } from '../client';
+import { STRATEGY_LAZY } from '../strategies';
 
 const config = createConfig({
   chains: [mainnet],
   transports: { [mainnet.id]: http() },
 });
 
-describe('queryClient', () => {
+describe('createQueryClient', () => {
+  const queryClient = createQueryClient();
   const walletClientInterval = (status: 'success' | 'error') => {
     const options = queryClient.defaultQueryOptions(
       getWalletClientQueryOptions(config, { chainId: mainnet.id }),

@@ -1,5 +1,7 @@
 import { skipToken, useQuery } from '@tanstack/react-query';
 
+import { stakingKeys } from 'features/staking/query-keys';
+
 import type { FormRouting } from './routing';
 import type { FormRoute, FormRouteSpec } from './types';
 
@@ -12,7 +14,7 @@ export const useRouteContext = <S extends FormRouteSpec>(
   const options = route ? routing.walletContextQueryOptions(route, pair) : null;
   const context = useQuery({
     ...options,
-    queryKey: options?.queryKey ?? ['form-route-context', null],
+    queryKey: options?.queryKey ?? stakingKeys.route.context.all,
     queryFn: options?.queryFn ?? skipToken,
   });
 

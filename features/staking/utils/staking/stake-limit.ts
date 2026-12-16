@@ -6,12 +6,13 @@ import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
 import type { LimitLevel } from 'types';
 import { getTokenSymbol } from 'utils/get-token-symbol';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { getClient, getTokenAddressOrThrow } from '../chain-reads';
 import { errorTexts } from '../error-texts';
 
 import type { TokenOnChain } from 'utils/token-on-chain';
-import type { PublicQuery } from 'modules/web3';
+import type { PublicQuery } from 'modules/query';
 import type { Config } from 'wagmi';
 import type { AmountCheck } from 'shared/validation';
 
@@ -107,7 +108,7 @@ export const stakeLimitStatusQuery = ({
   wagmiConfig,
   tokenIn,
 }: StakeLimitPublicDeps): PublicQuery<StakeLimitInfo> => ({
-  queryKey: ['stake-limit', tokenIn.chainId],
+  queryKey: stakingKeys.stake.limit({ chainId: tokenIn.chainId }),
   queryFn: () => readStakeLimitInfo(wagmiConfig, tokenIn.chainId),
 });
 

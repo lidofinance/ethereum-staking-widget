@@ -19,6 +19,8 @@ import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { getErrorMessage, ErrorMessage } from 'utils';
 import type { AsyncRedeemQueueWritableContract } from 'modules/mellow-meta-vaults/types/contracts';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getRedeemQueueWritableContract } from '../../contracts';
 import {
   getClaimStepId,
@@ -27,7 +29,6 @@ import {
   type UsdVaultWithdrawClaimAmount,
 } from '../claim-all-utils';
 import { groupUsdWithdrawRequestsByToken } from '../utils';
-import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 import { claimAllModalStages } from './claim-all-modal-stages';
 import { useUsdVaultWithdrawRequests } from './use-withdraw-requests';
 
@@ -98,7 +99,7 @@ export const useUsdVaultWithdrawClaimAll = () => {
       dispatch: tools.dispatchTransactionModal,
       chainId: core.chainId,
     });
-    const refetchScope = getVaultRefetchScope(USD_VAULT_QUERY_SCOPE);
+    const refetchScope = getVaultRefetchScope(earnKeys.usdVault.all);
 
     setIsClaiming(true);
 

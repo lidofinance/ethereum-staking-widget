@@ -15,7 +15,6 @@ import {
   type SpendBalances,
 } from '../../../../utils';
 import { readBalanceOut } from './reads';
-import { routeContextKeyDeps } from './route-helpers';
 
 import type { FeeEstimateTx } from 'modules/web3';
 import type { WrapWalletDeps, WrapRoutePair } from '../../types';
@@ -39,12 +38,11 @@ export const tokenConvertContextQuery = (
   deps: WrapWalletDeps,
   { gasLimit, estimateTx }: TokenConvertGas,
 ) => ({
-  contextQueryKeyDeps: routeContextKeyDeps(deps),
   queryFn: async (): Promise<TokenConvertContext> => {
     const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
     const { chainId } = tokenIn;
     const [balances, gasCost, isSmartAccount, balanceOut] = await Promise.all([
-      readSpendBalances(wagmiConfig, tokenIn, account),
+      readSpendBalances({ queryClient, wagmiConfig, tokenIn, account }),
       readMaxTxCost({
         queryClient,
         wagmiConfig,

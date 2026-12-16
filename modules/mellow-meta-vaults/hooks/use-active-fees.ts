@@ -2,23 +2,24 @@ import { useQuery } from '@tanstack/react-query';
 import { getContract } from 'viem';
 import invariant from 'tiny-invariant';
 
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT } from 'modules/query';
 import { useMainnetOnlyWagmi } from 'modules/web3';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
 
 import { FEE_MANAGER_ABI } from '../abi';
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import { VaultContract } from '../types/contracts';
 import { formatActiveFees } from '../utils/format-fee-d6';
 
-export const useActiveFees = ({ vault }: { vault: VaultContract }) => {
+import type { VaultContract } from '../types/contracts';
+
+type UseActiveFeesArgs = {
+  vault: VaultContract;
+};
+
+export const useActiveFees = ({ vault }: UseActiveFeesArgs) => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   const query = useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'active-fees',
-      vault.address,
-    ] as const,
+    queryKey: mellowMetaVaultsKeys.activeFees({ vault: vault.address }),
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       invariant(publicClientMainnet, 'Public client is not available');
