@@ -1,5 +1,7 @@
+import { Stack, StatItem, downQuery } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
-import { StatItem, downQuery } from '@lidofinance/lido-app-ui';
+
+import { MOBILE_MEDIA } from 'styles/constants';
 
 import { EarnCard } from '../../earn-card';
 import { VaultVisual } from '../../vault-visual';
@@ -13,50 +15,20 @@ export const HeroCard = styled(EarnCard)`
   }
 `;
 
-export const HeroBody = styled.div`
-  display: flex;
-  align-items: center;
-  gap: var(--lido-app-ui-space-32);
+export const HeroBody = styled(Stack)`
   width: 100%;
   padding: var(--lido-app-ui-space-32);
-  box-sizing: border-box;
 
-  @media ${downQuery('lg')} {
-    align-items: stretch;
-  }
-
-  @media ${downQuery('sm')} {
-    flex-direction: column-reverse;
-    gap: 0;
+  ${MOBILE_MEDIA} {
     padding: 0;
   }
 `;
 
-export const HeroContent = styled.div`
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--lido-app-ui-space-20);
-  min-width: 0;
-
-  @media ${downQuery('sm')} {
-    gap: var(--lido-app-ui-space-24);
+export const HeroContent = styled(Stack)`
+  ${MOBILE_MEDIA} {
     padding: var(--lido-app-ui-space-20) var(--lido-app-ui-space-20)
       var(--lido-app-ui-space-24);
   }
-`;
-
-export const HeroHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--lido-app-ui-space-8);
-`;
-
-export const HeroTitleRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lido-app-ui-space-8) var(--lido-app-ui-space-16);
 `;
 
 export const HeroTitle = styled.h1`
@@ -66,7 +38,7 @@ export const HeroTitle = styled.h1`
   line-height: var(--lido-app-ui-line-height-h1);
   letter-spacing: var(--lido-app-ui-letter-spacing-h1);
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     font-size: var(--lido-app-ui-font-size-h2);
     font-weight: var(--lido-app-ui-font-weight-medium);
     line-height: var(--lido-app-ui-line-height-h2);
@@ -81,16 +53,11 @@ export const HeroDescription = styled.p`
   line-height: var(--lido-app-ui-line-height-label);
   letter-spacing: var(--lido-app-ui-letter-spacing-label);
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     font-size: var(--lido-app-ui-font-size-body);
     line-height: var(--lido-app-ui-line-height-body);
     letter-spacing: var(--lido-app-ui-letter-spacing-body);
   }
-`;
-
-export const HeroStatsRow = styled.div`
-  display: flex;
-  gap: var(--lido-app-ui-space-32);
 `;
 
 export const HeroStat = styled(StatItem)`
@@ -112,7 +79,7 @@ export const HeroVisual = styled(VaultVisual)`
     height: auto;
   }
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     flex-basis: auto;
     height: ${ICON_SIZE_MOBILE}px;
   }

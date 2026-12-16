@@ -16,7 +16,7 @@ export const VaultCardDVV = () => {
       urlSlug={EARN_VAULT_DVV_SLUG}
       tvl={tvl}
       isLoading={isLoading}
-      illustration={<VaultDvvIcon />}
+      illustration={VaultDvvIcon}
       linkCallback={() => {
         trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyDeposit);
       }}

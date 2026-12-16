@@ -40,13 +40,16 @@ export const routeWalletContextQueryOptions = <
     meta: BALANCE_READ_META,
     staleTime: ROUTE_CONTEXT_POLLING_INTERVAL,
     refetchInterval: ROUTE_CONTEXT_POLLING_INTERVAL,
+    // the next poll is the retry: validation and submit join a poll in
+    // flight, and must wait for one read, not a chain of retries
+    retry: false,
   };
 };
 
 export type RouteRequester<S extends FormRouteSpec> = {
   /**
-   * from cache while fresh; rejects when the read fails (a poll in flight it
-   * joins, after the poll's retries) or there is no account
+   * from cache while fresh; rejects when the read fails (its own or the poll
+   * in flight it joins) or there is no account
    */
   request<TContext>(
     route: FormRoute<S, TContext>,

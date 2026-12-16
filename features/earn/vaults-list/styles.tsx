@@ -1,13 +1,12 @@
+import { Stack, Typography } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
-import { downQuery } from '@lidofinance/lido-app-ui';
+
+import { MOBILE_MEDIA } from 'styles/constants';
 
 const CARDS_MAX_WIDTH = 800;
 const PAGE_MAX_WIDTH = 1000;
 
-export const ListRoot = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+export const ListRoot = styled(Stack)`
   width: 100%;
   max-width: ${PAGE_MAX_WIDTH}px;
   margin: 0 auto;
@@ -15,19 +14,20 @@ export const ListRoot = styled.div`
   color: var(--lido-app-ui-color-text-default);
 `;
 
-export const Hero = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--lido-app-ui-space-8);
+export const Hero = styled(Stack)`
   padding-top: var(--lido-app-ui-space-32);
   text-align: center;
   text-wrap: balance;
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     padding-top: var(--lido-app-ui-space-24);
+  }
+`;
 
-    & > h1 {
+// h1 on desktop, h2 sizes on mobile
+export const HeroTitle = styled(Typography)`
+  ${MOBILE_MEDIA} {
+    && {
       font-size: var(--lido-app-ui-font-size-h2);
       line-height: var(--lido-app-ui-line-height-h2);
       letter-spacing: var(--lido-app-ui-letter-spacing-h2);
@@ -35,16 +35,12 @@ export const Hero = styled.div`
   }
 `;
 
-export const CardsColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--lido-app-ui-space-24);
+export const CardsColumn = styled(Stack)`
   width: 100%;
   max-width: ${CARDS_MAX_WIDTH}px;
   padding-top: var(--lido-app-ui-space-32);
 
-  @media ${downQuery('sm')} {
-    gap: var(--lido-app-ui-space-16);
+  ${MOBILE_MEDIA} {
     padding-top: var(--lido-app-ui-space-24);
   }
 `;
@@ -54,20 +50,12 @@ export const LegacyVaults = styled.div`
   border-radius: var(--lido-app-ui-border-radius-lg);
   background: var(--lido-app-ui-color-background-default);
 
-  // Work around an Accordion bug in lido-app-ui 2.0.0: collapsed content adds page scroll.
-  // Clip the content wrapper without relying on generated CSS class names.
-  > div > button[aria-expanded] + div {
-    overflow: hidden;
-  }
-
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     padding: var(--lido-app-ui-space-8) var(--lido-app-ui-space-16);
   }
 `;
 
-export const LegacyVaultsList = styled.div`
-  display: flex;
-  flex-direction: column;
+export const LegacyVaultsList = styled(Stack)`
   // the Accordion body adds 24px below; the last row padding is enough
   margin-bottom: calc(-1 * var(--lido-app-ui-space-24));
   color: var(--lido-app-ui-color-text-default);

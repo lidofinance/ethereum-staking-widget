@@ -16,7 +16,7 @@ export const VaultCardSTG = () => {
       urlSlug={EARN_VAULT_STG_SLUG}
       tvl={totalTvlUsd}
       isLoading={isLoading}
-      illustration={<VaultStgIcon />}
+      illustration={VaultStgIcon}
       linkCallback={() => {
         trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyDeposit);
       }}

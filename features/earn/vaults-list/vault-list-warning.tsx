@@ -1,6 +1,8 @@
-import { ReactNode } from 'react';
+import { MessageBox, TextLink } from '@lidofinance/lido-app-ui';
+
 import { X_URL } from 'consts/external-links';
-import { VaultWarning } from 'features/earn/shared/vault-warning';
+
+import type { ReactNode } from 'react';
 
 type VaultListWarningProps = {
   warningText?: ReactNode;
@@ -10,12 +12,12 @@ export const VaultListWarning = ({ warningText }: VaultListWarningProps) => {
   if (!warningText) return null;
 
   return (
-    <VaultWarning>
+    <MessageBox variant="warning" dataTestId={{ root: 'vault-warning' }}>
       {warningText} Follow{' '}
-      <a href={X_URL} target="_blank" rel="noreferrer">
+      <TextLink size="inherit" href={X_URL}>
         Lido on X
-      </a>{' '}
+      </TextLink>{' '}
       for the latest updates.
-    </VaultWarning>
+    </MessageBox>
   );
 };

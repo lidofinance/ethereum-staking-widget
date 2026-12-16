@@ -1,45 +1,46 @@
-import type { ReactNode } from 'react';
 import {
-  Button,
   DataListRow,
   Hidden,
   Skeleton,
+  Stack,
   Tooltip,
   Typography,
 } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
 import { LocalLink } from 'shared/components/local-link';
-import { EARN_PATH } from 'consts/urls';
-import { EARN_VAULT_DEPOSIT_SLUG } from 'features/earn/consts';
 import { FormatPercent } from 'shared/formatters/format-percent';
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 import { FormatToken } from 'shared/formatters/format-token';
+import { EARN_PATH } from 'consts/urls';
+import { EARN_VAULT_DEPOSIT_SLUG } from 'features/earn/consts';
 import { getTokenDecimals } from 'utils/token-decimals';
-import { VaultCardGeoCta } from './vault-card-geo-cta';
-import { shouldShowApxUpdateTooltip } from '../../shared/apy-update-tooltip-text';
-import { ProtectedBadge } from '../../shared/protected-badge';
-import type { VaultVisualVariant } from '../../shared/vault-visual';
 
+import { shouldShowApxUpdateTooltip } from '../../shared/apy-update-tooltip-text';
+import { GEO_LIMITED_CARD_TEXT } from '../../shared/geo-notice';
+import { ProtectedBadge } from '../../shared/protected-badge';
 import {
   CardRoot,
   CardOverlayLink,
   CardBody,
   CardContent,
-  CardHeader,
-  CardTitle,
   CardTitleText,
   Interactive,
   CardStats,
   CardStatItem,
   CardDataList,
   StatValueTrigger,
-  CardCta,
+  CardActionSlot,
+  CardCtaButton,
+  CardGeoNotice,
   CardWarning,
   CardVisual,
   ICON_SIZE,
   ICON_SIZE_MOBILE,
 } from './styles';
+
+import type { ReactNode } from 'react';
+import type { VaultVisualVariant } from '../../shared/vault-visual';
 
 type VaultStats = {
   tvl?: number | null;
@@ -169,20 +170,20 @@ export const VaultCard = ({
   }
 
   const cta = (
-    <CardCta data-testid="vault-button">
-      <Button
+    <CardActionSlot data-testid="vault-button">
+      <CardCtaButton
         href={depositHref}
         onClick={depositLinkCallback}
         size="big"
         variant="primary"
       >
         {ctaLabel}
-      </Button>
-    </CardCta>
+      </CardCtaButton>
+    </CardActionSlot>
   );
 
   return (
-    <CardRoot padding={0} gap={0} data-testid={`${urlSlug}-vault-card`}>
+    <CardRoot padding={0} gap={0} clip data-testid={`${urlSlug}-vault-card`}>
       <CardOverlayLink
         as={LocalLink}
         href={depositHref}
@@ -190,24 +191,33 @@ export const VaultCard = ({
         data-testid="open-vault-btn"
         aria-label={title}
       />
-      <CardBody>
-        <CardContent>
-          <CardHeader>
-            <CardTitle>
+      <CardBody
+        direction={{ base: 'row', smDown: 'column-reverse' }}
+        gap={{ base: 32, smDown: 0 }}
+      >
+        <CardContent gap={{ base: 32, smDown: 24 }} grow>
+          <Stack gap={8}>
+            <Stack
+              direction="row"
+              align="center"
+              rowGap={8}
+              columnGap={{ base: 20, smDown: 12 }}
+              wrap
+            >
               <CardTitleText data-testid="vaultTitle">{title}</CardTitleText>
               {protectedBadgeTooltipText && (
                 <Interactive>
                   <ProtectedBadge tooltip={protectedBadgeTooltipText} />
                 </Interactive>
               )}
-            </CardTitle>
+            </Stack>
             <Typography variant="bodyLarge" data-testid="vault-description">
               {description}
             </Typography>
-          </CardHeader>
+          </Stack>
 
           <Hidden below="sm" as="div">
-            <CardStats>
+            <CardStats direction="row" rowGap={16} columnGap={32} wrap>
               {statEntries.map(
                 ({ key, label, info, value, valueTestId, isLoading }) => (
                   <CardStatItem
@@ -262,7 +272,11 @@ export const VaultCard = ({
           </Hidden>
 
           {warning && <CardWarning>{warning}</CardWarning>}
-          {isGeoGated ? <VaultCardGeoCta>{cta}</VaultCardGeoCta> : cta}
+          {isGeoGated ? (
+            <CardGeoNotice limitedText={GEO_LIMITED_CARD_TEXT} fallback={cta} />
+          ) : (
+            cta
+          )}
         </CardContent>
 
         {illustration && (

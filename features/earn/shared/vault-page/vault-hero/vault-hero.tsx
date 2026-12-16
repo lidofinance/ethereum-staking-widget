@@ -1,8 +1,6 @@
-import type { ReactNode } from 'react';
+import { Stack } from '@lidofinance/lido-app-ui';
 
 import { ProtectedBadge } from '../../protected-badge';
-import type { VaultVisualVariant } from '../../vault-visual';
-import type { VaultApx, VaultTvl } from '../types';
 import { ICON_SIZE, ICON_SIZE_MOBILE } from './consts';
 import { HeroStats } from './hero-stats';
 import {
@@ -10,11 +8,13 @@ import {
   HeroCard,
   HeroContent,
   HeroDescription,
-  HeroHeader,
   HeroTitle,
-  HeroTitleRow,
   HeroVisual,
 } from './styles';
+
+import type { ReactNode } from 'react';
+import type { VaultVisualVariant } from '../../vault-visual';
+import type { VaultApx, VaultTvl } from '../types';
 
 type VaultHeroProps = {
   title: string;
@@ -36,19 +36,23 @@ export const VaultHero = ({
   tvl,
 }: VaultHeroProps) => (
   <HeroCard padding={0} gap={0} clip data-testid="vault-hero">
-    <HeroBody>
-      <HeroContent>
-        <HeroHeader>
-          <HeroTitleRow>
+    <HeroBody
+      direction={{ base: 'row', smDown: 'column-reverse' }}
+      align={{ base: 'center', lgDown: 'stretch' }}
+      gap={{ base: 32, smDown: 0 }}
+    >
+      <HeroContent gap={{ base: 20, smDown: 24 }} grow>
+        <Stack gap={8}>
+          <Stack direction="row" align="center" rowGap={8} columnGap={16} wrap>
             <HeroTitle data-testid="vault-title">{title}</HeroTitle>
             {protectedBadgeTooltip && (
               <ProtectedBadge tooltip={protectedBadgeTooltip} />
             )}
-          </HeroTitleRow>
+          </Stack>
           <HeroDescription data-testid="vault-description">
             {description}
           </HeroDescription>
-        </HeroHeader>
+        </Stack>
 
         <HeroStats apx={apx} tvl={tvl} />
       </HeroContent>

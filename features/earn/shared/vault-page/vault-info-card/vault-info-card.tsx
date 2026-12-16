@@ -2,11 +2,13 @@ import {
   DataListRow,
   Divider,
   IconLink,
+  Stack,
   TextLink,
 } from '@lidofinance/lido-app-ui';
 
 import { EarnCard, EarnCardTitle } from '../../earn-card';
-import { InfoBody, InfoList, Links } from './styles';
+import { InfoList } from './styles';
+
 import type { VaultInfoLink, VaultInfoRow } from './types';
 
 type VaultInfoCardProps = {
@@ -18,7 +20,7 @@ type VaultInfoCardProps = {
 export const VaultInfoCard = ({ title, rows, links }: VaultInfoCardProps) => (
   <EarnCard align="stretch" gap={24} data-testid="strategy-info">
     <EarnCardTitle>{title}</EarnCardTitle>
-    <InfoBody>
+    <Stack gap={16}>
       <InfoList flush>
         {rows.map(({ label, value, info }) => (
           <DataListRow
@@ -31,7 +33,7 @@ export const VaultInfoCard = ({ title, rows, links }: VaultInfoCardProps) => (
         ))}
       </InfoList>
       <Divider />
-      <Links>
+      <Stack direction="row" rowGap={8} columnGap={24} wrap>
         {links.map(({ label, href, testId }) => (
           <TextLink
             key={href}
@@ -42,7 +44,7 @@ export const VaultInfoCard = ({ title, rows, links }: VaultInfoCardProps) => (
             {label}
           </TextLink>
         ))}
-      </Links>
-    </InfoBody>
+      </Stack>
+    </Stack>
   </EarnCard>
 );

@@ -1,14 +1,8 @@
-import type { ComponentProps, ReactNode } from 'react';
-import styled from 'styled-components';
-import { Card, Typography } from '@lidofinance/lido-app-ui';
+import { Card, Typography, type CardProps } from '@lidofinance/lido-app-ui';
 
-// TODO: update when fixed in lido-app-ui
-// The design uses radius xl (32px) for the page cards; the library Card has lg (20px).
-export const EarnCard = styled(Card)`
-  && {
-    border-radius: var(--lido-app-ui-border-radius-xl);
-  }
-`;
+import type { ComponentProps, ReactNode } from 'react';
+
+export const EarnCard = (props: CardProps) => <Card radius="xl" {...props} />;
 
 type EarnCardTitleProps = Omit<ComponentProps<typeof Typography>, 'variant'> & {
   children: ReactNode;

@@ -26,6 +26,7 @@ import { VaultsListFaqDrawer } from './faq-drawer';
 import {
   ListRoot,
   Hero,
+  HeroTitle,
   CardsColumn,
   LegacyVaults,
   LegacyVaultsList,
@@ -50,9 +51,9 @@ export const EarnVaultsList = () => {
 
   return (
     <>
-      <ListRoot data-testid="earn-vaults-list">
-        <Hero>
-          <Typography variant="h1">Earn, powered by Lido</Typography>
+      <ListRoot align="center" data-testid="earn-vaults-list">
+        <Hero align="center" gap={8}>
+          <HeroTitle variant="h1">Earn, powered by Lido</HeroTitle>
           <Typography variant="body" color="secondary">
             Deploy ETH and USD stablecoins into DeFi vaults
             for&nbsp;on&#8209;chain rewards through the world&apos;s leading
@@ -74,7 +75,7 @@ export const EarnVaultsList = () => {
           </Button>
         </Hero>
 
-        <CardsColumn>
+        <CardsColumn gap={{ base: 24, smDown: 16 }}>
           <EarnInfoBanner />
           <SmartSuggest />
 

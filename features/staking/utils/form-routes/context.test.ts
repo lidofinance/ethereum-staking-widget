@@ -181,16 +181,18 @@ describe('createRouteRequester.request', () => {
       deps: buildWalletDeps(pair),
     });
 
-  // what a mounted form polls with: the observer's retries
+  // the browser's defaults: React Query retries 3 times there, not on a server
+  const createBrowserQueryClient = () =>
+    new QueryClient({ defaultOptions: { queries: { retry: 3 } } });
+
+  // what a mounted form polls with
   const startPoll = (queryClient: QueryClient, route: FormRoute<TestSpec>) =>
-    new QueryObserver(queryClient, {
-      ...contextQueryOptions(route),
-      retry: 2,
-      retryDelay: 10,
-    }).subscribe(() => {});
+    new QueryObserver(queryClient, contextQueryOptions(route)).subscribe(
+      () => {},
+    );
 
   it('joins the poll in flight', async () => {
-    const queryClient = new QueryClient();
+    const queryClient = createBrowserQueryClient();
     const { route, readContext } = createContextRoute(['context']);
     const stopPoll = startPoll(queryClient, route);
 
@@ -201,41 +203,37 @@ describe('createRouteRequester.request', () => {
     stopPoll();
   });
 
-  it('waits through the poll it joined: a retry that works resolves it', async () => {
-    const queryClient = new QueryClient();
-    const { route, readContext } = createContextRoute([
-      new Error('rpc'),
-      'context',
-    ]);
-    const stopPoll = startPoll(queryClient, route);
+  it('fails with the poll it joined after its one read: the next poll is the retry', async () => {
+    vi.useFakeTimers();
+    try {
+      const queryClient = createBrowserQueryClient();
+      const failure = new Error('rpc');
+      const { route, readContext } = createContextRoute([
+        failure,
+        failure,
+        failure,
+        failure,
+      ]);
+      const stopPoll = startPoll(queryClient, route);
 
-    await expect(
-      createRequester(queryClient).request(route, pair),
-    ).resolves.toBe('context');
-    expect(readContext).toHaveBeenCalledTimes(2);
-    stopPoll();
-  });
-
-  it('fails with the poll it joined, once the poll errors after its retries', async () => {
-    const queryClient = new QueryClient();
-    const failure = new Error('rpc');
-    const { route, readContext } = createContextRoute([
-      failure,
-      failure,
-      failure,
-    ]);
-    const stopPoll = startPoll(queryClient, route);
-
-    await expect(
-      createRequester(queryClient).request(route, pair),
-    ).rejects.toBe(failure);
-    expect(readContext).toHaveBeenCalledTimes(3);
-    // the observer sees the error, so the next read that works re-validates
-    expect(
-      queryClient.getQueryState(contextQueryOptions(route).queryKey)?.status,
-    ).toBe('error');
-    stopPoll();
-    queryClient.clear();
+      const request = createRequester(queryClient).request(route, pair);
+      const settled = request.then(
+        () => 'resolved',
+        (error: unknown) => error,
+      );
+      // no retry delay passes
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(Promise.race([settled, 'pending'])).resolves.toBe(failure);
+      expect(readContext).toHaveBeenCalledTimes(1);
+      // the observer sees the error, so the next read that works re-validates
+      expect(
+        queryClient.getQueryState(contextQueryOptions(route).queryKey)?.status,
+      ).toBe('error');
+      stopPoll();
+      queryClient.clear();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('fails when its own read fails', async () => {
