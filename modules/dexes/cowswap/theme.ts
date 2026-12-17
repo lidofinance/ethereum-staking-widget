@@ -1,5 +1,5 @@
 import { CowSwapWidgetPalette } from '@cowprotocol/widget-react';
-import { arbitrum, base, linea, mainnet } from 'viem/chains';
+import { arbitrum, base, mainnet } from 'viem/chains';
 import { themeDark, themeLight } from '@lidofinance/lido-ui';
 
 export const cowSwapThemeDark: CowSwapWidgetPalette = {
@@ -52,7 +52,7 @@ const chainStyle = ({
 });
 
 // widget colors per network from the design (Widget UI Guide, "Swap - Networks"); the dark `paper` is picked so the
-// derived input color matches the design. Linea is sampled from a mockup, TODO: exact values
+// derived input color matches the design
 export const CHAIN_WIDGET_STYLE: Record<
   number,
   Record<'light' | 'dark', ChainWidgetStyle>
@@ -76,13 +76,6 @@ export const CHAIN_WIDGET_STYLE: Record<
     dark: {
       card: 'linear-gradient(180deg, #155B83 0%, #2B4A86 100%)',
       paper: '#1C3750',
-    },
-  }),
-  [linea.id]: chainStyle({
-    light: { card: 'linear-gradient(180deg, #B2DDF2 0%, #99DAF8 100%)' },
-    dark: {
-      card: 'linear-gradient(180deg, #436CB1 0%, #382482 100%)',
-      paper: '#29254C',
     },
   }),
 };

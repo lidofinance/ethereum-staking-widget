@@ -322,3 +322,102 @@ describe('createCowswapProfile', () => {
     ).toThrow(`no default pair on chain ${arbitrum.id}`);
   });
 });
+
+describe('prioritizedTokens', () => {
+  const withPrioritized = (
+    prioritizedTokens: CowswapProfileConfig['prioritizedTokens'],
+  ) => createCowswapProfile({ ...TEST_PROFILE_CONFIG, prioritizedTokens });
+
+  it('is empty by default', () => {
+    expect(TEST_PROFILE.prioritizedTokens).toEqual({});
+    expect(withPrioritized([]).prioritizedTokens).toEqual({});
+  });
+
+  it('keeps config order and lowercases addresses', () => {
+    const { prioritizedTokens } = withPrioritized([
+      { key: 'usdc' },
+      { key: 'lido' },
+      { key: 'wbtc' },
+      { key: 'wsteth' },
+    ]);
+
+    expect(prioritizedTokens[mainnet.id]).toEqual([
+      lower(c.usdc),
+      lower(c.lido),
+      lower(c.wbtc),
+      lower(c.wsteth),
+    ]);
+    for (const address of prioritizedTokens[mainnet.id]) {
+      expect(address).toBe(address.toLowerCase());
+    }
+  });
+
+  it('keeps the token only on listed chains', () => {
+    const { prioritizedTokens } = withPrioritized([
+      { key: 'lido', chainIds: [mainnet.id] },
+      { key: 'wsteth', chainIds: [sepolia.id] },
+      { key: 'weth' },
+    ]);
+
+    expect(prioritizedTokens[mainnet.id]).toEqual([
+      lower(c.lido),
+      lower(c.weth),
+    ]);
+    expect(prioritizedTokens[sepolia.id]).toEqual([
+      lower(s.wsteth),
+      lower(s.weth),
+    ]);
+  });
+
+  it('skips a token without an address on the network', () => {
+    const { prioritizedTokens } = withPrioritized([
+      { key: 'usdc' },
+      { key: 'weth' },
+    ]);
+
+    expect(s).not.toHaveProperty('usdc');
+    expect(prioritizedTokens[mainnet.id]).toEqual([
+      lower(c.usdc),
+      lower(c.weth),
+    ]);
+    expect(prioritizedTokens[sepolia.id]).toEqual([lower(s.weth)]);
+  });
+
+  it('omits networks with no prioritized tokens', () => {
+    const { prioritizedTokens } = withPrioritized([
+      { key: 'usdc', chainIds: [mainnet.id] },
+    ]);
+
+    expect(Object.keys(prioritizedTokens)).toEqual([String(mainnet.id)]);
+    expect(prioritizedTokens[sepolia.id]).toBeUndefined();
+  });
+
+  it('omits networks excluded by chainIds', () => {
+    const { prioritizedTokens } = withPrioritized([
+      { key: 'lido', chainIds: [137] },
+    ]);
+
+    expect(prioritizedTokens).toEqual({});
+  });
+
+  it.each([
+    ['a duplicate key', [{ key: 'lido' }, { key: 'lido' }]],
+    ['eth', [{ key: 'eth' }]],
+  ] as const)('throws for %s', (_, tokens) => {
+    expect(() => withPrioritized(tokens)).toThrow(
+      'CoW Swap profile has invalid prioritized tokens',
+    );
+  });
+
+  it('throws for a key outside sell and buy tokens', () => {
+    expect(() =>
+      createCowswapProfile({
+        ...TEST_PROFILE_CONFIG,
+        buyTokens: TEST_PROFILE_CONFIG.buyTokens.filter(
+          ({ key }) => key !== 'ldo',
+        ),
+        prioritizedTokens: [{ key: 'ldo' }],
+      }),
+    ).toThrow('CoW Swap profile has invalid prioritized tokens');
+  });
+});

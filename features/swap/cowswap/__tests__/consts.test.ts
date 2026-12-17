@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { type Address, ethAddress } from 'viem';
-import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, mainnet, sepolia } from 'viem/chains';
 
 import mainnetNetwork from 'networks/mainnet.json';
 import arbitrumNetwork from 'networks/l2/arbitrum.json';
@@ -120,12 +120,9 @@ describe('SWAP_COWSWAP_PROFILE', () => {
   });
 
   // no partner fee recipient in config, see ADR 0006
-  it.each([
-    ['linea', linea.id],
-    ['sepolia', sepolia.id],
-  ])('keeps %s disabled', (_, chainId) => {
-    expect(COWSWAP_NETWORKS[chainId]).toBeDefined();
-    expect(profile.getNetworkTxConfig(chainId)).toBeUndefined();
+  it('keeps sepolia disabled', () => {
+    expect(COWSWAP_NETWORKS[sepolia.id]).toBeDefined();
+    expect(profile.getNetworkTxConfig(sepolia.id)).toBeUndefined();
   });
 
   it.each([
@@ -235,5 +232,39 @@ describe('SWAP_COWSWAP_PROFILE', () => {
       sell: 'ETH',
       buy: lower(buyToken),
     });
+  });
+
+  it('prioritizes tokens per network in display order', () => {
+    const a = arbitrumNetwork.contracts;
+    const b = baseNetwork.contracts;
+
+    expect(profile.prioritizedTokens).toEqual({
+      [mainnet.id]: [
+        c.lido,
+        c.wsteth,
+        c.weth,
+        c.usdc,
+        c.usds,
+        c.usdt,
+        c.wbtc,
+        c.ldo,
+      ].map(lower),
+      [arbitrum.id]: [a.L2wstETH, a.weth, a.usdc, a.usds, a.usdt, a.wbtc].map(
+        lower,
+      ),
+      // no WBTC on Base
+      [base.id]: [b.L2wstETH, b.weth, b.usdc, b.usds, b.usdt].map(lower),
+    });
+  });
+
+  it('prioritizes stETH and LDO on mainnet only', () => {
+    const { prioritizedTokens } = profile;
+
+    expect(prioritizedTokens[mainnet.id]).toContain(lower(c.lido));
+    expect(prioritizedTokens[mainnet.id]).toContain(lower(c.ldo));
+    for (const chainId of [arbitrum.id, base.id]) {
+      expect(prioritizedTokens[chainId]).not.toContain(lower(c.lido));
+      expect(prioritizedTokens[chainId]).not.toContain(lower(c.ldo));
+    }
   });
 });
