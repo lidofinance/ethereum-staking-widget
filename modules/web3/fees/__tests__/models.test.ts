@@ -1,22 +1,24 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Address, Hex } from 'viem';
-
-vi.mock('viem/op-stack', () => ({ estimateL1Fee: vi.fn() }));
-vi.mock('config/networks/contract-address', () => ({
-  getContractAddress: vi.fn(),
-}));
-
 import { estimateL1Fee } from 'viem/op-stack';
+
 import { getContractAddress } from 'config/networks/contract-address';
 import { CHAINS } from 'config/chains';
+
 import { composeMaxTxCost, getFeeModel } from '../estimate';
-import type { GasFeeModel } from '../model';
 import { FEE_MODELS } from '../models';
 import {
   OP_STACK_GAS_PRICE_ORACLE_ADDRESS,
   getOpStackL1Fee,
 } from '../models/op-stack';
+
+import type { Address, Hex } from 'viem';
+import type { GasFeeModel } from '../model';
 import type { FeeClient } from '../types';
+
+vi.mock('viem/op-stack', () => ({ estimateL1Fee: vi.fn() }));
+vi.mock('config/networks/contract-address', () => ({
+  getContractAddress: vi.fn(),
+}));
 
 describe('FEE_MODELS', () => {
   it('defines every model under its own name', () => {

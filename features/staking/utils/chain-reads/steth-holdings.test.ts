@@ -1,10 +1,11 @@
 import { zeroAddress } from 'viem';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CrossStakingChainPositionToken } from 'modules/web3';
 import { TOKENS } from 'consts/tokens';
 
-import { findHeldBalance } from './held-balance';
+import { findHeldBalance } from './steth-holdings';
+
+import type { CrossStakingChainPositionToken } from 'modules/web3';
 
 // an L2 with wstETH and no L2 stETH
 const WSTETH_ONLY_CHAIN = 1001;

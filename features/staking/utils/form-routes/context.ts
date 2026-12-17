@@ -1,8 +1,13 @@
 import { config } from 'config';
-import { BALANCE_READ_META, readPublicQuery } from 'modules/query';
+import {
+  BALANCE_READ_META,
+  publicQueryOptions,
+  readPublicQuery,
+} from 'modules/query';
 import { stakingKeys } from 'features/staking/query-keys';
 
 import type { QueryClient } from '@tanstack/react-query';
+import type { PublicQuery } from 'modules/query';
 import type { FormRoute, FormRouteSpec, RoutePublicDeps } from './types';
 
 // polled while shown; fresh until the next poll, so validation reads the cache
@@ -45,6 +50,14 @@ export const routeWalletContextQueryOptions = <
     retry: false,
   };
 };
+
+/** a route's public status, polled while shown */
+export const routeStatusQueryOptions = <T>(query: PublicQuery<T>) => ({
+  ...publicQueryOptions(query),
+  // the wallet context's fresh read of the status joins a poll in flight and
+  // must wait for one read; that context's next poll is the retry
+  retry: false,
+});
 
 export type RouteRequester<S extends FormRouteSpec> = {
   /**

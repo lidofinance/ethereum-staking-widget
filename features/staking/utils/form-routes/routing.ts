@@ -11,6 +11,7 @@ import { publicQueryOptions } from 'modules/query';
 import { useStakeFeatureState } from '../feature-switch';
 import {
   createRouteRequester,
+  routeStatusQueryOptions,
   routeWalletContextQueryOptions,
   type RouteRequester,
 } from './context';
@@ -90,7 +91,8 @@ export type FormRouting<S extends FormRouteSpec> = {
   publicStatusQueryOptions: (
     route: FormRoute<S>,
     pair: S['pair'],
-  ) => (ReturnType<typeof publicQueryOptions> & { enabled: boolean }) | null;
+  ) =>
+    (ReturnType<typeof routeStatusQueryOptions> & { enabled: boolean }) | null;
   getPublicDeps: (pair: S['pair']) => RoutePublicDeps<S>;
   amountInEth: (
     amount: bigint | null,
@@ -231,7 +233,7 @@ export const useFormRouting = <S extends FormRouteSpec, TWalletEnvironment>(
       publicStatusQueryOptions: (route, pair) =>
         route.publicStatusQuery
           ? {
-              ...publicQueryOptions(
+              ...routeStatusQueryOptions(
                 route.publicStatusQuery(getPublicDeps(pair)),
               ),
               enabled: !blockedReasonOf(route, pair),

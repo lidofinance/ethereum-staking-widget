@@ -150,8 +150,7 @@ export const QA_MOCK_GROUPS: QaMockGroup[] = [
       {
         key: QA_KEYS.stakeLimitFullInfo,
         label: 'getStakeLimitFullInfo mock',
-        description:
-          'JSON, e.g. {"isStakingPaused":false,"isStakingLimitSet":true,"currentStakeLimit":"100","maxStakeLimit":"150"} (ETH units)',
+        description: 'JSON, e.g. {"currentStakeLimit":"100"} (ETH units)',
         type: 'json',
       },
     ],
