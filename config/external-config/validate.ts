@@ -1,5 +1,6 @@
 import { CHAINS, type CHAIN_ID } from 'config/chains';
 import { z } from 'zod';
+import { LendPolicySchema } from 'features/lend/access/policy';
 
 import type { Product } from './product-names';
 
@@ -465,13 +466,13 @@ const SwitchOnlyProductSchema = z.preprocess(
   z.object({ disabled: z.boolean().catch(false) }),
 );
 
-// Lend is a link out of the dApp, a promo: off unless the manifest turns it
-// on, with the nav's NEW badge
+// A malformed internal policy must not affect the external link or other products.
 const LendProductSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({
     disabled: z.boolean().catch(true),
     showNew: z.boolean().catch(false),
+    internal: LendPolicySchema.optional().catch(undefined),
   }),
 );
 

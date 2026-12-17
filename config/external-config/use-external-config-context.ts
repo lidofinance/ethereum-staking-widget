@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
@@ -35,6 +36,8 @@ export const useExternalConfigContext = (
   const productsUrlState = useProductsUrlState();
   // useIsLedgerLive without the connector check: Wagmi is not mounted here yet
   const isLedgerLive = useAppFlag() === 'ledger-live';
+  const [searchParams] = useSearchParams();
+  const isLedgerLaunch = searchParams.get('app') === 'ledger-live';
 
   const manifestKey = getConfiguredManifestKey();
   const fallbackData = useFallbackManifestEntry(
@@ -84,8 +87,31 @@ export const useExternalConfigContext = (
     // QA overlay wins over fetched data; runtime overrides below (earn
     // disable) still apply on top of it. Read once per mount — changes
     // require a reload, same contract as the other QA mocks.
-    const { config: cleanConfig, ...rest } =
-      getQaMockManifestEntry() ?? queryResult.data ?? fallbackData;
+    const qaEntry = getQaMockManifestEntry();
+    const { config: sourceConfig, ...rest } =
+      qaEntry ?? queryResult.data ?? fallbackData;
+
+    // A failed refetch retains prior data. SSI and QA can also carry a valid policy.
+    const { products } = sourceConfig;
+    const allowInternalPolicy =
+      queryResult.isSuccess &&
+      queryResult.data &&
+      !qaEntry &&
+      !config.ipfsMode &&
+      !isLedgerLaunch &&
+      !isLedgerLive &&
+      productsUrlState.products.lend.enabled &&
+      !products.lend.disabled;
+    const cleanConfig =
+      products.lend.internal && !allowInternalPolicy
+        ? {
+            ...sourceConfig,
+            products: {
+              ...products,
+              lend: { ...products.lend, internal: undefined },
+            },
+          }
+        : sourceConfig;
 
     // Products off by URL params or at runtime (Earn, Swap, Portfolio by Ledger Live) are
     // written into `products`, so Navigation and the route guard handle them like remotely
@@ -113,6 +139,7 @@ export const useExternalConfigContext = (
     fallbackData,
     isEarnDisabledByRuntimeContext,
     isLedgerLive,
+    isLedgerLaunch,
     productsUrlState,
   ]);
 };

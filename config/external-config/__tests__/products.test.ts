@@ -145,6 +145,13 @@ describe('parseProductsUrlState', () => {
     ).toEqual(['stake', 'lend']);
   });
 
+  it('keeps the promo independent of unpublished pages', () => {
+    const state = parse('?product=lend&product=lend&lend=disabled');
+    expect(state.products.lend.enabled).toBe(false);
+    expect(getHomePath(state, config())).toBe('/');
+    expect(getHomePath(parse('?product=lend'), config())).toBe('/');
+  });
+
   it('ignores Lend in `product`, it has no page', () => {
     expect(enabledProducts('?product=lend')).toEqual([
       'stake',

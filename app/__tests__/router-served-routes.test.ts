@@ -9,6 +9,7 @@ import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
 } from 'features/earn/consts';
+import { lendPath, PUBLISHED_LEND_PAGES } from 'features/lend/routing';
 import { STAKE_PATHS } from 'features/staking/routing/stake-path';
 import { APP_SHELL_ROUTES } from 'shared/app-shell-routes';
 import { EARN_VAULT_ACTIONS, ROUTE_META } from 'shared/seo';
@@ -33,6 +34,8 @@ const concreteUrls = (routerPath: string): string[] | null => {
       return EARN_VAULTS.flatMap((vault) =>
         EARN_ACTIONS.map((action) => `/earn/${vault}/${action}`),
       );
+    case 'lend/*':
+      return PUBLISHED_LEND_PAGES.map(lendPath);
     case 'portfolio/*':
       return ['/portfolio', '/portfolio/activity', '/portfolio/token/abc'];
     default:
@@ -62,10 +65,22 @@ describe('router routes served by nginx', () => {
         'earn/:vault',
         'earn/:vault/:action',
         'portfolio/*',
+        'lend/*',
         'settings',
         '*',
       ]),
     );
+  });
+
+  it('does not serve closed Lend pages or an arbitrary market shell', () => {
+    expect(concreteUrls('lend/*')).toEqual([]);
+    for (const path of [
+      '/lend',
+      '/lend/markets/eth',
+      '/lend/markets/unknown',
+    ]) {
+      expect(isServed(path)).toBe(false);
+    }
   });
 
   const urls = [
