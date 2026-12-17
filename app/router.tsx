@@ -12,6 +12,7 @@ import {
   StakingLayout,
   getLegacyRedirectUrl,
 } from 'features/staking';
+import { loadLendPage } from 'features/lend';
 import { IPFSInfoBox } from 'features/ipfs';
 
 import RouterLayout from './router-layout';
@@ -88,6 +89,7 @@ export const router = createRouter([
         path: 'portfolio/*',
         lazy: lazyRoute(() => import('./routes/portfolio')),
       },
+      { path: 'lend/*', lazy: lazyRoute(loadLendPage) },
       { path: 'settings', lazy: lazyRoute(() => import('./routes/settings')) },
       { path: '*', lazy: lazyRoute(() => import('./routes/not-found')) },
     ],
