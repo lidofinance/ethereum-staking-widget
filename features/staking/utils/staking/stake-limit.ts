@@ -16,27 +16,19 @@ import type { Config } from 'wagmi';
 import type { AmountCheck } from 'shared/validation';
 
 export type StakeLimitInfo = {
-  isStakingPaused: boolean;
-  isStakingLimitSet: boolean;
   /** 0 while paused or exhausted */
   currentStakeLimit: bigint;
-  maxStakeLimit: bigint;
 };
 
 // QA helpers: the QA_KEYS.stakeLimitFullInfo localStorage entry overrides the read, e.g.
-// {"currentStakeLimit":"0","maxStakeLimit":"150000"}
+// {"currentStakeLimit":"0"}
 const readStakeLimitMock = (): StakeLimitInfo | null => {
   if (!config.enableQaHelpers || typeof window === 'undefined') return null;
   const mock = window.localStorage.getItem(QA_KEYS.stakeLimitFullInfo);
   if (!mock) return null;
   try {
     const parsed = JSON.parse(mock);
-    return {
-      isStakingPaused: !!parsed.isStakingPaused,
-      isStakingLimitSet: parsed.isStakingLimitSet ?? true,
-      currentStakeLimit: parseEther(String(parsed.currentStakeLimit)),
-      maxStakeLimit: parseEther(String(parsed.maxStakeLimit)),
-    };
+    return { currentStakeLimit: parseEther(String(parsed.currentStakeLimit)) };
   } catch (error) {
     console.warn('[staking] stake limit mock is not valid JSON', error);
     return null;
@@ -50,25 +42,17 @@ const readStakeLimitInfo = async (
   const mock = readStakeLimitMock();
   if (mock) return mock;
 
-  const [isStakingPaused, isStakingLimitSet, currentStakeLimit, maxStakeLimit] =
-    await getClient(wagmiConfig, chainId).readContract({
-      address: getTokenAddressOrThrow(chainId, TOKENS.steth),
-      abi: StethAbi,
-      functionName: 'getStakeLimitFullInfo',
-    });
-  return {
-    isStakingPaused,
-    isStakingLimitSet,
-    currentStakeLimit,
-    maxStakeLimit,
-  };
+  const fullInfo = await getClient(wagmiConfig, chainId).readContract({
+    address: getTokenAddressOrThrow(chainId, TOKENS.steth),
+    abi: StethAbi,
+    functionName: 'getStakeLimitFullInfo',
+  });
+  // [isStakingPaused, isStakingLimitSet, currentStakeLimit, ...]
+  return { currentStakeLimit: fullInfo[2] };
 };
 
 export const withinStakeLimit =
-  (
-    { currentStakeLimit }: Pick<StakeLimitInfo, 'currentStakeLimit'>,
-    symbol: string,
-  ): AmountCheck =>
+  ({ currentStakeLimit }: StakeLimitInfo, symbol: string): AmountCheck =>
   (schema) =>
     schema
       .refine(

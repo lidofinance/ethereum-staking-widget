@@ -17,6 +17,7 @@ export {
   wstethBySteth,
 } from './chain-reads/share-rate';
 export {
+  findHeldBalance,
   readStethHoldings,
   toStethHoldings,
 } from './chain-reads/steth-holdings';

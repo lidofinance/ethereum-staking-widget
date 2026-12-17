@@ -1,6 +1,3 @@
-import type { Address } from 'viem';
-import type { Config } from 'wagmi';
-
 import { getTokenAddress } from 'config/networks/token-address';
 import { TOKENS } from 'consts/tokens';
 
@@ -10,6 +7,12 @@ import {
   stethByWsteth,
   type ShareTotals,
 } from './share-rate';
+
+import type { Address } from 'viem';
+import type { Config } from 'wagmi';
+import type { CrossStakingChainPositionToken } from 'modules/web3';
+
+type HoldingToken = typeof TOKENS.steth | typeof TOKENS.wsteth;
 
 /** stETH plus wstETH at the stETH it unwraps to */
 export const toStethHoldings = (
@@ -21,13 +24,25 @@ export const toStethHoldings = (
 // a token the chain does not have counts as none
 const readBalanceOrNone = (
   wagmiConfig: Config,
-  token: typeof TOKENS.steth | typeof TOKENS.wsteth,
+  token: HoldingToken,
   chainId: number,
   account: Address,
 ) =>
   getTokenAddress(chainId, token)
     ? readTokenBalance(wagmiConfig, { token, chainId }, account)
     : Promise.resolve(0n);
+
+/**
+ * a balance among those already read; a token the chain does not have counts
+ * as none, one it has but no balance came for is unknown
+ */
+export const findHeldBalance = (
+  tokens: readonly CrossStakingChainPositionToken[],
+  chainId: number,
+  token: HoldingToken,
+) =>
+  tokens.find((held) => held.chainId === chainId && held.token === token)
+    ?.balance ?? (getTokenAddress(chainId, token) ? undefined : 0n);
 
 /** an account's stETH holdings on a chain, wstETH counted as stETH */
 export const readStethHoldings = async (

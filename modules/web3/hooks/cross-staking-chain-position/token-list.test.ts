@@ -137,12 +137,12 @@ describe('isInTokenList', () => {
     ]);
   });
 
-  it('lido: every stETH and wstETH slot, L2 stETH included', () => {
-    const lidoSlots = getPositionSlots(chains)
+  it('steth-wsteth: every stETH and wstETH slot, L2 stETH included', () => {
+    const stethWstethSlots = getPositionSlots(chains)
       .filter(({ token }) => token === 'steth' || token === 'wsteth')
       .map(({ token, chainId }) => `${chainId}:${token}`);
 
-    expect(listed('lido', chains)).toEqual(lidoSlots);
+    expect(listed('steth-wsteth', chains)).toEqual(stethWstethSlots);
   });
 
   it('wrappable: all of L1, stETH and wstETH of L2s with stETH', () => {

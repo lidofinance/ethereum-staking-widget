@@ -3,9 +3,11 @@ import { zeroAddress } from 'viem';
 import { describe, expect, it, vi } from 'vitest';
 
 import { stakingKeys } from 'features/staking/query-keys';
+import { readFreshPublicQuery } from 'modules/query';
 
 import {
   createRouteRequester,
+  routeStatusQueryOptions,
   routeWalletContextQueryOptions,
 } from './context';
 
@@ -241,5 +243,39 @@ describe('createRouteRequester.request', () => {
     const { route } = createContextRoute([failure]);
 
     await expect(createRequester().request(route, pair)).rejects.toBe(failure);
+  });
+});
+
+describe('routeStatusQueryOptions', () => {
+  it("fails a wallet context's fresh read with the poll it joined after one read", async () => {
+    vi.useFakeTimers();
+    try {
+      const failure = new Error('rpc');
+      const readStatus = vi.fn(async () => {
+        throw failure;
+      });
+      const statusQuery = { queryKey: ['test-status'], queryFn: readStatus };
+      // the browser's defaults: React Query retries 3 times there
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: 3 } },
+      });
+      const stopPoll = new QueryObserver(
+        queryClient,
+        routeStatusQueryOptions(statusQuery),
+      ).subscribe(() => {});
+
+      const settled = readFreshPublicQuery(queryClient, statusQuery).then(
+        () => 'resolved',
+        (error: unknown) => error,
+      );
+      // no retry delay passes
+      await vi.advanceTimersByTimeAsync(0);
+      await expect(Promise.race([settled, 'pending'])).resolves.toBe(failure);
+      expect(readStatus).toHaveBeenCalledTimes(1);
+      stopPoll();
+      queryClient.clear();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -5,8 +5,12 @@ import { useCrossStakingChainPosition, useDappStatus } from 'modules/web3';
 import { publicQueryOptions } from 'modules/query';
 import { TOKENS } from 'consts/tokens';
 
-import { getL1ChainOf, shareTotalsQuery, toStethHoldings } from '../../utils';
-import { findHeldBalance } from './held-balance';
+import {
+  findHeldBalance,
+  getL1ChainOf,
+  shareTotalsQuery,
+  toStethHoldings,
+} from '../../utils';
 
 /**
  * The wallet's stETH holdings on the dapp chain, wstETH counted as stETH
@@ -17,7 +21,7 @@ export const useStethHoldings = (): bigint | undefined => {
   const wagmiConfig = useConfig();
   const { chainId } = useDappStatus();
   const { data: position } = useCrossStakingChainPosition({
-    tokenList: 'lido',
+    tokenList: 'steth-wsteth',
   });
   const { data: totals } = useQuery(
     publicQueryOptions(shareTotalsQuery(wagmiConfig, getL1ChainOf(chainId))),

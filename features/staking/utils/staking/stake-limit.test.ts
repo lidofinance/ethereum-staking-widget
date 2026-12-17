@@ -61,10 +61,7 @@ describe('withinStakeLimit', () => {
 describe('stakeLimitChecks as schema issues', () => {
   const pair = { tokenIn: { token: 'eth', chainId: 1 } } as const;
   const limit = (currentStakeLimit: bigint): StakeLimitInfo => ({
-    isStakingPaused: false,
-    isStakingLimitSet: true,
     currentStakeLimit,
-    maxStakeLimit: 100n * ONE,
   });
   const issue = (current: bigint, amount: bigint | null) =>
     firstIssue(stakeLimitChecks(limit(current), pair), amount);

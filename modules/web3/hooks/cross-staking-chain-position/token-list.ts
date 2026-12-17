@@ -35,9 +35,9 @@ export const getPositionSlots = (chainIds: readonly number[]) =>
 
 // stakable: what can be staked; staked: what staking gives you;
 // wrappable: what the wrap flows take or give, both ways; withdrawable:
-// what the withdrawal queue takes; lido: stETH and wstETH on every chain
+// what the withdrawal queue takes; steth-wsteth: both on every chain
 export type PositionTokenList =
-  'stakable' | 'staked' | 'wrappable' | 'withdrawable' | 'lido' | 'all';
+  'stakable' | 'staked' | 'wrappable' | 'withdrawable' | 'steth-wsteth' | 'all';
 
 type TokenRef = Pick<PositionSlot, 'token' | 'chainId'>;
 
@@ -47,30 +47,29 @@ const isL2 = isSupportedL2Chain;
 const isStakable = ({ token }: TokenRef) =>
   token === TOKENS.eth || token === TOKENS.weth;
 
-// L2 stETH is being deprecated: only the wrappable and lido lists keep it,
-// so holders can still unwrap and wrap it
+const isStethOrWsteth = ({ token }: TokenRef) =>
+  token === TOKENS.steth || token === TOKENS.wsteth;
+
+// L2 stETH is being deprecated: only the wrappable and steth-wsteth lists
+// keep it, so holders can still unwrap and wrap it
 const isStaked = ({ token, chainId }: TokenRef) =>
   token === TOKENS.wsteth || (token === TOKENS.steth && !isL2(chainId));
 
 // every token on L1; on an L2 only stETH <-> wstETH, where it has stETH
-const isWrappable = ({ token, chainId }: TokenRef) =>
-  !isL2(chainId) ||
-  ((token === TOKENS.steth || token === TOKENS.wsteth) &&
-    !!getTokenAddress(chainId, TOKENS.steth));
-
-const isLido = ({ token }: TokenRef) =>
-  token === TOKENS.steth || token === TOKENS.wsteth;
+const isWrappable = (ref: TokenRef) =>
+  !isL2(ref.chainId) ||
+  (isStethOrWsteth(ref) && !!getTokenAddress(ref.chainId, TOKENS.steth));
 
 // the withdrawal queue is on L1 and takes stETH and wstETH
-const isWithdrawable = ({ token, chainId }: TokenRef) =>
-  !isL2(chainId) && (token === TOKENS.steth || token === TOKENS.wsteth);
+const isWithdrawable = (ref: TokenRef) =>
+  !isL2(ref.chainId) && isStethOrWsteth(ref);
 
 const TOKEN_LISTS: Record<PositionTokenList, (ref: TokenRef) => boolean> = {
   stakable: isStakable,
   staked: isStaked,
   wrappable: isWrappable,
   withdrawable: isWithdrawable,
-  lido: isLido,
+  'steth-wsteth': isStethOrWsteth,
   all: (ref) => isStakable(ref) || isStaked(ref),
 };
 
