@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { isPublishedLendPage, lendPath, parseLendPath } from './index';
-import { LEND_MARKET_IDS } from './markets';
+import { LEND_MARKET_IDS, lendPath } from 'shared/lend-pages';
+
+import { parseLendPath } from './index';
 
 describe('Lend paths', () => {
   it.each(['catalog', ...LEND_MARKET_IDS] as const)(
-    'recognises the closed page %s',
+    'recognises the path of %s',
     (page) => {
       expect(parseLendPath(lendPath(page) + '/?product=lend#details')).toBe(
         page,
       );
-      expect(isPublishedLendPage(page)).toBe(false);
     },
   );
 

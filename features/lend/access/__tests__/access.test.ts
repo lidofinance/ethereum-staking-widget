@@ -1,7 +1,10 @@
-import { canUseLendAction, canViewLendPage, type LendProduct } from '..';
-import { makeLendPolicy } from './fixtures';
+import type { LendProductConfig } from 'config/external-config/types';
+import { makeLendPolicy } from 'shared/test-utils/lend-policy';
 
-vi.mock('features/lend/routing/pages', () => ({
+import { canUseLendAction, canViewLendPage } from '..';
+
+vi.mock('shared/lend-pages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('shared/lend-pages')>()),
   PUBLISHED_LEND_PAGES: ['catalog', 'eth', 'usdc-dejaaa'],
 }));
 
@@ -61,7 +64,7 @@ describe('Lend access', () => {
   });
 
   it('can revoke a single market or action without removing other pages', () => {
-    const partial: LendProduct = {
+    const partial: LendProductConfig = {
       ...product,
       internal: {
         ...internal,

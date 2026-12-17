@@ -9,9 +9,9 @@ import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
 } from 'features/earn/consts';
-import { lendPath, PUBLISHED_LEND_PAGES } from 'features/lend/routing';
 import { STAKE_PATHS } from 'features/staking/routing/stake-path';
 import { APP_SHELL_ROUTES } from 'shared/app-shell-routes';
+import { lendPath, PUBLISHED_LEND_PAGES } from 'shared/lend-pages';
 import { EARN_VAULT_ACTIONS, ROUTE_META } from 'shared/seo';
 import { LEGACY_STAKE_ROUTES } from 'scripts/legacy-stake-routes.mjs';
 
@@ -72,15 +72,12 @@ describe('router routes served by nginx', () => {
     );
   });
 
-  it('does not serve closed Lend pages or an arbitrary market shell', () => {
-    expect(concreteUrls('lend/*')).toEqual([]);
-    for (const path of [
-      '/lend',
-      '/lend/markets/eth',
-      '/lend/markets/unknown',
-    ]) {
-      expect(isServed(path)).toBe(false);
-    }
+  it('serves exactly the published Lend pages without a wildcard shell', () => {
+    const paths = Object.keys(ROUTE_META).filter(
+      (path) => path === '/lend' || path.startsWith('/lend/'),
+    );
+    expect(paths).toEqual(concreteUrls('lend/*'));
+    expect(isServed('/lend/markets/unknown')).toBe(false);
   });
 
   const urls = [

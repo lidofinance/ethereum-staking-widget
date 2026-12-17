@@ -1,6 +1,6 @@
 import { CHAINS, type CHAIN_ID } from 'config/chains';
 import { z } from 'zod';
-import { LendPolicySchema } from 'features/lend/access/policy';
+import { LendPolicySchema } from 'features/lend';
 
 import type { Product } from './product-names';
 

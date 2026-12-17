@@ -1,19 +1,17 @@
-import type { ManifestConfig } from 'config/external-config/types';
+import type { LendProductConfig } from 'config/external-config/types';
+import type { LendMarketId, LendPageId } from 'shared/lend-pages';
 
 import { isPublishedLendPage } from '../routing';
-import type { LendMarketId } from '../routing/markets';
 import type { LendAction } from './policy';
 
-export type LendProduct = ManifestConfig['products']['lend'];
-
 export const canViewLendPage = (
-  { disabled, internal }: LendProduct,
-  marketId?: LendMarketId,
+  { disabled, internal }: LendProductConfig,
+  page: LendPageId = 'catalog',
 ): boolean => {
   if (disabled || !internal || internal.disabled) return false;
-  if (!isPublishedLendPage(marketId ?? 'catalog')) return false;
-  if (marketId === undefined) return !internal.hideCatalog;
-  return !internal.disabledMarkets.includes(marketId);
+  if (!isPublishedLendPage(page)) return false;
+  if (page === 'catalog') return !internal.hideCatalog;
+  return !internal.disabledMarkets.includes(page);
 };
 
 type ActionRule = {
@@ -33,7 +31,7 @@ type ActionContext = {
 };
 
 export const canUseLendAction = (
-  product: LendProduct,
+  product: LendProductConfig,
   marketId: LendMarketId,
   action: LendAction,
   context: ActionContext,

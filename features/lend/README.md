@@ -6,10 +6,15 @@ are enabled in this build. A direct request for `/lend` or any market returns 40
 
 ## Publication
 
-`routing/pages.ts` lists public pages. Each entry requires a screen in
-`screens.ts`. The catalog uses `/lend` and markets use `/lend/markets/<id>`.
+[`shared/lend-pages.ts`](../../shared/lend-pages.ts) lists public pages. Each
+entry requires a screen in [`screens.ts`](./screens.ts). The catalog uses
+`/lend` and markets use `/lend/markets/<id>`.
 The catalog is the only candidate for a product home page. Without it,
 `?product=lend` retains its existing external-link behavior.
+
+The app loads the page through the `features/lend` entry point. The build
+reads [route metadata](../../shared/lend-route-meta.ts) through relative
+imports so the Vite config never loads the app or its wallet providers.
 
 The same list supplies exact static paths, page text, preview metadata and
 sitemap entries through the widget's prerender pipeline. The list applies to

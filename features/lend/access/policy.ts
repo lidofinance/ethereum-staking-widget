@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { LEND_MARKET_IDS } from '../routing/markets';
+import { LEND_MARKET_IDS } from 'shared/lend-pages';
 
 const LEND_ACTIONS = [
   'supply',

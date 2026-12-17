@@ -1,9 +1,9 @@
 import type { ParsedUrlQuery } from 'querystring';
 
-import { canViewLendPage } from 'features/lend/access';
+import { canViewLendPage } from 'features/lend';
 import { HOME_PATH } from 'consts/urls';
 
-import { isRouteDisabled, type RouteConfig } from './disabled-path';
+import type { RouteConfig } from './disabled-path';
 import {
   OPTIONAL_PRODUCTS,
   PRODUCT_PATHS,
@@ -228,7 +228,13 @@ export const getHomePath = (
 ): string => {
   const path = order
     .filter((item) => !isProductDisabled(item, config))
+    .filter(
+      (item) =>
+        item !== 'lend' ||
+        config.fetchMeta?.isPending ||
+        canViewLendPage(config.products.lend),
+    )
     .map((item) => PRODUCT_PATHS[item])
-    .find((item) => item !== null && !isRouteDisabled(item, config));
+    .find((item) => item !== null);
   return path ?? HOME_PATH;
 };

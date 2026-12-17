@@ -1,4 +1,4 @@
-import { lendPath, type LendPageId, PUBLISHED_LEND_PAGES } from './index';
+import { lendPath, type LendPageId, PUBLISHED_LEND_PAGES } from './lend-pages';
 
 const titles: Record<LendPageId, string> = {
   catalog: 'App | Lido Lend',

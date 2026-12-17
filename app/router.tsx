@@ -12,8 +12,8 @@ import {
   StakingRoute,
   getLegacyRedirectUrl,
 } from 'features/staking';
+import { loadLendPage } from 'features/lend';
 import { IPFSInfoBox } from 'features/ipfs';
-import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
 
 import RouterLayout from './router-layout';
 import { hasTrailingSlash, stripTrailingSlashLoader } from './trailing-slash';
@@ -79,15 +79,7 @@ export const router = createRouter([
         path: 'portfolio/*',
         lazy: lazyRoute(() => import('./routes/portfolio')),
       },
-      {
-        path: 'lend/*',
-        // A failed route import happens before the layout's Outlet boundary mounts.
-        lazy: lazyRoute(() =>
-          import('./routes/lend').catch(() => ({
-            default: ErrorBoundaryFallback,
-          })),
-        ),
-      },
+      { path: 'lend/*', lazy: lazyRoute(loadLendPage) },
       { path: 'settings', lazy: lazyRoute(() => import('./routes/settings')) },
       { path: '*', lazy: lazyRoute(() => import('./routes/not-found')) },
     ],

@@ -34,10 +34,10 @@ export const useExternalConfigContext = (
 ): ExternalConfig => {
   const { isEarnDisabledByRuntimeContext } = useEarnRuntimeState();
   const productsUrlState = useProductsUrlState();
-  // useIsLedgerLive without the connector check: Wagmi is not mounted here yet
-  const isLedgerLive = useAppFlag() === 'ledger-live';
   const [searchParams] = useSearchParams();
-  const isLedgerLaunch = searchParams.get('app') === 'ledger-live';
+  // Before Wagmi mounts, the URL covers the first render and the app flag survives navigation.
+  const isLedgerLive =
+    useAppFlag() === 'ledger-live' || searchParams.get('app') === 'ledger-live';
 
   const manifestKey = getConfiguredManifestKey();
   const fallbackData = useFallbackManifestEntry(
@@ -98,7 +98,6 @@ export const useExternalConfigContext = (
       queryResult.data &&
       !qaEntry &&
       !config.ipfsMode &&
-      !isLedgerLaunch &&
       !isLedgerLive &&
       productsUrlState.products.lend.enabled &&
       !products.lend.disabled;
@@ -139,7 +138,6 @@ export const useExternalConfigContext = (
     fallbackData,
     isEarnDisabledByRuntimeContext,
     isLedgerLive,
-    isLedgerLaunch,
     productsUrlState,
   ]);
 };

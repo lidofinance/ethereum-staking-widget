@@ -1,4 +1,4 @@
-import { lendRouteMeta } from '../features/lend/routing/metadata';
+import { lendRouteMeta } from './lend-route-meta';
 
 /**
  * Per-route SEO head data — framework-agnostic, pure data + serializers.

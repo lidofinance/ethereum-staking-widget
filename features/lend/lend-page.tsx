@@ -2,17 +2,15 @@ import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router';
 
 import { useConfig } from 'config';
-import { isRouteDisabled } from 'config/external-config/disabled-path';
+import { DisabledRouteGuard } from 'providers/external-forbidden-route';
 import { Loader } from 'shared/components/loader';
-import {
-  isPublishedLendPage,
-  lendPath,
-  parseLendPath,
-} from 'features/lend/routing';
-import { lendRouteMeta } from 'features/lend/routing/metadata';
-import { lendScreens } from 'features/lend/screens';
+import { lendPath } from 'shared/lend-pages';
+import { lendRouteMeta } from 'shared/lend-route-meta';
 
-import NotFoundPage from './not-found';
+import NotFoundPage from '../../app/routes/not-found';
+import { canViewLendPage } from './access';
+import { isPublishedLendPage, parseLendPath } from './routing';
+import { lendScreens } from './screens';
 
 export default function LendPage() {
   const { pathname } = useLocation();
@@ -20,7 +18,9 @@ export default function LendPage() {
   const page = parseLendPath(pathname);
   if (!page || !isPublishedLendPage(page)) return <NotFoundPage />;
   if (externalConfig.fetchMeta.isPending) return <Loader isLoading />;
-  if (isRouteDisabled(pathname, externalConfig)) return <NotFoundPage />;
+  if (!canViewLendPage(externalConfig.products.lend, page)) {
+    return <DisabledRouteGuard isDisabled>{null}</DisabledRouteGuard>;
+  }
 
   const Screen = lendScreens[page];
   if (!Screen) return <NotFoundPage />;

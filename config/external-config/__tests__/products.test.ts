@@ -7,6 +7,11 @@ import {
   withProductQuery,
 } from '../products';
 
+vi.mock('features/lend', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('features/lend')>()),
+  lendCatalogPath: null,
+}));
+
 const parse = (search: string) =>
   parseProductsUrlState([...new URLSearchParams(search).entries()]);
 
