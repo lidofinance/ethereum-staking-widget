@@ -3,8 +3,8 @@ import { makeLendPolicy } from 'shared/test-utils/lend-policy';
 
 import { canUseLendAction, canViewLendPage } from '..';
 
-vi.mock('shared/lend-pages', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('shared/lend-pages')>()),
+vi.mock('../../routing/pages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../routing/pages')>()),
   PUBLISHED_LEND_PAGES: ['catalog', 'eth', 'usdc-dejaaa'],
 }));
 

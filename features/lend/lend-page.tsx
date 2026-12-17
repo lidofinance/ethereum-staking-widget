@@ -4,13 +4,13 @@ import { useLocation } from 'react-router';
 import { useConfig } from 'config';
 import { DisabledRouteGuard } from 'providers/external-forbidden-route';
 import { Loader } from 'shared/components/loader';
-import { lendPath } from 'shared/lend-pages';
-import { lendRouteMeta } from 'shared/lend-route-meta';
 
 import NotFoundPage from '../../app/routes/not-found';
 import { canViewLendPage } from './access';
 import { isPublishedLendPage, parseLendPath } from './routing';
+import { lendPath } from './routing/pages';
 import { lendScreens } from './screens';
+import { lendRouteMeta } from './seo';
 
 export default function LendPage() {
   const { pathname } = useLocation();

@@ -1,6 +1,6 @@
 import type { ParsedUrlQuery } from 'querystring';
 
-import { canViewLendPage } from 'features/lend';
+import { canViewLendCatalog } from 'features/lend';
 import { HOME_PATH } from 'consts/urls';
 
 import type { RouteConfig } from './disabled-path';
@@ -193,7 +193,7 @@ export const getDisabledProducts = (
     ROUTED_OPTIONAL_PRODUCTS.every(
       (product) =>
         isDisabled[product] ||
-        (product === 'lend' && !canViewLendPage(config.products.lend)),
+        (product === 'lend' && !canViewLendCatalog(config.products.lend)),
     )
   ) {
     isDisabled.stake = false;
@@ -232,7 +232,7 @@ export const getHomePath = (
       (item) =>
         item !== 'lend' ||
         config.fetchMeta?.isPending ||
-        canViewLendPage(config.products.lend),
+        canViewLendCatalog(config.products.lend),
     )
     .map((item) => PRODUCT_PATHS[item])
     .find((item) => item !== null);

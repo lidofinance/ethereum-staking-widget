@@ -210,6 +210,8 @@ describe('effective Lend policy', () => {
   it.each([
     ['ledger-live', undefined, true],
     [undefined, 'ledger-live', true],
+    ['ledger-live', 'other', true],
+    ['other', 'ledger-live', true],
     ['other', undefined, false],
     [undefined, undefined, false],
   ] as const)(

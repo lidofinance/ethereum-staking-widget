@@ -1,4 +1,4 @@
-import { LEND_PATH } from '../consts/urls';
+import { LEND_PATH } from '../../../consts/urls';
 
 export const LEND_MARKET_IDS = ['eth', 'usdc-dejaaa', 'usdc-dejtrsy'] as const;
 

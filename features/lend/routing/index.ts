@@ -1,10 +1,11 @@
 import { LEND_PATH } from 'consts/urls';
+
 import {
   LEND_MARKET_IDS,
   lendPath,
   PUBLISHED_LEND_PAGES,
   type LendPageId,
-} from 'shared/lend-pages';
+} from './pages';
 
 export const parseLendPath = (path: string): LendPageId | undefined => {
   const pathname = path.split(/[?#]/, 1)[0].replace(/\/+$/, '');

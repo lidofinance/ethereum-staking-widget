@@ -39,8 +39,8 @@ vi.mock(
   'config/external-config',
   () => import('config/external-config/disabled-path'),
 );
-vi.mock('shared/lend-pages', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('shared/lend-pages')>()),
+vi.mock('../routing/pages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../routing/pages')>()),
   PUBLISHED_LEND_PAGES: ['catalog', 'eth'],
 }));
 vi.mock('../screens', () => ({

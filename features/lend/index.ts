@@ -1,10 +1,11 @@
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
-import { lendPath } from 'shared/lend-pages';
 
 import { isPublishedLendPage } from './routing';
+import { lendPath } from './routing/pages';
 
-export { canViewLendPage } from './access';
+export { canViewLendCatalog, getEffectiveLendProduct } from './access';
 export { LendPolicySchema } from './access/policy';
+export { lendRouteMeta } from './seo';
 
 // Keep Lend link-only until all builds ship the catalog, then use its path directly.
 export const lendCatalogPath = isPublishedLendPage('catalog')

@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
@@ -8,7 +7,8 @@ import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useEarnRuntimeState } from 'features/earn/shared/hooks/use-earn-state';
-import { useAppFlag } from 'providers/app-flag';
+import { getEffectiveLendProduct } from 'features/lend';
+import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 
 import { useFallbackManifestEntry } from './frontend-fallback';
 import { getQaMockManifestEntry } from './qa-mock';
@@ -34,10 +34,7 @@ export const useExternalConfigContext = (
 ): ExternalConfig => {
   const { isEarnDisabledByRuntimeContext } = useEarnRuntimeState();
   const productsUrlState = useProductsUrlState();
-  const [searchParams] = useSearchParams();
-  // Before Wagmi mounts, the URL covers the first render and the app flag survives navigation.
-  const isLedgerLive =
-    useAppFlag() === 'ledger-live' || searchParams.get('app') === 'ledger-live';
+  const isLedgerLive = useIsLedgerLiveApp();
 
   const manifestKey = getConfiguredManifestKey();
   const fallbackData = useFallbackManifestEntry(
@@ -92,25 +89,23 @@ export const useExternalConfigContext = (
       qaEntry ?? queryResult.data ?? fallbackData;
 
     // A failed refetch retains prior data. SSI and QA can also carry a valid policy.
-    const { products } = sourceConfig;
-    const allowInternalPolicy =
+    const hasFetchedManifest = !!(
       queryResult.isSuccess &&
       queryResult.data &&
-      !qaEntry &&
-      !config.ipfsMode &&
-      !isLedgerLive &&
-      productsUrlState.products.lend.enabled &&
-      !products.lend.disabled;
-    const cleanConfig =
-      products.lend.internal && !allowInternalPolicy
-        ? {
-            ...sourceConfig,
-            products: {
-              ...products,
-              lend: { ...products.lend, internal: undefined },
-            },
-          }
-        : sourceConfig;
+      !qaEntry
+    );
+    const cleanConfig = {
+      ...sourceConfig,
+      products: {
+        ...sourceConfig.products,
+        lend: getEffectiveLendProduct(sourceConfig.products.lend, {
+          hasFetchedManifest,
+          ipfsMode: !!config.ipfsMode,
+          isLedgerLive,
+          enabledByUrl: productsUrlState.products.lend.enabled,
+        }),
+      },
+    };
 
     // Products off by URL params or at runtime (Earn, Swap, Portfolio by Ledger Live) are
     // written into `products`, so Navigation and the route guard handle them like remotely

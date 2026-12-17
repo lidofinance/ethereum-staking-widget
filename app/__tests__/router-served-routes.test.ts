@@ -9,9 +9,9 @@ import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
 } from 'features/earn/consts';
+import { lendRouteMeta } from 'features/lend';
 import { STAKE_PATHS } from 'features/staking/routing/stake-path';
 import { APP_SHELL_ROUTES } from 'shared/app-shell-routes';
-import { lendPath, PUBLISHED_LEND_PAGES } from 'shared/lend-pages';
 import { EARN_VAULT_ACTIONS, ROUTE_META } from 'shared/seo';
 import { LEGACY_STAKE_ROUTES } from 'scripts/legacy-stake-routes.mjs';
 
@@ -35,7 +35,7 @@ const concreteUrls = (routerPath: string): string[] | null => {
         EARN_ACTIONS.map((action) => `/earn/${vault}/${action}`),
       );
     case 'lend/*':
-      return PUBLISHED_LEND_PAGES.map(lendPath);
+      return Object.keys(lendRouteMeta);
     case 'portfolio/*':
       return ['/portfolio', '/portfolio/activity', '/portfolio/token/abc'];
     default:

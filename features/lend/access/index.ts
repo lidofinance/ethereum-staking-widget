@@ -1,8 +1,29 @@
 import type { LendProductConfig } from 'config/external-config/types';
-import type { LendMarketId, LendPageId } from 'shared/lend-pages';
 
 import { isPublishedLendPage } from '../routing';
+import type { LendMarketId, LendPageId } from '../routing/pages';
 import type { LendAction } from './policy';
+
+type ProductContext = {
+  hasFetchedManifest: boolean;
+  ipfsMode: boolean;
+  isLedgerLive: boolean;
+  enabledByUrl: boolean;
+};
+
+export const getEffectiveLendProduct = (
+  product: LendProductConfig,
+  context: ProductContext,
+): LendProductConfig => {
+  if (!product.internal) return product;
+  const allowInternalPolicy =
+    context.hasFetchedManifest &&
+    !context.ipfsMode &&
+    !context.isLedgerLive &&
+    context.enabledByUrl &&
+    !product.disabled;
+  return allowInternalPolicy ? product : { ...product, internal: undefined };
+};
 
 export const canViewLendPage = (
   { disabled, internal }: LendProductConfig,
@@ -13,6 +34,9 @@ export const canViewLendPage = (
   if (page === 'catalog') return !internal.hideCatalog;
   return !internal.disabledMarkets.includes(page);
 };
+
+export const canViewLendCatalog = (product: LendProductConfig) =>
+  canViewLendPage(product, 'catalog');
 
 type ActionRule = {
   marketId: LendMarketId;

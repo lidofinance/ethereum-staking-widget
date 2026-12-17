@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { LEND_MARKET_IDS, lendPath } from 'shared/lend-pages';
-
+import { lendRouteMeta } from '../seo';
 import { parseLendPath } from './index';
+import { LEND_MARKET_IDS, lendPath, PUBLISHED_LEND_PAGES } from './pages';
 
 describe('Lend paths', () => {
+  it('creates metadata for every published path and no others', () => {
+    expect(Object.keys(lendRouteMeta)).toEqual(
+      PUBLISHED_LEND_PAGES.map(lendPath),
+    );
+  });
+
   it.each(['catalog', ...LEND_MARKET_IDS] as const)(
     'recognises the path of %s',
     (page) => {
