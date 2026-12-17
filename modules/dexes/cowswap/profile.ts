@@ -35,6 +35,11 @@ export type CowswapAnalyticsEvents = {
   swapPosted: MATOMO_TX_EVENTS_TYPES;
   swapFinish: MATOMO_TX_EVENTS_TYPES;
   swapCancel: MATOMO_TX_EVENTS_TYPES;
+  // the signed order modal
+  signedOrderMismatch: MATOMO_TX_EVENTS_TYPES;
+  signedOrderMismatchProceed: MATOMO_TX_EVENTS_TYPES;
+  signedOrderUnverified: MATOMO_TX_EVENTS_TYPES;
+  signedOrderUnverifiedRetry: MATOMO_TX_EVENTS_TYPES;
 };
 
 export type CowswapProfileConfig = {
