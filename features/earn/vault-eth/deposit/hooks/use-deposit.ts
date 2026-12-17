@@ -9,7 +9,7 @@ import {
 import { useMainnetOnlyWagmi } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKENS } from 'consts/tokens';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { earnKeys } from 'features/earn/query-keys';
 
 import {
   getCollectorContract,
@@ -58,7 +58,7 @@ export const useEthVaultDeposit = ({
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnEthDepositingStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnEthDepositingFinish,
-    refetchScope: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
   });
 
   const { deposit: depositSteth } = useEthVaultDepositSteth({

@@ -1,19 +1,23 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
+import { portfolioKeys } from 'features/portfolio/query-keys';
 
-import { PORTFOLIO_QUERY_SCOPE } from '../consts';
 import { fetchPortfolioPositions } from '../fetchers';
 import { withBrowserSnapshot } from '../utils';
 
+import type { Address } from 'viem';
+
 const RECOVERY_INTERVAL_MS = 5 * 60 * 1000;
 
-export const usePortfolioPositions = (address?: string) =>
+export const usePortfolioPositions = (address?: Address) =>
   useQuery({
-    queryKey: [PORTFOLIO_QUERY_SCOPE, 'positions', { address }] as const,
+    queryKey: address
+      ? portfolioKeys.overview.api.positions({ account: address })
+      : portfolioKeys.overview.api.positions.all,
     // IPFS builds have no /api routes
-    enabled: !config.ipfsMode && !!address,
+    enabled: !config.ipfsMode,
     ...STRATEGY_LAZY,
     // a refetch may be an upstream call, so only an outage is polled
     refetchInterval: ({ state }) =>
@@ -21,8 +25,10 @@ export const usePortfolioPositions = (address?: string) =>
         ? RECOVERY_INTERVAL_MS
         : false,
     retry: 1,
-    queryFn: () =>
-      withBrowserSnapshot('positions', address as string, () =>
-        fetchPortfolioPositions(address as string),
-      ),
+    queryFn: address
+      ? () =>
+          withBrowserSnapshot('positions', address, () =>
+            fetchPortfolioPositions(address),
+          )
+      : skipToken,
   });

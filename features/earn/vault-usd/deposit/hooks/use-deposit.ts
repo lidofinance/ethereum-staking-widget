@@ -9,12 +9,15 @@ import {
 import { useMainnetOnlyWagmi } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKENS } from 'consts/tokens';
+import { earnKeys } from 'features/earn/query-keys';
+
 import {
   getAsyncDepositQueueWritableContract,
   getCollectorContract,
   getSyncDepositQueueWritableContract,
 } from '../../contracts';
-import { USD_VAULT_QUERY_SCOPE, USD_VAULT_TOKEN_SYMBOL } from '../../consts';
+import { USD_VAULT_TOKEN_SYMBOL } from '../../consts';
+
 import type { UsdDepositToken } from '../../types';
 
 type SyncDepositQueueGetterArgs = Parameters<
@@ -58,6 +61,6 @@ export const useUsdVaultDeposit = ({
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositingStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositingFinish,
-    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.usdVault.all),
   });
 };

@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { stakingKeys } from 'features/staking/query-keys';
+
 import {
   chainOfTokenIn,
   tokenOfTokenIn,
@@ -11,7 +13,6 @@ import {
   type FormRoutingConfig,
 } from '../../../utils';
 
-import { WITHDRAWAL_REQUESTS_QUERY_KEY } from '../../requests';
 import { useMaxRequestCount } from '../../use-max-request-count';
 
 import { useAllowanceFlow } from './allowance-flow';
@@ -63,5 +64,5 @@ export const withdrawalRouting: FormRoutingConfig<
   // the requests are for ETH: the quote is the amount's value
   amountInEth: (_amount, quote) => quote?.amountOut ?? null,
   // the position card lists the requests
-  alsoRefetchAfterSubmit: [[WITHDRAWAL_REQUESTS_QUERY_KEY]],
+  alsoRefetchAfterSubmit: [stakingKeys.withdrawal.requests.all],
 };

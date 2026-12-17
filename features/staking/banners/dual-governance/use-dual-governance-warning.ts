@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
 import { QA_KEYS } from 'consts/qa-keys';
 import { useLidoSDK } from 'modules/web3';
 import { overrideWithQAMockNumber, overrideWithQAMockString } from 'utils/qa';
+import { stakingKeys } from 'features/staking/query-keys';
 
 /** veto support, in % of the first seal threshold, from which it warns */
 export const DG_WARNING_TRIGGER_PERCENT = 33;
@@ -32,14 +33,23 @@ const toWarning = (
 export const useDualGovernanceWarning = (): DualGovernanceWarningStatus => {
   const { chainId, dualGovernance } = useLidoSDK();
 
-  const { data, isPending } = useQuery({
-    queryKey: ['dual-governance-warning', chainId, DG_WARNING_TRIGGER_PERCENT],
-    queryFn: () =>
-      dualGovernance.getGovernanceWarningStatus({
+  const { data, isPending } = useQuery(
+    publicQueryOptions({
+      queryKey: stakingKeys.banners.dualGovernance({
+        chainId,
         triggerPercent: DG_WARNING_TRIGGER_PERCENT,
       }),
-    ...STRATEGY_LAZY,
-  });
+      queryFn: () =>
+        dualGovernance.getGovernanceWarningStatus({
+          triggerPercent: DG_WARNING_TRIGGER_PERCENT,
+        }),
+      // a remount after a poll's span reads anew, not only the running poll
+      strategy: {
+        ...STRATEGY_CONSTANT,
+        staleTime: STRATEGY_CONSTANT.refetchInterval,
+      },
+    }),
+  );
 
   const state = overrideWithQAMockString(
     data?.state ?? 'Unknown',

@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
-import { STRATEGY_MANIFEST } from 'consts/react-query-strategies';
+import { configKeys } from 'config/query-keys';
+import { STRATEGY_MANIFEST } from 'modules/query';
 import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
 import { standardFetcher } from 'utils/standardFetcher';
@@ -45,7 +46,7 @@ export const useExternalConfigContext = (
   const manifestUrl = getManifestUrl();
 
   const queryResult = useQuery<ManifestEntry>({
-    queryKey: ['external-config', { manifestKey, manifestUrl }],
+    queryKey: configKeys.externalManifest({ manifestKey, manifestUrl }),
     ...STRATEGY_MANIFEST,
     enabled: !!config.defaultChain,
     queryFn: async () => {

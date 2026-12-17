@@ -4,6 +4,7 @@ import { rebasableL2StethAbi } from '@lidofinance/lido-ethereum-sdk/l2';
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
 import { ESTIMATE_AMOUNT, type FeeEstimateTx } from 'modules/web3';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import {
   getClient,
@@ -14,7 +15,7 @@ import {
 import { getWrapTokenOut } from '../../tokens';
 
 import type { Config } from 'wagmi';
-import type { PublicQuery } from 'modules/web3';
+import type { PublicQuery } from 'modules/query';
 import type { WrapWalletDeps } from '../../types';
 
 /**
@@ -26,7 +27,7 @@ export const l2ShareTotalsQuery = (
   wagmiConfig: Config,
   chainId: number,
 ): PublicQuery<ShareTotals> => ({
-  queryKey: ['l2-steth-share-totals', chainId],
+  queryKey: stakingKeys.shares.l2Totals({ chainId }),
   queryFn: async () => {
     const client = getClient(wagmiConfig, chainId);
     const steth = {

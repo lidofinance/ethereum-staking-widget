@@ -6,7 +6,8 @@ import buildInfo from 'build-info.json';
 import { config } from 'config';
 import { useUserConfig } from 'config/user-config';
 import { QA_KEYS } from 'consts/qa-keys';
-import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
+import { STRATEGY_IMMUTABLE } from 'modules/query';
+import { ipfsKeys } from 'features/ipfs/query-keys';
 import { useDappStatus } from 'modules/web3';
 import { overrideWithQAMockBoolean } from 'utils/qa';
 
@@ -27,7 +28,7 @@ export const useVersionStatus = () => {
 
   // only IPFS: local cid extraction
   const currentCidQueryResult = useQuery({
-    queryKey: ['ipfs-cid-extraction'],
+    queryKey: ipfsKeys.securityStatus.currentCid(),
     ...STRATEGY_IMMUTABLE,
     enabled: !!config.ipfsMode,
     queryFn: async () => {

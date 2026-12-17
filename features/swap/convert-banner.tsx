@@ -6,6 +6,7 @@ import { isSupportedL1Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 import { useWrapPromo } from 'features/staking/promo';
 import type { CowswapTokenPair } from 'modules/dexes/cowswap';
+import { useDappStatus } from 'modules/web3';
 import { StripLink } from 'shared/components/strip-link';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 
@@ -26,8 +27,15 @@ export const useConvertOffer = (
   pair: CowswapTokenPair | null,
 ): ConvertOffer | null => {
   const wrap = useWrapPromo();
+  const { chainId: appChainId } = useDappStatus();
   const chainId = pair?.chainId;
-  if (!wrap.isAvailable || !chainId || !isSupportedL1Chain(chainId)) {
+  // a pair of the previous network stays until the remounted widget reports
+  if (
+    !wrap.isAvailable ||
+    !chainId ||
+    chainId !== appChainId ||
+    !isSupportedL1Chain(chainId)
+  ) {
     return null;
   }
   const tokenIn = findConvertibleToken(chainId, pair.sellToken);

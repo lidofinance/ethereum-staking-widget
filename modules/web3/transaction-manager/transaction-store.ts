@@ -8,10 +8,10 @@ export type TransactionResult = 'success' | 'rejected' | 'error' | 'aborted';
 export type TransactionStatus = 'pending' | TransactionResult;
 
 /** how it is sent: one transaction per step, or one EIP-5792 batch */
-export type TransactionType = 'eoa' | 'bundle';
+type TransactionType = 'eoa' | 'bundle';
 
 /** what identifies what it sent, as the wallet and the chain report it */
-export type TransactionSentIds = {
+type TransactionSentIds = {
   /** the hash of the last transaction sent: an approve's, then the action's */
   txHash?: Hash;
   /** a batch's EIP-5792 call id, known before its hash */
@@ -54,7 +54,7 @@ export type TransactionManagerState = {
 };
 
 /** one transaction's side of the manager: it touches that transaction only */
-export type TransactionHandle = {
+type TransactionHandle = {
   id: string;
   /** false once a newer transaction started or the owner unmounted */
   isCurrent: () => boolean;
@@ -92,6 +92,13 @@ export const isTransacting = (state: TransactionManagerState) => {
   }
   return false;
 };
+
+/** the transaction the UI follows is on its way: its owner is still mounted */
+export const isCurrentTransactionPending = ({
+  transactions,
+  currentId,
+}: TransactionManagerState) =>
+  !!currentId && transactions.get(currentId)?.status === 'pending';
 
 // drops the oldest finished records past the cap
 const prune = (transactions: Map<string, TransactionRecord>) => {

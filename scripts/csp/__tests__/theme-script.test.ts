@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
+import { THEME_SCRIPT, THEME_SCRIPT_HASH } from '@lidofinance/lido-app-ui';
 
 import { THEME_SCRIPT_HASH as ENTRYPOINT_THEME_SCRIPT_HASH } from '../../../infra/nginx/entrypoint.mjs';
-import { THEME_SCRIPT, THEME_SCRIPT_HASH } from '../theme-script.mjs';
 
 describe('theme script', () => {
   it('is hashed for the CSP as served', () => {

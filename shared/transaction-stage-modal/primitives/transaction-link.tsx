@@ -1,4 +1,5 @@
 import { TextLink } from '@lidofinance/lido-app-ui';
+import { isHash } from 'viem';
 import { useShowCallsStatus } from 'wagmi';
 
 import { wagmiChainMap } from 'modules/web3';
@@ -36,6 +37,8 @@ export const TransactionLink = ({
   onClick,
 }: TransactionLinkProps) => {
   if (isAA) return <WalletCallsLink callId={txId} />;
+  // a one-by-one send reports a tx hash; anything else has no explorer page
+  if (!isHash(txId)) return null;
 
   const explorer = wagmiChainMap[chainId]?.blockExplorers?.default.name;
   return (

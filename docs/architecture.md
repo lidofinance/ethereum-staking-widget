@@ -116,7 +116,7 @@ nginx serves the static build and proxies `/api/` to the api pod. `infra/nginx/e
 ### Data fetching
 
 - React Query — caching, revalidation
-- Strategies defined in `consts/react-query-strategies.ts`
+- Strategies defined in `modules/query/strategies.ts`
 
 ## Blockchain integrations
 

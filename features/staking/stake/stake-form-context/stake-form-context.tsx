@@ -18,6 +18,7 @@ import {
   useKeepTokenOutRoutable,
   useQueryParamsTokenPairForm,
 } from './form-features';
+import { useStakeFormTokens } from './use-stake-form-tokens';
 import { useStakingTokenOutList } from './use-staking-token-out-list';
 import { stakeFormResolver } from './validation';
 
@@ -47,6 +48,7 @@ export const useStakeFormContext = useRoutedFormContext;
 export const StakeFormContext: FC<PropsWithChildren> = ({ children }) => {
   const routing = useFormRouting(stakeRouting);
   const tokensOut = useStakingTokenOutList();
+  const tokensIn = useStakeFormTokens();
 
   const routedForm = useRoutedForm({
     routing,
@@ -59,7 +61,7 @@ export const StakeFormContext: FC<PropsWithChildren> = ({ children }) => {
   // tokenIn first: tokenOut follows it
   useKeepTokenInRoutable(form, tokensOut);
   useKeepTokenOutRoutable(form, tokensOut);
-  useTokenFollowsChain({ form, name: 'tokenIn', tokenList: 'stakable' });
+  useTokenFollowsChain({ form, name: 'tokenIn', ...tokensIn });
   useQueryParamsTokenPairForm(form, tokensOut);
   useQueryParamsReferralForm(form);
   useQueryParamsAmountForm(form);

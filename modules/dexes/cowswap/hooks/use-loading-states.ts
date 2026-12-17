@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import debounce from 'lodash/debounce';
+import uniqueId from 'lodash/uniqueId';
+
+import { useDappStatus } from 'modules/web3';
+
 import {
   COWSWAP_WIDGET_LOADING_TIMEOUT_MS,
   COWSWAP_WIDGET_STYLES_DELAY_MS,
 } from '../consts';
 import { createDelayedCall } from '../utils';
-import { debounce, uniqueId } from 'lodash';
-import { useDappStatus } from 'modules/web3';
 
 // widgetKey changes whenever the widget is recreated without a remount, e.g. the provider
 export const useLoadingStates = (widgetKey: unknown) => {

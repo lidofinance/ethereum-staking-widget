@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { API_ROUTES } from 'consts/api';
 import { config } from 'config';
+import { sharedKeys } from 'shared/query-keys';
 import { standardFetcher } from 'utils/standardFetcher';
 import { FetcherError } from 'utils/fetcherError';
 
@@ -38,7 +39,9 @@ export const useApiAddressValidation = () => {
       }
 
       const result = await queryClient.query<{ isValid: boolean } | null>({
-        queryKey: ['address-validation-api', addressToValidate],
+        queryKey: sharedKeys.addressValidation.api({
+          account: addressToValidate,
+        }),
         queryFn: async () => {
           try {
             const url = getApiUrl(API_ROUTES.VALIDATION, {

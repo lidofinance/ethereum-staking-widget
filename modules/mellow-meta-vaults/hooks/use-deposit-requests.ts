@@ -38,10 +38,7 @@ export const useDepositRequests = ({
   const { address, chainId } = useDappStatus();
 
   const { data: collectedRequests, isLoading: isLoadingCollectedData } =
-    useQuery({
-      ...depositRequestsQueryOptions({ collector, vault }, address),
-      enabled: !!address,
-    });
+    useQuery(depositRequestsQueryOptions({ collector, vault }, address));
 
   return useMemo(() => {
     if (!collectedRequests || collectedRequests.length === 0) {

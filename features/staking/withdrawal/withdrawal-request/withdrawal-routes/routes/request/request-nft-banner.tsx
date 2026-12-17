@@ -1,16 +1,17 @@
 import { parseEventLogs, type Hash } from 'viem';
 import { WithdrawalQueueAbi } from '@lidofinance/lido-ethereum-sdk/withdraw';
 import { Body, Stack, TextLink } from '@lidofinance/lido-app-ui';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import styled from 'styled-components';
 import { useConfig } from 'wagmi';
 import { z } from 'zod';
 
-import { STRATEGY_IMMUTABLE } from 'consts/react-query-strategies';
+import { STRATEGY_IMMUTABLE } from 'modules/query';
 import { standardFetcher } from 'utils/standardFetcher';
 import { MATOMO_CLICK_EVENTS_TYPES } from 'consts/matomo';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { useAddToWallet } from 'shared/wallet';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { getClient } from '../../../../../utils';
 import { getWithdrawalQueueAddress } from './reads';
@@ -24,33 +25,35 @@ const NFT_METADATA_SCHEMA = z.looseObject({ image: z.string() });
 const useRequestNft = (chainId: number, txHash?: Hash) => {
   const wagmiConfig = useConfig();
   return useQuery({
-    queryKey: ['staking', 'withdrawal-request-nft', chainId, txHash],
-    enabled: !!txHash,
+    queryKey: txHash
+      ? stakingKeys.withdrawal.requestNft({ chainId, txHash })
+      : stakingKeys.withdrawal.requestNft.all,
     ...STRATEGY_IMMUTABLE,
-    queryFn: async () => {
-      if (!txHash) return null;
-      const client = getClient(wagmiConfig, chainId);
-      const receipt = await client.getTransactionReceipt({ hash: txHash });
-      const [request, ...rest] = parseEventLogs({
-        abi: WithdrawalQueueAbi,
-        eventName: 'WithdrawalRequested',
-        logs: receipt.logs,
-      });
-      if (!request || rest.length > 0) return null;
-      const { requestId } = request.args;
-      // the picture is optional: the NFT can be added without it
-      const image = await client
-        .readContract({
-          address: getWithdrawalQueueAddress(chainId),
-          abi: WithdrawalQueueAbi,
-          functionName: 'tokenURI',
-          args: [requestId],
-        })
-        .then((tokenURI) => standardFetcher<unknown>(tokenURI))
-        .then((metadata) => NFT_METADATA_SCHEMA.parse(metadata).image)
-        .catch(() => undefined);
-      return { requestId, image };
-    },
+    queryFn: txHash
+      ? async () => {
+          const client = getClient(wagmiConfig, chainId);
+          const receipt = await client.getTransactionReceipt({ hash: txHash });
+          const [request, ...rest] = parseEventLogs({
+            abi: WithdrawalQueueAbi,
+            eventName: 'WithdrawalRequested',
+            logs: receipt.logs,
+          });
+          if (!request || rest.length > 0) return null;
+          const { requestId } = request.args;
+          // the picture is optional: the NFT can be added without it
+          const image = await client
+            .readContract({
+              address: getWithdrawalQueueAddress(chainId),
+              abi: WithdrawalQueueAbi,
+              functionName: 'tokenURI',
+              args: [requestId],
+            })
+            .then((tokenURI) => standardFetcher<unknown>(tokenURI))
+            .then((metadata) => NFT_METADATA_SCHEMA.parse(metadata).image)
+            .catch(() => undefined);
+          return { requestId, image };
+        }
+      : skipToken,
   });
 };
 

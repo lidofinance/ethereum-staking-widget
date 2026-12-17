@@ -1,10 +1,4 @@
-import {
-  hashKey,
-  queryOptions,
-  skipToken,
-  type QueryKey,
-} from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { hashKey, queryOptions, skipToken } from '@tanstack/react-query';
 import type { Address, PublicClient } from 'viem';
 import { getEnsAddress, normalize } from 'viem/ens';
 import { CHAINS } from '@lidofinance/lido-ethereum-sdk/common';
@@ -13,9 +7,10 @@ import type { Config } from 'wagmi';
 import { PartialCurveAbi } from 'abi/partial-curve-abi';
 import { config } from 'config';
 import { getContractAddress } from 'config/networks/contract-address';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY, BALANCE_READ_META } from 'modules/query';
 import { TOKENS } from 'consts/tokens';
 import { WEI_PER_ETHER } from 'consts/tx';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { getClient, readTokenBalance } from '../../utils';
 
@@ -27,10 +22,6 @@ export type RewardsHistoryPaging = {
   pageSize: number;
 };
 
-const HISTORY_KEY = 'rewards-history';
-
-const filterOfKey = (queryKey: QueryKey) => queryKey[1];
-
 /**
  * A page of the history; none without a filter. The page on screen stays
  * while the next loads, within the same filter only: never stale rows
@@ -40,7 +31,7 @@ export const rewardsHistoryQueryOptions = (
   { page, pageSize }: RewardsHistoryPaging,
 ) =>
   queryOptions({
-    queryKey: [HISTORY_KEY, filter, { page, pageSize }] as const,
+    queryKey: stakingKeys.rewards.history({ filter, page, pageSize }),
     queryFn: filter
       ? ({ signal }) =>
           fetchRewardsHistory(
@@ -51,46 +42,50 @@ export const rewardsHistoryQueryOptions = (
     placeholderData: (previous, previousQuery) =>
       filter &&
       previousQuery &&
-      hashKey([filterOfKey(previousQuery.queryKey)]) === hashKey([filter])
+      hashKey([previousQuery.queryKey[3].filter]) === hashKey([filter])
         ? previous
         : undefined,
     ...STRATEGY_LAZY,
   });
 
-/** the address's stETH on the app's L1, under `balance`: tx flows refresh it */
+/** the address's stETH on the app's L1 */
 export const stethBalanceQueryOptions = (
   wagmiConfig: Config,
   address: Address | null,
-) =>
-  queryOptions({
-    queryKey: ['balance', 'rewards-steth', address],
-    enabled: !!address,
-    queryFn: () => {
-      invariant(address, 'the balance needs an address');
-      return readTokenBalance(
-        wagmiConfig,
-        { token: TOKENS.steth, chainId: config.defaultChain },
-        address,
-      );
-    },
+) => {
+  const chainId = config.defaultChain;
+  return queryOptions({
+    queryKey: address
+      ? stakingKeys.rewards.stethBalance({ chainId, account: address })
+      : stakingKeys.rewards.stethBalance.all,
+    queryFn: address
+      ? () =>
+          readTokenBalance(
+            wagmiConfig,
+            { token: TOKENS.steth, chainId },
+            address,
+          )
+      : skipToken,
+    meta: BALANCE_READ_META,
     ...STRATEGY_LAZY,
   });
+};
 
 /** what 1 stETH swaps for in ETH on the mainnet Curve pool */
 export const stethEthRateQueryOptions = (client: PublicClient | undefined) => {
   const pool = getContractAddress(CHAINS.Mainnet, 'stethCurve');
   return queryOptions({
-    queryKey: ['rewards-steth-eth-rate'],
-    enabled: !!client && !!pool,
-    queryFn: () => {
-      invariant(client && pool, 'the rate needs the mainnet pool');
-      return client.readContract({
-        address: pool,
-        abi: PartialCurveAbi,
-        functionName: 'get_dy',
-        args: [0n, 1n, WEI_PER_ETHER],
-      });
-    },
+    queryKey: stakingKeys.rewards.stethEthRate(),
+    queryFn:
+      client && pool
+        ? () =>
+            client.readContract({
+              address: pool,
+              abi: PartialCurveAbi,
+              functionName: 'get_dy',
+              args: [0n, 1n, WEI_PER_ETHER],
+            })
+        : skipToken,
     ...STRATEGY_LAZY,
   });
 };
@@ -101,14 +96,15 @@ export const ensAddressQueryOptions = (
   name: string | null,
 ) =>
   queryOptions({
-    queryKey: ['rewards-ens-address', name],
-    enabled: !!name,
-    queryFn: () => {
-      invariant(name, 'resolving needs a name');
-      return getEnsAddress(getClient(wagmiConfig, config.defaultChain), {
-        name: normalize(name),
-      });
-    },
+    queryKey: name
+      ? stakingKeys.rewards.ensAddress({ name })
+      : stakingKeys.rewards.ensAddress.all,
+    queryFn: name
+      ? () =>
+          getEnsAddress(getClient(wagmiConfig, config.defaultChain), {
+            name: normalize(name),
+          })
+      : skipToken,
     ...STRATEGY_LAZY,
     refetchInterval: false,
   });

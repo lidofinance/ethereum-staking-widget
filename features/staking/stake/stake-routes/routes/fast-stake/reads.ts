@@ -13,7 +13,8 @@ import {
   isValidFastStakeRate,
 } from 'modules/l2-staking';
 import { ESTIMATE_AMOUNT, type FeeEstimateTx } from 'modules/web3';
-import { readPublicQuery, type PublicQuery } from 'modules/web3';
+import { readPublicQuery, type PublicQuery } from 'modules/query';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import {
   getClient,
@@ -51,7 +52,7 @@ export const fastStakeRateQuery = (
   wagmiConfig: Config,
   chainId: number,
 ): PublicQuery<FastStakeRate> => ({
-  queryKey: ['fast-stake-rate', chainId],
+  queryKey: stakingKeys.stake.fastStake.rate({ chainId }),
   queryFn: async () => {
     const client = getClient(wagmiConfig, chainId);
     const pool = await client.readContract({
@@ -116,7 +117,7 @@ export const fastStakeStatusQuery = ({
 }: RouteClients & {
   tokenIn: TokenOnChain;
 }): PublicQuery<FastStakeLiquidity> => ({
-  queryKey: ['fast-stake-liquidity', tokenIn.chainId],
+  queryKey: stakingKeys.stake.fastStake.liquidity({ chainId: tokenIn.chainId }),
   queryFn: () =>
     readFastStakeLiquidity(queryClient, wagmiConfig, tokenIn.chainId),
 });

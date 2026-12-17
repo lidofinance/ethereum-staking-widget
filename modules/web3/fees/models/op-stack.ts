@@ -5,7 +5,6 @@ import { estimateL1Fee } from 'viem/op-stack';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
 
-import { GAS_FEE_MODEL } from '../model';
 import { withBufferPercent } from '../params';
 import type { FeeClient, FeeEstimateTx, FeeModelDefinition } from '../types';
 import { getFeeHistoryMaxFee, withPriorityFeeFloor } from './fee-history';
@@ -36,7 +35,7 @@ export const getOpStackL1Fee = (
 
 // EIP-1559 execution fee from the fee history plus the buffered L1 data fee
 export const opStackFeeModel: FeeModelDefinition = {
-  model: GAS_FEE_MODEL.OpStack,
+  model: 'op-stack',
   // op-geth suggests a fixed minimum tip (0.001 gwei) that dwarfs both the
   // base fee and the sampled tip on chains like Optimism. A wallet pricing
   // the tx itself pays it, so the sample is floored at it for those; an

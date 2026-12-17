@@ -1,38 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type QueryKey, useQueryClient } from '@tanstack/react-query';
+import { type QueryKey, useQuery, useQueryClient } from '@tanstack/react-query';
 import { erc20Abi, type Address, type WatchContractEventOnLogsFn } from 'viem';
 import {
-  useBalance,
+  useConfig,
   useReadContract,
   useWatchContractEvent,
   useConnection,
 } from 'wagmi';
 import type { GetBalanceData } from 'wagmi/query';
 
-import { useDappStatus, useLidoSDK } from 'modules/web3';
 import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
 import { Token, TOKEN_SYMBOLS } from 'consts/tokens';
 import { useStableToUsd } from 'shared/hooks/use-stable-to-usd';
 import { getTokenDecimals } from 'utils/token-decimals';
 
+import { ethBalanceQueryOptions } from '../utils/eth-balance';
+import { useLidoSDK } from '../web3-provider/lido-sdk';
+import { useDappStatus } from './use-dapp-status';
+
 const selectBalance = (data: GetBalanceData) => data.value;
 
 export const useEthereumBalance = () => {
   const { chainId, address, isDappActive } = useDappStatus();
+  const wagmiConfig = useConfig();
 
-  const queryData = useBalance({
-    address,
-    chainId,
-    query: {
-      select: selectBalance,
-      staleTime: config.PROVIDER_POLLING_INTERVAL,
-      refetchInterval: config.PROVIDER_POLLING_INTERVAL,
-      enabled: isDappActive,
-    },
+  return useQuery({
+    ...ethBalanceQueryOptions(wagmiConfig, { account: address, chainId }),
+    select: selectBalance,
+    enabled: isDappActive && !!address,
   });
-
-  return queryData;
 };
 
 type TokenSubscriptionState = Record<
@@ -53,7 +50,7 @@ type UseBalanceProps = {
   shouldSubscribeToUpdates?: boolean;
 };
 
-export const Erc20EventsAbi = [
+const Erc20EventsAbi = [
   {
     type: 'event',
     name: 'Transfer',
@@ -184,7 +181,7 @@ export const useTokenTransferSubscription = () => {
   return subscribe;
 };
 
-export const useTokenBalance = (
+const useTokenBalance = (
   contractAddress?: Address,
   address?: Address,
   shouldSubscribe = true,

@@ -1,10 +1,12 @@
+import { skipToken } from '@tanstack/react-query';
+
 import { CHAINS } from 'config/chains';
 import { renderHook } from 'shared/test-utils/tx-test-utils';
+import { web3Keys } from 'modules/web3/query-keys';
 
 type QueryArgs = {
-  queryKey: [string, Record<string, unknown>];
-  enabled?: boolean;
-  queryFn: () => Promise<unknown>;
+  queryKey: ReturnType<typeof web3Keys.fees.maxGasPrice>;
+  queryFn: (() => Promise<unknown>) | typeof skipToken;
 };
 
 type State = {
@@ -24,7 +26,8 @@ const state = vi.hoisted((): State => ({
   call: undefined,
 }));
 
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: (args: QueryArgs) => {
     state.call = args;
     return { data: state.data, isLoading: false, error: null };
@@ -74,22 +77,21 @@ describe('useMaxGasPrice', () => {
 
   it('keys the price on the chain and on who prices the tx', () => {
     state.isAA = true;
-    expect(maxGasPrice(CHAINS.Base).call.queryKey).toEqual([
-      'max-gas-price',
-      { chainId: CHAINS.Base, isWalletPriced: true },
-    ]);
+    expect(maxGasPrice(CHAINS.Base).call.queryKey).toEqual(
+      web3Keys.fees.maxGasPrice({ chainId: CHAINS.Base, isWalletPriced: true }),
+    );
   });
 
   it('defaults to the dapp chain', () => {
     state.dappChainId = CHAINS.Base;
-    expect(maxGasPrice().call.queryKey[1]).toMatchObject({
+    expect(maxGasPrice().call.queryKey.at(-1)).toMatchObject({
       chainId: CHAINS.Base,
     });
   });
 
   it('does not query without a public client', () => {
     state.publicClient = undefined;
-    expect(maxGasPrice(CHAINS.Base).call.enabled).toBe(false);
+    expect(maxGasPrice(CHAINS.Base).call.queryFn).toBe(skipToken);
   });
 
   it('asks the fee model for the max fee of the pricing side', async () => {
@@ -101,7 +103,9 @@ describe('useMaxGasPrice', () => {
     vi.mocked(estimateMaxFee).mockResolvedValue(fee);
     state.isAA = true;
 
-    await expect(maxGasPrice(CHAINS.Base).call.queryFn()).resolves.toBe(fee);
+    const { queryFn } = maxGasPrice(CHAINS.Base).call;
+    if (queryFn === skipToken) throw new Error('the price query is skipped');
+    await expect(queryFn()).resolves.toBe(fee);
     expect(estimateMaxFee).toHaveBeenCalledWith(
       state.publicClient,
       CHAINS.Base,

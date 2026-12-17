@@ -18,7 +18,11 @@ import {
 } from 'shared/hooks/use-query-values-form';
 import { getSingleQueryParam } from 'utils/get-single-query-param';
 import { isOneOf } from 'utils/is-one-of';
-import { useNormalizeOnChange, useTokenFollowsChain } from 'shared/hook-form';
+import {
+  useNormalizeOnChange,
+  useTokenFollowsChain,
+  type FormTokens,
+} from 'shared/hook-form';
 
 import {
   createRoutedFormContext,
@@ -56,6 +60,12 @@ const routableTokenIn = ({ tokenIn }: WrapFormInputValues) =>
     : { token: TOKENS.steth, chainId: tokenIn.chainId };
 
 const isWrapTokenIn = isOneOf(WRAP_TOKENS_IN);
+
+/** what the form takes in: every token on L1, stETH and wstETH on the wrap L2s */
+export const WRAP_FORM_TOKENS: FormTokens = {
+  tokenList: 'wrappable',
+  filter: (tokenIn) => isWrapRoutable({ tokenIn }),
+};
 
 type WrapForm = Pick<
   UseFormReturn<WrapFormInputValues>,
@@ -145,7 +155,7 @@ export const WrapFormContext: FC<PropsWithChildren> = ({ children }) => {
   });
   const { form } = routedForm;
 
-  useTokenFollowsChain({ form, name: 'tokenIn', tokenList: 'wrappable' });
+  useTokenFollowsChain({ form, name: 'tokenIn', ...WRAP_FORM_TOKENS });
   useNormalizeOnChange({
     form,
     sources: ['tokenIn'],

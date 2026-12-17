@@ -1,5 +1,4 @@
 import { Address, PublicClient, isAddress, getAddress } from 'viem';
-import { getEnsAddress, normalize } from 'viem/ens';
 
 import { config } from 'config';
 
@@ -25,7 +24,9 @@ export const getReferralAddress = async (
     // Assuming, that no one uses the 'lido.fi' ENS name
     if (input.endsWith('lido.fi')) return fallback;
 
-    // Trying to get ENS address takes some time, so it is called after another checks
+    // Trying to get ENS address takes some time, so it is called after another checks;
+    // the ENS normalizer is large, so it loads only for an ENS-looking referral
+    const { getEnsAddress, normalize } = await import('viem/ens');
     const ensAddress = await getEnsAddress(provider, {
       name: normalize(input),
     });

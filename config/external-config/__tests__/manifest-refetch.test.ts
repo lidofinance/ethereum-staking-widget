@@ -4,10 +4,8 @@ vi.hoisted(() => vi.stubGlobal('window', globalThis));
 
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
-import {
-  STRATEGY_LAZY,
-  STRATEGY_MANIFEST,
-} from 'consts/react-query-strategies';
+import { configKeys } from 'config/query-keys';
+import { STRATEGY_LAZY, STRATEGY_MANIFEST } from 'modules/query';
 
 const MINUTE = 60 * 1000;
 
@@ -16,7 +14,7 @@ const MINUTE = 60 * 1000;
 const countFetches = async (strategy: object, duration: number) => {
   const queryFn = vi.fn(async () => 'manifest');
   const observer = new QueryObserver(new QueryClient(), {
-    queryKey: ['external-config'],
+    queryKey: configKeys.externalManifest.all,
     queryFn,
     ...strategy,
   });
@@ -65,7 +63,7 @@ describe('manifest query ordering', () => {
     const calls: ReturnType<typeof deferred<string>>[] = [];
     const client = new QueryClient();
     const observer = new QueryObserver(client, {
-      queryKey: ['external-config'],
+      queryKey: configKeys.externalManifest.all,
       queryFn: () => {
         const call = deferred<string>();
         calls.push(call);

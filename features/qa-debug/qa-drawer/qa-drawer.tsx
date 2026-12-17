@@ -6,6 +6,7 @@ import { QA_KEYS } from 'consts/qa-keys';
 import { ConfigSnapshot } from './config-snapshot';
 import { ExternalConfigSection } from './external-config-section';
 import { FeatureFlagsSection } from './feature-flags-section';
+import { LiquidSection } from './liquid-section';
 import { MatomoLogSection } from './matomo-log-section';
 import { QaMocksSection } from './qa-mocks-section';
 
@@ -33,6 +34,7 @@ const QaDrawer: FC<QaDrawerProps> = ({ isOpen, onClose }) => (
       <FeatureFlagsSection />
       <QaMocksSection />
       <MatomoLogSection />
+      <LiquidSection />
       <ExternalConfigSection />
       <ConfigSnapshot />
       <Stack gap={8}>

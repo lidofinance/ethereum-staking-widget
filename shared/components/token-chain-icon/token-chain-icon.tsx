@@ -9,7 +9,7 @@ import {
   Unichain,
 } from '@lidofinance/lido-app-ui';
 
-import { DAPP_CHAIN_TYPE, getChainTypeByChainId } from 'modules/web3';
+import { DappChainType, getChainTypeByChainId } from 'modules/web3';
 import { getTokenIcon } from 'utils/get-token-icon';
 
 import { ChainBadge, IconBox } from './styles';
@@ -17,13 +17,13 @@ import { ChainBadge, IconBox } from './styles';
 import type { ComponentPropsWithoutRef, FC, SVGProps } from 'react';
 import type { TokenSymbol } from 'consts/tokens';
 
-const CHAIN_ICONS: Record<DAPP_CHAIN_TYPE, FC<SVGProps<SVGSVGElement>>> = {
-  [DAPP_CHAIN_TYPE.Ethereum]: Ethereum,
-  [DAPP_CHAIN_TYPE.Optimism]: Optimism,
-  [DAPP_CHAIN_TYPE.Unichain]: Unichain,
-  [DAPP_CHAIN_TYPE.Base]: Base,
-  [DAPP_CHAIN_TYPE.Arbitrum]: Arbitrum,
-  [DAPP_CHAIN_TYPE.Linea]: Linea,
+const CHAIN_ICONS: Record<DappChainType, FC<SVGProps<SVGSVGElement>>> = {
+  Ethereum: Ethereum,
+  Optimism: Optimism,
+  Unichain: Unichain,
+  Base: Base,
+  Arbitrum: Arbitrum,
+  Linea: Linea,
 };
 
 type ChainIconProps = SVGProps<SVGSVGElement> & {

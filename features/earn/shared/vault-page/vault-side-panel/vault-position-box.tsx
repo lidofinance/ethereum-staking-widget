@@ -1,18 +1,18 @@
-import type { ReactNode } from 'react';
-import { InfoTooltip, Skeleton, Typography } from '@lidofinance/lido-app-ui';
+import {
+  InfoTooltip,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@lidofinance/lido-app-ui';
 
 import { FormatPercent } from 'shared/formatters/format-percent';
 import { FormatPrice } from 'shared/formatters/format-price';
 import { FormatToken } from 'shared/formatters/format-token';
 import { getTokenDecimals } from 'utils/token-decimals';
 
-import {
-  PositionBox,
-  PositionLabel,
-  PositionMain,
-  PositionRow,
-  PositionValue,
-} from './styles';
+import { PositionBox, PositionRow } from './styles';
+
+import type { ReactNode } from 'react';
 import type { VaultPositionSummary } from './types';
 
 type VaultPositionBoxProps = {
@@ -33,9 +33,9 @@ export const VaultPositionBox = ({
 
   return (
     <PositionBox data-testid="vault-position">
-      <PositionRow>
-        <PositionMain>
-          <PositionLabel>
+      <PositionRow direction="row" align="center" gap={16}>
+        <Stack grow>
+          <Stack direction="row" align="center" gap={4}>
             <Typography variant="description" color="secondary">
               Your position
             </Typography>
@@ -56,11 +56,11 @@ export const VaultPositionBox = ({
                 }
               />
             )}
-          </PositionLabel>
+          </Stack>
           {position.isLoading ? (
             <Skeleton variant="text" width="8em" />
           ) : hasPosition ? (
-            <PositionValue>
+            <Stack direction="row" align="baseline" columnGap={8} wrap>
               <Typography
                 as="span"
                 variant="bodyLarge"
@@ -84,7 +84,7 @@ export const VaultPositionBox = ({
                   <FormatPrice amount={position.usdAmount} />
                 </Typography>
               )}
-            </PositionValue>
+            </Stack>
           ) : (
             <Typography
               as="span"
@@ -95,7 +95,7 @@ export const VaultPositionBox = ({
               No position
             </Typography>
           )}
-        </PositionMain>
+        </Stack>
         <Typography as="span" variant="body" weight="semibold">
           {isApxLoading ? (
             <Skeleton variant="text" width="5em" />

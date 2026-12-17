@@ -1,5 +1,5 @@
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { STRATEGY_CONSTANT } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 import {
   useVaultApy,
   type VaultApyData,
@@ -7,10 +7,10 @@ import {
 
 import { fetchEthVaultStatsApr } from '../utils';
 
-import type { PublicQuery } from 'modules/web3';
+import type { PublicQuery } from 'modules/query';
 
 const publicEthVaultApyQuery: PublicQuery<VaultApyData> = {
-  queryKey: [ETH_VAULT_QUERY_SCOPE, 'apy'],
+  queryKey: earnKeys.ethVault.apy(),
   queryFn: fetchEthVaultStatsApr,
   strategy: STRATEGY_CONSTANT,
 };

@@ -19,7 +19,7 @@ import { config } from 'config';
 
 import {
   getChainTypeByChainId,
-  DAPP_CHAIN_TYPE,
+  DappChainType,
   SupportedChainLabels,
   wagmiChainMap,
 } from '../consts';
@@ -28,14 +28,23 @@ import { LidoSDKProvider } from './lido-sdk';
 import { LidoSDKL2Provider } from './lido-sdk-l2';
 import { useSwitchChain } from './switch-chain';
 
+type RequestChangeChainOptions = {
+  // false: the app stays on its chain when the wallet declines or fails the switch
+  forceChainStateChange?: boolean;
+};
+
 type DappChainContextValue = {
   // Current DApp chain ID (may not match with wallet chain)
   chainId: number;
   setChainId: React.Dispatch<React.SetStateAction<number>>;
-  requestChangeChain: (newChainId: number) => Promise<void>;
+  // resolves whether the app moved to `newChainId`
+  requestChangeChain: (
+    newChainId: number,
+    options?: RequestChangeChainOptions,
+  ) => Promise<boolean>;
   isSwitchChainPending: boolean;
   canSwitchChain: boolean;
-  chainType: DAPP_CHAIN_TYPE;
+  chainType: DappChainType;
 
   // the configured default chain when this page supports it, else the page's first chain
   defaultChainId: number;
@@ -67,11 +76,11 @@ export const useDappChain = (): UseDappChainValue => {
         (chainType, index, array) =>
           // duplicate/invalid pruning + stable order
           chainType && array.indexOf(chainType) === index,
-      ) as DAPP_CHAIN_TYPE[];
+      ) as DappChainType[];
 
     const MAINNET = 'Mainnet';
 
-    const getChainLabelByType = (chainType: DAPP_CHAIN_TYPE) => {
+    const getChainLabelByType = (chainType: DappChainType) => {
       // all chain names for chainType
       const chainNamesForType = context.supportedChainIds
         .filter((id) => chainType == getChainTypeByChainId(id))
@@ -139,12 +148,17 @@ const useSupportedChainLogic = (
 
   // callback that requests a chain change, soft syncing on edge-cases
   const requestChangeChain = useCallback(
-    async (newChainId: number) => {
+    async (
+      newChainId: number,
+      { forceChainStateChange = true }: RequestChangeChainOptions = {},
+    ) => {
       if (canSwitchChain) {
-        // wallet-state sync does not fire when the wallet is already on newChainId, so set it explicitly
-        await trySwitchChain(newChainId);
+        const { success } = await trySwitchChain(newChainId);
+        if (!success && !forceChainStateChange) return false;
       }
+      // wallet-state sync does not fire when the wallet is already on newChainId, so set it explicitly
       setChainId(newChainId);
+      return true;
     },
     [trySwitchChain, canSwitchChain],
   );
@@ -185,7 +199,7 @@ const useSupportedChainLogic = (
     () => ({
       chainId,
       setChainId,
-      chainType: getChainTypeByChainId(chainId) ?? DAPP_CHAIN_TYPE.Ethereum,
+      chainType: getChainTypeByChainId(chainId) ?? 'Ethereum',
       requestChangeChain,
       isSwitchChainPending,
       canSwitchChain,

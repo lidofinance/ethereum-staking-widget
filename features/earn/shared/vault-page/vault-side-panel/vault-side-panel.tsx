@@ -1,21 +1,16 @@
-import type { ReactNode } from 'react';
-import { SegmentedControl, Typography } from '@lidofinance/lido-app-ui';
+import { SegmentedControl, Stack, Typography } from '@lidofinance/lido-app-ui';
 
-import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import { useDappStatus } from 'modules/web3';
 import { useLocalNavigate } from 'shared/components/local-link';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { ACTION_ITEMS, GLOWS } from './consts';
-import {
-  GlowWrapper,
-  PanelBody,
-  PanelCard,
-  PanelContent,
-  Stack,
-} from './styles';
-import type { VaultAction, VaultPositionSummary } from './types';
+import { GlowWrapper, PanelCard } from './styles';
 import { VaultPositionBox } from './vault-position-box';
+
+import type { ReactNode } from 'react';
+import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
+import type { VaultAction, VaultPositionSummary } from './types';
 
 type ActionSwitchProps = {
   action: VaultAction;
@@ -75,45 +70,45 @@ export const VaultSidePanel = ({
   };
 
   return (
-    <Stack>
+    <Stack gap={12}>
       {before}
-      <PanelCard padding={0} gap={0} data-testid="vault-side-panel">
+      <PanelCard
+        align="stretch"
+        padding={20}
+        gap={20}
+        clip
+        data-testid="vault-side-panel"
+      >
         {Glow && (
           <GlowWrapper aria-hidden="true">
             <Glow />
           </GlowWrapper>
         )}
-        <PanelContent>
-          {notice}
-          {routes ? (
-            <SegmentedControl
-              items={ACTION_ITEMS}
-              value={action}
-              onChange={handleActionChange}
-              aria-label="Vault action"
-              dataTestId={{ root: 'switcher' }}
+        {notice}
+        {routes ? (
+          <SegmentedControl
+            items={ACTION_ITEMS}
+            value={action}
+            onChange={handleActionChange}
+            aria-label="Vault action"
+            dataTestId={{ root: 'switcher' }}
+          />
+        ) : (
+          <Typography as="h2" variant="h3" data-testid="vault-side-panel-title">
+            {title}
+          </Typography>
+        )}
+        <Stack gap={20}>
+          {isWalletConnected && position && (
+            <VaultPositionBox
+              position={position}
+              apx={apx}
+              isApxLoading={isApxLoading}
+              requests={requests}
             />
-          ) : (
-            <Typography
-              as="h2"
-              variant="h3"
-              data-testid="vault-side-panel-title"
-            >
-              {title}
-            </Typography>
           )}
-          <PanelBody>
-            {isWalletConnected && position && (
-              <VaultPositionBox
-                position={position}
-                apx={apx}
-                isApxLoading={isApxLoading}
-                requests={requests}
-              />
-            )}
-            {children}
-          </PanelBody>
-        </PanelContent>
+          {children}
+        </Stack>
       </PanelCard>
     </Stack>
   );

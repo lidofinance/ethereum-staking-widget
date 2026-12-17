@@ -37,7 +37,7 @@ const DexRate = () => {
   );
 };
 
-/** the Lido queue or a DEX swap; the DEX only where it is on offer */
+/** the Lido queue or a DEX swap; the DEX unless switched off remotely */
 export const ModePicker = () => {
   const { isAvailable: isDexAvailable } = useWithdrawalDex();
   const { control } = useWithdrawalFormContext();

@@ -24,13 +24,7 @@ const state = vi.hoisted(() => ({
   queries: [] as object[],
 }));
 
-vi.mock('modules/web3', async () => ({
-  // the GGV consts build their refetch scope from these on load
-  ACCOUNT_READ_QUERY_KEYS: (await import('modules/web3/consts/query-keys'))
-    .ACCOUNT_READ_QUERY_KEYS,
-  publicQueryKey: (await import('modules/web3/utils/public-query'))
-    .publicQueryKey,
-  publicQueryOptions: (query: unknown) => query,
+vi.mock('modules/web3', () => ({
   useDappStatus: () => ({ address: state.address }),
   useMainnetOnlyWagmi: () => ({}),
 }));
@@ -64,9 +58,10 @@ vi.mock('../../../contracts', async () => {
   };
 });
 
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { renderHook } from 'shared/test-utils/tx-test-utils';
+import { earnKeys } from 'features/earn/query-keys';
 
 import {
   fetchGGVBulkWithdrawalState,
@@ -145,9 +140,13 @@ describe('fetchGGVBulkWithdrawalState', () => {
       ]);
     });
 
-    it('does not ask the authority without an account', async () => {
-      expect(() => readPermission(undefined)).toThrow('needs an account');
+    it('does not ask the authority without an account', () => {
+      const { queryFn } = ggvBulkWithdrawPermissionQueryOptions(
+        publicClient,
+        undefined,
+      );
 
+      expect(queryFn).toBe(skipToken);
       expect(state.canCall).not.toHaveBeenCalled();
     });
 
@@ -333,13 +332,15 @@ describe('useGGVBulkWithdrawalState', () => {
     it('does not read the permission without a wallet', async () => {
       await render({});
 
-      expect(permissionOptions()).toMatchObject({ enabled: false });
+      expect(permissionOptions()).toMatchObject({ queryFn: skipToken });
     });
 
     it('does not show the previous account permission to the next account', async () => {
       await render({ address: ACCOUNT, permissionQuery: { data: true } });
 
-      expect(permissionOptions()).toMatchObject({ enabled: true });
+      expect(permissionOptions()).toMatchObject({
+        queryKey: earnKeys.ggv.bulkWithdrawPermission({ account: ACCOUNT }),
+      });
       expect(permissionOptions()).not.toHaveProperty('placeholderData');
     });
   });

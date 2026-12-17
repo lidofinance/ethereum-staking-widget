@@ -1,19 +1,23 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { skipToken, useInfiniteQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
+import { portfolioKeys } from 'features/portfolio/query-keys';
 
-import { PORTFOLIO_QUERY_SCOPE } from '../consts';
 import { fetchPortfolioTransactions } from '../fetchers';
 import { isLimitError, withBrowserSnapshot } from '../utils';
+
+import type { Address } from 'viem';
 import type { PortfolioTransactionsResponse } from '../types';
 
 // pages of history, loaded on demand: the first one may take 5-20 s
-export const usePortfolioTransactions = (address?: string, enabled = true) => {
+export const usePortfolioTransactions = (address?: Address, enabled = true) => {
   const transactionsQuery = useInfiniteQuery({
-    queryKey: [PORTFOLIO_QUERY_SCOPE, 'transactions', { address }] as const,
+    queryKey: address
+      ? portfolioKeys.transactions({ account: address })
+      : portfolioKeys.transactions.all,
     // IPFS builds have no /api routes
-    enabled: enabled && !config.ipfsMode && !!address,
+    enabled: enabled && !config.ipfsMode,
     // never refetched on its own: that would re-buy every loaded portion
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -22,14 +26,15 @@ export const usePortfolioTransactions = (address?: string, enabled = true) => {
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage: PortfolioTransactionsResponse) =>
       lastPage.nextCursor ?? undefined,
-    queryFn: ({ pageParam }) => {
-      const loadPage = () =>
-        fetchPortfolioTransactions(address as string, pageParam);
-      // only the first page is kept in the browser
-      return pageParam === null
-        ? withBrowserSnapshot('transactions', address as string, loadPage)
-        : loadPage();
-    },
+    queryFn: address
+      ? ({ pageParam }) => {
+          const loadPage = () => fetchPortfolioTransactions(address, pageParam);
+          // only the first page is kept in the browser
+          return pageParam === null
+            ? withBrowserSnapshot('transactions', address, loadPage)
+            : loadPage();
+        }
+      : skipToken,
   });
 
   const transactions = useMemo(

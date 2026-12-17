@@ -16,7 +16,7 @@ export const VaultCardGGV = () => {
       urlSlug={EARN_VAULT_GGV_SLUG}
       tvl={tvl}
       isLoading={isLoading}
-      illustration={<VaultGgvIcon />}
+      illustration={VaultGgvIcon}
       // EarnETH does not accept GG now
       isUpgradable={false}
       linkCallback={() => {

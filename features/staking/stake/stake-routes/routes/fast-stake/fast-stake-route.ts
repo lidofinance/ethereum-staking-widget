@@ -21,7 +21,7 @@ import {
   validAmount,
 } from 'shared/validation';
 import { getTokenSymbol } from 'utils/get-token-symbol';
-import { readFreshPublicQuery } from 'modules/web3';
+import { readFreshPublicQuery } from 'modules/query';
 
 import {
   errorTexts,
@@ -31,7 +31,7 @@ import {
   type SpendBalances,
   isEthLike,
 } from '../../../../utils';
-import { isSameChain, routeContextKeyDeps } from '../shared';
+import { isSameChain } from '../shared';
 import {
   fastStakeEstimateTx,
   fastStakeRateQuery,
@@ -129,12 +129,12 @@ export const fastStakeRoute: StakeRoute<
     const l2State = deps.getL2StakeState(chainId);
     return {
       // the remote config can turn the chain off or move the target
-      contextQueryKeyDeps: [...routeContextKeyDeps(deps), l2State],
+      keyInputs: [l2State],
       queryFn: async () => {
         const isWeth = tokenIn.token === TOKENS.weth;
         const [balances, liquidity, allowance, isSmartAccount] =
           await Promise.all([
-            readSpendBalances(wagmiConfig, tokenIn, account),
+            readSpendBalances({ queryClient, wagmiConfig, tokenIn, account }),
             readFreshPublicQuery(queryClient, fastStakeStatusQuery(deps)),
             isWeth ? readWethAllowance(wagmiConfig, chainId, account) : null,
             readIsSmartAccount({

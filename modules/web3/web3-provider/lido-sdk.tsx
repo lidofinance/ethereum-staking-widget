@@ -26,7 +26,8 @@ import { LidoSDKDualGovernance } from '@lidofinance/lido-ethereum-sdk/dual-gover
 import { config } from 'config';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
-import { useTokenTransferSubscription } from 'modules/web3/hooks/use-balance';
+
+import { useTokenTransferSubscription } from '../hooks/use-balance';
 import { useDappChain } from './dapp-chain';
 
 type LidoSDKContextValue = {

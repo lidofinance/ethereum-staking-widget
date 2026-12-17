@@ -1,8 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { UserRejectedRequestError } from 'viem';
-
-// the error classes the error texts read from the barrel
-vi.mock('modules/web3', async () => await import('../utils/errors'));
 
 import {
   TxSentDataUnavailableError,

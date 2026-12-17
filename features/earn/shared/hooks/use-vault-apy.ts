@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { publicQueryOptions, type PublicQuery } from 'modules/web3';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
 
 const APY_STALE_THRESHOLD_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
 

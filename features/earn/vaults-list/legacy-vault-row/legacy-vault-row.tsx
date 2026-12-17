@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
 import {
   IconArrowRight,
   IconButton,
   Skeleton,
+  Stack,
   Tag,
   Tooltip,
   Typography,
@@ -16,17 +16,9 @@ import {
 } from 'features/earn/consts';
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
-import {
-  RowRoot,
-  RowOverlayLink,
-  RowMain,
-  RowIcon,
-  RowText,
-  RowHeader,
-  RowTitle,
-  RowInteractive,
-  RowTvl,
-} from './styles';
+import { RowRoot, RowOverlayLink, RowIcon, RowInteractive } from './styles';
+
+import type { ComponentType, SVGProps } from 'react';
 
 type LegacyVaultRowProps = {
   title: string;
@@ -34,7 +26,7 @@ type LegacyVaultRowProps = {
   urlSlug: string;
   tvl?: number | null;
   isLoading?: boolean;
-  illustration?: ReactNode;
+  illustration?: ComponentType<SVGProps<SVGSVGElement>>;
   linkCallback?: () => void;
   // false when EarnETH does not accept the vault token any more
   isUpgradable?: boolean;
@@ -46,7 +38,7 @@ export const LegacyVaultRow = ({
   urlSlug,
   tvl,
   isLoading,
-  illustration,
+  illustration: Illustration,
   linkCallback,
   isUpgradable = true,
 }: LegacyVaultRowProps) => {
@@ -54,7 +46,12 @@ export const LegacyVaultRow = ({
   const href = `${EARN_PATH}/${urlSlug}/${EARN_VAULT_WITHDRAW_SLUG}`;
 
   return (
-    <RowRoot data-testid={`${urlSlug}-vault-card`}>
+    <RowRoot
+      direction="row"
+      align="center"
+      gap={{ base: 52, smDown: 16 }}
+      data-testid={`${urlSlug}-vault-card`}
+    >
       <RowOverlayLink
         as={LocalLink}
         href={href}
@@ -62,11 +59,20 @@ export const LegacyVaultRow = ({
         data-testid="open-vault-btn"
         aria-label={title}
       />
-      <RowMain>
-        {illustration && <RowIcon aria-hidden="true">{illustration}</RowIcon>}
-        <RowText>
-          <RowHeader>
-            <RowTitle>
+      <Stack
+        direction="row"
+        align={{ base: 'center', smDown: 'start' }}
+        gap={{ base: 24, smDown: 16 }}
+        grow
+      >
+        {Illustration && (
+          <RowIcon aria-hidden="true">
+            <Illustration width="100%" height="100%" />
+          </RowIcon>
+        )}
+        <Stack gap={8} grow>
+          <Stack gap={4}>
+            <Stack direction="row" align="center" gap={8} wrap>
               <Typography
                 variant="bodyLarge"
                 weight="semibold"
@@ -81,7 +87,7 @@ export const LegacyVaultRow = ({
                   </RowInteractive>
                 </Tooltip>
               )}
-            </RowTitle>
+            </Stack>
             {description && (
               <Typography
                 variant="description"
@@ -91,8 +97,8 @@ export const LegacyVaultRow = ({
                 {description}
               </Typography>
             )}
-          </RowHeader>
-          <RowTvl data-testid="tvl">
+          </Stack>
+          <Stack direction="row" align="center" gap={4} data-testid="tvl">
             <Typography as="span" variant="bodyLarge" color="secondary">
               TVL
             </Typography>
@@ -108,9 +114,9 @@ export const LegacyVaultRow = ({
                 <FormatLargeAmount amount={tvl} />
               )}
             </Typography>
-          </RowTvl>
-        </RowText>
-      </RowMain>
+          </Stack>
+        </Stack>
+      </Stack>
       <RowInteractive data-testid="vault-button">
         <IconButton
           href={href}

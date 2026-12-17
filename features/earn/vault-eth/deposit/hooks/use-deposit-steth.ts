@@ -40,7 +40,7 @@ import { getReferralAddress } from 'utils/get-referral-address';
 import { ErrorMessage } from 'utils/getErrorMessage';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getSyncDepositQueueWritableContract } from '../../contracts';
 import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
@@ -183,11 +183,11 @@ export const useEthVaultDepositSteth = ({
             finish: MATOMO_EARN_EVENTS_TYPES.earnEthDepositingFinish,
             token: TOKENS.steth,
           },
-          alsoRefetch: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+          alsoRefetch: getVaultRefetchScope(earnKeys.ethVault.all),
         },
         () =>
           txFlow<DepositStethData>({
-            refetchScope: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+            refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
             transaction: {
               kind: 'vault-deposit',
               label: 'Deposit',

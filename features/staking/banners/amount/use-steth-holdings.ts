@@ -1,34 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { useConfig } from 'wagmi';
 
-import { useDappStatus, useStethBalance, useWstethBalance } from 'modules/web3';
-import { publicQueryOptions } from 'modules/web3';
+import { useCrossStakingChainPosition, useDappStatus } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
+import { TOKENS } from 'consts/tokens';
 
-import {
-  holdingsRateChainId,
-  shareTotalsQuery,
-  toStethHoldings,
-} from '../../utils';
+import { getL1ChainOf, shareTotalsQuery, toStethHoldings } from '../../utils';
+import { findHeldBalance } from './held-balance';
 
 /**
  * The wallet's stETH holdings on the dapp chain, wstETH counted as stETH
- * (`readStethHoldings`, live); a token the chain does not have counts as
- * none. Undefined until read
+ * (`readStethHoldings`, live), from the balances the position already
+ * reads on the same page. Undefined until read
  */
 export const useStethHoldings = (): bigint | undefined => {
   const wagmiConfig = useConfig();
   const { chainId } = useDappStatus();
-  const steth = useStethBalance();
-  const wsteth = useWstethBalance();
+  const { data: position } = useCrossStakingChainPosition({
+    tokenList: 'lido',
+  });
   const { data: totals } = useQuery(
-    publicQueryOptions(
-      shareTotalsQuery(wagmiConfig, holdingsRateChainId(chainId)),
-    ),
+    publicQueryOptions(shareTotalsQuery(wagmiConfig, getL1ChainOf(chainId))),
   );
 
-  const stethPart = steth.tokenAddress ? steth.data : 0n;
-  const wstethPart = wsteth.tokenAddress ? wsteth.data : 0n;
-  return stethPart === undefined || wstethPart === undefined || !totals
+  if (!position || !totals) return undefined;
+  const steth = findHeldBalance(position.tokens, chainId, TOKENS.steth);
+  const wsteth = findHeldBalance(position.tokens, chainId, TOKENS.wsteth);
+  return steth === undefined || wsteth === undefined
     ? undefined
-    : toStethHoldings(stethPart, wstethPart, totals);
+    : toStethHoldings(steth, wsteth, totals);
 };

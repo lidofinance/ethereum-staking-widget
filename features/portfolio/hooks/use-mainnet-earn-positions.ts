@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import type { Address } from 'viem';
-import invariant from 'tiny-invariant';
 
 import { useMainnetOnlyWagmi } from 'modules/web3';
 import { CHAINS } from 'consts/chains';
@@ -8,25 +7,26 @@ import { config } from 'config';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { useUsdcToUsd } from 'shared/hooks/use-usdc-to-usd';
 import { readEarnVaultHoldings } from 'features/earn/vault-reads';
-
-import { PORTFOLIO_QUERY_SCOPE } from '../consts';
+import { portfolioKeys } from 'features/portfolio/query-keys';
 
 // Earn hooks need an active dapp chain; these read Ethereum from any chain
 export const useMainnetEarnPositions = (address?: Address) => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   const earnBalancesQuery = useQuery({
-    queryKey: [PORTFOLIO_QUERY_SCOPE, 'mainnet-earn', { address }] as const,
-    enabled: !!address && !!publicClientMainnet,
+    queryKey: address
+      ? portfolioKeys.overview.mainnet.earnPositions({ account: address })
+      : portfolioKeys.overview.mainnet.earnPositions.all,
+    enabled: !!publicClientMainnet,
     staleTime: config.PROVIDER_POLLING_INTERVAL,
     refetchInterval: config.PROVIDER_POLLING_INTERVAL,
-    queryFn: () => {
-      invariant(address, 'No address provided');
-      return readEarnVaultHoldings({
-        publicClient: publicClientMainnet,
-        address,
-      });
-    },
+    queryFn: address
+      ? () =>
+          readEarnVaultHoldings({
+            publicClient: publicClientMainnet,
+            address,
+          })
+      : skipToken,
   });
 
   const earnethUsd = useWstethUsd(

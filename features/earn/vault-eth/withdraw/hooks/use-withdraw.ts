@@ -9,7 +9,7 @@ import {
 } from 'modules/mellow-meta-vaults';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { earnKeys } from 'features/earn/query-keys';
 
 import {
   getCollectorContract,
@@ -70,6 +70,6 @@ export const useEthVaultWithdraw = ({
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnEthWithdrawalStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnEthWithdrawalFinish,
-    refetchScope: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
   });
 };

@@ -9,16 +9,13 @@ import { TokenChip, TokenSelectField } from 'shared/components/token-selector';
 import { getTokenSymbol } from 'utils/get-token-symbol';
 
 import {
+  WRAP_FORM_TOKENS,
   useFlipWrapDirection,
   useWrapFormContext,
   useWrapRouteState,
 } from './wrap-form-context';
-import { getWrapTokenOut, isUnwrap, isWrapRoutable } from './wrap-routes';
+import { getWrapTokenOut, isUnwrap } from './wrap-routes';
 import { FlipButton, FlipRow } from './styles';
-
-import type { TokenOnChain } from 'utils/token-on-chain';
-
-const isTokenRoutable = (tokenIn: TokenOnChain) => isWrapRoutable({ tokenIn });
 
 export const WrapAmounts = () => {
   const { control } = useWrapFormContext();
@@ -45,9 +42,7 @@ export const WrapAmounts = () => {
           <TokenSelectField
             control={control}
             name="tokenIn"
-            // every token on L1, stETH and wstETH on the wrap L2s
-            tokenList="wrappable"
-            filter={isTokenRoutable}
+            {...WRAP_FORM_TOKENS}
             switchChainOnPick
             pickEvent={MATOMO_CLICK_EVENTS_TYPES.wrapTokenSelect}
           />

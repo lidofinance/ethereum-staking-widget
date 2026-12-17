@@ -1,6 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
-type NavItem = 'navStake' | 'navEarn' | 'navSwap';
+const NAV_ITEMS = ['navStake', 'navEarn', 'navSwap', 'navPortfolio'] as const;
+type NavItem = (typeof NAV_ITEMS)[number];
 
 const nav = (page: Page, item: NavItem) => page.getByTestId(item);
 
@@ -10,14 +11,17 @@ const expectNav = async (page: Page, visible: NavItem[], hidden: NavItem[]) => {
   for (const item of hidden) await expect(nav(page, item)).toHaveCount(0);
 };
 
+const othersThan = (...visible: NavItem[]) =>
+  NAV_ITEMS.filter((item) => !visible.includes(item));
+
 // products can be disabled by the stand manifest; tests adapt or skip
 const getBaseline = async (page: Page) => {
   await page.goto('/');
   await expect(nav(page, 'navStake').first()).toBeAttached();
-  return {
-    earn: (await nav(page, 'navEarn').count()) > 0,
-    swap: (await nav(page, 'navSwap').count()) > 0,
-  };
+  const shown = new Set<NavItem>();
+  for (const item of NAV_ITEMS)
+    if ((await nav(page, item).count()) > 0) shown.add(item);
+  return shown;
 };
 
 const pathOf = (page: Page) => new URL(page.url()).pathname;
@@ -30,7 +34,7 @@ test.describe('products via URL params', () => {
   });
 
   test('?swap=disabled hides swap and guards /swap', async ({ page }) => {
-    test.skip(!baseline.swap, 'swap is disabled on this stand');
+    test.skip(!baseline.has('navSwap'), 'swap is disabled on this stand');
     await page.goto('/?swap=disabled');
     await expectNav(page, ['navStake'], ['navSwap']);
 
@@ -39,7 +43,7 @@ test.describe('products via URL params', () => {
   });
 
   test('?earn=disabled hides earn and guards /earn', async ({ page }) => {
-    test.skip(!baseline.earn, 'earn is disabled on this stand');
+    test.skip(!baseline.has('navEarn'), 'earn is disabled on this stand');
     await page.goto('/?earn=disabled');
     await expectNav(page, ['navStake'], ['navEarn']);
 
@@ -47,10 +51,24 @@ test.describe('products via URL params', () => {
     await expect.poll(() => pathOf(page)).toBe('/');
   });
 
+  test('?portfolio=disabled hides portfolio and guards /portfolio', async ({
+    page,
+  }) => {
+    test.skip(
+      !baseline.has('navPortfolio'),
+      'portfolio is disabled on this stand',
+    );
+    await page.goto('/?portfolio=disabled');
+    await expectNav(page, ['navStake'], ['navPortfolio']);
+
+    await page.goto('/portfolio?portfolio=disabled');
+    await expect.poll(() => pathOf(page)).toBe('/');
+  });
+
   test('?product=earn keeps only earn and redirects stake pages', async ({
     page,
   }) => {
-    test.skip(!baseline.earn, 'earn is disabled on this stand');
+    test.skip(!baseline.has('navEarn'), 'earn is disabled on this stand');
     for (const path of [
       '/',
       '/stake/withdraw',
@@ -60,31 +78,38 @@ test.describe('products via URL params', () => {
       await page.goto(`${path}?product=earn`);
       await expect.poll(() => pathOf(page)).toBe('/earn');
     }
-    await expectNav(page, ['navEarn'], ['navStake', 'navSwap']);
+    await expectNav(page, ['navEarn'], othersThan('navEarn'));
   });
 
   test('repeated and comma-separated product params are equal', async ({
     page,
   }) => {
-    test.skip(!baseline.earn || !baseline.swap, 'earn or swap is disabled');
+    test.skip(
+      !baseline.has('navEarn') || !baseline.has('navSwap'),
+      'earn or swap is disabled',
+    );
     for (const query of ['product=swap&product=earn', 'product=swap,earn']) {
       await page.goto(`/?${query}`);
       // first product in the list wins the redirect from `/`
       await expect.poll(() => pathOf(page)).toBe('/swap');
-      await expectNav(page, ['navSwap', 'navEarn'], ['navStake']);
+      await expectNav(
+        page,
+        ['navSwap', 'navEarn'],
+        othersThan('navSwap', 'navEarn'),
+      );
     }
   });
 
-  test('stake stays enabled when earn and swap are disabled', async ({
+  test('stake stays enabled when the other products are disabled', async ({
     page,
   }) => {
-    await page.goto('/?swap=disabled&earn=disabled');
+    await page.goto('/?swap=disabled&earn=disabled&portfolio=disabled');
     await expect.poll(() => pathOf(page)).toBe('/');
-    await expectNav(page, ['navStake'], ['navEarn', 'navSwap']);
+    await expectNav(page, ['navStake'], othersThan('navStake'));
   });
 
   test('a repeated product param: the first one wins', async ({ page }) => {
-    test.skip(!baseline.swap, 'swap is disabled on this stand');
+    test.skip(!baseline.has('navSwap'), 'swap is disabled on this stand');
     await page.goto('/?swap=disabled&swap=enabled');
     await expectNav(page, ['navStake'], ['navSwap']);
   });
@@ -92,26 +117,26 @@ test.describe('products via URL params', () => {
   test('`product` wins over other product params in any order', async ({
     page,
   }) => {
-    test.skip(!baseline.earn, 'earn is disabled on this stand');
+    test.skip(!baseline.has('navEarn'), 'earn is disabled on this stand');
     // earn is left out of `product`, its configuration is ignored
     for (const query of ['earn=eth&product=stake', 'product=stake&earn=eth']) {
       await page.goto(`/earn?${query}`);
       await expect.poll(() => pathOf(page)).toBe('/');
-      await expectNav(page, ['navStake'], ['navEarn', 'navSwap']);
+      await expectNav(page, ['navStake'], othersThan('navStake'));
     }
   });
 
   test('`product` turns on a product its own param disables', async ({
     page,
   }) => {
-    test.skip(!baseline.swap, 'swap is disabled on this stand');
+    test.skip(!baseline.has('navSwap'), 'swap is disabled on this stand');
     for (const query of [
       'swap=disabled&product=swap',
       'product=swap&swap=disabled',
     ]) {
       await page.goto(`/?${query}`);
       await expect.poll(() => pathOf(page)).toBe('/swap');
-      await expectNav(page, ['navSwap'], ['navStake', 'navEarn']);
+      await expectNav(page, ['navSwap'], othersThan('navSwap'));
     }
   });
 
@@ -126,16 +151,19 @@ test.describe('products via URL params', () => {
 
     await page.goto('/');
     let menu = await openMenu();
-    await expect(menu.getByTestId('navStake')).toBeVisible();
-    if (baseline.earn) await expect(menu.getByTestId('navEarn')).toBeVisible();
-    if (baseline.swap) await expect(menu.getByTestId('navSwap')).toBeVisible();
+    for (const item of baseline)
+      await expect(menu.getByTestId(item)).toBeVisible();
 
-    for (const query of ['product=stake', 'app=ledger-live']) {
+    const hiddenByQuery = {
+      'product=stake': othersThan('navStake'),
+      'app=ledger-live': ['navEarn', 'navSwap'],
+    } satisfies Record<string, NavItem[]>;
+    for (const [query, hidden] of Object.entries(hiddenByQuery)) {
       await page.goto(`/?${query}`);
       menu = await openMenu();
       await expect(menu.getByTestId('navStake')).toBeVisible();
-      await expect(menu.getByTestId('navEarn')).toHaveCount(0);
-      await expect(menu.getByTestId('navSwap')).toHaveCount(0);
+      for (const item of hidden)
+        await expect(menu.getByTestId(item)).toHaveCount(0);
     }
   });
 
@@ -158,7 +186,7 @@ test.describe('products via URL params', () => {
   });
 
   test('unknown earn vault hides nothing', async ({ page }) => {
-    test.skip(!baseline.earn, 'earn is disabled on this stand');
+    test.skip(!baseline.has('navEarn'), 'earn is disabled on this stand');
     const vaultLinks = async () =>
       new Set(
         await page
@@ -184,7 +212,10 @@ test.describe('products via URL params', () => {
   });
 
   test('internal links keep product params in order', async ({ page }) => {
-    test.skip(!baseline.earn || !baseline.swap, 'earn or swap is disabled');
+    test.skip(
+      !baseline.has('navEarn') || !baseline.has('navSwap'),
+      'earn or swap is disabled',
+    );
     await page.goto('/swap?product=swap&product=earn');
     await nav(page, 'navEarn').first().click();
     await expect.poll(() => pathOf(page)).toBe('/earn');
@@ -196,9 +227,9 @@ test.describe('products via URL params', () => {
   test('a navigation that lost params keeps limits and restores the URL', async ({
     page,
   }) => {
-    test.skip(!baseline.earn, 'earn is disabled on this stand');
+    test.skip(!baseline.has('navEarn'), 'earn is disabled on this stand');
     await page.goto('/earn?product=earn');
-    await expectNav(page, ['navEarn'], ['navStake']);
+    await expectNav(page, ['navEarn'], othersThan('navEarn'));
 
     // client-side transition without params, like a link rendered without the shared Link
     await page.evaluate(() => {
@@ -209,10 +240,10 @@ test.describe('products via URL params', () => {
     await expect
       .poll(() => new URL(page.url()).searchParams.get('product'))
       .toBe('earn');
-    await expectNav(page, ['navEarn'], ['navStake']);
+    await expectNav(page, ['navEarn'], othersThan('navEarn'));
 
     // a reload keeps the same products
     await page.reload();
-    await expectNav(page, ['navEarn'], ['navStake']);
+    await expectNav(page, ['navEarn'], othersThan('navEarn'));
   });
 });

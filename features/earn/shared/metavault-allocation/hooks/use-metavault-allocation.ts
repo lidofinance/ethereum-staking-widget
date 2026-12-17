@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { publicQueryOptions } from 'modules/web3';
+import { STRATEGY_CONSTANT } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { fetchMetavaultsAllocationData } from '../apy-data/metavaults-allocation';
 
@@ -9,12 +9,13 @@ import type { Address } from 'viem';
 
 export const useMetavaultAllocation = (vaultAddress?: Address) => {
   const { data, isLoading, isError } = useQuery({
-    ...publicQueryOptions({
-      queryKey: ['metavault-allocation', vaultAddress],
-      queryFn: () => fetchMetavaultsAllocationData(vaultAddress),
-      strategy: STRATEGY_CONSTANT,
-    }),
-    enabled: !!vaultAddress,
+    queryKey: vaultAddress
+      ? earnKeys.metavaultAllocation({ vault: vaultAddress })
+      : earnKeys.metavaultAllocation.all,
+    queryFn: vaultAddress
+      ? () => fetchMetavaultsAllocationData(vaultAddress)
+      : skipToken,
+    ...STRATEGY_CONSTANT,
   });
 
   return { data, isLoading, isError };

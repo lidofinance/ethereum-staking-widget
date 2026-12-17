@@ -10,6 +10,7 @@ import invariant from 'tiny-invariant';
 
 import {
   createTransactionStore,
+  isCurrentTransactionPending,
   isTransacting,
   type TransactionManagerState,
   type TransactionStore,
@@ -58,3 +59,7 @@ export const useTransactionState = <T,>(
 
 /** a transaction is on its way: in the wallet or on the network */
 export const useIsTransacting = () => useTransactionState(isTransacting);
+
+/** the flow the UI follows has a transaction on its way */
+export const useIsCurrentTransactionPending = () =>
+  useTransactionState(isCurrentTransactionPending);

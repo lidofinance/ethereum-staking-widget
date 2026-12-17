@@ -6,7 +6,7 @@ import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
 import { useWithdrawClaimAll } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim-all';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { ETH_VAULT_QUERY_SCOPE } from 'features/earn/consts';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
 import { useEthVaultWithdrawRequests } from './use-withdraw-requests';
@@ -34,7 +34,7 @@ export const useEthVaultWithdrawClaimAll = (onRetry?: () => void) => {
     token: TOKEN_SYMBOLS.wsteth,
     claimableRequests,
     onRetry,
-    refetchScope: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnEthWithdrawalClaimAll,
   });
 };

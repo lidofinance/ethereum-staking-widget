@@ -5,7 +5,8 @@ import { getContractAddress } from 'config/networks/contract-address';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { TOKENS } from 'consts/tokens';
 import { available } from 'shared/validation';
-import { readPublicQuery, type PublicQuery } from 'modules/web3';
+import { readPublicQuery, type PublicQuery } from 'modules/query';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import {
   cachedRead,
@@ -54,7 +55,7 @@ export const readRequestLimits = async (
   const address = getWithdrawalQueueAddress(chainId);
   const [minSteth, maxSteth] = await cachedRead(
     queryClient,
-    ['staking', 'withdrawal-request-limits', chainId],
+    stakingKeys.withdrawal.requestLimitConstants({ chainId }),
     () =>
       Promise.all([
         client.readContract({
@@ -117,7 +118,7 @@ export const queueStatusQuery = (
   wagmiConfig: Config,
   chainId: number,
 ): PublicQuery<QueueState> => ({
-  queryKey: ['withdrawal-queue-state', chainId],
+  queryKey: stakingKeys.withdrawal.queueState({ chainId }),
   queryFn: () => readQueueState(wagmiConfig, chainId),
 });
 

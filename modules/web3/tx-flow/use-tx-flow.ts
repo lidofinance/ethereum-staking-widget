@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useId } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
+
+import { invalidateBalanceReads } from 'modules/query';
 import { useAddressValidation } from 'providers/address-validation-provider';
-import { useDappStatus } from 'modules/web3';
 
 import { useAA } from '../hooks/use-aa';
+import { useDappStatus } from '../hooks/use-dapp-status';
 // the concrete files, not the provider barrel: that one leads back here
 import { useLidoSDK } from '../web3-provider/lido-sdk';
 import { useLidoSDKL2 } from '../web3-provider/lido-sdk-l2';
@@ -14,7 +16,8 @@ import { runTxFlow } from './run-tx-flow';
 import { useTransactionManager } from '../transaction-manager';
 import { waitForBlock } from './tx-block';
 import { resultOfError, resultOfFlow } from './transaction-result';
-import { TxFlowArgs, type TxFlow } from './types';
+
+import type { TxFlow, TxFlowArgs } from './types';
 
 type UseTxFlowArgs = {
   // Before a flow reads anything, wait until the RPC serves the block of the
@@ -93,9 +96,9 @@ export const useTxFlow = ({
       };
 
       // A transaction that was sent but never read back may have changed
-      // balances, allowances and requests under the forms: refetch what the
-      // caller scoped, or everything the UI holds, so the state is current
-      // even before the reload it asks for
+      // balances, allowances and requests under the forms: refetch the
+      // balances and what the caller scoped, or everything the UI holds, so
+      // the state is current even before the reload it asks for
       const refetchOnUnknownOutcome = (error: unknown) => {
         if (!(error instanceof TxSentDataUnavailableError)) return;
         const { refetchScope } = args;
@@ -103,6 +106,7 @@ export const useTxFlow = ({
           void queryClient.invalidateQueries();
           return;
         }
+        void invalidateBalanceReads(queryClient);
         for (const queryKey of refetchScope) {
           void queryClient.invalidateQueries({ queryKey });
         }

@@ -5,19 +5,20 @@ import {
   useState,
   useCallback,
 } from 'react';
-
-import { useQuery } from '@tanstack/react-query';
-import { config } from 'config';
-import { z } from 'zod';
+import { Address } from 'viem';
 import invariant from 'tiny-invariant';
+import { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
+
+import { config } from 'config';
+import { STRATEGY_CONSTANT } from 'modules/query';
+import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
+import { sharedKeys } from 'shared/query-keys';
 import {
   AddressValidationFile,
   validateAddressLocally,
 } from 'utils/address-validation';
-import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
 import { standardFetcher } from 'utils/standardFetcher';
-import { Address } from 'viem';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
 
 const StaticValidationFileSchema = z.object({
   addresses: z.array(z.string()),
@@ -136,7 +137,7 @@ export const AddressValidationProvider = ({
   // Static blocklist from the web pod (nginx), NOT from the api pod — it
   // must stay reachable when the api is down. Prefetched once per session.
   const { data: staticBlocklist } = useQuery<AddressValidationFile>({
-    queryKey: ['validation-static-file'],
+    queryKey: sharedKeys.addressValidation.staticFile(),
     enabled: !config.ipfsMode && config.useValidationFile,
     ...STRATEGY_CONSTANT,
     retry: 1,

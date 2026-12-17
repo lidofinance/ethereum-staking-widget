@@ -1,7 +1,6 @@
 import type {
   WalletEnvironment,
   FormRoute,
-  NoPublicEnvironment,
   RouteSubmissionBase,
   RouteSubmitResult,
   TokenInWalletDeps,
@@ -18,6 +17,11 @@ export type WrapRoutePair = {
 export type WrapRouteValues = WrapRoutePair & {
   amount: bigint;
   referral: string | null;
+};
+
+/** what the routes read before connecting */
+export type WrapPublicEnvironment = {
+  isLedgerLiveL2Blocked: boolean;
 };
 
 export type WrapWalletDeps = TokenInWalletDeps<
@@ -56,7 +60,7 @@ export type WrapRouteSpec = {
   tools: WrapRouteSubmitTools;
   ui: WrapRouteUi;
   info: WrapRouteInfo;
-  publicEnvironment: NoPublicEnvironment;
+  publicEnvironment: WrapPublicEnvironment;
 };
 
 /** one wrap flow; see FormRoute */

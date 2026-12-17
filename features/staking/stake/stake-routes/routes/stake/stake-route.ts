@@ -12,7 +12,7 @@ import {
   validAmount,
 } from 'shared/validation';
 import { getTokenSymbol } from 'utils/get-token-symbol';
-import { readFreshPublicQuery } from 'modules/web3';
+import { readFreshPublicQuery } from 'modules/query';
 
 import {
   readIsSmartAccount,
@@ -20,12 +20,11 @@ import {
   readSpendBalances,
   stakeLimitChecks,
   stakeLimitStatusQuery,
-  NO_RATE,
   type SpendBalances,
   type StakeLimitInfo,
   isEthLike,
 } from '../../../../utils';
-import { isSameChain, routeContextKeyDeps } from '../shared';
+import { isSameChain } from '../shared';
 import { readSubmitGasLimit } from './reads';
 import { submitStake } from './submit';
 
@@ -55,17 +54,16 @@ export const stakeRoute: StakeRoute<StakeContext> = {
     pair.tokenOut.token === TOKENS.steth,
 
   // stETH is minted 1:1 for ETH: nothing to read
-  publicRateQuery: () => NO_RATE,
+  publicRateQuery: null,
   quote: (_rate, amount) => ({ amountOut: amount }),
 
   walletContextQuery: (deps) => ({
-    contextQueryKeyDeps: routeContextKeyDeps(deps),
     queryFn: async () => {
       const { queryClient, wagmiConfig, tokenIn, account, isAA } = deps;
       const { chainId } = tokenIn;
       const [balances, stakeLimit, submitGasLimit, isSmartAccount] =
         await Promise.all([
-          readSpendBalances(wagmiConfig, tokenIn, account),
+          readSpendBalances({ queryClient, wagmiConfig, tokenIn, account }),
           readFreshPublicQuery(
             queryClient,
             stakeLimitStatusQuery({ wagmiConfig, tokenIn }),

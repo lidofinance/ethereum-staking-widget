@@ -1,6 +1,7 @@
+import { useMemo } from 'react';
 import { WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
-import { useMemo } from 'react';
+
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import {
   getVaultRefetchScope,
@@ -9,13 +10,15 @@ import {
 } from 'modules/mellow-meta-vaults';
 import { TOKENS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { earnKeys } from 'features/earn/query-keys';
+
 import {
   getCollectorContract,
   getOracleContract,
   getRedeemQueueWritableContract,
   getSyncRedeemQueueWritableContract,
 } from '../../contracts';
-import { USD_VAULT_QUERY_SCOPE } from '../../consts';
+
 import type { UsdWithdrawToken } from '../../types';
 
 type UseUsdVaultWithdrawArgs = {
@@ -75,6 +78,6 @@ export const useUsdVaultWithdraw = ({
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdWithdrawalFinish,
-    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.usdVault.all),
   });
 };

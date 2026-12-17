@@ -2,17 +2,22 @@ import invariant from 'tiny-invariant';
 import { erc20Abi, type Address } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
 
+import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { isSupportedL2Chain } from 'consts/chains';
+import { STRATEGY_LAZY } from 'modules/query';
 import { TOKENS } from 'consts/tokens';
 import {
   composeMaxTxCost,
   estimateMaxFee,
   estimateTxFees,
   hasTxSpecificFees,
+  isContractCode,
+  readEthBalance,
+  web3Keys,
   type FeeEstimateTx,
 } from 'modules/web3';
-import { isContractCode } from 'modules/web3';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Config } from 'wagmi';
@@ -25,6 +30,10 @@ export const getClient = (wagmiConfig: Config, chainId: number) => {
   invariant(client, `No public client for chain ${chainId}`);
   return client;
 };
+
+/** the L1 whose protocol an L2's tokens come from; an L1 is its own */
+export const getL1ChainOf = (chainId: number) =>
+  isSupportedL2Chain(chainId) ? config.defaultChain : chainId;
 
 export const getTokenAddressOrThrow = (chainId: number, token: string) => {
   const address = getTokenAddress(
@@ -56,21 +65,18 @@ export const readAllowance = (
     args: [owner, spender],
   });
 
+/** an ERC-20 balance; ETH is read through `readEthBalance` */
 export const readTokenBalance = (
   wagmiConfig: Config,
   { token, chainId }: TokenOnChain,
   account: Address,
-) => {
-  const client = getClient(wagmiConfig, chainId);
-  return token === TOKENS.eth
-    ? client.getBalance({ address: account })
-    : client.readContract({
-        address: getTokenAddressOrThrow(chainId, token),
-        abi: erc20Abi,
-        functionName: 'balanceOf',
-        args: [account],
-      });
-};
+) =>
+  getClient(wagmiConfig, chainId).readContract({
+    address: getTokenAddressOrThrow(chainId, token),
+    abi: erc20Abi,
+    functionName: 'balanceOf',
+    args: [account],
+  });
 
 type ReadMaxTxCostArgs = {
   queryClient: QueryClient;
@@ -100,11 +106,11 @@ export const readMaxTxCost = async ({
   const [{ maxFeePerGas }, txFees] = await Promise.all([
     cachedRead(
       queryClient,
-      ['max-gas-price', { chainId, isWalletPriced: isAA }],
+      web3Keys.fees.maxGasPrice({ chainId, isWalletPriced: isAA }),
       () => estimateMaxFee(client, chainId, { isWalletPriced: isAA }),
     ),
     isTxFeesNeeded && tx
-      ? cachedRead(queryClient, ['staking', 'tx-fees', { chainId, tx }], () =>
+      ? cachedRead(queryClient, stakingKeys.tx.fees({ chainId, tx }), () =>
           estimateTxFees(client, chainId, tx),
         )
       : undefined,
@@ -124,19 +130,31 @@ export type SpendBalances = {
   etherBalance: bigint;
 };
 
-export const readSpendBalances = async (
-  wagmiConfig: Config,
-  tokenIn: { token: string; chainId: number },
-  account: Address,
-): Promise<SpendBalances> => {
-  const ethIn = { token: TOKENS.eth, chainId: tokenIn.chainId };
-  if (tokenIn.token === TOKENS.eth) {
-    const balance = await readTokenBalance(wagmiConfig, ethIn, account);
-    return { balance, etherBalance: balance };
-  }
+type ReadSpendBalancesArgs = {
+  queryClient: QueryClient;
+  wagmiConfig: Config;
+  tokenIn: TokenOnChain;
+  account: Address;
+};
+
+/** ETH from the shared balance entry: the position and other routes read it */
+export const readSpendBalances = async ({
+  queryClient,
+  wagmiConfig,
+  tokenIn,
+  account,
+}: ReadSpendBalancesArgs): Promise<SpendBalances> => {
+  const pendingEtherBalance = readEthBalance({
+    queryClient,
+    wagmiConfig,
+    chainId: tokenIn.chainId,
+    account,
+  });
   const [balance, etherBalance] = await Promise.all([
-    readTokenBalance(wagmiConfig, tokenIn, account),
-    readTokenBalance(wagmiConfig, ethIn, account),
+    tokenIn.token === TOKENS.eth
+      ? pendingEtherBalance
+      : readTokenBalance(wagmiConfig, tokenIn, account),
+    pendingEtherBalance,
   ]);
   return { balance, etherBalance };
 };
@@ -163,7 +181,7 @@ export const readIsSmartAccount = async ({
   if (isAA) return true;
   const code = await cachedRead(
     queryClient,
-    ['staking', 'account-code', { chainId, account }],
+    stakingKeys.tx.accountCode({ chainId, account }),
     async () =>
       (await getClient(wagmiConfig, chainId).getCode({ address: account })) ??
       null,

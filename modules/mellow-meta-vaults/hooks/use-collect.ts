@@ -1,10 +1,10 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { zeroAddress, type Address } from 'viem';
 
-import { publicQueryOptions, type PublicQuery } from 'modules/web3';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
 
-import { COLLECTOR_CONFIG, MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
+import { COLLECTOR_CONFIG } from '../consts';
 
 import type { CollectorContract, VaultContract } from '../types/contracts';
 
@@ -42,12 +42,10 @@ const publicVaultTotalsQuery = ({
   collector,
   vault,
 }: CollectContracts): PublicQuery<VaultTotals> => ({
-  queryKey: [
-    MELLOW_VAULTS_QUERY_SCOPE,
-    'totals',
-    collector.address,
-    vault.address,
-  ],
+  queryKey: mellowMetaVaultsKeys.totals({
+    collector: collector.address,
+    vault: vault.address,
+  }),
   queryFn: async () => {
     // collect() needs an account. The zero address gives the vault totals only
     const response: CollectResult = await collector.read.collect([
@@ -70,24 +68,24 @@ export const depositRequestsQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'deposit-requests',
-      collector.address,
-      vault.address,
-      { address },
-    ] as const,
-    queryFn: async () => {
-      invariant(address, 'needs an account');
+    queryKey: address
+      ? mellowMetaVaultsKeys.depositRequests({
+          collector: collector.address,
+          vault: vault.address,
+          account: address,
+        })
+      : mellowMetaVaultsKeys.depositRequests.all,
+    queryFn: address
+      ? async () => {
+          const response: CollectResult = await collector.read.collect([
+            address,
+            vault.address,
+            COLLECTOR_CONFIG,
+          ]);
 
-      const response: CollectResult = await collector.read.collect([
-        address,
-        vault.address,
-        COLLECTOR_CONFIG,
-      ]);
-
-      return response.deposits;
-    },
+          return response.deposits;
+        }
+      : skipToken,
   });
 
 export const useVaultTotals = (contracts: CollectContracts) => {

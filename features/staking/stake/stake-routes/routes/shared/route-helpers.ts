@@ -1,22 +1,8 @@
-import type { QueryKey } from '@tanstack/react-query';
-
 import { readStethHoldings } from '../../../../utils';
-import type {
-  StakeRouteSubmitTools,
-  StakeWalletDeps,
-  StakeRoutePair,
-} from '../../types';
+import type { StakeRouteSubmitTools, StakeRoutePair } from '../../types';
 
 export const isSameChain = ({ tokenIn, tokenOut }: StakeRoutePair) =>
   tokenIn.chainId === tokenOut.chainId;
-
-/** a stake route's context key deps: the pair, the account and AA */
-export const routeContextKeyDeps = ({
-  tokenIn,
-  tokenOut,
-  account,
-  isAA,
-}: StakeWalletDeps): QueryKey => [{ tokenIn, tokenOut, account, isAA }];
 
 // a slow RPC must not hold the wallet prompt for a banner
 const HOLDINGS_READ_TIMEOUT_MS = 3_000;

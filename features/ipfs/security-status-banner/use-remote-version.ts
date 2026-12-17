@@ -2,7 +2,8 @@ import { getEnsResolver, getEnsText } from 'viem/ens';
 import { useQuery } from '@tanstack/react-query';
 
 import { useConfig } from 'config';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
+import { ipfsKeys } from 'features/ipfs/query-keys';
 import { useMainnetOnlyWagmi } from 'modules/web3';
 
 type EnsHashCheckReturn = {
@@ -23,7 +24,11 @@ export const useRemoteVersion = () => {
   // we only need this as 'react query result' because of possible future ENS support
   // otherwise there is no fetch
   const queryResult = useQuery<EnsHashCheckReturn>({
-    queryKey: ['use-remote-version', externalConfigQueryReact.data],
+    queryKey: ipfsKeys.securityStatus.remoteVersion({
+      ens: data?.ens,
+      cid: data?.cid,
+      leastSafeVersion: data?.leastSafeVersion,
+    }),
     ...STRATEGY_LAZY,
     enabled: !!(data || error),
     queryFn: async (): Promise<EnsHashCheckReturn> => {

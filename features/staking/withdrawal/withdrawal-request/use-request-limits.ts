@@ -3,6 +3,7 @@ import { useConfig } from 'wagmi';
 
 import { config } from 'config';
 import { TOKENS } from 'consts/tokens';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { useStakeFeatureState } from '../../utils';
 
@@ -16,7 +17,10 @@ export const useRequestLimits = () => {
   const { isDisabled } = useStakeFeatureState('withdrawals');
 
   return useQuery({
-    queryKey: ['staking', 'withdrawal-request-limits-steth', chainId],
+    queryKey: stakingKeys.withdrawal.requestLimits({
+      chainId,
+      token: TOKENS.steth,
+    }),
     queryFn: () =>
       readRequestLimits(queryClient, wagmiConfig, {
         chainId,

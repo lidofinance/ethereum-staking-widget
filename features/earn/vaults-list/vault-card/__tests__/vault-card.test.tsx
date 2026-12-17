@@ -25,10 +25,11 @@ vi.mock('shared/formatters/format-token', () => ({
     fallback?: string;
   }) => (amount == null ? fallback : `${String(amount)} ${symbol}`),
 }));
-// the geo notice has its own hooks; here it only passes the CTA through
-vi.mock('../vault-card-geo-cta', () => ({
-  VaultCardGeoCta: ({ children }: { children: ReactNode }) => (
-    <div data-testid="geo-cta">{children}</div>
+// the geo notice has its own hooks; here it only renders its fallback, the CTA
+vi.mock('../../../shared/geo-notice', () => ({
+  GEO_LIMITED_CARD_TEXT: 'Not available in your region',
+  GeoNotice: ({ fallback }: { fallback?: ReactNode }) => (
+    <div data-testid="geo-notice">{fallback}</div>
   ),
 }));
 
@@ -115,8 +116,12 @@ describe('VaultCard', () => {
     expect(text(html)).toContain('Protected');
   });
 
-  it('wraps the CTA in the geo notice only when geo gated', () => {
-    expect(render()).not.toContain('data-testid="geo-cta"');
-    expect(render({ isGeoGated: true })).toContain('data-testid="geo-cta"');
+  it('places the geo notice with the CTA as its fallback only when geo gated', () => {
+    expect(render()).not.toContain('data-testid="geo-notice"');
+    const html = render({ isGeoGated: true });
+    expect(html.match(/data-testid="vault-button"/g)).toHaveLength(1);
+    expect(html).toMatch(
+      /data-testid="geo-notice"[^>]*>\s*<[a-z]+[^>]*data-testid="vault-button"/,
+    );
   });
 });

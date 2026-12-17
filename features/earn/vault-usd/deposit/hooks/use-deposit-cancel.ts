@@ -3,9 +3,11 @@ import {
   useDepositCancel,
 } from 'modules/mellow-meta-vaults';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getAsyncDepositQueueWritableContract } from '../../contracts';
+
 import type { UsdDepositToken } from '../../types';
-import { USD_VAULT_QUERY_SCOPE } from '../../consts';
 
 // For old users who deposited before the sync queue migration
 export const useUsdVaultDepositCancel = (onRetry?: () => void) => {
@@ -13,6 +15,6 @@ export const useUsdVaultDepositCancel = (onRetry?: () => void) => {
     depositQueueGetter: getAsyncDepositQueueWritableContract,
     onRetry,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositCancel,
-    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.usdVault.all),
   });
 };

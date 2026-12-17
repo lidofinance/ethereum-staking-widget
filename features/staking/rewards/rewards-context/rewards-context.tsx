@@ -1,5 +1,6 @@
 import {
   createContext,
+  memo,
   useContext,
   useEffect,
   useMemo,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
-import { formatEther } from 'viem';
+import { formatEther, type Address } from 'viem';
 import { toast } from '@lidofinance/lido-app-ui';
 import { useConfig as useWagmiConfig } from 'wagmi';
 
@@ -36,15 +37,17 @@ import {
 } from './queries';
 import { toRewardsRow } from './rows';
 import { usePage } from './use-page';
-import { useRewardsAddress } from './use-rewards-address';
+import {
+  useRewardsAddressValue,
+  type RewardsAddressInput,
+} from './use-rewards-address-value';
 import { useRewardsFilters } from './use-rewards-filters';
 
 export const PAGE_SIZES = [10, 20, 50];
 
 const toFiat = (wei: bigint, price: number) => Number(formatEther(wei)) * price;
 
-const useRewardsValue = () => {
-  const address = useRewardsAddress();
+const useRewardsValue = (address: Address | null) => {
   const filters = useRewardsFilters();
   const { isIncludeTransfers, isHistoricalPrice, currency, dateSort } = filters;
   // rewards off remotely: no reads, the maintenance state with its reason
@@ -57,19 +60,15 @@ const useRewardsValue = () => {
   // the currency changes amounts only, the page stays
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
   const { page, setPage } = usePage(
-    [
-      address.address,
-      isIncludeTransfers,
-      isHistoricalPrice,
-      dateSort,
-      pageSize,
-    ].join(','),
+    [address, isIncludeTransfers, isHistoricalPrice, dateSort, pageSize].join(
+      ',',
+    ),
   );
 
   const filter: RewardsHistoryFilter | null =
-    address.address && !isMaintenance && !isUnavailable
+    address && !isMaintenance && !isUnavailable
       ? {
-          address: address.address,
+          address,
           currency: currency.id,
           onlyRewards: !isIncludeTransfers,
           archiveRate: isHistoricalPrice,
@@ -88,8 +87,8 @@ const useRewardsValue = () => {
 
   const wagmiConfig = useWagmiConfig();
   const balance = useQuery({
-    ...stethBalanceQueryOptions(wagmiConfig, address.address),
-    enabled: !!address.address && !isMaintenance,
+    ...stethBalanceQueryOptions(wagmiConfig, address),
+    enabled: !!address && !isMaintenance,
   });
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   const stethEthRate = useQuery({
@@ -140,6 +139,7 @@ const useRewardsValue = () => {
   }, [hasEvents]);
 
   return {
+    /** whose history shows: the settled address, not the input as typed */
     address,
     filters,
     isMaintenance,
@@ -180,15 +180,43 @@ type RewardsContextValue = ReturnType<typeof useRewardsValue>;
 const RewardsContext = createContext<RewardsContextValue | null>(null);
 RewardsContext.displayName = 'RewardsContext';
 
+const RewardsAddressContext = createContext<RewardsAddressInput | null>(null);
+RewardsAddressContext.displayName = 'RewardsAddressContext';
+
+/** the history, stats and filters of the settled address */
 export const useRewards = () => {
   const value = useContext(RewardsContext);
   invariant(value, 'useRewards was used outside the RewardsProvider');
   return value;
 };
 
-export const RewardsProvider: FC<PropsWithChildren> = ({ children }) => (
-  // not memoized: its consumers render with it anyway
-  <RewardsContext.Provider value={useRewardsValue()}>
-    {children}
-  </RewardsContext.Provider>
+/** the address input: changes on every keystroke */
+export const useRewardsAddress = () => {
+  const value = useContext(RewardsAddressContext);
+  invariant(value, 'useRewardsAddress was used outside the RewardsProvider');
+  return value;
+};
+
+type RewardsDataProviderProps = PropsWithChildren<{ address: Address | null }>;
+
+// memo: typing re-renders RewardsProvider, this one waits for the settled
+// address
+const RewardsDataProvider = memo(
+  ({ address, children }: RewardsDataProviderProps) => (
+    <RewardsContext.Provider value={useRewardsValue(address)}>
+      {children}
+    </RewardsContext.Provider>
+  ),
 );
+RewardsDataProvider.displayName = 'RewardsDataProvider';
+
+export const RewardsProvider: FC<PropsWithChildren> = ({ children }) => {
+  const addressValue = useRewardsAddressValue();
+  return (
+    <RewardsAddressContext.Provider value={addressValue}>
+      <RewardsDataProvider address={addressValue.address}>
+        {children}
+      </RewardsDataProvider>
+    </RewardsAddressContext.Provider>
+  );
+};

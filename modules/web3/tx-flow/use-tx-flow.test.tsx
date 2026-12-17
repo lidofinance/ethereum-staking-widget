@@ -34,9 +34,7 @@ const state = vi.hoisted(() => ({
 vi.mock('providers/address-validation-provider', () => ({
   useAddressValidation: () => ({ validateAddress: state.validateAddress }),
 }));
-// the error classes too: the error texts read them from the barrel
-vi.mock('modules/web3', async () => ({
-  ...(await import('../utils/errors')),
+vi.mock('../hooks/use-dapp-status', () => ({
   useDappStatus: () => ({
     address: state.address,
     chainId: state.dappChainId ?? (state.isL2 ? 10 : state.l1ChainId),
@@ -72,6 +70,7 @@ import {
   useTransactionManager,
 } from '../transaction-manager';
 import { useTxFlow } from './use-tx-flow';
+import { BALANCE_READ_META } from 'modules/query';
 
 // The hook refetches through the app's query client after an unread outcome
 const queryClient = new QueryClient();
@@ -262,7 +261,7 @@ describe('useTxFlow with a legacy flow', () => {
     expect(args.onSuccess).not.toHaveBeenCalled();
   });
 
-  it('refetches only the given scope after a tx that was never read back', async () => {
+  it('refetches the balances and the given scope after a tx that was never read back', async () => {
     const txFlow = renderHook(useTxFlow);
     const args = {
       ...createLegacyArgs(
@@ -275,17 +274,31 @@ describe('useTxFlow with a legacy flow', () => {
           ),
         ),
       ),
-      refetchScope: [['feature-scope'], ['balance']],
+      refetchScope: [['feature-scope']],
     };
+    const seed = (queryKey: unknown[], meta?: Record<string, unknown>) =>
+      queryClient
+        .getQueryCache()
+        .build(queryClient, { queryKey, meta })
+        .setData(0);
+    seed(['feature-scope', 1]);
+    seed(['balance', { chainId: 1 }]);
+    seed(['other-feature', 'balance'], BALANCE_READ_META);
+    seed(['other-feature', 'rate']);
 
     await expect(txFlow(args)).rejects.toBeInstanceOf(
       TxSentDataUnavailableError,
     );
-    expect(invalidateQueries).toHaveBeenCalledTimes(2);
-    expect(invalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['feature-scope'],
-    });
-    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['balance'] });
+    const invalidated = queryClient
+      .getQueryCache()
+      .findAll({ predicate: (query) => query.state.isInvalidated })
+      .map((query) => query.queryKey);
+    expect(invalidated).toEqual([
+      ['feature-scope', 1],
+      ['balance', { chainId: 1 }],
+      ['other-feature', 'balance'],
+    ]);
+    queryClient.clear();
   });
 
   it('does not refetch after a failure before the tx was sent', async () => {

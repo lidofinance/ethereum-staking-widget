@@ -11,8 +11,11 @@ import { SecurityStatusBanner } from 'features/ipfs';
 import { Providers } from 'providers';
 import { Layout } from 'shared/components';
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
+
 import '@lidofinance/lido-app-ui/index.css';
 import '@reef-knot/ui-lido/styles.css';
+
+import { NavigationGuard } from './navigation-guard';
 
 nProgress.configure({ showSpinner: false });
 
@@ -47,6 +50,7 @@ export default function RouterLayout() {
       <SecurityStatusBanner />
       <QaDebugGate />
       <NavigationProgress />
+      <NavigationGuard />
       <ScrollRestoration />
     </Providers>
   );

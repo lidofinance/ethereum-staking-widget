@@ -7,8 +7,10 @@ import {
 } from 'modules/mellow-meta-vaults';
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getVaultWritableContract } from '../../contracts';
-import { USD_VAULT_TOKEN_SYMBOL, USD_VAULT_QUERY_SCOPE } from '../../consts';
+import { USD_VAULT_TOKEN_SYMBOL } from '../../consts';
 
 export const useUsdVaultDepositClaim = (onRetry?: () => void) => {
   const { core } = useLidoSDK();
@@ -28,6 +30,6 @@ export const useUsdVaultDepositClaim = (onRetry?: () => void) => {
     willReceiveToken: USD_VAULT_TOKEN_SYMBOL,
     onRetry,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnUsdDepositClaim,
-    refetchScope: getVaultRefetchScope(USD_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.usdVault.all),
   });
 };

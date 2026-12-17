@@ -1,51 +1,25 @@
-import type { ReactNode } from 'react';
+import { CloseButton, Stack, Typography } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
-import { CloseButton, Typography, downQuery } from '@lidofinance/lido-app-ui';
+
+import { MOBILE_MEDIA } from 'styles/constants';
 
 import { EarnCard } from '../earn-card';
 
-const Row = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: var(--lido-app-ui-space-20);
-  box-sizing: border-box;
+import type { ReactNode } from 'react';
+
+const Row = styled(Stack)`
   width: 100%;
   padding: var(--lido-app-ui-space-16) var(--lido-app-ui-space-20)
     var(--lido-app-ui-space-16) var(--lido-app-ui-space-32);
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     padding: var(--lido-app-ui-space-20);
   }
-`;
-
-const Main = styled.div`
-  display: flex;
-  flex: 1 1 0;
-  align-items: center;
-  gap: var(--lido-app-ui-space-20);
-  min-width: 0;
 `;
 
 const Illustration = styled.span`
   display: flex;
   flex: none;
-
-  & > svg {
-    display: block;
-  }
-`;
-
-const Text = styled.div`
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-`;
-
-const Header = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: var(--lido-app-ui-space-8);
 `;
 
 // The title line is 28px and the icon is 24px: keep the icon on the first line.
@@ -53,12 +27,6 @@ const TitleIcon = styled.span`
   display: flex;
   flex: none;
   margin-top: 2px;
-
-  & > svg {
-    display: block;
-    width: 24px;
-    height: 24px;
-  }
 `;
 
 type EarnNotificationProps = {
@@ -80,14 +48,14 @@ export const EarnNotification = ({
   'data-testid': dataTestId,
 }: EarnNotificationProps) => (
   <EarnCard padding={0} gap={0} data-testid={dataTestId}>
-    <Row>
-      <Main>
+    <Row direction="row" align="start" gap={20}>
+      <Stack direction="row" align="center" gap={20} grow>
         {illustration && (
           <Illustration aria-hidden="true">{illustration}</Illustration>
         )}
-        <Text>
+        <Stack grow>
           {(title || titleIcon) && (
-            <Header>
+            <Stack direction="row" align="start" gap={8}>
               {titleIcon && (
                 <TitleIcon aria-hidden="true">{titleIcon}</TitleIcon>
               )}
@@ -96,13 +64,13 @@ export const EarnNotification = ({
                   {title}
                 </Typography>
               )}
-            </Header>
+            </Stack>
           )}
           <Typography as="div" variant="description" color="secondary">
             {children}
           </Typography>
-        </Text>
-      </Main>
+        </Stack>
+      </Stack>
       <CloseButton onClick={onClose} />
     </Row>
   </EarnCard>

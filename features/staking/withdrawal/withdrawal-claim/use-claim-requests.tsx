@@ -18,10 +18,10 @@ import {
   TxAmount,
   txFlowModalStages,
 } from 'shared/transaction-stage-modal';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { useTxSubmitTools, type TxSubmitTools } from '../../utils';
 import {
-  WITHDRAWAL_REQUESTS_QUERY_KEY,
   useRequestsChainId,
   type RequestStatusClaimable,
   type WithdrawalRequests,
@@ -35,6 +35,8 @@ type ClaimEnvironment = {
   /** the chain the requests were read on */
   chainId: number;
   queryClient: QueryClient;
+  /** Try again: the owner claims again with the current account and the requests still ready */
+  retry: () => void;
 };
 
 /** one claim tx; requests in the queue's order, with the hints read with them */
@@ -42,7 +44,7 @@ const claimRequests = async (
   requests: readonly RequestStatusClaimable[],
   environment: ClaimEnvironment,
 ): Promise<{ isSuccess: boolean }> => {
-  const { tools, chainId, queryClient } = environment;
+  const { tools, chainId, queryClient, retry } = environment;
   const { withdraw } = tools.lidoSDK;
   const requestsIds = requests.map(({ id }) => id);
   const hints = requests.map(({ hint }) => hint);
@@ -51,7 +53,10 @@ const claimRequests = async (
   const claimed = new Set(requests.map(({ stringId }) => stringId));
   // an in-flight read predates the claim: cancelled, so it can't bring the
   // claimed requests back
-  const requestsKey = [WITHDRAWAL_REQUESTS_QUERY_KEY, tools.account, chainId];
+  const requestsKey = stakingKeys.withdrawal.requests({
+    chainId,
+    account: tools.account,
+  });
   const dropClaimed = async () => {
     await queryClient.cancelQueries({ queryKey: requestsKey });
     queryClient.setQueriesData<WithdrawalRequests>(
@@ -85,7 +90,7 @@ const claimRequests = async (
       const stages = txFlowModalStages({
         dispatch: tools.dispatchTransactionModal,
         chainId,
-        retry: () => void claimRequests(requests, environment),
+        retry,
         analytics: {
           txLink: MATOMO_CLICK_EVENTS_TYPES.claimViewOnEtherscanSuccessTemplate,
         },
@@ -148,14 +153,19 @@ const claimRequests = async (
   // ready again
   if (!isLanded) {
     void queryClient.invalidateQueries({
-      queryKey: [WITHDRAWAL_REQUESTS_QUERY_KEY],
+      queryKey: stakingKeys.withdrawal.requests.all,
     });
   }
   return result;
 };
 
+type UseClaimRequestsArgs = {
+  /** a failed claim's Try again; keep it stable */
+  retry: () => void;
+};
+
 /** claims with the claim's own tx modal */
-export const useClaimRequests = () => {
+export const useClaimRequests = ({ retry }: UseClaimRequestsArgs) => {
   const tools = useTxSubmitTools();
   const chainId = useRequestsChainId();
   const queryClient = useQueryClient();
@@ -163,9 +173,9 @@ export const useClaimRequests = () => {
   return useCallback(
     (requests: readonly RequestStatusClaimable[]) => {
       invariant(tools, 'a claim needs a wallet');
-      return claimRequests(requests, { tools, chainId, queryClient });
+      return claimRequests(requests, { tools, chainId, queryClient, retry });
     },
-    [tools, chainId, queryClient],
+    [tools, chainId, queryClient, retry],
   );
 };
 

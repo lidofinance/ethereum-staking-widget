@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import { stakingKeys } from 'features/staking/query-keys';
+
 import {
   chainOfTokenIn,
   tokenOfTokenIn,
@@ -35,4 +37,5 @@ export const stakeRouting: FormRoutingConfig<
   useWalletEnvironment,
   useSubmitTools: useTxSubmitToolsWithL2,
   toWalletDeps: withTokenInAA,
+  alsoRefetchAfterSubmit: [stakingKeys.stake.limit.all],
 };

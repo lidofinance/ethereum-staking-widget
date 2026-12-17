@@ -1,10 +1,18 @@
-import type { QueryKey } from '@tanstack/react-query';
+import { getPrettyChainName } from 'modules/web3';
 
-import type { WrapWalletDeps } from '../../types';
+import { errorTexts } from '../../../../utils';
 
-/** a wrap route's context key deps: tokenIn, the account and AA */
-export const routeContextKeyDeps = ({
+import type { WrapPublicEnvironment, WrapRoutePair } from '../../types';
+
+type GetL2UnavailableReasonArgs = WrapRoutePair & WrapPublicEnvironment;
+
+/** an L2 route's block reason: Ledger Live without the L2 flag */
+export const getL2UnavailableReason = ({
   tokenIn,
-  account,
-  isAA,
-}: WrapWalletDeps): QueryKey => [{ tokenIn, account, isAA }];
+  isLedgerLiveL2Blocked,
+}: GetL2UnavailableReasonArgs) =>
+  isLedgerLiveL2Blocked
+    ? errorTexts.wrap.form.ledgerLiveUnavailable(
+        getPrettyChainName(tokenIn.chainId),
+      )
+    : null;

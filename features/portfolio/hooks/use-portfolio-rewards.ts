@@ -1,23 +1,29 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT } from 'modules/query';
+import { portfolioKeys } from 'features/portfolio/query-keys';
 
-import { PORTFOLIO_QUERY_SCOPE } from '../consts';
 import { fetchPortfolioRewards } from '../fetchers';
 import { withBrowserSnapshot } from '../utils';
 
-export const usePortfolioRewards = (address?: string) =>
+import type { Address } from 'viem';
+
+export const usePortfolioRewards = (address?: Address) =>
   useQuery({
-    queryKey: [PORTFOLIO_QUERY_SCOPE, 'rewards', { address }] as const,
+    queryKey: address
+      ? portfolioKeys.overview.api.rewards({ account: address })
+      : portfolioKeys.overview.api.rewards.all,
     // IPFS builds have no /api routes
-    enabled: !config.ipfsMode && !!address,
+    enabled: !config.ipfsMode,
     ...STRATEGY_CONSTANT,
     // the server keeps rewards for hours; a poll would only cost upstream calls
     refetchInterval: false,
     retry: 1,
-    queryFn: () =>
-      withBrowserSnapshot('rewards', address as string, () =>
-        fetchPortfolioRewards(address as string),
-      ),
+    queryFn: address
+      ? () =>
+          withBrowserSnapshot('rewards', address, () =>
+            fetchPortfolioRewards(address),
+          )
+      : skipToken,
   });

@@ -289,12 +289,12 @@ const useShowsToolbar = () => {
     useRewards();
   const [toolbarAddress, setToolbarAddress] = useState<string>();
   const hasResults = history.rows.length > 0 || filters.isIncludeTransfers;
-  if (hasResults && address.address && toolbarAddress !== address.address) {
-    setToolbarAddress(address.address);
+  if (hasResults && address && toolbarAddress !== address) {
+    setToolbarAddress(address);
   }
   const isServiceState =
     isMaintenance || isUnavailable || !!history.errorReason;
-  return !isServiceState && (hasResults || toolbarAddress === address.address);
+  return !isServiceState && (hasResults || toolbarAddress === address);
 };
 
 export const HistoryTable = () => {

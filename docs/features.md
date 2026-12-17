@@ -4,20 +4,22 @@
 
 Routes are declared in `app/router.tsx`.
 
-| Route                                           | Component                         | Description                             |
-| ----------------------------------------------- | --------------------------------- | --------------------------------------- |
-| `/`                                             | `features/staking` (StakingRoute) | Stake form                              |
-| `/stake/withdraw`                               | `features/staking` (StakingRoute) | Request and claim ETH withdrawals       |
-| `/stake/wrap`                                   | `features/staking` (StakingRoute) | Wrap/Unwrap stETH ↔ wstETH              |
-| `/stake/rewards`                                | `features/staking` (StakingRoute) | Staking rewards history by address      |
-| `/swap`                                         | `app/routes/swap.tsx`             | Swap (CoW widget)                       |
-| `/earn`                                         | `app/routes/earn.tsx`             | Earn vaults list                        |
-| `/earn/:vault`                                  | `app/routes/earn-vault-redirect`  | Redirect to the vault's default action  |
-| `/earn/:vault/:action`                          | `app/routes/earn-vault-action`    | Vault deposit / withdraw                |
-| `/portfolio`, `/portfolio/activity`             | `app/routes/portfolio.tsx`        | Positions and activity of the wallet    |
-| `/portfolio/token/:id`                          | `app/routes/portfolio.tsx`        | Portfolio with a token's details open   |
-| `/settings`                                     | `app/routes/settings.tsx`         | RPC settings (IPFS build, or a QA flag) |
-| `/wrap`, `/withdrawals/*`, `/rewards`, `/stake` | redirect loaders                  | Old URLs: redirect to the page above    |
+| Route                                           | Component                          | Description                             |
+| ----------------------------------------------- | ---------------------------------- | --------------------------------------- |
+| `/`                                             | `features/staking` (StakeCardPage) | Stake form                              |
+| `/stake/withdraw`                               | `features/staking` (StakeCardPage) | Request and claim ETH withdrawals       |
+| `/stake/wrap`                                   | `app/routes/stake-wrap.tsx`        | Wrap/Unwrap stETH ↔ wstETH              |
+| `/stake/rewards`                                | `app/routes/stake-rewards.tsx`     | Staking rewards history by address      |
+| `/swap`                                         | `app/routes/swap.tsx`              | Swap (CoW widget)                       |
+| `/earn`                                         | `app/routes/earn.tsx`              | Earn vaults list                        |
+| `/earn/:vault`                                  | `app/routes/earn-vault-redirect`   | Redirect to the vault's default action  |
+| `/earn/:vault/:action`                          | `app/routes/earn-vault-action`     | Vault deposit / withdraw                |
+| `/portfolio`, `/portfolio/activity`             | `app/routes/portfolio.tsx`         | Positions and activity of the wallet    |
+| `/portfolio/token/:id`                          | `app/routes/portfolio.tsx`         | Portfolio with a token's details open   |
+| `/settings`                                     | `app/routes/settings.tsx`          | RPC settings (IPFS build, or a QA flag) |
+| `/wrap`, `/withdrawals/*`, `/rewards`, `/stake` | redirect loaders                   | Old URLs: redirect to the page above    |
+
+The four stake routes share `StakingLayout` (`features/staking`); `/` and `/stake/withdraw` are one `StakeCardPage` in the entry chunk, wrap and rewards are lazy chunks.
 
 Legacy vaults (GGV, DVV, STG) are closed for deposits: their deposit URL redirects to withdraw.
 

@@ -1,8 +1,9 @@
 import { parseEther } from 'viem';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { getTokenAddress } from 'config/networks/token-address';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
+import { dexesKeys } from 'modules/dexes/query-keys';
 import { FetcherError } from 'utils/fetcherError';
 
 import { COWSWAP_API_NETWORKS } from '../consts';
@@ -33,26 +34,25 @@ export const useCowswapRate = ({
   const isChainSupported = Boolean(COWSWAP_API_NETWORKS[chainId]);
 
   return useQuery({
-    queryKey: ['cowswap-rate', chainId, sellToken, buyToken],
+    queryKey: dexesKeys.cowswap.rate({ chainId, sellToken, buyToken }),
     ...STRATEGY_LAZY,
     // a tab left in the background must not come back with an old rate
     refetchOnWindowFocus: true,
-    enabled: enabled && isChainSupported && !!sellAddress && !!buyAddress,
+    enabled: enabled && isChainSupported,
     // a rejected quote will not change on retry
     retry: (failureCount, error) =>
       !(error instanceof FetcherError && error.status < 500) &&
       failureCount < COWSWAP_RATE_MAX_RETRIES,
-    queryFn: ({ signal }) => {
-      if (!sellAddress || !buyAddress) {
-        throw new Error(`${sellToken} or ${buyToken} address is missing`);
-      }
-      return getCowswapSellRate({
-        chainId,
-        sellToken: sellAddress,
-        buyToken: buyAddress,
-        sellAmount: RATE_SELL_AMOUNT,
-        signal,
-      });
-    },
+    queryFn:
+      sellAddress && buyAddress
+        ? ({ signal }) =>
+            getCowswapSellRate({
+              chainId,
+              sellToken: sellAddress,
+              buyToken: buyAddress,
+              sellAmount: RATE_SELL_AMOUNT,
+              signal,
+            })
+        : skipToken,
   });
 };

@@ -152,10 +152,10 @@ type CallsFn<TCall, TData> = (
 /**
  * Options shared by both flow shapes.
  *
- * @property refetchScope - Query key prefixes to invalidate after a transaction
- * that was sent but never read back (it may have landed). Each entry is matched
- * as a prefix, so a scope key alone covers every query under it. Without it the
- * whole cache is refetched.
+ * @property refetchScope - Query key prefixes to invalidate, besides the
+ * balance reads, after a transaction that was sent but never read back (it may
+ * have landed). Each entry is matched as a prefix. Without it the whole cache
+ * is refetched.
  */
 export type TxFlowOptions = {
   refetchScope?: readonly QueryKey[];

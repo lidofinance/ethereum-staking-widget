@@ -21,6 +21,13 @@ export const errorTexts = {
         `Amount exceeds total pool limit`,
     },
   },
+  wrap: {
+    form: {
+      chainUnavailable: (chain: string) => `Wrap is not available on ${chain}`,
+      ledgerLiveUnavailable: (chain: string) =>
+        `Wrap is not available on ${chain}`,
+    },
+  },
   withdrawal: {
     form: {
       paused: () => 'Withdrawals are currently unavailable',

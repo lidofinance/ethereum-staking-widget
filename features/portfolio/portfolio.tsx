@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState, type FC } from 'react';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { Divider, Tabs } from '@lidofinance/lido-app-ui';
 
+import { useWalletResolving } from 'modules/web3';
+import { portfolioKeys } from 'features/portfolio/query-keys';
+
 import {
   Activity,
   AssetsTable,
@@ -11,12 +14,9 @@ import {
   TokenDrawer,
   UpdateInfo,
 } from './components';
-import { useWalletResolving } from 'modules/web3';
-
 import {
   LIDO_COLOR,
   OTHER_COLOR,
-  PORTFOLIO_QUERY_SCOPE,
   POSITIONS_TTL_MS,
   TRANSACTIONS_TTL_MS,
 } from './consts';
@@ -28,12 +28,10 @@ import {
   usePortfolioTransactions,
   type PortfolioTab,
 } from './hooks';
-import type { PortfolioRow } from './types';
 import {
   clearSnapshots,
   getOtherEmptyText,
   getPortfolioNotice,
-  isRefreshQuery,
   getRowId,
 } from './utils';
 import {
@@ -44,13 +42,12 @@ import {
   TabsUpdate,
 } from './styles';
 
+import type { PortfolioRow } from './types';
+
 const TABS = [
   { value: OVERVIEW_TAB, label: 'Overview' },
   { value: ACTIVITY_TAB, label: 'Activity' },
 ];
-
-const PORTFOLIO_QUERY_KEY = [PORTFOLIO_QUERY_SCOPE];
-const TRANSACTIONS_QUERY_KEY = [PORTFOLIO_QUERY_SCOPE, 'transactions'];
 
 export const Portfolio: FC = () => {
   const {
@@ -83,7 +80,7 @@ export const Portfolio: FC = () => {
   const queryClient = useQueryClient();
   // the slow API reads only, not the chain polling or the history
   const isRefreshQueryFetching =
-    useIsFetching({ predicate: isRefreshQuery }) > 0;
+    useIsFetching({ queryKey: portfolioKeys.overview.api.all }) > 0;
 
   const handleSelect = useCallback(
     (row: PortfolioRow) => openToken(getRowId(row)),
@@ -102,7 +99,7 @@ export const Portfolio: FC = () => {
   const handleHistoryRefresh = useCallback(() => {
     setRefreshCount((previousCount) => previousCount + 1);
     // history starts again from its first page instead of re-reading every page
-    void queryClient.resetQueries({ queryKey: TRANSACTIONS_QUERY_KEY });
+    void queryClient.resetQueries({ queryKey: portfolioKeys.transactions.all });
   }, [queryClient]);
   const handleRefresh = useCallback(() => {
     if (isActivity) {
@@ -110,8 +107,7 @@ export const Portfolio: FC = () => {
       return;
     }
     void queryClient.invalidateQueries({
-      queryKey: PORTFOLIO_QUERY_KEY,
-      predicate: (query) => query.queryKey[1] !== 'transactions',
+      queryKey: portfolioKeys.overview.all,
     });
   }, [queryClient, isActivity, handleHistoryRefresh]);
   // nothing to refresh while the first portion of the history is on its way

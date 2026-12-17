@@ -1,21 +1,15 @@
 import type { Address } from 'viem';
 import type { Config } from 'wagmi';
 
-import { config } from 'config';
 import { getTokenAddress } from 'config/networks/token-address';
-import { isSupportedL2Chain } from 'consts/chains';
 import { TOKENS } from 'consts/tokens';
 
-import { readTokenBalance } from './chain-reads';
+import { getL1ChainOf, readTokenBalance } from './chain-reads';
 import {
   shareTotalsQuery,
   stethByWsteth,
   type ShareTotals,
 } from './share-rate';
-
-/** the chain whose stETH totals value wstETH: an L2's wstETH unwraps on the L1 */
-export const holdingsRateChainId = (chainId: number) =>
-  isSupportedL2Chain(chainId) ? config.defaultChain : chainId;
 
 /** stETH plus wstETH at the stETH it unwraps to */
 export const toStethHoldings = (
@@ -44,7 +38,7 @@ export const readStethHoldings = async (
   const [steth, wsteth, totals] = await Promise.all([
     readBalanceOrNone(wagmiConfig, TOKENS.steth, chainId, account),
     readBalanceOrNone(wagmiConfig, TOKENS.wsteth, chainId, account),
-    shareTotalsQuery(wagmiConfig, holdingsRateChainId(chainId)).queryFn(),
+    shareTotalsQuery(wagmiConfig, getL1ChainOf(chainId)).queryFn(),
   ]);
   return toStethHoldings(steth, wsteth, totals);
 };

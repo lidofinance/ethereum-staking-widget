@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Address } from 'viem';
 
-import { createTransactionStore, isTransacting } from './transaction-store';
+import {
+  createTransactionStore,
+  isCurrentTransactionPending,
+  isTransacting,
+} from './transaction-store';
 
 const FROM: Address = '0x00000000000000000000000000000000000000aa';
 const OTHER: Address = '0x00000000000000000000000000000000000000bb';
@@ -65,6 +69,27 @@ describe('createTransactionStore', () => {
     expect(tx.isCurrent()).toBe(false);
     // still on its way: the wallet or the network has it
     expect(isTransacting(store.getState())).toBe(true);
+  });
+
+  it('stops counting a pending transaction as followed once its owner is released', () => {
+    const store = createTransactionStore();
+    const tx = store.startTransaction(STAKE, 'stake-form');
+    expect(isCurrentTransactionPending(store.getState())).toBe(true);
+
+    store.release('stake-form');
+    expect(isCurrentTransactionPending(store.getState())).toBe(false);
+    expect(isTransacting(store.getState())).toBe(true);
+
+    tx.finish('success');
+    store.startTransaction(STAKE, 'stake-form');
+    expect(isCurrentTransactionPending(store.getState())).toBe(true);
+  });
+
+  it('counts a followed transaction as pending until it finishes', () => {
+    const store = createTransactionStore();
+    const tx = store.startTransaction(STAKE, 'form');
+    tx.finish('success');
+    expect(isCurrentTransactionPending(store.getState())).toBe(false);
   });
 
   it('tells subscribers of every change with a new state', () => {

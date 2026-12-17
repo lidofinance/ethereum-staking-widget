@@ -11,7 +11,6 @@ export * from './main-tokens';
 export * from './notice';
 export * from './format-values';
 export * from './format-amount';
-export * from './queries';
 export * from './apr-range';
 export * from './lido-rows';
 export * from './opportunities';

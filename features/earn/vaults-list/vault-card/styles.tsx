@@ -1,6 +1,15 @@
+import {
+  Button,
+  Card,
+  DataList,
+  Stack,
+  StatItem,
+} from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
-import { Card, DataList, StatItem, downQuery } from '@lidofinance/lido-app-ui';
 
+import { MOBILE_MEDIA } from 'styles/constants';
+
+import { GeoNotice } from '../../shared/geo-notice';
 import { VaultVisual } from '../../shared/vault-visual';
 
 export const ICON_SIZE = 200;
@@ -10,7 +19,6 @@ export const CardRoot = styled(Card)`
   && {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
     border-radius: 40px;
   }
 `;
@@ -24,47 +32,18 @@ export const CardOverlayLink = styled.a`
 `;
 
 // the Card has no padding; the body sets it, so the mobile visual can span the full width
-export const CardBody = styled.div`
-  display: flex;
-  gap: var(--lido-app-ui-space-32);
+export const CardBody = styled(Stack)`
   width: 100%;
   padding: var(--lido-app-ui-space-32);
-  box-sizing: border-box;
 
-  @media ${downQuery('sm')} {
-    flex-direction: column-reverse;
-    gap: 0;
+  ${MOBILE_MEDIA} {
     padding: 0;
   }
 `;
 
-export const CardContent = styled.div`
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--lido-app-ui-space-32);
-  min-width: 0;
-
-  @media ${downQuery('sm')} {
-    gap: var(--lido-app-ui-space-24);
+export const CardContent = styled(Stack)`
+  ${MOBILE_MEDIA} {
     padding: var(--lido-app-ui-space-20);
-  }
-`;
-
-export const CardHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--lido-app-ui-space-8);
-`;
-
-export const CardTitle = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lido-app-ui-space-8) var(--lido-app-ui-space-20);
-
-  @media ${downQuery('sm')} {
-    column-gap: var(--lido-app-ui-space-12);
   }
 `;
 
@@ -76,7 +55,7 @@ export const CardTitleText = styled.h2`
   line-height: var(--lido-app-ui-line-height-h1);
   letter-spacing: var(--lido-app-ui-letter-spacing-h1);
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     font-size: var(--lido-app-ui-font-size-h2);
     line-height: var(--lido-app-ui-line-height-h2);
     letter-spacing: var(--lido-app-ui-letter-spacing-h2);
@@ -91,7 +70,7 @@ export const Interactive = styled.span`
 `;
 
 // over the overlay link; clicks on empty space still reach the link
-const aboveOverlay = `
+const aboveOverlayCss = `
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -103,11 +82,8 @@ const aboveOverlay = `
   }
 `;
 
-export const CardStats = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lido-app-ui-space-16) var(--lido-app-ui-space-32);
-  ${aboveOverlay}
+export const CardStats = styled(Stack)`
+  ${aboveOverlayCss}
 `;
 
 export const CardStatItem = styled(StatItem)`
@@ -120,7 +96,7 @@ export const CardStatItem = styled(StatItem)`
 export const CardDataList = styled(DataList)`
   && {
     gap: var(--lido-app-ui-space-8);
-    ${aboveOverlay}
+    ${aboveOverlayCss}
   }
 `;
 
@@ -129,20 +105,25 @@ export const StatValueTrigger = styled(Interactive)`
   display: block;
 `;
 
-// the button shows its own hover state
-export const CardCta = styled.div`
-  ${aboveOverlay}
+export const CardActionSlot = styled.div`
+  ${aboveOverlayCss}
+`;
 
-  @media ${downQuery('sm')} {
-    & a,
-    & button {
+// takes the CTA's place while the region is unchecked or locked
+export const CardGeoNotice = styled(GeoNotice)`
+  ${aboveOverlayCss}
+`;
+
+export const CardCtaButton = styled(Button)`
+  ${MOBILE_MEDIA} {
+    && {
       width: 100%;
     }
   }
 `;
 
 export const CardWarning = styled.div`
-  ${aboveOverlay}
+  ${aboveOverlayCss}
 
   // the warning element often renders nothing; then skip the extra gap
   &:empty {
@@ -157,21 +138,9 @@ export const CardVisual = styled(VaultVisual)`
   min-height: ${ICON_SIZE}px;
   z-index: -1;
 
-  @media ${downQuery('sm')} {
+  ${MOBILE_MEDIA} {
     flex-basis: auto;
     height: ${ICON_SIZE_MOBILE}px;
     min-height: 0;
-  }
-`;
-
-// stands in for CardCta; the card gap gives the top space
-export const VaultCardGeoNoticeWrapper = styled.div`
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
-
-  & a,
-  & button {
-    pointer-events: auto;
   }
 `;

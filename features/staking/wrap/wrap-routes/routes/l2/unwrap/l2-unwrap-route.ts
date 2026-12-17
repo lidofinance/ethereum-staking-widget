@@ -7,6 +7,7 @@ import { isUnwrap } from '../../../tokens';
 import type { WrapRoute } from '../../../types';
 import {
   l2ShareTotalsQuery,
+  getL2UnavailableReason,
   l2StethEstimateTx,
   tokenConvertContextQuery,
   tokenConvertMaxAmount,
@@ -30,6 +31,8 @@ export const l2UnwrapRoute: WrapRoute<TokenConvertContext, ShareTotals> = {
 
   matches: ({ tokenIn }) =>
     isSupportedL2WrapChain(tokenIn.chainId) && isUnwrap(tokenIn),
+
+  getUnavailableReason: getL2UnavailableReason,
 
   publicRateQuery: ({ wagmiConfig, tokenIn }) =>
     l2ShareTotalsQuery(wagmiConfig, tokenIn.chainId),

@@ -50,12 +50,13 @@ vi.mock('modules/web3/web3-provider/lido-sdk', () => ({
   LidoSDKProvider: ({ children }: React.PropsWithChildren) => children,
 }));
 
+type RequestChangeChain = ReturnType<typeof useDappChain>['requestChangeChain'];
+
 // Renders the provider and hands out its chain change request, with the
 // chain id setter cleared of the render-time wallet sync
 const renderProvider = () => {
   state.setters = [];
-  let requestChangeChain:
-    ((chainId: number) => void | Promise<void>) | undefined;
+  let requestChangeChain: RequestChangeChain | undefined;
   const Probe = () => {
     requestChangeChain = useDappChain().requestChangeChain;
     return null;
@@ -69,9 +70,7 @@ const renderProvider = () => {
   const setChainId = state.setters[0];
   setChainId.mockClear();
   return {
-    requestChangeChain: requestChangeChain as (
-      chainId: number,
-    ) => Promise<void>,
+    requestChangeChain: requestChangeChain as RequestChangeChain,
     setChainId,
   };
 };
@@ -99,6 +98,28 @@ describe('DappChain requestChangeChain', () => {
     await requestChangeChain(OPTIMISM);
 
     expect(state.trySwitchChain).toHaveBeenCalledWith(OPTIMISM);
+    expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
+  });
+
+  it('keeps the chain id after a declined switch when the change is not forced', async () => {
+    state.trySwitchChain.mockResolvedValue({ success: false });
+    const { requestChangeChain, setChainId } = renderProvider();
+
+    await expect(
+      requestChangeChain(OPTIMISM, { forceChainStateChange: false }),
+    ).resolves.toBe(false);
+
+    expect(setChainId).not.toHaveBeenCalled();
+  });
+
+  it('sets the chain id after a successful switch when the change is not forced', async () => {
+    state.trySwitchChain.mockResolvedValue({ success: true });
+    const { requestChangeChain, setChainId } = renderProvider();
+
+    await expect(
+      requestChangeChain(OPTIMISM, { forceChainStateChange: false }),
+    ).resolves.toBe(true);
+
     expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
   });
 

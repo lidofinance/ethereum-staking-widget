@@ -31,9 +31,9 @@ export const CONFIG_MANIFEST_FILE =
 // CSP hash of the inline window-env loader in index.html (pinned by unit test)
 export const WINDOW_ENV_LOADER_HASH =
   'sha256-6ApUdZunJlq8fZcraTYQbcZ6XIB1F85yxMoDe+8WwAY=';
-// CSP hash of the inline theme script (scripts/csp/theme-script.mjs, pinned by unit test)
+// CSP hash of the inline theme script (lido-app-ui THEME_SCRIPT, pinned by unit test)
 export const THEME_SCRIPT_HASH =
-  'sha256-7NbFQIMxArU/R/dyNjXs48HjV3H2XXrF9wSa6XIPQdc=';
+  'sha256-2FUwjugEmtSIycqu0B1TelASh+FZVZlIFP+VmRj06EI=';
 // Used as iframe and img src for WalletConnect
 const CSP_WALLET_CONNECT_HOSTS =
   'https://*.walletconnect.org https://*.walletconnect.com';

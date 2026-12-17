@@ -1,4 +1,6 @@
 User-agent: *
+# contentsignals.org: what crawlers may do with the content, not access rules
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
 Allow: /
 
 Sitemap: __PUBLIC_ORIGIN__/sitemap.xml

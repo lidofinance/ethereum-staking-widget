@@ -1,13 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { TOKENS } from 'consts/tokens';
 import { useDappStatus, useStETHByWstETH } from 'modules/web3';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
 import { useEthUsd } from 'shared/hooks/use-eth-usd';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
 import { readDepositQuote, type VaultQuote } from '../utils/quote';
 
 import type {
@@ -36,29 +35,28 @@ export const usePreviewDeposit = <DepositToken extends string>({
   const isDebounced = isEnabled && amount !== debouncedAmount;
 
   const query = useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'preview-deposit',
-      collector.address,
-      depositQueue.address,
-      {
-        amount: isEnabled ? debouncedAmount?.toString() : null,
-        token: isEnabled ? token : null,
-      },
-    ] as const,
+    queryKey: userAddress
+      ? mellowMetaVaultsKeys.previewDeposit({
+          collector: collector.address,
+          depositQueue: depositQueue.address,
+          account: userAddress,
+          amount: isEnabled ? debouncedAmount?.toString() : null,
+          token: isEnabled ? token : null,
+        })
+      : mellowMetaVaultsKeys.previewDeposit.all,
     enabled: isEnabled,
-    queryFn: async (): Promise<VaultQuote> => {
-      invariant(userAddress, 'User address is not available');
+    queryFn: userAddress
+      ? async (): Promise<VaultQuote> => {
+          if (!debouncedAmount) return { amountIn: 0n, amountOut: 0n };
 
-      if (!debouncedAmount) return { amountIn: 0n, amountOut: 0n };
-
-      return readDepositQuote({
-        collector,
-        depositQueue,
-        amount: debouncedAmount,
-        account: userAddress,
-      });
-    },
+          return readDepositQuote({
+            collector,
+            depositQueue,
+            amount: debouncedAmount,
+            account: userAddress,
+          });
+        }
+      : skipToken,
   });
 
   // Ensure that the token is lowercase to match TOKENS

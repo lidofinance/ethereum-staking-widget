@@ -18,15 +18,16 @@ import type { CHAIN_ID } from 'consts/chains';
 export { CHAINS, KNOWN_CHAIN_IDS, CHAIN_LIST } from 'config/chains';
 export type { CHAIN_ID } from 'config/chains';
 
-export enum LIDO_MULTICHAIN_CHAINS {
-  Optimism = optimism.id,
-  Arbitrum = arbitrum.id,
-  Base = base.id,
-  Linea = linea.id,
-  'BNB Chain' = bsc.id,
-  Unichain = unichain.id,
-  Metis = metis.id,
-}
+/** Lido multichain networks by id: names a wallet's chain the app does not support */
+export const LIDO_MULTICHAIN_CHAIN_NAMES: Partial<Record<number, string>> = {
+  [optimism.id]: 'Optimism',
+  [arbitrum.id]: 'Arbitrum',
+  [base.id]: 'Base',
+  [linea.id]: 'Linea',
+  [bsc.id]: 'BNB Chain',
+  [unichain.id]: 'Unichain',
+  [metis.id]: 'Metis',
+};
 
 export const isSupportedChain = (chainId?: number) => {
   return Boolean(chainId && SDK_SUPPORTED_CHAINS.includes(chainId));

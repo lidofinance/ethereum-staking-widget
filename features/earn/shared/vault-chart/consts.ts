@@ -25,10 +25,6 @@ export type ChartType = keyof typeof CHART_TYPE;
 
 export const DAYS_BY_RANGE = { '1M': 30, '3M': 90 } as const;
 
-export const METAVAULT_QUERY_SCOPE = 'earn-metavault';
-export const TREASURY_CHART_QUERY_SCOPE = 'treasury-chart-data';
-export const STAKING_CHART_QUERY_SCOPE = 'staking-chart-data';
-
 export type VaultName = 'ethVault' | 'usdVault';
 
 export const VAULT_LABEL: Record<VaultName, string> = {

@@ -4,7 +4,8 @@ const state = vi.hoisted(() => ({
   maxGasPrice: undefined as bigint | undefined,
 }));
 
-vi.mock('modules/web3', () => ({
+vi.mock('modules/web3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('modules/web3')>()),
   useMaxGasPrice: () => ({ maxGasPrice: state.maxGasPrice }),
 }));
 

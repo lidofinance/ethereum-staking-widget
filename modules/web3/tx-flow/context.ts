@@ -22,8 +22,5 @@ export const isStepSent = (ctx: TxFlowContext<unknown>, stepId: string) =>
 export const isStepSettled = (ctx: TxFlowContext<unknown>, stepId: string) =>
   reached(ctx, stepId, 'settled');
 
-export const isStepDone = (ctx: TxFlowContext<unknown>, stepId: string) =>
-  reached(ctx, stepId, 'done');
-
 export const isStepProposed = (ctx: TxFlowContext<unknown>, stepId: string) =>
   ctx.status[stepId] === 'proposed';

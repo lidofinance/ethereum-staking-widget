@@ -1,14 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
-import {
-  publicQueryOptions,
-  useDappStatus,
-  useMainnetOnlyWagmi,
-} from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+import { earnKeys } from 'features/earn/query-keys';
 
-import { STG_QUERY_SCOPE } from '../../consts';
 import { getWithdrawalParams } from '../utils';
 
 type UseSTGPreviewWithdrawArgs = {
@@ -28,11 +25,9 @@ export const useSTGPreviewWithdraw = ({
 
   const query = useQuery({
     ...publicQueryOptions({
-      queryKey: [
-        STG_QUERY_SCOPE,
-        'preview-withdraw',
-        { amount: isEnabled ? debouncedStrethShares?.toString() : null },
-      ],
+      queryKey: earnKeys.stg.previewWithdraw({
+        amount: isEnabled ? debouncedStrethShares?.toString() : null,
+      }),
       queryFn: async () => {
         if (!debouncedStrethShares) return { wsteth: 0n };
 

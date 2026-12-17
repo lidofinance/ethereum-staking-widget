@@ -42,6 +42,7 @@ const setup = () => {
   return {
     verifyWithOracle,
     options: {
+      chainId: 1,
       isTestnet: false,
       verifyWithOracle,
       readNetworkCostAllowance: vi.fn().mockResolvedValue(0),

@@ -4,9 +4,10 @@ import { z } from 'zod';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { ETH_API_ROUTES, getEthApiPath } from 'consts/api';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
+import { STRATEGY_CONSTANT } from 'modules/query';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useLidoSDK } from 'modules/web3';
+import { sharedKeys } from 'shared/query-keys';
 
 const SMA_APR_RESPONSE_SCHEMA = z.object({
   data: z.object({
@@ -29,7 +30,7 @@ export const useLidoApr = (): UseLidoAprResult => {
   const url = getEthApiPath(ETH_API_ROUTES.STETH_SMA_APR);
 
   const result = useQuery<SMA_APR_RESPONSE>({
-    queryKey: ['lido-apr', url],
+    queryKey: sharedKeys.lido.smaApr(),
     ...STRATEGY_CONSTANT,
     queryFn: async () => {
       try {

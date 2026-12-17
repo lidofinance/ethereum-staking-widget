@@ -4,14 +4,14 @@ import { StethAbi } from '@lidofinance/lido-ethereum-sdk/stake';
 import { config } from 'config';
 import { QA_KEYS } from 'consts/qa-keys';
 import { TOKENS } from 'consts/tokens';
-import { LIMIT_LEVEL } from 'types';
 import { getTokenSymbol } from 'utils/get-token-symbol';
+import { stakingKeys } from 'features/staking/query-keys';
 
 import { getClient, getTokenAddressOrThrow } from '../chain-reads';
 import { errorTexts } from '../error-texts';
 
 import type { TokenOnChain } from 'utils/token-on-chain';
-import type { PublicQuery } from 'modules/web3';
+import type { PublicQuery } from 'modules/query';
 import type { Config } from 'wagmi';
 import type { AmountCheck } from 'shared/validation';
 
@@ -21,16 +21,6 @@ export type StakeLimitInfo = {
   /** 0 while paused or exhausted */
   currentStakeLimit: bigint;
   maxStakeLimit: bigint;
-  level: LIMIT_LEVEL;
-};
-
-// below a quarter of the max: almost exhausted
-const WARN_THRESHOLD_RATIO = 4n;
-
-export const getLimitLevel = (maxLimit: bigint, currentLimit: bigint) => {
-  if (currentLimit === 0n) return LIMIT_LEVEL.REACHED;
-  if (maxLimit / currentLimit >= WARN_THRESHOLD_RATIO) return LIMIT_LEVEL.WARN;
-  return LIMIT_LEVEL.SAFE;
 };
 
 // QA helpers: the QA_KEYS.stakeLimitFullInfo localStorage entry overrides the read, e.g.
@@ -41,14 +31,11 @@ const readStakeLimitMock = (): StakeLimitInfo | null => {
   if (!mock) return null;
   try {
     const parsed = JSON.parse(mock);
-    const currentStakeLimit = parseEther(String(parsed.currentStakeLimit));
-    const maxStakeLimit = parseEther(String(parsed.maxStakeLimit));
     return {
       isStakingPaused: !!parsed.isStakingPaused,
       isStakingLimitSet: parsed.isStakingLimitSet ?? true,
-      currentStakeLimit,
-      maxStakeLimit,
-      level: getLimitLevel(maxStakeLimit, currentStakeLimit),
+      currentStakeLimit: parseEther(String(parsed.currentStakeLimit)),
+      maxStakeLimit: parseEther(String(parsed.maxStakeLimit)),
     };
   } catch (error) {
     console.warn('[staking] stake limit mock is not valid JSON', error);
@@ -74,22 +61,18 @@ const readStakeLimitInfo = async (
     isStakingLimitSet,
     currentStakeLimit,
     maxStakeLimit,
-    level: getLimitLevel(maxStakeLimit, currentStakeLimit),
   };
 };
 
 export const withinStakeLimit =
   (
-    {
-      level,
-      currentStakeLimit,
-    }: Pick<StakeLimitInfo, 'level' | 'currentStakeLimit'>,
+    { currentStakeLimit }: Pick<StakeLimitInfo, 'currentStakeLimit'>,
     symbol: string,
   ): AmountCheck =>
   (schema) =>
     schema
       .refine(
-        () => level !== LIMIT_LEVEL.REACHED,
+        () => currentStakeLimit > 0n,
         errorTexts.stake.form.stakeLimitReached(),
       )
       .max(
@@ -104,7 +87,7 @@ export const stakeLimitStatusQuery = ({
   wagmiConfig,
   tokenIn,
 }: StakeLimitPublicDeps): PublicQuery<StakeLimitInfo> => ({
-  queryKey: ['stake-limit', tokenIn.chainId],
+  queryKey: stakingKeys.stake.limit({ chainId: tokenIn.chainId }),
   queryFn: () => readStakeLimitInfo(wagmiConfig, tokenIn.chainId),
 });
 

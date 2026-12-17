@@ -15,6 +15,9 @@ type RateState = Pick<UseQueryResult, 'data' | 'isLoading'>;
 const toRateStates = (results: UseQueryResult[]): RateState[] =>
   results.map(({ data, isLoading }) => ({ data, isLoading }));
 
+/** a route whose quote needs no read */
+const NO_READ_RATE: RateState = { data: null, isLoading: false };
+
 /**
  * `quote` is undefined without an amount or a rate yet; keep `entries` memoized
  */
@@ -24,26 +27,25 @@ export const useRouteQuotes = <S extends FormRouteSpec>(
   amount: bigint | null,
 ) => {
   const rates = useQueries({
-    queries: entries.map(({ route, pair }) =>
-      routing.publicRateQueryOptions(route, pair),
+    queries: entries.flatMap(
+      ({ route, pair }) => routing.publicRateQueryOptions(route, pair) ?? [],
     ),
     combine: toRateStates,
   });
 
-  return useMemo(
-    () =>
-      entries.map(({ route, pair }, index) => {
-        const rate = rates[index];
-        const hasAmount = amount !== null && amount > 0n;
-        return {
-          route,
-          quote:
-            hasAmount && rate?.data !== undefined
-              ? route.quote(rate.data, amount, pair)
-              : undefined,
-          isLoading: hasAmount && !!rate?.isLoading,
-        };
-      }),
-    [entries, rates, amount],
-  );
+  return useMemo(() => {
+    let readIndex = 0;
+    return entries.map(({ route, pair }) => {
+      const rate = route.publicRateQuery ? rates[readIndex++] : NO_READ_RATE;
+      const hasAmount = amount !== null && amount > 0n;
+      return {
+        route,
+        quote:
+          hasAmount && rate?.data !== undefined
+            ? route.quote(rate.data, amount, pair)
+            : undefined,
+        isLoading: hasAmount && !!rate?.isLoading,
+      };
+    });
+  }, [entries, rates, amount]);
 };

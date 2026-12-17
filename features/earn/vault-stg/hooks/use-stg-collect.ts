@@ -1,15 +1,12 @@
-import { queryOptions, useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 import { zeroAddress, type Address, type PublicClient } from 'viem';
 
-import {
-  publicQueryOptions,
-  useMainnetOnlyWagmi,
-  type PublicQuery,
-} from 'modules/web3';
+import { useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getSTGCollectorContract, getSTGVaultContract } from '../contracts';
-import { STG_COLLECTOR_CONFIG, STG_QUERY_SCOPE } from '../consts';
+import { STG_COLLECTOR_CONFIG } from '../consts';
 
 // The ABI has two collect() overloads, so viem cannot infer the result.
 // Only the fields read here
@@ -37,7 +34,7 @@ type STGTotals = {
 const publicSTGTotalsQuery = (
   publicClientMainnet: PublicClient,
 ): PublicQuery<STGTotals> => ({
-  queryKey: [STG_QUERY_SCOPE, 'totals'],
+  queryKey: earnKeys.stg.totals(),
   queryFn: async () => {
     const collector = getSTGCollectorContract(publicClientMainnet);
     const vault = getSTGVaultContract(publicClientMainnet);
@@ -62,20 +59,23 @@ export const stgDepositRequestsQueryOptions = (
   address: Address | undefined,
 ) =>
   queryOptions({
-    queryKey: [STG_QUERY_SCOPE, 'deposit-requests', { address }] as const,
-    queryFn: async () => {
-      invariant(address, 'needs an account');
-      const collector = getSTGCollectorContract(publicClientMainnet);
-      const vault = getSTGVaultContract(publicClientMainnet);
+    queryKey: address
+      ? earnKeys.stg.depositRequests({ account: address })
+      : earnKeys.stg.depositRequests.all,
+    queryFn: address
+      ? async () => {
+          const collector = getSTGCollectorContract(publicClientMainnet);
+          const vault = getSTGVaultContract(publicClientMainnet);
 
-      const response: CollectResult = await collector.read.collect([
-        address,
-        vault.address,
-        STG_COLLECTOR_CONFIG,
-      ]);
+          const response: CollectResult = await collector.read.collect([
+            address,
+            vault.address,
+            STG_COLLECTOR_CONFIG,
+          ]);
 
-      return response.deposits;
-    },
+          return response.deposits;
+        }
+      : skipToken,
   });
 
 export const useSTGTotals = () => {

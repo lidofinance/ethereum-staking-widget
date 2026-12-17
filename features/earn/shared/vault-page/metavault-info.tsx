@@ -11,9 +11,10 @@ import {
   ACTIVE_FEES_TOOLTIP,
   WITHDRAWAL_WAITING_TIME_TOOLTIP,
 } from 'modules/mellow-meta-vaults';
-import type { ActiveFees } from 'modules/mellow-meta-vaults/utils/format-fee-d6';
 
 import { VaultInfoPartner, type VaultInfoRow } from './vault-info-card';
+
+import type { ActiveFees } from 'modules/mellow-meta-vaults';
 
 const MELLOW_URL = 'https://mellow.finance/';
 const NETHERMIND_AUDIT_URL =
@@ -25,13 +26,12 @@ const MELLOW_PRIVACY_URL = 'https://mellow.finance/Mellow-Privacy-Notice.pdf';
 export const METAVAULT_ALLOCATION_TOOLTIP =
   'Data is provided by Mellow’s API and reflects the most recent snapshot at the time of update. As a result, the TVL shown here may differ from the vault’s TVL due to the data timestamp';
 
-const FeeValue = ({
-  value,
-  isLoading,
-}: {
+type FeeValueProps = {
   value?: string;
   isLoading?: boolean;
-}) =>
+};
+
+const FeeValue = ({ value, isLoading }: FeeValueProps) =>
   isLoading ? (
     <Skeleton variant="text" width="3em" />
   ) : (
@@ -50,16 +50,14 @@ export const getMetavaultStrategyRows = ({
 }: MetavaultStrategyRowsParams): VaultInfoRow[] => [
   {
     label: 'Curator',
-    value: (
-      <VaultInfoPartner icon={<Mellow />} name="Mellow" href={MELLOW_URL} />
-    ),
+    value: <VaultInfoPartner icon={Mellow} name="Mellow" href={MELLOW_URL} />,
   },
   { label: 'Vault contract deployed', value: '02 Feb 2026' },
   {
     label: 'Audit',
     value: (
       <VaultInfoPartner
-        icon={<Nethermind />}
+        icon={Nethermind}
         name="Nethermind"
         href={NETHERMIND_AUDIT_URL}
       />

@@ -96,8 +96,8 @@ server {
     # caches ignored it). Values match legacy next.config.mjs CACHE_CONTROL_VALUE.
     add_header cache-control "public, max-age=15, s-maxage=30, stale-if-error=604800, stale-while-revalidate=172800" always;
     # Replace the build-time `__PUBLIC_ORIGIN__` placeholder in the
-    # prerendered head (og:*, twitter:*, canonical, JSON-LD), sitemap.xml
-    # and robots.txt with the per-env origin. Substituted at response time
+    # prerendered head (og:*, twitter:*, canonical, JSON-LD), sitemap.xml,
+    # llms.txt and robots.txt with the per-env origin. Substituted at response time
     # because /usr/share/nginx/html is mounted read-only. Source of the
     # placeholder: shared/seo.ts.
     sub_filter '__PUBLIC_ORIGIN__' '${SELF_ORIGIN}';
@@ -110,7 +110,7 @@ server {
     # text/html is sub_filter's built-in default (relisting it makes nginx
     # warn about a duplicate MIME type). sitemap.xml is text/xml (some
     # setups use application/xml — include both defensively); robots.txt
-    # is text/plain (carries the Sitemap: line).
+    # and llms.txt are text/plain (both carry absolute URLs).
     sub_filter_types text/xml application/xml text/plain;
     try_files $uri $uri.html $uri/index.html =404;
     error_page 404 /404.html;

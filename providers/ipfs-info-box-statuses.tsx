@@ -9,21 +9,11 @@ import {
 
 import invariant from 'tiny-invariant';
 
-import { LIDO_CONTRACT_NAMES } from '@lidofinance/lido-ethereum-sdk/common';
-import { useQuery } from '@tanstack/react-query';
-
-import { config } from 'config';
-
-import { useGetRpcUrlByChainId } from 'config/rpc';
 import { SETTINGS_PATH } from 'consts/urls';
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
-import type { CHAIN_ID } from 'consts/chains';
-
-import { useDappStatus, useContractAddress } from 'modules/web3';
+import { useRpcAvailability } from 'features/ipfs';
 import { useCSPViolation } from 'features/ipfs/csp-violation-box/use-csp-violation';
 import { useRouterPath } from 'shared/hooks/use-router-path';
 import { useLocalStorage } from 'shared/hooks/use-local-storage';
-import { checkRpcUrl } from 'utils/check-rpc-url';
 
 type IPFSInfoBoxStatusesContextValue = {
   isCSPViolated: boolean;
@@ -46,8 +36,6 @@ export const useIPFSInfoBoxStatuses = () => {
 export const IPFSInfoBoxStatusesProvider: FC<PropsWithChildren> = ({
   children,
 }) => {
-  const { chainId } = useDappStatus();
-
   // CSP violation box
   const { isCSPViolated } = useCSPViolation();
 
@@ -57,20 +45,11 @@ export const IPFSInfoBoxStatusesProvider: FC<PropsWithChildren> = ({
     false,
   );
 
-  const { data: stethAddress } = useContractAddress(LIDO_CONTRACT_NAMES.lido);
-
   const handleClickDismiss = useCallback(() => {
     setDismissStorage(true);
   }, [setDismissStorage]);
 
-  const rpcUrl = useGetRpcUrlByChainId()(chainId as CHAIN_ID);
-  const { data: isRPCAvailableRaw, isLoading } = useQuery({
-    queryKey: ['rpc-url-check', rpcUrl, chainId, stethAddress],
-    ...STRATEGY_LAZY,
-    enabled: !!config.ipfsMode,
-    queryFn: () => checkRpcUrl(rpcUrl, chainId, stethAddress),
-  });
-  const isRPCAvailable = isRPCAvailableRaw === true;
+  const { isRPCAvailable, isLoading } = useRpcAvailability();
 
   const pathname = useRouterPath();
   const isSettingsPage = pathname === SETTINGS_PATH;

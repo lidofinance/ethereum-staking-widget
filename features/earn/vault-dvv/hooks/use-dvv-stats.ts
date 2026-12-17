@@ -7,17 +7,17 @@ import { AggregatorAbi } from 'abi/aggregator-abi';
 import { getContractAddress } from 'config/networks/contract-address';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { CHAINS } from 'consts/chains';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
-import { publicQueryOptions, useMainnetOnlyWagmi } from 'modules/web3';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
+import { useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getDVVVaultContract } from '../contracts';
 import { fetchDVVStatsAprBreakdown } from '../utils';
-import { DVV_QUERY_SCOPE } from '../consts';
 
 const PRECISION = 4n;
 
 const publicDVVTvlQuery = (publicClientMainnet: PublicClient) => ({
-  queryKey: [DVV_QUERY_SCOPE, 'stats', 'tvl'],
+  queryKey: earnKeys.dvv.stats.tvl(),
   strategy: STRATEGY_CONSTANT,
   queryFn: async () => {
     const vault = getDVVVaultContract(publicClientMainnet);
@@ -119,7 +119,7 @@ export type MellowAPIResponse = {
 }[];
 
 const publicDVVAprQuery = {
-  queryKey: [DVV_QUERY_SCOPE, 'stats', 'apr'],
+  queryKey: earnKeys.dvv.stats.apr(),
   queryFn: fetchDVVStatsAprBreakdown,
   strategy: STRATEGY_CONSTANT,
 };

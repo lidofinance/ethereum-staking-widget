@@ -1,9 +1,9 @@
-import { Typography } from '@lidofinance/lido-app-ui';
+import { Stack, Typography } from '@lidofinance/lido-app-ui';
 
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
 import { DEFAULT_APX_LABEL, type VaultApx, type VaultTvl } from '../types';
-import { HeroStat, HeroStatsRow } from './styles';
+import { HeroStat } from './styles';
 import { VaultApxValue } from './vault-apx-value';
 
 type HeroStatsProps = {
@@ -12,7 +12,7 @@ type HeroStatsProps = {
 };
 
 export const HeroStats = ({ apx, tvl }: HeroStatsProps) => (
-  <HeroStatsRow>
+  <Stack direction="row" gap={32}>
     <HeroStat
       align="left"
       size="small"
@@ -44,5 +44,5 @@ export const HeroStats = ({ apx, tvl }: HeroStatsProps) => (
         </Typography>
       }
     />
-  </HeroStatsRow>
+  </Stack>
 );
