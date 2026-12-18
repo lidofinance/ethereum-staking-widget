@@ -1,8 +1,10 @@
+import type { Address } from 'viem';
+
 import type { LendProductConfig } from 'config/external-config/types';
 
 import { isPublishedLendPage } from '../routing';
 import type { LendMarketId, LendPageId } from '../routing/pages';
-import type { LendAction } from './policy';
+import { requiresRegionCheck, type LendAction } from './policy';
 
 type ProductContext = {
   hasFetchedManifest: boolean;
@@ -50,7 +52,10 @@ type ActionContext = {
   environmentAllowed: boolean;
   networkAllowed: boolean;
   walletReady: boolean;
-  regionAllowed: boolean;
+  account?: Address;
+  screenedAccount: Address | null;
+  verifiedMarket: string | undefined;
+  verifiedRegion: boolean;
   contractAllowed: boolean;
 };
 
@@ -75,8 +80,11 @@ export const canUseLendAction = (
     context.manifestFresh &&
     context.environmentAllowed &&
     context.networkAllowed &&
+    context.verifiedMarket === marketId &&
     context.walletReady &&
-    context.regionAllowed &&
+    !!context.account &&
+    context.account === context.screenedAccount &&
+    (!requiresRegionCheck(marketId) || context.verifiedRegion) &&
     context.contractAllowed
   );
 };

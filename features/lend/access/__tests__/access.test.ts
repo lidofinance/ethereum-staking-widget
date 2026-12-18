@@ -14,13 +14,17 @@ const rules = [
   { marketId: 'eth', action: 'borrow', allowWhilePaused: false },
   { marketId: 'eth', action: 'repay', allowWhilePaused: true },
 ] as const;
+const account = '0x1000000000000000000000000000000000000000' as const;
 const context = {
   manifestSource: 'file',
   manifestFresh: true,
   environmentAllowed: true,
   networkAllowed: true,
   walletReady: true,
-  regionAllowed: true,
+  account,
+  screenedAccount: account,
+  verifiedMarket: 'eth',
+  verifiedRegion: true,
   contractAllowed: true,
 };
 
@@ -83,6 +87,29 @@ describe('Lend access', () => {
     );
   });
 
+  it('keeps ETH available when a region recheck blocks USDC', () => {
+    const usdcRule = [
+      { marketId: 'usdc-dejaaa', action: 'repay', allowWhilePaused: true },
+    ] as const;
+    const usdc = { ...context, verifiedMarket: 'usdc-dejaaa' };
+    const restricted = { ...usdc, verifiedRegion: false };
+    expect(
+      canUseLendAction(product, 'usdc-dejaaa', 'repay', usdc, usdcRule),
+    ).toBe(true);
+    expect(
+      canUseLendAction(product, 'usdc-dejaaa', 'repay', restricted, usdcRule),
+    ).toBe(false);
+    expect(
+      canUseLendAction(
+        product,
+        'eth',
+        'repay',
+        { ...context, verifiedRegion: false },
+        rules,
+      ),
+    ).toBe(true);
+  });
+
   it('requires a code rule specific to this market and action', () => {
     expect(canUseLendAction(product, 'eth', 'borrow', context)).toBe(false);
     expect(canUseLendAction(product, 'eth', 'supply', context, rules)).toBe(
@@ -101,7 +128,11 @@ describe('Lend access', () => {
     { environmentAllowed: false },
     { networkAllowed: false },
     { walletReady: false },
-    { regionAllowed: false },
+    { account: undefined },
+    { account: '0x2000000000000000000000000000000000000000' as const },
+    { screenedAccount: null },
+    { verifiedMarket: undefined },
+    { verifiedMarket: 'usdc-dejaaa' },
     { contractAllowed: false },
   ])('does not sign with a failed prerequisite %j', (failed) => {
     expect(

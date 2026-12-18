@@ -22,3 +22,5 @@ export const LendPolicySchema = z.strictObject({
   disabledMarkets: z.array(z.enum(LEND_MARKET_IDS)),
   disabledActions: z.array(z.enum(LEND_ACTIONS)),
 });
+
+export const requiresRegionCheck = (marketId: string) => marketId !== 'eth';

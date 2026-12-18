@@ -95,6 +95,41 @@ describe('/api/validation', () => {
     expect(readFileMock).not.toHaveBeenCalled();
   });
 
+  it('does not allow a shared or stale HTTP cache for fresh checks', async () => {
+    fetchMock.mockResolvedValue(upstreamResponse({ isValid: true }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/validation?address=${CLEAN}&fresh=1`,
+    });
+    expect(res.headers['cache-control']).toBe('private, no-store');
+    expect(res.headers['x-validation-source']).toBe('upstream');
+    expect(fetchMock.mock.calls[0][0]).not.toContain('fresh');
+    const regular = await inject(app, CLEAN);
+    expect(regular.headers['cache-control']).toContain('public');
+  });
+
+  it.each(['429', 'timeout'])(
+    'labels a positive fallback after upstream %s',
+    async (failure) => {
+      if (failure === '429')
+        fetchMock.mockResolvedValue(upstreamResponse({}, 429));
+      else
+        fetchMock.mockRejectedValue(
+          new DOMException('timeout', 'TimeoutError'),
+        );
+      readFileMock.mockResolvedValue(FILE_CONTENT);
+      const app = await buildApp();
+      const res = await app.inject({
+        method: 'GET',
+        url: `/api/validation?address=${CLEAN}&fresh=1`,
+      });
+      expect(res.headers['cache-control']).toBe('private, no-store');
+      expect(res.headers['x-validation-source']).toBe('file');
+      expect(res.json()).toEqual({ isValid: true });
+    },
+  );
+
   it('forwards the client IP, user agent and referer upstream', async () => {
     fetchMock.mockResolvedValue(upstreamResponse({ isValid: true }));
     const app = await buildApp();

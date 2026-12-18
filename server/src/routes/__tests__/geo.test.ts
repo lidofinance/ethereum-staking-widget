@@ -2,7 +2,12 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { MockInstance } from 'vitest';
 
 import { geoRoute } from '../geo.js';
-import { getExternalManifestConfig } from '../../utils/external-manifest.js';
+import {
+  fetchExternalManifest,
+  getExternalManifestConfig,
+  getManifestKey,
+  getLastManifestSource,
+} from '../../utils/external-manifest.js';
 
 /**
  * Port of develop's `utilsApi/__tests__/geo-handler.test.ts` onto Fastify
@@ -12,8 +17,9 @@ import { getExternalManifestConfig } from '../../utils/external-manifest.js';
  * override.
  */
 
-// the route only reads these two, and both need to vary per test
 const configMock = vi.hoisted(() => ({
+  DEFAULT_CHAIN: 560048,
+  MANIFEST_OVERRIDE: undefined as string | undefined,
   ENABLE_QA_HELPERS: false,
   QA_GEO_COUNTRY: undefined as string | undefined,
 }));
@@ -26,6 +32,9 @@ vi.mock('../../config.js', () => ({
 
 vi.mock('../../utils/external-manifest.js', () => ({
   getExternalManifestConfig: vi.fn(),
+  fetchExternalManifest: vi.fn(),
+  getManifestKey: vi.fn(),
+  getLastManifestSource: vi.fn(),
 }));
 
 const getExternalManifestConfigMock = vi.mocked(getExternalManifestConfig);
@@ -50,6 +59,7 @@ describe('GET /api/geo', () => {
 
   beforeEach(async () => {
     setLimitedCountries(['US']);
+    vi.mocked(getLastManifestSource).mockReturnValue('file');
     configMock.ENABLE_QA_HELPERS = false;
     configMock.QA_GEO_COUNTRY = undefined;
     errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -74,6 +84,7 @@ describe('GET /api/geo', () => {
   it('reports the full experience for any other country', async () => {
     const res = await call({ 'cf-ipcountry': 'DE' });
 
+    expect(res.headers['x-geo-verified']).toBeUndefined();
     expect(res.json()).toEqual({ country: 'DE', availability: 'full' });
   });
 
@@ -225,6 +236,88 @@ describe('GET /api/geo', () => {
         expect(res.json()).toEqual({ country: null, availability: 'limited' });
       },
     );
+  });
+
+  describe('verification source', () => {
+    const verify = (headers: Record<string, string> = {}) =>
+      app.inject({ method: 'GET', url: '/api/geo?fresh=1', headers });
+
+    const baseConfig = { geo: { limited: ['US', 'PA'] } };
+
+    beforeEach(() => {
+      vi.mocked(getManifestKey).mockReturnValue('560048');
+      vi.mocked(fetchExternalManifest).mockResolvedValue({
+        baseConfig,
+        '560048': { config: {} },
+      });
+    });
+
+    it.each(['file', 'remote'] as const)(
+      'uses the base list from %s when Hoodi has no override',
+      async (source) => {
+        vi.mocked(getLastManifestSource).mockReturnValue(source);
+        const res = await verify({ 'cf-ipcountry': 'DE' });
+        expect(res.headers['x-geo-verified']).toBe('1');
+        expect(res.json().availability).toBe('full');
+        const limited = await verify({ 'cf-ipcountry': 'PA' });
+        expect(limited.json().availability).toBe('limited');
+      },
+    );
+
+    it('inherits the base rules for an entry without a config override', async () => {
+      vi.mocked(fetchExternalManifest).mockResolvedValue({
+        baseConfig,
+        '560048': { leastSafeVersion: '1.0.0' },
+      });
+      const res = await verify({ 'cf-ipcountry': 'DE' });
+      expect(res.headers['x-geo-verified']).toBe('1');
+      expect(res.json().availability).toBe('full');
+    });
+
+    it('replaces the base list with the selected network list', async () => {
+      vi.mocked(getManifestKey).mockReturnValue('560048-test');
+      vi.mocked(fetchExternalManifest).mockResolvedValue({
+        baseConfig,
+        '560048-test': { config: { geo: { limited: [' de '] } } },
+      });
+      const res = await verify({ 'cf-ipcountry': 'PA' });
+      expect(res.headers['x-geo-verified']).toBe('1');
+      expect(res.json().availability).toBe('full');
+      const limited = await verify({ 'cf-ipcountry': 'DE' });
+      expect(limited.json().availability).toBe('limited');
+    });
+
+    it.each(['last-known-good', 'local-fallback'] as const)(
+      'does not confirm %s',
+      async (source) => {
+        vi.mocked(getLastManifestSource).mockReturnValue(source);
+        const res = await verify({ 'cf-ipcountry': 'DE' });
+        expect(res.headers['x-geo-verified']).toBeUndefined();
+        expect(res.json().availability).toBe('limited');
+      },
+    );
+
+    it.each([
+      { baseConfig },
+      { '560048': { config: {} } },
+      ...[null, {}, { limited: [] }, { limited: ['US', 1] }].map((geo) => ({
+        baseConfig,
+        '560048': { config: { geo } },
+      })),
+    ])('blocks missing or malformed rules %j', async (manifest) => {
+      vi.mocked(fetchExternalManifest).mockResolvedValue(manifest);
+      const res = await verify({ 'cf-ipcountry': 'DE' });
+      expect(res.headers['x-geo-verified']).toBeUndefined();
+      expect(res.json().availability).toBe('limited');
+    });
+
+    it('never confirms a QA country', async () => {
+      configMock.ENABLE_QA_HELPERS = true;
+      configMock.QA_GEO_COUNTRY = 'DE';
+      const res = await verify();
+      expect(res.headers['x-geo-verified']).toBeUndefined();
+      expect(res.json().availability).toBe('limited');
+    });
   });
 
   describe('transport', () => {
