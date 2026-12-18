@@ -1,12 +1,58 @@
-import { getAddress, toFunctionSelector, type Address } from 'viem';
+import {
+  type Abi,
+  type Address,
+  decodeFunctionData,
+  encodeAbiParameters,
+  encodeFunctionData,
+  getAddress,
+  isHex,
+  keccak256,
+} from 'viem';
 
 import { LEND_ABIS, type LendContract } from './abi';
-import { resolveLendDeployment } from './deployments';
+import { type LendMarket, resolveLendDeployment } from './deployments';
+import { ST_ETH_RATE_SCALE } from './math/st-eth';
 
 type ReadPermission = {
   address: Address;
   role: LendContract;
-  data: Set<string>;
+  allows: (data: string) => boolean;
+};
+
+const allowsRead = (
+  role: LendContract,
+  markets: readonly LendMarket[],
+  data: string,
+) => {
+  if (!isHex(data, { strict: true })) return false;
+  const abi = LEND_ABIS[role];
+  try {
+    const { functionName, args } = decodeFunctionData({ abi, data });
+    // Decoding alone accepts trailing bytes and non-canonical padding.
+    if (encodeFunctionData<Abi>({ abi, functionName, args }) !== data)
+      return false;
+    switch (functionName) {
+      case 'market':
+      case 'idToMarketParams':
+      case 'marketController':
+      case 'position':
+      case 'isBanned':
+        return markets.some(({ marketId }) => marketId === args[0]);
+      case 'borrowRateView': {
+        const id = keccak256(
+          encodeAbiParameters([LEND_ABIS.lendIrm[0].inputs[0]], [args[0]]),
+        );
+        return markets.some(({ marketId }) => marketId === id);
+      }
+      case 'getWstETHByStETH':
+      case 'getStETHByWstETH':
+        return args[0] === ST_ETH_RATE_SCALE;
+      default:
+        return true;
+    }
+  } catch {
+    return false;
+  }
 };
 
 export const getLendRpcReads = (
@@ -23,28 +69,32 @@ export const getLendRpcReads = (
   const register = (address: Address, role: LendContract) => {
     const target = address.toLowerCase();
     if (reserved.has(target) || reads.has(target)) return;
-    const data = new Set<string>();
-    for (const getter of LEND_ABIS[role]) {
-      const selector = toFunctionSelector(getter);
-      if (role === 'lendCore') {
-        for (const { marketId } of deployment.markets) {
-          data.add(selector + marketId.slice(2));
-        }
-      } else {
-        data.add(selector);
-      }
-    }
-    reads.set(target, { address: getAddress(address), role, data });
+    const markets = deployment.markets.filter((market) => {
+      if (role === 'lendGuardian')
+        return market.guardianSignals.toLowerCase() === target;
+      if (role === 'lendIrm') return market.irm.toLowerCase() === target;
+      return true;
+    });
+    reads.set(target, {
+      address: getAddress(address),
+      role,
+      allows: (data) => allowsRead(role, markets, data),
+    });
   };
 
   register(deployment.core, 'lendCore');
   register(deployment.bundler.generalAdapter, 'lendAdapter');
   register(deployment.bundler.vaultAdapter, 'lendVaultAdapter');
+  register(deployment.bundler.wstEth, 'lendWstEth');
+  register(deployment.bundler.stEth, 'lendToken');
   for (const market of deployment.markets) {
     register(market.controller, 'lendController');
     register(market.vault, 'lendVault');
     register(market.loanToken, 'lendToken');
     register(market.collateralToken, 'lendToken');
+    register(market.oracle, 'lendOracle');
+    register(market.irm, 'lendIrm');
+    register(market.guardianSignals, 'lendGuardian');
   }
   return reads;
 };

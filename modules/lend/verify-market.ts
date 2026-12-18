@@ -119,3 +119,5 @@ export const verifyLendMarket = async (
   ]);
   return { chainId, deployment: key, market, blockNumber };
 };
+
+export type VerifiedMarket = Awaited<ReturnType<typeof verifyLendMarket>>;

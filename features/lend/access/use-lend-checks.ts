@@ -9,7 +9,8 @@ import { GEO_AVAILABILITY } from 'consts/geo';
 import { STRATEGY_LAZY } from 'consts/react-query-strategies';
 import { VALIDATION_RESPONSE_SCHEMA } from 'shared/hooks/use-api-address-validation';
 
-import type { verifyLendMarket } from 'modules/lend/verify-market';
+import type { VerifiedMarket } from 'modules/lend/verify-market';
+import { lendKeys } from '../data/query-keys';
 import { requiresRegionCheck } from './policy';
 
 const checkOptions = {
@@ -48,7 +49,7 @@ const fetchCheck = async (url: string, signal: AbortSignal) => {
 };
 
 export const useLendChecks = (
-  verified: Awaited<ReturnType<typeof verifyLendMarket>> | undefined,
+  verified: VerifiedMarket | undefined,
   account?: Address,
 ) => {
   const enabled =
@@ -59,7 +60,7 @@ export const useLendChecks = (
   const geoEnabled = enabled && requiresRegionCheck(verified.market.id);
   const region = useQuery({
     ...checkOptions,
-    queryKey: ['lend', 'geo'],
+    queryKey: lendKeys.geo,
     enabled: geoEnabled,
     queryFn: async ({ signal }) => {
       const response = await fetchCheck(
@@ -83,7 +84,7 @@ export const useLendChecks = (
     isAddress(account);
   const screening = useQuery({
     ...checkOptions,
-    queryKey: ['lend', 'screening', account],
+    queryKey: lendKeys.screening(account),
     enabled: screeningEnabled,
     queryFn: async ({ signal }) => {
       const response = await fetchCheck(

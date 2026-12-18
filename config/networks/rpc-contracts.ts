@@ -299,9 +299,9 @@ for (const { address, role } of lendRpcReads.values()) {
   defaultContracts[address] = role;
 }
 
-export const getRestrictedCallData = (chainId: number, address: string) =>
+export const getRestrictedCallValidator = (chainId: number, address: string) =>
   chainId === defaultChain
-    ? lendRpcReads.get(address.toLowerCase())?.data
+    ? lendRpcReads.get(address.toLowerCase())?.allows
     : undefined;
 
 export const METRIC_CONTRACT_EVENT_ADDRESSES =

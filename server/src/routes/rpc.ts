@@ -10,7 +10,7 @@ import metrics from '../metrics/index.js';
 import { collectRequestAddressMetric } from '../metrics/collect-request-address-metric.js';
 import { ROUTES } from '../consts.js';
 import { USER_AGENT } from 'config/groups/app';
-import { getRestrictedCallData } from 'config/networks/rpc-contracts';
+import { getRestrictedCallValidator } from 'config/networks/rpc-contracts';
 
 /**
  * JSON-RPC proxy — THE security-critical surface. Ported from
@@ -98,7 +98,7 @@ const rpcError = (
 });
 
 const readParams = z.tuple([
-  z.strictObject({ to: z.string(), data: z.string().max(74) }),
+  z.strictObject({ to: z.string(), data: z.string().max(10 + 11 * 64) }),
   z.string().regex(/^(latest|0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15}))$/),
 ]);
 
@@ -116,13 +116,13 @@ const validateCall = (call: JsonRpcCall, chainId: number): RpcError | null => {
     const tx = params?.[0] as { to?: unknown } | undefined;
     const to = typeof tx?.to === 'string' ? tx.to : null;
     const allowed =
-      to && ADDR_RE.test(to) && getRestrictedCallData(chainId, to);
+      to && ADDR_RE.test(to) && getRestrictedCallValidator(chainId, to);
     if (allowed) {
       const read = readParams.safeParse(params);
       if (
         call.method !== 'eth_call' ||
         !read.success ||
-        !allowed.has(read.data[0].data.toLowerCase())
+        !allowed(read.data[0].data.toLowerCase())
       ) {
         return { code: -32602, message: 'unsupported read parameters' };
       }

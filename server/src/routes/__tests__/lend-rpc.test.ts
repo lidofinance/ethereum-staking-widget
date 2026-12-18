@@ -1,8 +1,15 @@
 import Fastify from 'fastify';
-import { encodeFunctionData, type Hash, zeroHash } from 'viem';
+import {
+  type Abi,
+  type Address,
+  encodeFunctionData,
+  type Hash,
+  maxUint256,
+  zeroHash,
+} from 'viem';
 import { hoodi, mainnet } from 'viem/chains';
 
-import { LEND_ABIS } from 'modules/lend/abi';
+import { LEND_ABIS, type LendContract } from 'modules/lend/abi';
 import { resolveLendDeployment } from 'modules/lend/deployments';
 
 const { labels } = vi.hoisted(() => ({
@@ -22,11 +29,12 @@ const build = async (
   chain: number,
   deployment?: string,
   rawChain = String(chain),
+  overrides = '',
 ) => {
   vi.resetModules();
   vi.stubGlobal('fetch', upstream);
   vi.stubEnv('DEFAULT_CHAIN', rawChain);
-  vi.stubEnv('DEVNET_OVERRIDES', '');
+  vi.stubEnv('DEVNET_OVERRIDES', overrides);
   vi.stubEnv('SUPPORTED_CHAINS', '1,560048');
   vi.stubEnv('LEND_DEPLOYMENT', deployment);
   for (const id of [1, 560048])
@@ -118,6 +126,93 @@ describe('Lend RPC permissions', () => {
       expect(upstream).not.toHaveBeenCalled();
     },
   );
+
+  it('accepts canonical reads only for their registered market and role', async () => {
+    const inject = await build(
+      hoodi.id,
+      'hoodi-testnet',
+      String(hoodi.id),
+      '560048:hoodi-devnet-1',
+    );
+    const { core, bundler, markets } = fixture(hoodi.id, 'hoodi-testnet');
+    const [eth, usd] = markets;
+    const { loanToken, collateralToken, oracle, irm, lltv, marketId } = usd;
+    const targets: Record<LendContract, Address> = {
+      lendCore: core,
+      lendGuardian: usd.guardianSignals,
+      lendIrm: irm,
+      lendController: usd.controller,
+      lendOracle: oracle,
+      lendToken: loanToken,
+      lendVault: usd.vault,
+      lendAdapter: bundler.generalAdapter,
+      lendVaultAdapter: bundler.vaultAdapter,
+      lendWstEth: bundler.wstEth,
+    };
+    const args: Record<string, readonly unknown[]> = {
+      idToMarketParams: [marketId],
+      marketController: [marketId],
+      market: [marketId],
+      position: [marketId, core],
+      isBanned: [marketId, core],
+      borrowRateView: [
+        [loanToken, collateralToken, oracle, irm, lltv],
+        [10n, 100n, 1n, 10n, 123n, 0n],
+      ],
+      getWstETHByStETH: [10n ** 27n],
+      getStETHByWstETH: [10n ** 27n],
+      convertToAssets: [maxUint256],
+      balanceOf: [core],
+      positionOf: [core],
+      hasInstantActivation: [core],
+    };
+    const encode = (
+      role: LendContract,
+      functionName: string,
+      values = args[functionName],
+    ) =>
+      encodeFunctionData<Abi>({
+        abi: LEND_ABIS[role],
+        functionName,
+        args: values,
+      });
+    for (const role of Object.keys(targets) as LendContract[]) {
+      const to = targets[role];
+      for (const { name } of LEND_ABIS[role]) {
+        const data = encode(role, name);
+        expect(
+          await inject(call([{ to, data }, '0x1'])),
+          role + '.' + name,
+        ).toMatchObject({ result: '0x' });
+      }
+    }
+    upstream.mockClear();
+    const position = encode('lendCore', 'position');
+    const rate = encode('lendIrm', 'borrowRateView');
+    const invalid = [
+      [eth.guardianSignals, encode('lendGuardian', 'isBanned')],
+      [core, position.replace(marketId.slice(2), zeroHash.slice(2))],
+      [core, position.slice(0, -2)],
+      [core, position + '00'],
+      [core, position.slice(0, -64) + '1' + position.slice(-63)],
+      [
+        irm,
+        rate.replace(
+          oracle.slice(2).toLowerCase(),
+          eth.oracle.slice(2).toLowerCase(),
+        ),
+      ],
+      [irm, rate.slice(0, -64) + '1' + rate.slice(-63)],
+      [bundler.wstEth, encode('lendWstEth', 'getWstETHByStETH', [1n])],
+      [usd.vault, position],
+    ];
+    for (const [to, data] of invalid) {
+      expect(await inject(call([{ to, data }, 'latest']))).toMatchObject({
+        error: { code: -32602 },
+      });
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
 
   it.each([
     ['hoodi-testnet', ''],
