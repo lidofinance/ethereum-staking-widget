@@ -13,7 +13,9 @@ const normalizePath = (path: string): string => {
 const isUnder = (route: string, root: string) =>
   route === root || route.startsWith(`${root}/`);
 
-export type RouteConfig = Pick<ManifestConfig, 'products'>;
+export type RouteConfig = Pick<ManifestConfig, 'products'> & {
+  fetchMeta?: { isPending: boolean };
+};
 
 /**
  * A route is off when the product that owns it is: stake owns `/` and
@@ -28,5 +30,7 @@ export const isRouteDisabled = (path: string, config: RouteConfig): boolean => {
     const root = PRODUCT_PATHS[product];
     return product !== 'stake' && root !== null && isUnder(route, root);
   });
+  // An embedded manifest can disable Lend before the first fetch resolves.
+  if (owner === 'lend' && config.fetchMeta?.isPending) return false;
   return !!owner && config.products[owner].disabled;
 };

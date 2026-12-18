@@ -1147,3 +1147,52 @@ describe('baseConfig.products.lend', () => {
     );
   });
 });
+
+describe('Lend internal policy', () => {
+  const internal = {
+    version: 1,
+    disabled: false,
+    hideCatalog: true,
+    pauseNewRisk: true,
+    disabledMarkets: ['eth'],
+    disabledActions: ['borrow'],
+  };
+  const promo = { disabled: false, showNew: true };
+
+  it('validates the final policy after network overrides', () => {
+    const parsed = parseManifest({
+      baseConfig: { products: { lend: { ...promo, internal } } },
+      '1': {
+        ...validEntry,
+        config: { products: { lend: { internal: { disabled: true } } } },
+      },
+    });
+    expect(parsed.baseConfig.products.lend.internal).toEqual(internal);
+    expect(parsed['1']?.config.products.lend.internal).toEqual({
+      ...internal,
+      disabled: true,
+    });
+  });
+
+  it.each([
+    null,
+    { version: 1 },
+    { ...internal, version: 2 },
+    { ...internal, disabled: 'false' },
+    { ...internal, disabledMarkets: ['usdc-jaaa'] },
+    { ...internal, disabledActions: ['borrow', 'refund'] },
+    { ...internal, url: 'https://example.org' },
+    { ...internal, html: '<b>test</b>' },
+    { ...internal, rpc: 'https://example.org' },
+    { ...internal, abi: [] },
+  ])(
+    'rejects invalid policies without breaking other settings (%j)',
+    (invalid) => {
+      const parsed = parseManifest({
+        baseConfig: { products: { lend: { ...promo, internal: invalid } } },
+      });
+      expect(parsed.baseConfig.products.lend).toEqual(promo);
+      expect(parsed.baseConfig.products.lend.internal).toBeUndefined();
+    },
+  );
+});

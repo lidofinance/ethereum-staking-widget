@@ -1,11 +1,11 @@
 import { useConnectorInfo } from 'reef-knot';
-import { useAppFlag } from 'providers/app-flag';
+import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 
 export const useIsLedgerLive = () => {
-  const appFlag = useAppFlag();
+  const isLedgerLiveApp = useIsLedgerLiveApp();
   const { isLedgerLive } = useConnectorInfo();
 
-  return appFlag === 'ledger-live' || isLedgerLive;
+  return isLedgerLiveApp || isLedgerLive;
 };
 
 export const useIsLedgerHardware = () => {
