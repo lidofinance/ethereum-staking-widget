@@ -85,6 +85,8 @@ import {
 // api server's RPC allowlists AND its eth_call metrics decoding. Formerly
 // `utilsApi/contractAddressesMetricsMap.ts`.
 import dynamics from 'config/dynamics';
+import { LEND_ABIS } from 'modules/lend/abi';
+import { getLendRpcReads } from 'modules/lend/rpc';
 import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getContractAddress } from 'config/networks/contract-address';
 import {
@@ -94,6 +96,7 @@ import {
 } from 'modules/l2-staking/l2-staking-abi';
 
 export const METRIC_CONTRACT_ABIS = {
+  ...LEND_ABIS,
   // Lido
   [CONTRACT_NAMES.lidoLocator]: LidoLocatorAbi,
   [CONTRACT_NAMES.lido]: StethAbi,
@@ -230,7 +233,7 @@ export const METRIC_CONTRACT_ABIS = {
   [CONTRACT_NAMES.usdOracle]: ORACLE_ABI,
 } as const;
 
-export type MetricContractName = keyof typeof CONTRACT_NAMES;
+export type MetricContractName = keyof typeof METRIC_CONTRACT_ABIS;
 
 export const getMetricContractAbi = (contractName: MetricContractName): Abi => {
   return METRIC_CONTRACT_ABIS[contractName];
@@ -282,8 +285,24 @@ export const METRIC_CONTRACT_ADDRESSES = supportedChainsWithMainnet.reduce(
       ),
     };
   },
-  {} as Record<CHAINS, Record<Address, CONTRACT_NAMES>>,
+  {} as Record<CHAINS, Record<Address, MetricContractName>>,
 );
+
+const defaultChain: CHAINS = dynamics.defaultChain;
+const defaultContracts = METRIC_CONTRACT_ADDRESSES[defaultChain];
+const lendRpcReads = getLendRpcReads(
+  defaultChain,
+  dynamics.lendDeployment,
+  Object.keys(defaultContracts ?? {}),
+);
+for (const { address, role } of lendRpcReads.values()) {
+  defaultContracts[address] = role;
+}
+
+export const getRestrictedCallValidator = (chainId: number, address: string) =>
+  chainId === defaultChain
+    ? lendRpcReads.get(address.toLowerCase())?.allows
+    : undefined;
 
 export const METRIC_CONTRACT_EVENT_ADDRESSES =
   supportedChainsWithMainnet.reduce(

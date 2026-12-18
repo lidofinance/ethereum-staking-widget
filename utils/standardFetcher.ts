@@ -53,7 +53,7 @@ type StandardFetcher = <T>(
 ) => Promise<T>;
 
 // AbortSignal.any is missing in older browsers in our browserslist (Safari < 17.4)
-const combineSignals = (signals: AbortSignal[]): AbortSignal => {
+export const combineSignals = (signals: AbortSignal[]): AbortSignal => {
   const controller = new AbortController();
   const cleanups: (() => void)[] = [];
   const abortWith = (signal: AbortSignal) => {

@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify';
+import { z } from 'zod';
 
 import { GEO_AVAILABILITY, type GeoResponse } from 'consts/geo';
 import { getGeoAvailability } from 'utils/geo';
@@ -8,7 +9,12 @@ import {
   applyCacheControl,
   CACHE_GEO_HEADERS,
 } from '../utils/cache-control.js';
-import { getExternalManifestConfig } from '../utils/external-manifest.js';
+import {
+  fetchExternalManifest,
+  getExternalManifestConfig,
+  getManifestKey,
+  getLastManifestSource,
+} from '../utils/external-manifest.js';
 import { maskedError } from '../utils/masked-error.js';
 import { ROUTES } from '../consts.js';
 
@@ -56,6 +62,29 @@ const getCountryCode = (raw: string | string[] | undefined): string | null => {
 // - needs ENABLE_QA_HELPERS, which production does not set
 const getQaCountryCode = (): string | null =>
   config.ENABLE_QA_HELPERS ? getCountryCode(config.QA_GEO_COUNTRY) : null;
+
+const countryCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z]{2}$/);
+const geoConfig = z.object({
+  geo: z.object({ limited: z.array(countryCodeSchema).nonempty() }).optional(),
+});
+
+const networkEntry = z.object({ config: geoConfig.optional() });
+
+const getVerifiedCountries = async (): Promise<string[] | null> => {
+  const manifest = await fetchExternalManifest();
+  const source = getLastManifestSource();
+  if (source !== 'file' && source !== 'remote') return null;
+
+  const key = getManifestKey(config.DEFAULT_CHAIN, config.MANIFEST_OVERRIDE);
+  const network = networkEntry.safeParse(manifest[key]);
+  const base = geoConfig.safeParse(manifest.baseConfig);
+  if (!network.success || !base.success) return null;
+  // A network list replaces the base list. A malformed override cannot fall back.
+  return network.data.config?.geo?.limited ?? base.data.geo?.limited ?? null;
+};
 
 // Port of the manifest `GeoCountryListSchema` semantics
 // (config/external-config/validate.ts): unrecognised entries are dropped
@@ -139,13 +168,18 @@ export const geoRoute: FastifyPluginAsync = async (fastify) => {
     let limitedCountries: string[] | null;
 
     try {
-      const manifestConfig = await getExternalManifestConfig();
-      // no manifest entry at all → cannot tell → limited; a present entry
-      // without a geo block → no limited countries (schema-default parity)
-      // fail-open on a fallback or geo-less manifest: a misconfig is a lesser harm than limiting everyone
-      limitedCountries = manifestConfig
-        ? readLimitedCountries(manifestConfig.geo)
-        : null;
+      if ((req.query as { fresh?: unknown }).fresh === '1') {
+        limitedCountries = headerCountry ? await getVerifiedCountries() : null;
+        if (limitedCountries) reply.header('x-geo-verified', '1');
+      } else {
+        const manifestConfig = await getExternalManifestConfig();
+        // no manifest entry at all → cannot tell → limited; a present entry
+        // without a geo block → no limited countries (schema-default parity)
+        // fail-open on a fallback or geo-less manifest: a misconfig is a lesser harm than limiting everyone
+        limitedCountries = manifestConfig
+          ? readLimitedCountries(manifestConfig.geo)
+          : null;
+      }
     } catch (error) {
       console.error('[geo] could not read the manifest', maskedError(error));
       limitedCountries = null;

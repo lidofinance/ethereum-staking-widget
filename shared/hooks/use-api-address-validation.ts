@@ -23,7 +23,7 @@ const getApiUrl = (route: string, params?: Record<string, string>) => {
   return url;
 };
 
-const VALIDATION_RESPONSE_SCHEMA = z.object({ isValid: z.boolean() });
+export const VALIDATION_RESPONSE_SCHEMA = z.object({ isValid: z.boolean() });
 
 export const useApiAddressValidation = () => {
   const queryClient = useQueryClient();

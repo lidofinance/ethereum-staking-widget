@@ -100,6 +100,15 @@ const MANIFEST = {
     (raw) => raw as number[],
     z.array(z.number().int()),
   ),
+  // A fallback or partially parsed chain must not activate a deployment.
+  lendDeployment: entry(
+    (env) =>
+      env.DEFAULT_CHAIN === String(enforceChainEnvs(env).defaultChain)
+        ? env.LEND_DEPLOYMENT
+        : undefined,
+    toOptionalString,
+    optionalString,
+  ),
   manifestOverride: entry(
     'MANIFEST_OVERRIDE',
     toOptionalString,

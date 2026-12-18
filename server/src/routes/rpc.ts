@@ -10,6 +10,7 @@ import metrics from '../metrics/index.js';
 import { collectRequestAddressMetric } from '../metrics/collect-request-address-metric.js';
 import { ROUTES } from '../consts.js';
 import { USER_AGENT } from 'config/groups/app';
+import { getRestrictedCallValidator } from 'config/networks/rpc-contracts';
 
 /**
  * JSON-RPC proxy — THE security-critical surface. Ported from
@@ -96,15 +97,38 @@ const rpcError = (
   error: { code, message },
 });
 
+const readParams = z.tuple([
+  z.strictObject({ to: z.string(), data: z.string().max(10 + 11 * 64) }),
+  z.string().regex(/^(latest|0x(?:0|[1-9a-fA-F][0-9a-fA-F]{0,15}))$/),
+]);
+
 const validateCall = (call: JsonRpcCall, chainId: number): RpcError | null => {
   if (!ALLOWED_METHODS.has(call.method)) {
     return { code: -32601, message: `method ${call.method} not allowed` };
   }
 
-  if (call.method === 'eth_call') {
+  if (
+    call.method === 'eth_call' ||
+    call.method === 'eth_estimateGas' ||
+    call.method === 'linea_estimateGas'
+  ) {
     const params = call.params as unknown[] | undefined;
     const tx = params?.[0] as { to?: unknown } | undefined;
     const to = typeof tx?.to === 'string' ? tx.to : null;
+    const allowed =
+      to && ADDR_RE.test(to) && getRestrictedCallValidator(chainId, to);
+    if (allowed) {
+      const read = readParams.safeParse(params);
+      if (
+        call.method !== 'eth_call' ||
+        !read.success ||
+        !allowed(read.data[0].data.toLowerCase())
+      ) {
+        return { code: -32602, message: 'unsupported read parameters' };
+      }
+      call.params = read.data;
+    }
+    if (call.method !== 'eth_call') return null;
     if (!to || !ADDR_RE.test(to)) {
       return { code: -32602, message: 'eth_call: invalid `to` address' };
     }

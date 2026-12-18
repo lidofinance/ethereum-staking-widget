@@ -93,14 +93,17 @@ export const validationRoute: FastifyPluginAsync = async (fastify) => {
 
   fastify.get(ROUTES.api.validation, async (req, reply) => {
     allowAnyOrigin(reply);
-    const q = req.query as { address?: unknown };
+    const q = req.query as { address?: unknown; fresh?: string };
     if (typeof q.address !== 'string' || !isAddress(q.address)) {
       return reply.code(400).send({
         error: 'Invalid Ethereum address',
         message: 'Address must be a valid Ethereum address format',
       });
     }
-    applyCacheControl(reply, CACHE_VALIDATION_HEADERS);
+    applyCacheControl(
+      reply,
+      q.fresh === '1' ? 'private, no-store' : CACHE_VALIDATION_HEADERS,
+    );
     if (!proxy) {
       // file-only mode (no external service configured)
       return validateByFile(req, reply);
