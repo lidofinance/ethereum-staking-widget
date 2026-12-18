@@ -128,11 +128,14 @@ describe('Lend service checks', () => {
 
   it('requires a verified full region with a resolved country', async () => {
     expect(await read('geo', reply(region, confirmed))).toBe(true);
-    expect(await read('geo', reply(region, {}))).toBe(false);
-    for (const country of ['US', 'XX', null]) {
-      expect(await read('geo', reply({ ...region, country }, confirmed))).toBe(
-        false,
-      );
+    expect(await read('geo', reply(region, {}))).toBeNull();
+    expect(
+      await read('geo', reply({ ...region, country: 'US' }, confirmed)),
+    ).toBe(false);
+    for (const country of ['XX', null]) {
+      expect(
+        await read('geo', reply({ ...region, country }, confirmed)),
+      ).toBeNull();
     }
     expect(
       await read(

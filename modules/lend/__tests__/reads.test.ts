@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { resolveLendDeployment } from '../deployments';
 import { ORACLE_PRICE_SCALE, WAD, ST_ETH_RATE_SCALE } from '../math';
-import { readLendMarket, readLendPosition } from '../reads';
+import { readLendIrm, readLendMarket, readLendPosition } from '../reads';
 
 const account = '0x1111111111111111111111111111111111111111';
 const word = (n: bigint) => numberToHex(n, { size: 32 });
@@ -231,4 +231,58 @@ describe('Lend snapshots', () => {
     ).rejects.toThrow();
     expect(request).not.toHaveBeenCalled();
   });
+});
+
+describe('interest rate models', () => {
+  const setup = () => {
+    const f = fixture();
+    const { rateModel } = f.verified.market;
+    if (rateModel.model !== 'adaptive')
+      throw new Error('Missing adaptive fixture');
+    const rate = 1_000_000_000n;
+    f.set(
+      'market(bytes32)',
+      words(500n, 1000n, 400n, 99000000n, 90n, WAD / 10n),
+    );
+    f.set('marketIrm(bytes32)', padHex(rateModel.implementation));
+    f.set('marketCurveConfig(bytes32)', padHex(rateModel.config));
+    f.set('rateAtTarget(bytes32)', word(rate));
+    f.set(
+      'getCurveParams()',
+      words(4n * WAD, 1n, (WAD * 4n) / 5n, rate, 0n, 2n * rate, 1_800_000_000n),
+    );
+    return f;
+  };
+
+  it('includes the exact cap between samples and pins the model to the rate block', async () => {
+    const { client, read, request } = setup();
+    const snapshot = await read();
+    const result = await readLendIrm(client, snapshot);
+    expect(result.target).toEqual(result.current);
+    expect(result.current.borrowApy).toBe(snapshot.rates?.borrowApy);
+    expect(result.current.supplyApy).toBe(snapshot.rates?.supplyApy);
+    expect(result.cap?.utilization).toBeCloseTo(85 + 1 / 3, 7);
+    expect(result.cap?.borrowApy).toBe(result.capApy);
+    expect(result.points).toContainEqual(result.cap);
+    expect(result.borrowToTarget).toBe(0n);
+    for (const [{ method, params }] of request.mock.calls) {
+      if (method === 'eth_call') expect(params[1]).toBe('0x2a');
+    }
+  });
+
+  it.each([
+    ['marketIrm(bytes32)', padHex(zeroAddress), 'implementation'],
+    ['marketCurveConfig(bytes32)', padHex(zeroAddress), 'configuration'],
+    ['rateAtTarget(bytes32)', word(1_000_000_001n), 'rate'],
+  ] as const)(
+    'rejects changed %s without following new targets',
+    async (name, result, reason) => {
+      const { client, set, read, request } = setup();
+      set(name, result);
+      await expect(readLendIrm(client, await read())).rejects.toThrow(reason);
+      for (const [{ method, params }] of request.mock.calls) {
+        if (method === 'eth_call') expect(params[0].to).not.toBe(zeroAddress);
+      }
+    },
+  );
 });

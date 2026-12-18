@@ -190,11 +190,14 @@ it('finishes a slow read across polls and keeps the previous pair for display on
   expect(old.position.data?.account).toBe(accountA);
   expect(old.position.isCurrent).toBe(false);
   expect(old.position.isLoading).toBe(false);
+  expect(old.market.isStale).toBe(false);
+  cache.setQueryData(options.queryKey, { ...next, blockNumber: 14n });
+  expect(render().market.isStale).toBe(true);
   const current = cache.getQueryData(options.queryKey);
   observer.setOptions(positionQueryOptions(client, current, accountA));
   await observer.refetch({ cancelRefetch: false });
   expect(render().position.isCurrent).toBe(true);
-  expect(render().market.data?.blockNumber).toBe(13n);
+  expect(render().market.data?.blockNumber).toBe(14n);
   stop();
 });
 

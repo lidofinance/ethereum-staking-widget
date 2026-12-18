@@ -18,6 +18,9 @@ import {
 const state = <T>(query: UseQueryResult<T>) => ({
   data: query.isEnabled && query.isSuccess ? query.data : undefined,
   isLoading: query.isLoading,
+  refetch: query.refetch,
+  isStale:
+    query.fetchStatus === 'paused' || (query.isStale && !query.isFetching),
   isCurrent:
     query.isEnabled &&
     query.isSuccess &&
@@ -64,12 +67,17 @@ export const useLendMarket = (slug: string) => {
     }
   }, [client, account, market.data, latestPair, refetch]);
 
+  const delayed =
+    !!pair &&
+    !!market.data &&
+    market.data.blockNumber > pair.snapshot.blockNumber + 1n;
   const current = market.isCurrent && (!pair || pair.snapshot === market.data);
   return {
     market: {
       ...market,
       data: pair?.snapshot ?? market.data,
       isCurrent: current,
+      isStale: market.isStale || delayed,
     },
     position: {
       ...position,

@@ -12,6 +12,8 @@ export {
   ratePerSecondToApy,
   supplyCapHeadroom,
   lendableRoom,
+  intrinsicApy,
+  apySpread,
 } from './rates';
 export {
   collateralValueInLoan,
@@ -26,6 +28,7 @@ export {
   collateralWithdrawLimit,
   minCollateralDeposit,
   isActivatingMatured,
+  healthLabel,
 } from './collateral';
 export {
   type StEthRate,

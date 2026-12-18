@@ -64,3 +64,20 @@ export const lendableRoom = (maxDeposit: bigint, headroom: bigint) =>
   maxDeposit === maxUint256
     ? maxDeposit
     : positiveDifference(maxDeposit, headroom);
+
+export const intrinsicApy = (smaApr?: number) => {
+  if (smaApr === undefined || !Number.isFinite(smaApr)) return;
+  const apy = ((1 + smaApr / 100 / 365) ** 365 - 1) * 100;
+  return Number.isFinite(apy) ? apy : undefined;
+};
+
+export const apySpread = (
+  intrinsic: number | undefined,
+  borrow: number | undefined,
+  weight: bigint | undefined,
+) => {
+  if (intrinsic === undefined || weight === undefined) return;
+  if (weight === 0n) return intrinsic;
+  if (borrow === undefined) return;
+  return intrinsic - (Number(weight) / Number(WAD)) * borrow;
+};

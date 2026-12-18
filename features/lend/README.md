@@ -6,9 +6,9 @@ are enabled in this build. A direct request for `/lend` or any market returns 40
 
 ## Publication
 
-[`routing/pages.ts`](./routing/pages.ts) lists public pages. Each
-entry requires a screen in [`screens.ts`](./screens.ts). The catalog uses
-`/lend` and markets use `/lend/markets/<id>`.
+[`routing/pages.ts`](./routing/pages.ts) lists public pages.
+[`lend-page.tsx`](./lend-page.tsx) renders the catalog at
+`/lend` and market details at `/lend/markets/<id>`.
 The catalog is the only candidate for a product home page. Without it,
 `?product=lend` retains its existing external-link behavior.
 

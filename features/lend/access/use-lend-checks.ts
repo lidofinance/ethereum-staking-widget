@@ -48,6 +48,27 @@ const fetchCheck = async (url: string, signal: AbortSignal) => {
   return response;
 };
 
+export const useLendRegion = (enabled: boolean) =>
+  useQuery({
+    ...checkOptions,
+    queryKey: lendKeys.geo,
+    enabled,
+    queryFn: async ({ signal }) => {
+      const response = await fetchCheck(
+        `${getApiPath(API_ROUTES.GEO)}?fresh=1`,
+        signal,
+      );
+      const { country, availability } = geoSchema.parse(await response.json());
+      if (
+        response.headers.get('x-geo-verified') !== '1' ||
+        !country ||
+        country === 'XX'
+      )
+        return null;
+      return country !== 'US' && availability === GEO_AVAILABILITY.full;
+    },
+  });
+
 export const useLendChecks = (
   verified: VerifiedMarket | undefined,
   account?: Address,
@@ -58,25 +79,7 @@ export const useLendChecks = (
     verified.chainId === config.defaultChain &&
     verified.deployment === config.lendDeployment;
   const geoEnabled = enabled && requiresRegionCheck(verified.market.id);
-  const region = useQuery({
-    ...checkOptions,
-    queryKey: lendKeys.geo,
-    enabled: geoEnabled,
-    queryFn: async ({ signal }) => {
-      const response = await fetchCheck(
-        `${getApiPath(API_ROUTES.GEO)}?fresh=1`,
-        signal,
-      );
-      const { country, availability } = geoSchema.parse(await response.json());
-      return (
-        response.headers.get('x-geo-verified') === '1' &&
-        country !== null &&
-        country !== 'XX' &&
-        country !== 'US' &&
-        availability === GEO_AVAILABILITY.full
-      );
-    },
-  });
+  const region = useLendRegion(geoEnabled);
   const screeningEnabled =
     enabled &&
     config.addressApiValidationEnabled &&
@@ -107,7 +110,7 @@ export const useLendChecks = (
       region.fetchStatus === 'idle' &&
       region.isSuccess &&
       !region.isStale &&
-      region.data,
+      region.data === true,
     screenedAccount:
       screeningEnabled &&
       screening.fetchStatus === 'idle' &&

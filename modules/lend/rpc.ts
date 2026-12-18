@@ -36,6 +36,10 @@ const allowsRead = (
       case 'idToMarketParams':
       case 'marketController':
       case 'position':
+      case 'marketIrm':
+      case 'marketCurveConfig':
+      case 'rateAtTarget':
+      case 'marketKinkParams':
       case 'isBanned':
         return markets.some(({ marketId }) => marketId === args[0]);
       case 'borrowRateView': {
@@ -73,6 +77,8 @@ export const getLendRpcReads = (
       if (role === 'lendGuardian')
         return market.guardianSignals.toLowerCase() === target;
       if (role === 'lendIrm') return market.irm.toLowerCase() === target;
+      if (role === 'lendAdaptive' || role === 'lendLinearKink')
+        return market.rateModel.implementation.toLowerCase() === target;
       return true;
     });
     reads.set(target, {
@@ -94,6 +100,13 @@ export const getLendRpcReads = (
     register(market.collateralToken, 'lendToken');
     register(market.oracle, 'lendOracle');
     register(market.irm, 'lendIrm');
+    const { rateModel } = market;
+    if (rateModel.model === 'adaptive') {
+      register(rateModel.implementation, 'lendAdaptive');
+      register(rateModel.config, 'lendCurveConfig');
+    } else {
+      register(rateModel.implementation, 'lendLinearKink');
+    }
     register(market.guardianSignals, 'lendGuardian');
   }
   return reads;

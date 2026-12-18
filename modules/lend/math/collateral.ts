@@ -131,3 +131,16 @@ export const isActivatingMatured = (
   timestamp >= unlockTime &&
   (unlockTime <= quorumFrontier ||
     timestamp >= unlockTime + maxGuardiansQuorumDelay);
+
+export const healthLabel = (
+  debt: bigint | undefined,
+  collateralValue: bigint | undefined,
+  lltv: bigint,
+) => {
+  if (debt === 0n) return 'Safe';
+  if (debt === undefined || collateralValue === undefined) return;
+  const limit = collateralValue * lltv;
+  if (debt * WAD * 2n < limit) return 'Safe';
+  if (debt * WAD * 5n < limit * 4n) return 'Moderate';
+  return 'Risky';
+};

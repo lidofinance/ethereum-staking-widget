@@ -21,6 +21,7 @@ export const LEND_ABIS = {
     'function LIDO_LEND() view returns (address)',
   ]),
   lendVault: parseAbi([
+    'function symbol() view returns (string)',
     'function balanceOf(address) view returns (uint256)',
     'function convertToAssets(uint256) view returns (uint256)',
     'function asset() view returns (address)',
@@ -44,6 +45,17 @@ export const LEND_ABIS = {
   ]),
   lendIrm: parseAbi([
     'function borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128)) view returns (uint256)',
+    'function marketIrm(bytes32) view returns (address)',
+  ]),
+  lendAdaptive: parseAbi([
+    'function marketCurveConfig(bytes32) view returns (address)',
+    'function rateAtTarget(bytes32) view returns (int256)',
+  ]),
+  lendCurveConfig: parseAbi([
+    'function getCurveParams() view returns ((int256 curveSteepness,int256 adjustmentSpeed,int256 targetUtilization,int256 initialRateAtTarget,int256 minRateAtTarget,int256 maxRateAtTarget,uint256 maxBorrowRate))',
+  ]),
+  lendLinearKink: parseAbi([
+    'function marketKinkParams(bytes32) view returns (uint64,uint64,uint64,uint64)',
   ]),
   lendWstEth: parseAbi([
     'function decimals() view returns (uint8)',

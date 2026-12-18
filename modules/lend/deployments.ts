@@ -13,6 +13,9 @@ export type LendMarket = {
   guardianSignals: Address;
   oracle: Address;
   irm: Address;
+  rateModel:
+    | { model: 'adaptive'; implementation: Address; config: Address }
+    | { model: 'linearKink'; implementation: Address };
   lltv: bigint;
 };
 
@@ -35,6 +38,8 @@ export type LendDeployment = {
 const hoodiBundler3 = '0x4bF26080218F3F6B369Def91754c85ef7bb48e41';
 const pilotIrm = '0x65f7365B20A254d247BEB8197Ee25aCB49e8B48c';
 const testnetIrm = '0x88b624325385B3db69Db73A65DAdbaa15DE4406d';
+const pilotAdaptive = '0x23Af2804c789a65d33FaA218D1C35b090720E70f';
+const testnetAdaptive = '0x781f04920A82504B5AE13E02678dFc696eCca892';
 const pilotGuardian = '0x17155336C62bf6979F992D9948FdAcB38D5546E2';
 const testnetTreasuryGuardian = '0x576d79cCBe808Ff0d3DA94D1dCb6bf7b24b7B97f';
 
@@ -66,6 +71,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.wstEth,
         oracle: '0xF7dBBf00a760bE340152B4D8f3698766DbD89F8f',
         irm: pilotIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: pilotAdaptive,
+          config: '0xf7fce30A9651589873B3553456003c176E3DAc4e',
+        },
         controller: '0x9fd36f556893F418334CF94d93B05A38A78d634D',
         guardianSignals: pilotGuardian,
         vault: '0x6164c61DA999505906ebeD2e99B70BE739578EBA',
@@ -81,6 +91,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.deJtrsy,
         oracle: '0x162812105C02C66d9603e0602c9CE0E7872cDb0B',
         irm: pilotIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: pilotAdaptive,
+          config: '0x331D385F5F57eDBE975f70ac4518B1638c4141DA',
+        },
         controller: '0x755eAAd911CF676f5A357B3901bAF82331Ff5d17',
         guardianSignals: pilotGuardian,
         vault: '0x02AD9d003b582C49149758B5C91276183e014bb4',
@@ -96,6 +111,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.deJaaa,
         oracle: '0x948bec65B927F9A68515A11a6275b88eb22a675b',
         irm: pilotIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: pilotAdaptive,
+          config: '0x1083750fd982EdcbadbcD242A3f1Cf5C96fAb335',
+        },
         controller: '0x822E46d05FcD532E10f7404c4C32C8D7818ECc74',
         guardianSignals: pilotGuardian,
         vault: '0xC2c3008Eef404393d7030913Ab9D1B31566aCF5a',
@@ -129,6 +149,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.wstEth,
         oracle: '0x2ae747342805632E4909c1230AC2124937074545',
         irm: testnetIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: testnetAdaptive,
+          config: '0xe01a9F7FB41B7557f00Db1B485bb51cda1A2a003',
+        },
         controller: '0x567032366c3Ccc84Af77647fffb3e7a00B8b3008',
         guardianSignals: '0xF46eB3bf7783825B0ffb5f532C148A261Ec518a9',
         vault: '0xA5597eF950A9BAA5e00f7138E0fdC9F8bA5a43eE',
@@ -144,6 +169,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.deJtrsy,
         oracle: '0x0E72534C88AdE58a8B7f238776FFCa58976d5257',
         irm: testnetIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: testnetAdaptive,
+          config: '0x66F2351c03eFF5C8d56C535369088e644203FBD9',
+        },
         controller: '0x0cCa1ee02b2B96A82e6Db25CE8545074A2B343b8',
         guardianSignals: testnetTreasuryGuardian,
         vault: '0x83e7517160E7Af0e9AA1728D1b863268Eb16d8A1',
@@ -159,6 +189,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: hoodiTokens.deJaaa,
         oracle: '0xc6F2a2b48187167058D85cF8782Db8449c603eEe',
         irm: testnetIrm,
+        rateModel: {
+          model: 'adaptive',
+          implementation: testnetAdaptive,
+          config: '0x60871ADFD0C5D364ecb7a6375EaAbf0C9c1FCe55',
+        },
         controller: '0x4FcA79FA545bFE66f84957675E3D26a42a4C0Bcc',
         guardianSignals: testnetTreasuryGuardian,
         vault: '0x939AD2d08985E4Ba3D089897d0694740973Fb0A9',
@@ -188,6 +223,11 @@ const deployments: Record<string, LendDeployment> = {
         collateralToken: '0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0',
         oracle: '0x20a078F9940dC05C46De4153D1bCbd54D2b5b151',
         irm: '0x81B7cC9523B30429110282d90db2fa90ff443d91',
+        rateModel: {
+          model: 'adaptive',
+          implementation: '0xf6f1565F4fD3d29E6bDAb86764A50BCde381422f',
+          config: '0x6076f89f5Cd68c526C73eA1F730d9ce8f05301a6',
+        },
         controller: '0xCF1B266d320CA9c0d4e13eF2C46465962F040e88',
         guardianSignals: '0xc8a8CBBF4c55980F85332fD8470DF0fC52d690aC',
         vault: '0xd8765FA896be3D30A49B9a7d95453E34E2c7A056',

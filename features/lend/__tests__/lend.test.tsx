@@ -43,11 +43,14 @@ vi.mock('../routing/pages', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../routing/pages')>()),
   PUBLISHED_LEND_PAGES: ['catalog', 'eth'],
 }));
-vi.mock('../screens', () => ({
-  lendScreens: { catalog: () => 'Catalog', eth: () => 'ETH screen' },
-}));
+vi.mock('../catalog', () => ({ Catalog: () => 'Catalog' }));
+vi.mock('../market-page', () => ({ MarketPage: () => 'ETH screen' }));
 vi.mock('../../../app/routes/not-found', () => ({
   default: () => '404',
+}));
+vi.mock('modules/web3', () => ({
+  useIsLedgerLive: () => false,
+  useDappStatus: () => ({ chainId: 1 }),
 }));
 vi.mock('shared/components/loader', () => ({ Loader: () => 'Loading' }));
 vi.mock('config', () => ({
@@ -128,7 +131,7 @@ describe('a build with catalog and ETH pages', () => {
     expect(isRouteDisabled(path, pending)).toBe(false);
     expect(renderPage(path, pending)).toBe('Loading');
     expect(isRouteDisabled(path, { products: pending.products })).toBe(true);
-    expect(renderPage(path)).toBe('ETH screen');
+    expect(renderPage(path)).toContain('ETH screen');
   });
 
   it('redirects a hidden catalog to the next product while keeping direct market links', () => {
@@ -146,7 +149,9 @@ describe('a build with catalog and ETH pages', () => {
       search: 'ref=abc&product=lend%2Cswap',
     });
 
-    expect(renderPage('/lend/markets/eth' + query, config)).toBe('ETH screen');
+    expect(renderPage('/lend/markets/eth' + query, config)).toContain(
+      'ETH screen',
+    );
     expect(redirect.navigate).not.toHaveBeenCalled();
   });
 
@@ -161,7 +166,7 @@ describe('a build with catalog and ETH pages', () => {
       search: '',
     });
     config.products.lend.internal = { ...internal, disabledMarkets: ['eth'] };
-    expect(renderPage('/lend', config)).toBe('Catalog');
+    expect(renderPage('/lend', config)).toContain('Catalog');
     expect(renderPage(path + '?product=lend', config)).toBe('');
     expect(redirect.navigate).toHaveBeenCalledWith({
       pathname: '/lend',
@@ -175,7 +180,7 @@ describe('a build with catalog and ETH pages', () => {
     ['/lend/markets/other', '404'],
     ['/lend/markets/usdc-dejaaa', '404'],
   ])('renders %s as %s', (path, expected) => {
-    expect(renderPage(path)).toBe(expected);
+    expect(renderPage(path)).toContain(expected);
   });
 
   it('generates only the exact pages with static text and shared preview tags', async () => {

@@ -127,6 +127,40 @@ describe('Lend RPC permissions', () => {
     },
   );
 
+  it('only permits the registered market on a linear model', async () => {
+    const deployment = fixture(hoodi.id, 'hoodi-testnet');
+    const [eth, usd] = deployment.markets;
+    const to = '0x1000000000000000000000000000000000000001';
+    const rateModel = { model: 'linearKink', implementation: to } as const;
+    vi.doMock('modules/lend/deployments', () => ({
+      resolveLendDeployment: () => ({
+        ...deployment,
+        markets: [{ ...eth, rateModel }, usd],
+      }),
+    }));
+    onTestFinished(() => vi.doUnmock('modules/lend/deployments'));
+    const inject = await build(hoodi.id, 'hoodi-testnet');
+    const query = (id: Hash) =>
+      inject(
+        call([
+          {
+            to,
+            data: encodeFunctionData({
+              abi: LEND_ABIS.lendLinearKink,
+              functionName: 'marketKinkParams',
+              args: [id],
+            }),
+          },
+          'latest',
+        ]),
+      );
+    expect(await query(eth.marketId)).toMatchObject({ result: '0x' });
+    expect(await query(usd.marketId)).toMatchObject({
+      error: { code: -32602 },
+    });
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts canonical reads only for their registered market and role', async () => {
     const inject = await build(
       hoodi.id,
@@ -137,7 +171,11 @@ describe('Lend RPC permissions', () => {
     const { core, bundler, markets } = fixture(hoodi.id, 'hoodi-testnet');
     const [eth, usd] = markets;
     const { loanToken, collateralToken, oracle, irm, lltv, marketId } = usd;
-    const targets: Record<LendContract, Address> = {
+    if (usd.rateModel.model !== 'adaptive')
+      throw new Error('Missing adaptive fixture');
+    const targets: Record<Exclude<LendContract, 'lendLinearKink'>, Address> = {
+      lendAdaptive: usd.rateModel.implementation,
+      lendCurveConfig: usd.rateModel.config,
       lendCore: core,
       lendGuardian: usd.guardianSignals,
       lendIrm: irm,
@@ -150,6 +188,9 @@ describe('Lend RPC permissions', () => {
       lendWstEth: bundler.wstEth,
     };
     const args: Record<string, readonly unknown[]> = {
+      marketIrm: [marketId],
+      marketCurveConfig: [marketId],
+      rateAtTarget: [marketId],
       idToMarketParams: [marketId],
       marketController: [marketId],
       market: [marketId],
@@ -176,7 +217,7 @@ describe('Lend RPC permissions', () => {
         functionName,
         args: values,
       });
-    for (const role of Object.keys(targets) as LendContract[]) {
+    for (const role of Object.keys(targets) as (keyof typeof targets)[]) {
       const to = targets[role];
       for (const { name } of LEND_ABIS[role]) {
         const data = encode(role, name);
@@ -190,6 +231,16 @@ describe('Lend RPC permissions', () => {
     const position = encode('lendCore', 'position');
     const rate = encode('lendIrm', 'borrowRateView');
     const invalid = [
+      [irm, encode('lendIrm', 'marketIrm', [zeroHash])],
+      [
+        usd.rateModel.implementation,
+        encode('lendAdaptive', 'rateAtTarget', [zeroHash]),
+      ],
+      [
+        usd.rateModel.implementation,
+        encode('lendLinearKink', 'marketKinkParams', [marketId]),
+      ],
+      [usd.rateModel.config, encode('lendAdaptive', 'marketCurveConfig')],
       [eth.guardianSignals, encode('lendGuardian', 'isBanned')],
       [core, position.replace(marketId.slice(2), zeroHash.slice(2))],
       [core, position.slice(0, -2)],
