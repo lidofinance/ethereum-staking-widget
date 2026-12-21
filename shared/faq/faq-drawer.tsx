@@ -78,7 +78,7 @@ export const FaqDrawer = ({
               aria-haspopup="dialog"
               aria-expanded={isOpen}
               onClick={() => open()}
-              dataTestId={{ root: dataTestId?.button }}
+              dataTestId={{ root: dataTestId?.button ?? 'faqBtn' }}
             />
           }
         />
@@ -90,7 +90,10 @@ export const FaqDrawer = ({
         width={DRAWER_WIDTH}
         returnFocusTo={buttonRef}
         labels={{ close: 'Close' }}
-        dataTestId={{ root: dataTestId?.drawer }}
+        dataTestId={{
+          root: dataTestId?.drawer ?? 'faqDrawer',
+          closeButton: 'faqCloseBtn',
+        }}
       >
         {children}
       </Drawer>

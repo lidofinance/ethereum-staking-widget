@@ -22,6 +22,8 @@ type TokenDropdownProps = {
   /** popover content; it owns its padding, the panel has none */
   children: (close: () => void) => ReactNode;
   'data-testid'?: string;
+  /** test id of the popover */
+  popoverTestId?: string;
 };
 
 /** the token pickers' chip and popover; the content mounts only while open */
@@ -34,6 +36,7 @@ export const TokenDropdown = ({
   popoverLabel,
   children,
   'data-testid': testId,
+  popoverTestId,
 }: TokenDropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +64,7 @@ export const TokenDropdown = ({
       </Trigger>
       <SelectorPopover
         aria-label={popoverLabel}
+        dataTestId={{ root: popoverTestId }}
         open={isOpen}
         onClose={() => setIsOpen(false)}
         anchorRef={triggerRef}

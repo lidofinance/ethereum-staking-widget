@@ -82,6 +82,8 @@ export const TokenOutSelect = () => {
       ariaLabel={`Receive ${valueLabel} on ${getPrettyChainName(value.chainId)}`}
       isStatic={options.length === 1}
       popoverLabel="Select token to receive"
+      data-testid="receiveDropDown"
+      popoverTestId="receivePopover"
     >
       {(close) => (
         <TokenOutList
@@ -103,6 +105,11 @@ export const TokenOutSelect = () => {
                 tabIndex={isFocusStop ? 0 : -1}
                 selected={isSelected}
                 labelWeight="semibold"
+                dataTestId={{
+                  root: `${tokenLabel}-${option.chainId}`,
+                  label: 'tokenName',
+                  secondaryLabel: 'chainName',
+                }}
                 icon={
                   <TokenChainIcon
                     token={tokenLabel}

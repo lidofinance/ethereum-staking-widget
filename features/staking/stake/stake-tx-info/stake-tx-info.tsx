@@ -32,7 +32,7 @@ export const StakeTxInfo = () => {
       </Collapse>
       <DataListRow
         label="Reward fee"
-        data-testid="lidoFee"
+        dataTestId={{ root: 'lidoFee', value: 'lidoFeeValue' }}
         info="Please note: this fee applies to staking rewards only, and is NOT taken from your staked amount."
         value={
           <Loader isLoading={isFeeLoading}>

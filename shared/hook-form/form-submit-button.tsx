@@ -72,7 +72,9 @@ export const FormSubmitButton = <T extends FieldValues>({
   return (
     <Stack gap={12}>
       {/* the reason the submit is blocked, for screen readers */}
-      <VisuallyHidden role="status">{message}</VisuallyHidden>
+      <VisuallyHidden data-testid="submitStatus" role="status">
+        {message}
+      </VisuallyHidden>
       {isBoxed ? (
         <MessageBox
           variant="error"

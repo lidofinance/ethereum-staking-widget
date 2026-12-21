@@ -62,7 +62,7 @@ const useNavItems = () => {
 };
 
 const NewTag = () => (
-  <Tag variant="error" aria-label="new">
+  <Tag variant="error" aria-label="new" dataTestId={{ root: 'navNewBadge' }}>
     NEW
   </Tag>
 );
@@ -99,6 +99,7 @@ const MoreMenu = () => {
         align="start"
         width={180}
         aria-label="More"
+        dataTestId={{ root: 'navMorePopover' }}
       >
         <MoreLinks />
       </Popover>

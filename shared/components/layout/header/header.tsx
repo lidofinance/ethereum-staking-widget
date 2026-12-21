@@ -39,9 +39,10 @@ export const Header = () => {
             aria-label="Menu"
             aria-expanded={isMenuOpen}
             onClick={() => setIsMenuOpen(true)}
+            dataTestId={{ root: 'menuBtn' }}
           />
         </Hidden>
-        <Logo href={HOME_PATH} />
+        <Logo href={HOME_PATH} dataTestId={{ root: 'headerLogo' }} />
         {/* last: the only header child that shrinks */}
         <Hidden below="lg">
           <Navigation />
@@ -52,9 +53,10 @@ export const Header = () => {
         <Sidebar
           open={isMenuOpen}
           onClose={() => setIsMenuOpen(false)}
-          logo={<Logo href={HOME_PATH} />}
+          logo={<Logo href={HOME_PATH} dataTestId={{ root: 'sidebarLogo' }} />}
           footer={<MoreLinks small />}
           labels={{ nav: 'Main' }}
+          data-testid="mobileMenu"
         >
           <NavigationItems />
         </Sidebar>

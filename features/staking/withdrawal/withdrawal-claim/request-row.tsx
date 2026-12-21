@@ -89,7 +89,10 @@ export const PendingRow = ({ request, chainId, nftUrl }: PendingRowProps) => (
       chainId={chainId}
       nftUrl={nftUrl}
     />
-    <Tag icon={<IconHourglass width={16} height={16} aria-hidden />}>
+    <Tag
+      icon={<IconHourglass width={16} height={16} aria-hidden />}
+      dataTestId={{ root: 'requestStatus' }}
+    >
       {/* a past estimate reads "Pending" */}
       {request.finalizationAt
         ? formatTimestamp(request.finalizationAt)
@@ -125,7 +128,9 @@ export const ReadyRow = ({
         chainId={chainId}
         nftUrl={nftUrl}
       />
-      <Tag variant="success">Ready to claim</Tag>
+      <Tag variant="success" dataTestId={{ root: 'requestStatus' }}>
+        Ready to claim
+      </Tag>
     </>
   );
 

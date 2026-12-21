@@ -108,6 +108,10 @@ export const WithdrawalRequestsModal = () => {
       open={isModalOpen}
       onClose={closeModal}
       title={total === 1 ? 'Withdrawal request' : 'Withdrawal requests'}
+      dataTestId={{
+        root: 'withdrawalRequestsModal',
+        closeButton: 'withdrawalRequestsCloseBtn',
+      }}
     >
       {requestsStatus !== 'read' ? (
         <UnreadRequests status={requestsStatus} />
@@ -120,7 +124,10 @@ export const WithdrawalRequestsModal = () => {
         <ModalContent>
           <Sections data-testid="claimList">
             {pending.length > 0 && (
-              <Section aria-label="Pending requests">
+              <Section
+                aria-label="Pending requests"
+                data-testid="pendingSection"
+              >
                 {hasBoth && (
                   <SectionHeader>
                     <Caption as="h3" color="tertiary">
@@ -130,7 +137,10 @@ export const WithdrawalRequestsModal = () => {
                 )}
                 <RowList>
                   {pending.map((request) => (
-                    <RowItem key={request.stringId}>
+                    <RowItem
+                      key={request.stringId}
+                      data-testid={`request-${request.stringId}`}
+                    >
                       <PendingRow
                         request={request}
                         chainId={chainId}
@@ -143,7 +153,10 @@ export const WithdrawalRequestsModal = () => {
             )}
 
             {ready.length > 0 && (
-              <Section aria-label="Requests ready to claim">
+              <Section
+                aria-label="Requests ready to claim"
+                data-testid="readySection"
+              >
                 {(hasBoth || isSelectable) && (
                   <SectionHeader>
                     <Caption as="h3" color="tertiary">
@@ -155,6 +168,11 @@ export const WithdrawalRequestsModal = () => {
                           size="inherit"
                           disabled={isClaiming}
                           onClick={toggleAll}
+                          dataTestId={{
+                            root: isAllSelected
+                              ? 'clearAllBtn'
+                              : 'selectAllBtn',
+                          }}
                         >
                           {isAllSelected ? 'Clear all' : 'Select all'}
                         </TextLink>
@@ -171,7 +189,10 @@ export const WithdrawalRequestsModal = () => {
                   {ready.map((request) => {
                     const isSelected = selection.has(request.stringId);
                     return (
-                      <RowItem key={request.stringId}>
+                      <RowItem
+                        key={request.stringId}
+                        data-testid={`request-${request.stringId}`}
+                      >
                         <ReadyRow
                           request={request}
                           chainId={chainId}

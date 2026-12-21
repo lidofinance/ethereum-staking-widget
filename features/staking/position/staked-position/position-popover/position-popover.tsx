@@ -40,22 +40,25 @@ type AssetProps = {
 
 const Asset = ({ token }: AssetProps) => (
   <AssetRow
+    dataTestId={{ root: `${token.tokenLabel}-${token.chainId}` }}
     leading={
       <TokenChainIcon token={token.tokenLabel} chainId={token.chainId} />
     }
     end={
       <>
-        <Body weight="semibold">
+        <Body weight="semibold" data-testid="assetBalance">
           <FormatToken showAmountTip={false} amount={token.balance} />
         </Body>
-        <Description color="secondary">
+        <Description color="secondary" data-testid="assetUsdValue">
           <FormatPrice amount={token.usdValue} />
         </Description>
       </>
     }
   >
-    <Body weight="semibold">{token.tokenLabel}</Body>
-    <Description color="secondary">
+    <Body weight="semibold" data-testid="assetToken">
+      {token.tokenLabel}
+    </Body>
+    <Description color="secondary" data-testid="assetChain">
       {getPrettyChainName(token.chainId)}
     </Description>
   </AssetRow>
@@ -76,16 +79,22 @@ export const PositionPopover = ({ position }: PositionPopoverProps) => {
   return (
     <PopoverContent>
       <Summary>
-        <Caption color="tertiary">Staked position</Caption>
+        <Caption color="tertiary" data-testid="positionPopoverTitle">
+          Staked position
+        </Caption>
         <SummaryAmount>
-          <H3 as="span">
+          <H3 as="span" data-testid="positionPopoverAmount">
             <FormatToken
               showAmountTip={false}
               amount={position.totalEthValue}
               symbol="ETH"
             />
           </H3>
-          <Description as="span" color="secondary">
+          <Description
+            as="span"
+            color="secondary"
+            data-testid="positionPopoverUsdValue"
+          >
             <FormatPrice amount={position.totalUsdValue} />
           </Description>
         </SummaryAmount>
@@ -93,6 +102,7 @@ export const PositionPopover = ({ position }: PositionPopoverProps) => {
       <Divider />
       <AssetsList
         divided={false}
+        dataTestId={{ list: 'positionAssets', overline: 'positionAssetsTitle' }}
         overline={<AssetsOverline>Staked assets</AssetsOverline>}
       >
         {assets.map((token) => (
@@ -106,6 +116,7 @@ export const PositionPopover = ({ position }: PositionPopoverProps) => {
             size="small"
             fullWidth
             href={PORTFOLIO_PATH}
+            dataTestId={{ root: 'viewPortfolioBtn' }}
           >
             View portfolio
           </Button>

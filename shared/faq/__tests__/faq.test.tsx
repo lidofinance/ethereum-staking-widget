@@ -39,7 +39,7 @@ const render = (search: string) =>
 const openTitles = (html: string) =>
   [
     ...html.matchAll(
-      /aria-expanded="true" aria-controls="[^"]*"><span[^>]*>([^<]*)/g,
+      /aria-expanded="true" aria-controls="[^"]*"[^>]*><span[^>]*>([^<]*)/g,
     ),
   ].map(([, title]) => title);
 

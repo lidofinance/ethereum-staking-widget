@@ -20,8 +20,16 @@ import { CardBody, CardTitle, LinkCards, TabsSizer } from './styles';
 const TAB_PATHS = [STAKE_PATH.stake, STAKE_PATH.withdraw] as const;
 const isTabPath = isOneOf(TAB_PATHS);
 const TABS = [
-  { value: STAKE_PATH.stake, label: 'Stake' },
-  { value: STAKE_PATH.withdraw, label: 'Withdraw' },
+  {
+    value: STAKE_PATH.stake,
+    label: 'Stake',
+    dataTestId: { root: 'stakeTab' },
+  },
+  {
+    value: STAKE_PATH.withdraw,
+    label: 'Withdraw',
+    dataTestId: { root: 'withdrawTab' },
+  },
 ];
 
 /** `/` and `/stake/withdraw`: the staking card, its tabs are the two paths */
@@ -40,6 +48,7 @@ export const StakeCardPage = () => {
           size="large"
           titleAs="h1"
           title="Liquid staking"
+          dataTestId={{ title: 'stakingTitle' }}
           action={
             <TabsSizer>
               <SegmentedControl

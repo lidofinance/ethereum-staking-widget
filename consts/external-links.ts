@@ -4,12 +4,24 @@ import { config } from 'config';
 
 /** the header's More menu and the mobile menu */
 export const LIDO_LINKS = [
-  { label: 'Lido.fi', href: config.rootOrigin },
-  { label: 'Institutional', href: `${config.rootOrigin}/institutional` },
-  { label: 'Governance', href: `${config.rootOrigin}/governance` },
-  { label: 'How Lido works', href: `${config.rootOrigin}/how-lido-works` },
-  { label: 'Blog', href: config.blogOrigin },
-  { label: 'Support', href: config.helpOrigin },
+  { label: 'Lido.fi', testId: 'lidoFiLink', href: config.rootOrigin },
+  {
+    label: 'Institutional',
+    testId: 'institutionalLink',
+    href: `${config.rootOrigin}/institutional`,
+  },
+  {
+    label: 'Governance',
+    testId: 'governanceLink',
+    href: `${config.rootOrigin}/governance`,
+  },
+  {
+    label: 'How Lido works',
+    testId: 'howLidoWorksLink',
+    href: `${config.rootOrigin}/how-lido-works`,
+  },
+  { label: 'Blog', testId: 'blogLink', href: config.blogOrigin },
+  { label: 'Support', testId: 'supportLink', href: config.helpOrigin },
 ];
 
 // socials

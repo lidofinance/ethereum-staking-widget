@@ -56,6 +56,7 @@ export const WalletInfo = ({ open, onClose, anchorRef }: WalletInfoProps) => {
       width={320}
       aria-label="Account"
       style={CARD_STYLE}
+      dataTestId={{ root: 'accountPopover' }}
     >
       <Stack direction="row" justify="end">
         <IconButton
@@ -63,6 +64,7 @@ export const WalletInfo = ({ open, onClose, anchorRef }: WalletInfoProps) => {
           icon={<IconCross />}
           aria-label="Close"
           onClick={onClose}
+          dataTestId={{ root: 'accountCloseBtn' }}
         />
       </Stack>
       <Stack gap={32} align="center">

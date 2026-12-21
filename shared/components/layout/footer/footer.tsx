@@ -36,7 +36,7 @@ const IpfsLink = () => {
   const href = config.ipfsMode ? IPFS_INFO_URL : data?.link;
   if (!href) return null;
   return (
-    <TextLink variant="secondary" href={href}>
+    <TextLink variant="secondary" href={href} dataTestId={{ root: 'ipfsLink' }}>
       {config.ipfsMode ? 'IPFS Docs' : 'IPFS'}
     </TextLink>
   );
@@ -73,7 +73,11 @@ export const Footer = () => (
         </TextLink>
       </>
     )}
-    <TextLink variant="secondary" href={DISCORD_URL}>
+    <TextLink
+      variant="secondary"
+      href={DISCORD_URL}
+      dataTestId={{ root: 'discordLink' }}
+    >
       Discord
     </TextLink>
     <IpfsLink />

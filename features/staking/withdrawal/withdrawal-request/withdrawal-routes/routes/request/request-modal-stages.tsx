@@ -104,6 +104,7 @@ export const requestModalStages = <TData,>(
               switchToAllowanceFlow();
               retry();
             }}
+            dataTestId={{ root: 'approveWithTxBtn' }}
           >
             Approve with a transaction
           </TextLink>{' '}

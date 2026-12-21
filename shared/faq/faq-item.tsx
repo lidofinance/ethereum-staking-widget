@@ -43,7 +43,11 @@ export const FaqItem = ({
       title={title}
       expanded={openId === id}
       onExpandedChange={(expanded) => toggle(id, expanded, openEvent)}
-      dataTestId={dataTestId ? { root: dataTestId } : undefined}
+      dataTestId={{
+        root: dataTestId ?? `faq-${id}`,
+        header: 'faqQuestion',
+        content: 'faqAnswer',
+      }}
     >
       <Stack gap={12}>{children}</Stack>
     </Accordion>
