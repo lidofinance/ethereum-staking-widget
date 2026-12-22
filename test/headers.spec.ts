@@ -59,7 +59,6 @@ test.describe('Page Headers', () => {
 });
 
 const TOKEN_LIST_FILES = [
-  '/token-lists/withdrawals-dex-buy-tokenlist.json',
   '/token-lists/withdrawals-dex-buy-tokenlist-v2.json',
   '/token-lists/withdrawals-dex-sell-tokenlist.json',
 ];

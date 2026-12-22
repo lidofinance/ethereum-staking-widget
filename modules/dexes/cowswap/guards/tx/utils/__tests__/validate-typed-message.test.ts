@@ -56,6 +56,8 @@ type AppDataOverrides = {
   volumeBps?: number;
   slippageBips?: number;
   smartSlippage?: boolean;
+  enableWaitForCow?: boolean;
+  extraMetadata?: Record<string, unknown>;
 };
 
 const buildAppDataResponse = (
@@ -78,6 +80,10 @@ const buildAppDataResponse = (
         appCode: 'Lido dApp Staking',
         environment: 'mainnet',
       },
+      ...(overrides.enableWaitForCow === undefined
+        ? {}
+        : { enableWaitForCow: overrides.enableWaitForCow }),
+      ...overrides.extraMetadata,
     },
     version: '1.0.0',
   });
@@ -700,6 +706,53 @@ describe('validateSignTypedData', () => {
       expect(result.allowed).toBe(false);
       expect(result.reason).toBeDefined();
     });
+
+    it('allows a market order that opts out of wait for CoW', async () => {
+      const appData = buildAppDataResponse(FEE_RECIPIENT, {
+        enableWaitForCow: false,
+      });
+      vi.mocked(standardFetcher).mockResolvedValue(appData);
+      const result = await validateSignTypedData(
+        buildTypedDataParams({
+          appData: hashFullAppData(appData.fullAppData),
+        }),
+        MAINNET_CTX,
+      );
+      expect(result.allowed).toBe(true);
+    });
+
+    it('rejects an order that waits for CoW', async () => {
+      const appData = buildAppDataResponse(FEE_RECIPIENT, {
+        enableWaitForCow: true,
+      });
+      vi.mocked(standardFetcher).mockResolvedValue(appData);
+      const result = await validateSignTypedData(
+        buildTypedDataParams({
+          appData: hashFullAppData(appData.fullAppData),
+        }),
+        MAINNET_CTX,
+      );
+      expect(result.allowed).toBe(false);
+      expect(result.reason).toBe(TRANSACTION_ERROR(2013));
+    });
+
+    it.each(['enableFastPath', 'validFrom'])(
+      'rejects appData with the unknown metadata key %s',
+      async (key) => {
+        const appData = buildAppDataResponse(FEE_RECIPIENT, {
+          extraMetadata: { [key]: key === 'validFrom' ? 1 : true },
+        });
+        vi.mocked(standardFetcher).mockResolvedValue(appData);
+        const result = await validateSignTypedData(
+          buildTypedDataParams({
+            appData: hashFullAppData(appData.fullAppData),
+          }),
+          MAINNET_CTX,
+        );
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2012));
+      },
+    );
 
     it('rejects when computed appData hash mismatches order.appData', async () => {
       // Fetch returns the valid default document, but the order carries a
