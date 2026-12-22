@@ -1,4 +1,3 @@
-import { lendCatalogPath } from 'features/lend';
 import { EARN_PATH, HOME_PATH, PORTFOLIO_PATH, SWAP_PATH } from 'consts/urls';
 
 /**
@@ -8,13 +7,13 @@ import { EARN_PATH, HOME_PATH, PORTFOLIO_PATH, SWAP_PATH } from 'consts/urls';
 export const PRODUCTS = ['stake', 'earn', 'swap', 'portfolio', 'lend'] as const;
 export type Product = (typeof PRODUCTS)[number];
 
-// entry page of a product; none for one outside the dApp
+// entry page of a product; none for one outside the dApp (Lend, a link)
 export const PRODUCT_PATHS: Record<Product, string | null> = {
   stake: HOME_PATH,
   earn: EARN_PATH,
   swap: SWAP_PATH,
   portfolio: PORTFOLIO_PATH,
-  lend: lendCatalogPath,
+  lend: null,
 };
 
 /** the products with pages: they can be home, own routes, keep the app non-empty */

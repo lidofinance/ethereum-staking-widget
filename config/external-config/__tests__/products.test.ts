@@ -7,11 +7,6 @@ import {
   withProductQuery,
 } from '../products';
 
-vi.mock('features/lend', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('features/lend')>()),
-  lendCatalogPath: null,
-}));
-
 const parse = (search: string) =>
   parseProductsUrlState([...new URLSearchParams(search).entries()]);
 
@@ -148,13 +143,6 @@ describe('parseProductsUrlState', () => {
         '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled',
       ),
     ).toEqual(['stake', 'lend']);
-  });
-
-  it('keeps the promo independent of unpublished pages', () => {
-    const state = parse('?product=lend&product=lend&lend=disabled');
-    expect(state.products.lend.enabled).toBe(false);
-    expect(getHomePath(state, config())).toBe('/');
-    expect(getHomePath(parse('?product=lend'), config())).toBe('/');
   });
 
   it('ignores Lend in `product`, it has no page', () => {

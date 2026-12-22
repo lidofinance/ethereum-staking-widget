@@ -20,8 +20,6 @@ export type ManifestConfigEarnVault = ManifestConfigVaultEntry['name'];
 export type ManifestConfigVaultApyType =
   ManifestConfigVaultEntry['apy']['type'];
 
-export type LendProductConfig = ManifestConfig['products']['lend'];
-
 export type StakeProductConfig = ManifestConfig['products']['stake'];
 
 /** a part of staking that `disabled` turns off on its own */

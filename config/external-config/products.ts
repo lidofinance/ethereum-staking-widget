@@ -1,6 +1,5 @@
 import type { ParsedUrlQuery } from 'querystring';
 
-import { canViewLendCatalog } from 'features/lend';
 import { HOME_PATH } from 'consts/urls';
 
 import type { RouteConfig } from './disabled-path';
@@ -33,10 +32,6 @@ export type ProductsUrlState = {
   // products in preference order: `product` params first, then the default order
   order: Product[];
 };
-
-// A shared link may narrow internal Lend access even under a product allowlist.
-const isLendVeto = (key: string, value: string) =>
-  PRODUCT_PATHS.lend !== null && key === 'lend' && value === PRODUCT_DISABLED;
 
 const isProduct = (value: string): value is Product =>
   PRODUCTS.some((product) => product === value);
@@ -86,12 +81,6 @@ export const parseProductsUrlState = (
     if (!isProduct(key)) continue;
     const isDisabledValue = value === PRODUCT_DISABLED;
 
-    if (isLendVeto(key, value)) {
-      products.lend = { enabled: false };
-      seen.add(key);
-      continue;
-    }
-
     if (hasAllowlist) {
       // `product` decides what is enabled, a product param only configures it
       if (products[key].enabled && !isDisabledValue)
@@ -136,10 +125,6 @@ export const toProductQuery = (
         query[PRODUCT_PARAM] === undefined
           ? value
           : `${query[PRODUCT_PARAM]},${value}`;
-      continue;
-    }
-    if (isLendVeto(key, value)) {
-      query.lend = PRODUCT_DISABLED;
       continue;
     }
     // the parser ignores `disabled` under `product`
@@ -189,13 +174,7 @@ export const getDisabledProducts = (
         config.products[product].disabled,
     ]),
   ) as DisabledProducts;
-  if (
-    ROUTED_OPTIONAL_PRODUCTS.every(
-      (product) =>
-        isDisabled[product] ||
-        (product === 'lend' && !canViewLendCatalog(config.products.lend)),
-    )
-  ) {
+  if (ROUTED_OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
     isDisabled.stake = false;
   }
   return isDisabled;
@@ -228,12 +207,6 @@ export const getHomePath = (
 ): string => {
   const path = order
     .filter((item) => !isProductDisabled(item, config))
-    .filter(
-      (item) =>
-        item !== 'lend' ||
-        config.fetchMeta?.isPending ||
-        canViewLendCatalog(config.products.lend),
-    )
     .map((item) => PRODUCT_PATHS[item])
     .find((item) => item !== null);
   return path ?? HOME_PATH;
