@@ -92,8 +92,13 @@ import {
   L2_STAKING_ORACLE_POOL_ABI,
   L2_STAKING_RECEIVER_ABI,
 } from 'modules/l2-staking/l2-staking-abi';
+import {
+  LEND_CONTRACT_ABIS,
+  getLendContractNames,
+} from 'modules/lend/rpc-contracts';
 
 export const METRIC_CONTRACT_ABIS = {
+  ...LEND_CONTRACT_ABIS,
   // Lido
   [CONTRACT_NAMES.lidoLocator]: LidoLocatorAbi,
   [CONTRACT_NAMES.lido]: StethAbi,
@@ -230,7 +235,7 @@ export const METRIC_CONTRACT_ABIS = {
   [CONTRACT_NAMES.usdOracle]: ORACLE_ABI,
 } as const;
 
-export type MetricContractName = keyof typeof CONTRACT_NAMES;
+export type MetricContractName = keyof typeof METRIC_CONTRACT_ABIS;
 
 export const getMetricContractAbi = (contractName: MetricContractName): Abi => {
   return METRIC_CONTRACT_ABIS[contractName];
@@ -272,17 +277,31 @@ const invertContractsNamesToAddress = (
     {} as Record<Address, CONTRACT_NAMES>,
   );
 
+// a contract that another product already calls keeps its name and ABI
+const withLendContracts = (
+  contracts: Record<Address, CONTRACT_NAMES>,
+  chainId: CHAINS,
+): Record<Address, MetricContractName> => {
+  const knownAddresses = new Set(
+    Object.keys(contracts).map((address) => address.toLowerCase()),
+  );
+  const lendContracts = Object.entries(
+    getLendContractNames(chainId, dynamics.lendDeployment),
+  ).filter(([address]) => !knownAddresses.has(address.toLowerCase()));
+  return { ...contracts, ...Object.fromEntries(lendContracts) };
+};
+
 export const METRIC_CONTRACT_ADDRESSES = supportedChainsWithMainnet.reduce(
   (mapped, chainId) => {
     return {
       ...mapped,
-      [chainId]: invertContractsNamesToAddress(
-        Object.values(CONTRACT_NAMES),
+      [chainId]: withLendContracts(
+        invertContractsNamesToAddress(Object.values(CONTRACT_NAMES), chainId),
         chainId,
       ),
     };
   },
-  {} as Record<CHAINS, Record<Address, CONTRACT_NAMES>>,
+  {} as Record<CHAINS, Record<Address, MetricContractName>>,
 );
 
 export const METRIC_CONTRACT_EVENT_ADDRESSES =

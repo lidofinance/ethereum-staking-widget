@@ -68,6 +68,7 @@ SUPPORTED_CHAINS=1,11155111   # Supported chain IDs
 DEFAULT_CHAIN=1               # Default network; put first in SUPPORTED_CHAINS,
                               # a wrong order or duplicates are fixed and logged
 DEVNET_OVERRIDES=...          # Overrides for devnet
+LEND_DEPLOYMENT=...           # Lend deployment of the default chain; empty picks the chain default
 ```
 
 ### External services
