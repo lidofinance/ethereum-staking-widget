@@ -88,6 +88,7 @@ export const router = createRouter([
         path: 'portfolio/*',
         lazy: lazyRoute(() => import('./routes/portfolio')),
       },
+      { path: 'lend/*', lazy: lazyRoute(() => import('./routes/lend')) },
       { path: 'settings', lazy: lazyRoute(() => import('./routes/settings')) },
       { path: '*', lazy: lazyRoute(() => import('./routes/not-found')) },
     ],

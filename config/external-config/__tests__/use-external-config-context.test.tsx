@@ -8,6 +8,7 @@ import type { ExternalConfig } from '../types';
 const state = vi.hoisted(() => ({
   ipfsMode: false,
   appFlag: undefined as string | undefined,
+  appQueryParam: undefined as string | undefined,
   earnDisabled: false,
   isStakeOffRemotely: false,
   isPortfolioOffRemotely: false,
@@ -25,6 +26,12 @@ vi.mock('config', () => ({
 }));
 
 vi.mock('providers/app-flag', () => ({ useAppFlag: () => state.appFlag }));
+
+vi.mock('react-router', () => ({
+  useSearchParams: () => [
+    new URLSearchParams(state.appQueryParam && { app: state.appQueryParam }),
+  ],
+}));
 
 vi.mock('features/earn/shared/hooks/use-earn-state', () => ({
   useEarnRuntimeState: () => ({
@@ -72,6 +79,7 @@ describe('useExternalConfigContext runtime overrides', () => {
   beforeEach(() => {
     state.ipfsMode = false;
     state.appFlag = undefined;
+    state.appQueryParam = undefined;
     state.earnDisabled = false;
     state.isStakeOffRemotely = false;
     state.isPortfolioOffRemotely = false;
@@ -95,6 +103,13 @@ describe('useExternalConfigContext runtime overrides', () => {
   it('keeps /portfolio disabled when the manifest disables it', () => {
     state.isPortfolioOffRemotely = true;
     expect(render().products.portfolio.disabled).toBe(true);
+  });
+
+  it('applies Ledger Live restrictions from the URL on the first render', () => {
+    state.appQueryParam = 'ledger-live';
+    const { products } = render();
+    expect(products.swap.disabled).toBe(true);
+    expect(products.portfolio.disabled).toBe(true);
   });
 
   it('disables Swap but not Earn in Ledger Live', () => {
@@ -132,6 +147,7 @@ describe('useExternalConfigContext stake product', () => {
   beforeEach(() => {
     state.ipfsMode = false;
     state.appFlag = undefined;
+    state.appQueryParam = undefined;
     state.earnDisabled = false;
     state.isStakeOffRemotely = false;
     state.isPortfolioOffRemotely = false;

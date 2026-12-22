@@ -33,6 +33,9 @@ const concreteUrls = (routerPath: string): string[] | null => {
       return EARN_VAULTS.flatMap((vault) =>
         EARN_ACTIONS.map((action) => `/earn/${vault}/${action}`),
       );
+    // no Lend screens yet: every path is a 404
+    case 'lend/*':
+      return [];
     case 'portfolio/*':
       return ['/portfolio', '/portfolio/activity', '/portfolio/token/abc'];
     default:
@@ -62,6 +65,7 @@ describe('router routes served by nginx', () => {
         'earn/:vault',
         'earn/:vault/:action',
         'portfolio/*',
+        'lend/*',
         'settings',
         '*',
       ]),

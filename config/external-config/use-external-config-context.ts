@@ -8,7 +8,7 @@ import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useEarnRuntimeState } from 'features/earn/shared/hooks/use-earn-state';
-import { useAppFlag } from 'providers/app-flag';
+import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 
 import { useFallbackManifestEntry } from './frontend-fallback';
 import { getQaMockManifestEntry } from './qa-mock';
@@ -34,8 +34,7 @@ export const useExternalConfigContext = (
 ): ExternalConfig => {
   const { isEarnDisabledByRuntimeContext } = useEarnRuntimeState();
   const productsUrlState = useProductsUrlState();
-  // useIsLedgerLive without the connector check: Wagmi is not mounted here yet
-  const isLedgerLive = useAppFlag() === 'ledger-live';
+  const isLedgerLive = useIsLedgerLiveApp();
 
   const manifestKey = getConfiguredManifestKey();
   const fallbackData = useFallbackManifestEntry(

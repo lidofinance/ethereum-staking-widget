@@ -1,8 +1,6 @@
-import { useSearchParams } from 'react-router';
-
 import { useIsLedgerLive } from 'modules/web3';
-import { getSingleQueryParam } from 'utils/get-single-query-param';
 import { useConfig } from 'config/use-config';
+import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 import { useProductsUrlState } from 'config/external-config/use-products-url-state';
 
 import {
@@ -93,14 +91,10 @@ export const useEarnState = () => {
  * **WARNING: It doesn't rely on external config, therefore it may not reflect the final earn state!**
  */
 export const useEarnRuntimeState = () => {
-  const [searchParams] = useSearchParams();
   // `earn` and `product` params, cached against iframe rerenders
   const { products } = useProductsUrlState();
-  // ?app= is read directly from search params (not useAppFlag/useIsLedgerLive) because this
-  // hook is called from useExternalConfigContext inside ConfigProvider, before Web3Provider
-  // (Wagmi) is mounted. The full connector-based check is applied separately in useEarnState.
-  const isLedgerLiveByFlag =
-    getSingleQueryParam(searchParams, 'app') === 'ledger-live';
+  // runs inside ConfigProvider, before Wagmi: useEarnState adds the connector check
+  const isLedgerLiveByFlag = useIsLedgerLiveApp();
 
   // `?product=` without earn disables it like `?earn=disabled`
   const earnParam = products.earn.enabled
