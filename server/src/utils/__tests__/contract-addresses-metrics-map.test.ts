@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import invariant from 'tiny-invariant';
 import { mainnet } from 'viem/chains';
 
 import { CHAINS } from 'consts/chains';
@@ -14,6 +15,8 @@ import {
   getMetricContractAbi,
   METRIC_CONTRACT_ADDRESSES,
 } from 'config/networks/rpc-contracts';
+import { LEND_CORE_ABI } from 'modules/lend/abi';
+import { LEND_DEPLOYMENTS } from 'modules/lend/deployments';
 
 describe('METRIC_CONTRACT_ABIS', () => {
   it('has an ABI for every contract name', () => {
@@ -40,6 +43,34 @@ describe('METRIC_CONTRACT_ADDRESSES', () => {
     ].filter((address) => !allowed.has(address.toLowerCase()));
 
     expect(missing).toEqual([]);
+  });
+
+  it('allows eth_call to the contracts of the Lend deployment', () => {
+    const { core, bundler, markets } = LEND_DEPLOYMENTS.mainnet;
+    const [market] = markets;
+    invariant(bundler, 'mainnet has a bundler');
+    const addresses = METRIC_CONTRACT_ADDRESSES[mainnet.id];
+
+    expect(addresses[core]).toBe('lendCore');
+    expect(addresses[bundler.generalAdapter]).toBe('lendGeneralAdapter');
+    expect(addresses[market.vault]).toBe('lendVault');
+    expect(addresses[market.controller]).toBe('lendController');
+    expect(getMetricContractAbi('lendCore')).toBe(LEND_CORE_ABI);
+  });
+
+  it('keeps the name of a token that Lend shares with another product', () => {
+    const { bundler } = LEND_DEPLOYMENTS.mainnet;
+    invariant(bundler, 'mainnet has a bundler');
+    const { weth, wstEth } = bundler;
+    const names = Object.entries(METRIC_CONTRACT_ADDRESSES[mainnet.id])
+      .filter(([address]) =>
+        [weth, wstEth].some(
+          (token) => token.toLowerCase() === address.toLowerCase(),
+        ),
+      )
+      .map(([, name]) => name);
+
+    expect(names.sort()).toEqual([CONTRACT_NAMES.weth, CONTRACT_NAMES.wsteth]);
   });
 });
 

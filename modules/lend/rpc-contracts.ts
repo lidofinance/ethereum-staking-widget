@@ -1,0 +1,70 @@
+import { erc20Abi, getAddress, type Address } from 'viem';
+
+import {
+  LEND_BUNDLER_ABI,
+  LEND_CONTROLLER_ABI,
+  LEND_CORE_ABI,
+  LEND_GENERAL_ADAPTER_ABI,
+  LEND_GUARDIAN_SIGNALS_ABI,
+  LEND_IRM_ABI,
+  LEND_IRM_ROUTER_ABI,
+  LEND_ORACLE_ABI,
+  LEND_VAULT_ABI,
+  LEND_VAULT_ADAPTER_ABI,
+} from './abi';
+import { resolveLendDeployment } from './deployments';
+
+// The api server decodes eth_call metrics with these ABIs.
+export const LEND_CONTRACT_ABIS = {
+  lendCore: LEND_CORE_ABI,
+  lendVault: LEND_VAULT_ABI,
+  lendController: LEND_CONTROLLER_ABI,
+  lendGuardianSignals: LEND_GUARDIAN_SIGNALS_ABI,
+  lendOracle: LEND_ORACLE_ABI,
+  // the market `irm` is a router proxy in front of the rate model
+  lendIrm: [...LEND_IRM_ABI, ...LEND_IRM_ROUTER_ABI],
+  lendBundler: LEND_BUNDLER_ABI,
+  lendGeneralAdapter: LEND_GENERAL_ADAPTER_ABI,
+  lendVaultAdapter: LEND_VAULT_ADAPTER_ABI,
+  lendToken: erc20Abi,
+} as const;
+
+export type LendContractName = keyof typeof LEND_CONTRACT_ABIS;
+
+/**
+ * The contracts of the chain's Lend deployment the app calls through the RPC
+ * proxy, by address. Markets share tokens and adapters: the first name stays.
+ */
+export const getLendContractNames = (
+  chainId: number,
+  deploymentKey: string | undefined,
+): Record<Address, LendContractName> => {
+  const names: Record<Address, LendContractName> = {};
+  const deployment = resolveLendDeployment(chainId, deploymentKey);
+  if (!deployment) return names;
+
+  const register = (address: Address, name: LendContractName) => {
+    names[getAddress(address)] ??= name;
+  };
+
+  register(deployment.core, 'lendCore');
+  const { bundler } = deployment;
+  if (bundler) {
+    register(bundler.bundler3, 'lendBundler');
+    register(bundler.generalAdapter, 'lendGeneralAdapter');
+    register(bundler.vaultAdapter, 'lendVaultAdapter');
+    register(bundler.weth, 'lendToken');
+    register(bundler.stEth, 'lendToken');
+    register(bundler.wstEth, 'lendToken');
+  }
+  for (const market of deployment.markets) {
+    register(market.vault, 'lendVault');
+    register(market.controller, 'lendController');
+    register(market.guardianSignals, 'lendGuardianSignals');
+    register(market.oracle, 'lendOracle');
+    register(market.irm, 'lendIrm');
+    register(market.loanToken, 'lendToken');
+    register(market.collateralToken, 'lendToken');
+  }
+  return names;
+};

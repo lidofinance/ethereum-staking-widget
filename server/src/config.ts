@@ -89,6 +89,7 @@ const envSchema = z.object({
   // Operational
   MANIFEST_OVERRIDE: z.string().optional(),
   DEVNET_OVERRIDES: z.string().optional(),
+  LEND_DEPLOYMENT: z.string().optional(),
 });
 
 export type ServerConfig = z.infer<typeof envSchema>;
