@@ -11,10 +11,10 @@ import { FormSubmitButton } from 'shared/hook-form';
 import { FormController } from 'shared/hook-form/form-controller';
 import { FormatToken } from 'shared/formatters';
 
+import { FormTokenSelect } from '../../components/form-token-select';
 import { useLoanUsdAmount } from '../../hooks/use-loan-usd-amount';
 import { LEND_DATA_UNAVAILABLE } from '../../utils/format';
 import { DepositBalanceRow } from '../deposit-balance-row';
-import { LoanTokenSelect } from '../loan-token-select';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { useShownWithdrawLimit } from './use-shown-withdraw-limit';
 import { LendWithdrawFormProvider } from './withdraw-form-provider';
@@ -126,7 +126,7 @@ const LendWithdrawInput = ({ marketId }: MarketIdProps) => {
       amountInUsd={amount ? usdAmount : 0}
       isUsdLoading={!!amount && isUsdLoading}
       inputTestId="lend-withdraw-input"
-      tokenSelector={<LoanTokenSelect tokens={tokens} />}
+      tokenSelector={<FormTokenSelect tokens={tokens} />}
     >
       <WithdrawRows marketId={marketId} />
     </AmountCard>
