@@ -38,6 +38,16 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Successful Collateral supply popup',
     'eth_lend_supply_collateral_finish',
   ],
+  lendEthWithdrawCollateralStart: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click on “Withdraw collateral” button in a popup',
+    'eth_lend_withdraw_collateral_start',
+  ],
+  lendEthWithdrawCollateralFinish: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Successful Withdraw collateral tx popup',
+    'eth_lend_withdraw_collateral_finish',
+  ],
   lendEthLendingStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click on “Lend” button (Manage position popup)',

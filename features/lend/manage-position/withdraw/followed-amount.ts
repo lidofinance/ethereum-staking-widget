@@ -1,3 +1,5 @@
+import { getFollowedMax } from '../../utils/followed-max';
+
 import type { LendWithdrawLimit } from './withdraw-limit';
 
 /** the maximum a form shows and whether the vault, not the deposit, sets it */
@@ -20,12 +22,10 @@ export const getFollowedAmount = ({
   previous,
   next,
 }: FollowedAmountArgs) =>
-  amount !== null &&
-  !previous.isLimited &&
-  !next.isLimited &&
-  previous.maxAssets !== undefined &&
-  next.maxAssets !== undefined &&
-  previous.maxAssets !== next.maxAssets &&
-  amount === previous.maxAssets
-    ? next.maxAssets
-    : undefined;
+  previous.isLimited || next.isLimited
+    ? undefined
+    : getFollowedMax({
+        amount,
+        previousMax: previous.maxAssets,
+        nextMax: next.maxAssets,
+      });

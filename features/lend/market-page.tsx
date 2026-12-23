@@ -84,7 +84,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     setHasOpenedCollateral(true);
     setIsCollateralOpen(true);
   };
-  // the region check closes new deposits; a withdrawal stays open
+  // the region check closes new deposits and new collateral; a withdrawal stays open
   const geoNoticeState = useLendGeoNoticeState();
   const isLendAvailable = !requiresRegionCheck || geoNoticeState === null;
 
@@ -141,9 +141,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
                       : undefined
                   }
                   onManageCollateral={
-                    canUseForms && isLendAvailable
-                      ? openManageCollateral
-                      : undefined
+                    canUseForms ? openManageCollateral : undefined
                   }
                 />
               </ErrorBoundary>
@@ -184,8 +182,9 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
         <Suspense fallback={null}>
           <ManageCollateralModal
             marketId={marketId}
-            // closes when the forms or the market stop being available
-            isOpen={isCollateralOpen && canUseForms && isLendAvailable}
+            // closes when the forms stop being available
+            isOpen={isCollateralOpen && canUseForms}
+            isSupplyAvailable={isLendAvailable}
             onClose={() => setIsCollateralOpen(false)}
           />
         </Suspense>

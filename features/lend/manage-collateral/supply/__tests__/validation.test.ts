@@ -1,8 +1,8 @@
 import { STETH_RATE_SCALE, type StEthRate } from 'modules/lend';
 
+import { STETH_DATA_UNAVAILABLE } from '../../collateral-tokens';
 import {
   MATURATION_THRESHOLD_NOT_REACHED,
-  STETH_DATA_UNAVAILABLE,
   getMinimumDepositText,
 } from '../supply-rules';
 import { lendSupplyCollateralFormResolver } from '../validation';

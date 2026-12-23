@@ -10,3 +10,26 @@
 .health[data-level='risky'] {
   color: var(--lido-app-ui-color-text-error);
 }
+
+/* the collateral by its parts, in the tooltip of the withdraw limit */
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-8);
+  min-width: 260px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breakdownRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lido-app-ui-space-12);
+}
+
+/* a part of the row above it */
+.breakdownRow[data-part='true'] {
+  padding-left: var(--lido-app-ui-space-12);
+  opacity: 0.7;
+}

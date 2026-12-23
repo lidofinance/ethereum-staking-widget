@@ -58,8 +58,11 @@ export const getPositionLimits = (
     activatingLockDuration === 0 ||
     (!!buckets &&
       blockTimestamp >= buckets.unlockTime + BigInt(activatingLockDuration));
-  const withdrawLimit =
-    buckets && debt !== undefined
+  // without the oracle price only a position without debt has a known limit
+  const isLimitKnown = debt === 0n || price !== undefined;
+  const withdrawLimit = !isLimitKnown
+    ? undefined
+    : buckets && debt !== undefined
       ? collateralWithdrawLimit(
           { ...buckets, debt },
           market,
@@ -71,7 +74,7 @@ export const getPositionLimits = (
         ? { min: collateral, max: collateral, clearsInactive: true }
         : undefined;
   // a freeze blocks a withdrawal only while there is debt
-  const canWithdraw = !isPaused && (!isFrozen || debt === 0n);
+  const canWithdrawCollateral = !isPaused && (!isFrozen || debt === 0n);
 
   return {
     totalValue,
@@ -80,7 +83,9 @@ export const getPositionLimits = (
       borrowRoom !== undefined && borrowRoom > availableLiquidity
         ? availableLiquidity
         : borrowRoom,
-    withdrawLimit: canWithdraw ? withdrawLimit : undefined,
+    // what the position lets out, whether the market lets it out now or not
+    withdrawLimit,
+    canWithdrawCollateral,
     currentLtv: ltvWad(debt, totalValue),
     activeLtv: ltvWad(debt, activeValue),
     healthFactorHundredths:

@@ -267,22 +267,27 @@ describe('readLendPosition', () => {
     setResponse('isFrozen()', encodeWords(1n));
     expect(await readPosition()).toMatchObject({
       maxBorrowAssets: undefined,
-      withdrawLimit: undefined,
+      canWithdrawCollateral: false,
     });
 
     setResponse('position(bytes32,address)', encodeWords(0n, 0n, 100n));
     setResponse('positionOf(address)', encodeControllerPosition(0n));
-    expect((await readPosition()).withdrawLimit?.max).toBe(100n);
+    const debtFree = await readPosition();
+    expect(debtFree.canWithdrawCollateral).toBe(true);
+    expect(debtFree.withdrawLimit?.max).toBe(100n);
   });
 
   it('offers no withdrawal in a paused market', async () => {
     const { setResponse, readPosition } = createFixture();
     setResponse('isPaused()', encodeWords(1n));
 
-    expect(await readPosition()).toMatchObject({
+    const position = await readPosition();
+    expect(position).toMatchObject({
       maxBorrowAssets: undefined,
-      withdrawLimit: undefined,
+      canWithdrawCollateral: false,
     });
+    // the limit of the position stays known while the market holds it
+    expect(position.withdrawLimit).toBeDefined();
   });
 
   it('offers no borrow to a banned account', async () => {

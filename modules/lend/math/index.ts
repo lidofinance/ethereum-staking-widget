@@ -18,6 +18,7 @@ export {
   type CollateralDepositBlock,
   type CollateralWithdrawLimit,
   type HealthLevel,
+  type MarketLltv,
 } from './collateral';
 export {
   accruedInterest,
