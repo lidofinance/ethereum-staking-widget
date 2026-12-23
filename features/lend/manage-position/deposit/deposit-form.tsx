@@ -14,13 +14,15 @@ import { LendDepositFormProvider } from './deposit-form-provider';
 import { LendDepositInput } from './deposit-input';
 import { LendDepositRows } from './deposit-rows';
 import { isLimitedBySupplyCap } from './supply-cap-notice';
-import { useLendDepositTokens } from './use-lend-deposit-tokens';
+import { useLendLoanTokens } from '../use-lend-loan-tokens';
 
 import type { LendMarketId } from '../../routing/pages';
 import type { LendDepositFormValues } from './types';
 
 type LendDepositFormProps = {
   marketId: LendMarketId;
+  /** false where the market takes no new deposits, e.g. by region */
+  isAvailable?: boolean;
   /** true while a transaction of the form is in progress */
   onSubmittingChange?: (isSubmitting: boolean) => void;
 };
@@ -71,7 +73,7 @@ const LendDepositFormBody = ({
   marketId,
   onSubmittingChange,
 }: LendDepositFormProps) => {
-  const tokens = useLendDepositTokens(marketId);
+  const tokens = useLendLoanTokens(marketId);
   const { isSubmitting } = useFormState<LendDepositFormValues>();
   useEffect(() => {
     onSubmittingChange?.(isSubmitting);
@@ -99,7 +101,10 @@ const LendDepositFormBody = ({
 
 /** lends the loan token of a market */
 export const LendDepositForm = (props: LendDepositFormProps) => (
-  <LendDepositFormProvider marketId={props.marketId}>
+  <LendDepositFormProvider
+    marketId={props.marketId}
+    isAvailable={props.isAvailable}
+  >
     <LendDepositFormBody {...props} />
   </LendDepositFormProvider>
 );

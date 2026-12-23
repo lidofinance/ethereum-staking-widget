@@ -15,7 +15,7 @@ import {
 import { TxWouldRevertError, useDappStatus } from 'modules/web3';
 import { TxAmount } from 'shared/transaction-stage-modal';
 
-import { getLendDepositTokens } from './deposit-tokens';
+import { getLendLoanTokens } from '../loan-tokens';
 
 import type { LendDepositFormValidatedValues } from './types';
 
@@ -49,7 +49,7 @@ export const useLendDeposit = ({
       const { publicClient, deployment, market } = readArgs;
       const { bundler } = deployment;
       invariant(
-        getLendDepositTokens(market, bundler).includes(token),
+        getLendLoanTokens(market, bundler).includes(token),
         'the market does not take this token',
       );
 

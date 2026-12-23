@@ -32,7 +32,7 @@ import {
 
 import { LEND_DEPOSIT_EVENTS } from './deposit-events';
 import { getLendDepositGasLimit } from './deposit-gas-limit';
-import { useLendDepositTokens } from './use-lend-deposit-tokens';
+import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { useLendDeposit } from './use-lend-deposit';
 import { lendDepositFormResolver } from './validation';
 
@@ -47,10 +47,13 @@ const MARKET_PAUSED = 'Market paused';
 
 type LendDepositFormProviderProps = PropsWithChildren<{
   marketId: LendMarketId;
+  /** false where the market takes no new deposits, e.g. by region */
+  isAvailable?: boolean;
 }>;
 
 export const LendDepositFormProvider = ({
   marketId,
+  isAvailable = true,
   children,
 }: LendDepositFormProviderProps) => {
   const queryClient = useQueryClient();
@@ -62,7 +65,7 @@ export const LendDepositFormProvider = ({
   const readArgs = useLendMarketReadArgs(marketId);
   const { data: snapshot } = useLendMarket(marketId);
   const { data: wallet } = useLendWallet(marketId);
-  const tokens = useLendDepositTokens(marketId);
+  const tokens = useLendLoanTokens(marketId);
   // the addresses of the form are of this chain only
   const isOnMarketChain =
     isDappActive && walletChainId === readArgs?.deployment.chainId;
@@ -139,13 +142,13 @@ export const LendDepositFormProvider = ({
 
   const status = useMemo((): FormStatus => {
     const disabledReason =
-      !readArgs || tokens.length === 0
+      !isAvailable || !readArgs || tokens.length === 0
         ? generalErrorTexts.form.unavailable()
         : snapshot?.isPaused
           ? MARKET_PAUSED
           : undefined;
     return { disabledReason, hasWallet: isOnMarketChain };
-  }, [readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);
+  }, [isAvailable, readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);
 
   const deposit = useLendDeposit({
     readArgs,

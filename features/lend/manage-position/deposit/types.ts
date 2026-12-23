@@ -1,8 +1,8 @@
-import type { LendDepositToken } from './deposit-tokens';
+import type { LendLoanToken } from '../loan-tokens';
 
 export type LendDepositFormValues = {
   amount: bigint | null;
-  token: LendDepositToken;
+  token: LendLoanToken;
   /** the lender saw the bad debt warning and still wants to lend */
   isBadDebtAccepted: boolean;
 };
@@ -20,7 +20,7 @@ export type LendDepositFormData = {
   maxDeposit: bigint | undefined;
   hasBadDebt: boolean | undefined;
   /** the cost of the deposit transaction; undefined until it is priced */
-  getGasCost: (token: LendDepositToken) => bigint | undefined;
+  getGasCost: (token: LendLoanToken) => bigint | undefined;
   isSmartAccount: boolean;
 };
 

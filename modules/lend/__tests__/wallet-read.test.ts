@@ -3,8 +3,6 @@ import {
   createPublicClient,
   custom,
   encodeAbiParameters,
-  encodeFunctionData,
-  erc20Abi,
   isAddressEqual,
   toFunctionSelector,
   type Address,
@@ -12,7 +10,6 @@ import {
 } from 'viem';
 import invariant from 'tiny-invariant';
 
-import { LEND_CORE_ABI } from '../abi';
 import { LEND_DEPLOYMENTS, type LendDeployment } from '../deployments';
 import { STETH_RATE_SCALE } from '../math';
 import { readLendWallet } from '../reads/wallet';
@@ -25,16 +22,10 @@ const ethMarket = deployment.markets.find(({ id }) => id === 'eth');
 const usdcMarket = deployment.markets.find(({ id }) => id !== 'eth');
 invariant(ethMarket && usdcMarket, 'the deployment has both kinds of market');
 invariant(deployment.bundler, 'the deployment has a bundler');
-const { bundler, core } = deployment;
+const { bundler } = deployment;
 
 const encodeWord = (value: bigint) =>
   encodeAbiParameters([{ type: 'uint256' }], [value]);
-const allowanceCall = (spender: Address) =>
-  encodeFunctionData({
-    abi: erc20Abi,
-    functionName: 'allowance',
-    args: [ACCOUNT, spender],
-  });
 const BALANCE_SELECTOR = toFunctionSelector('balanceOf(address)');
 const MAX_WITHDRAW_SELECTOR = toFunctionSelector('maxWithdraw(address)');
 const MAX_REDEEM_SELECTOR = toFunctionSelector('maxRedeem(address)');
@@ -52,25 +43,9 @@ const createClient = (market = ethMarket, failing?: string) => {
   const answers: [Address, string, bigint][] = [
     [market.loanToken, BALANCE_SELECTOR, 1n],
     [market.collateralToken, BALANCE_SELECTOR, 2n],
-    [market.loanToken, allowanceCall(market.vault), 3n],
-    [market.loanToken, allowanceCall(core), 4n],
-    [market.collateralToken, allowanceCall(core), 5n],
     [market.vault, MAX_WITHDRAW_SELECTOR, 6n],
     [market.vault, MAX_REDEEM_SELECTOR, 7n],
-    [market.loanToken, allowanceCall(bundler.generalAdapter), 8n],
-    [market.vault, allowanceCall(bundler.generalAdapter), 9n],
-    [market.vault, allowanceCall(bundler.vaultAdapter), 10n],
-    [
-      core,
-      encodeFunctionData({
-        abi: LEND_CORE_ABI,
-        functionName: 'isAuthorized',
-        args: [ACCOUNT, bundler.generalAdapter],
-      }),
-      1n,
-    ],
     [bundler.stEth, BALANCE_SELECTOR, 11n],
-    [bundler.stEth, allowanceCall(bundler.generalAdapter), 12n],
     [bundler.wstEth, rateCall('getWstETHByStETH(uint256)'), 13n],
     [bundler.wstEth, rateCall('getStETHByWstETH(uint256)'), 14n],
   ];
@@ -107,25 +82,17 @@ const createClient = (market = ethMarket, failing?: string) => {
 };
 
 describe('readLendWallet', () => {
-  it('reads balances, allowances by spender and the limits at the given block', async () => {
+  it('reads the balances and the limits at the given block', async () => {
     const { read, blockTags } = createClient();
 
     expect(await read()).toEqual({
       blockNumber: BLOCK_NUMBER,
       balances: { native: 100n, loanToken: 1n, collateralToken: 2n },
-      allowances: { loanToVault: 3n, loanToCore: 4n, collateralToCore: 5n },
       maxWithdraw: 6n,
       maxRedeem: 7n,
       hasInstantActivation: true,
-      bundlerSide: {
-        loanToAdapter: 8n,
-        sharesToAdapter: 9n,
-        sharesToVaultAdapter: 10n,
-        isAdapterAuthorized: true,
-      },
       stEth: {
         balance: 11n,
-        allowanceToAdapter: 12n,
         rate: { wstEthPerStEth: 13n, stEthPerWstEth: 14n },
       },
     });
@@ -136,18 +103,17 @@ describe('readLendWallet', () => {
     const wallet = await createClient(usdcMarket).read();
 
     expect(wallet.stEth).toBeUndefined();
-    expect(wallet.bundlerSide?.loanToAdapter).toBe(8n);
+    expect(wallet.balances.loanToken).toBe(1n);
   });
 
-  it('has no bundler part in a deployment without a bundler', async () => {
+  it('has no stETH part in a deployment without a bundler', async () => {
     const wallet = await createClient().read({
       ...deployment,
       bundler: undefined,
     });
 
-    expect(wallet.bundlerSide).toBeUndefined();
     expect(wallet.stEth).toBeUndefined();
-    expect(wallet.allowances.loanToVault).toBe(3n);
+    expect(wallet.maxWithdraw).toBe(6n);
   });
 
   it('keeps the usual activation limits when the controller does not answer', async () => {

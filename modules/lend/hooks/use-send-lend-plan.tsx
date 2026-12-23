@@ -43,7 +43,8 @@ export type SendLendPlanArgs = {
   chainId: number;
   /** the account the plan was built for, right before this call */
   account: Address;
-  plan: LendTxPlan;
+  /** the plan, or how to build it when that needs reads */
+  plan: LendTxPlan | (() => Promise<LendTxPlan>);
   /** names the outcome: "Deposit" gives "Deposit failed" */
   action: string;
   /** the amount line under the titles of the call and of its outcome */
@@ -73,7 +74,7 @@ export const useSendLendPlan = () => {
       kind,
       chainId,
       account,
-      plan,
+      plan: planSource,
       action,
       amountLine,
       submitTitles,
@@ -89,54 +90,6 @@ export const useSendLendPlan = () => {
       const { core } = lidoSDK;
       const { publicClient } = core;
 
-      // Stops the flow before the wallet when the call would revert. With
-      // steps still to send the call cannot pass yet, so it is not run.
-      const checkCall = async () => {
-        await checkBeforeSubmit?.();
-        const revertMessage = await findLendCallRevertMessage({
-          publicClient,
-          account,
-          call: plan.call,
-          tokenSymbol,
-        });
-        if (revertMessage) throw new TxWouldRevertError(revertMessage);
-      };
-
-      const approvalSteps = Object.fromEntries(
-        plan.approvals.map((approval, approvalIndex) => [
-          getLendApproveStepId(approvalIndex),
-          txStepTexts(
-            { sign: 'Confirm unlocking', pending: 'Unlocking in progress' },
-            getApprovalLine(approval),
-          ),
-        ]),
-      );
-      const stages = txFlowModalStages<LendPlanPrerequisites>({
-        dispatch: tools.dispatchTransactionModal,
-        chainId: core.chainId,
-        steps: {
-          ...approvalSteps,
-          // the one-off permission for the adapter to act on the position
-          [LEND_PLAN_STEP.authorize]: txStepTexts({
-            sign: 'Confirm preparation',
-            pending: 'Preparation in progress',
-          }),
-          [LEND_PLAN_STEP.submit]: txStepTexts(submitTitles, amountLine),
-        },
-        success,
-        ...txOutcomeTexts(action, amountLine),
-        retry: onRetry,
-        interruptions: [
-          { stepId: LEND_PLAN_STEP.authorize, message: AUTHORIZED_NOT_SENT },
-          ...plan.approvals
-            .map((_, approvalIndex) => ({
-              stepId: getLendApproveStepId(approvalIndex),
-              message: APPROVED_NOT_SENT,
-            }))
-            .reverse(),
-        ],
-      });
-
       return runGuardedSubmit(
         {
           name: kind,
@@ -147,7 +100,7 @@ export const useSendLendPlan = () => {
           analytics,
           alsoRefetch: LEND_TX_REFETCH_SCOPE,
         },
-        () => {
+        async () => {
           // The plan holds addresses of one chain and one account, so it is
           // sent only on that chain and by that account.
           invariant(
@@ -158,6 +111,61 @@ export const useSendLendPlan = () => {
             isAddressEqual(tools.account, account),
             'the plan must be sent by the account it was built for',
           );
+          // inside the guarded run, so a failure to build the plan is shown
+          const plan =
+            typeof planSource === 'function' ? await planSource() : planSource;
+
+          // Stops the flow before the wallet when the call would revert. With
+          // steps still to send the call cannot pass yet, so it is not run.
+          const checkCall = async () => {
+            await checkBeforeSubmit?.();
+            const revertMessage = await findLendCallRevertMessage({
+              publicClient,
+              account,
+              call: plan.call,
+              tokenSymbol,
+            });
+            if (revertMessage) throw new TxWouldRevertError(revertMessage);
+          };
+
+          const approvalSteps = Object.fromEntries(
+            plan.approvals.map((approval, approvalIndex) => [
+              getLendApproveStepId(approvalIndex),
+              txStepTexts(
+                { sign: 'Confirm unlocking', pending: 'Unlocking in progress' },
+                getApprovalLine(approval),
+              ),
+            ]),
+          );
+          const stages = txFlowModalStages<LendPlanPrerequisites>({
+            dispatch: tools.dispatchTransactionModal,
+            chainId: core.chainId,
+            steps: {
+              ...approvalSteps,
+              // the one-off permission for the adapter to act on the position
+              [LEND_PLAN_STEP.authorize]: txStepTexts({
+                sign: 'Confirm preparation',
+                pending: 'Preparation in progress',
+              }),
+              [LEND_PLAN_STEP.submit]: txStepTexts(submitTitles, amountLine),
+            },
+            success,
+            ...txOutcomeTexts(action, amountLine),
+            retry: onRetry,
+            interruptions: [
+              {
+                stepId: LEND_PLAN_STEP.authorize,
+                message: AUTHORIZED_NOT_SENT,
+              },
+              ...plan.approvals
+                .map((_, approvalIndex) => ({
+                  stepId: getLendApproveStepId(approvalIndex),
+                  message: APPROVED_NOT_SENT,
+                }))
+                .reverse(),
+            ],
+          });
+
           return txFlow<LendPlanPrerequisites>({
             refetchScope: LEND_TX_REFETCH_SCOPE,
             transaction: { kind, label: action },

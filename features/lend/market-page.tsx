@@ -14,7 +14,8 @@ import { LendGeoNotice } from './components/lend-geo-notice';
 import { LoadError } from './components/load-status';
 import { RatesDisclaimer } from './components/rates-disclaimer';
 import { LEND_MARKET_CONTENT } from './consts';
-import { ManagePositionModal } from './manage-position';
+import { useLendGeoNoticeState } from './hooks/use-lend-geo-notice-state';
+import { ManagePositionModal, type ManagePositionTab } from './manage-position';
 import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
@@ -29,6 +30,11 @@ import lendStyles from './lend.module.css';
 import type { LendMarketId } from './routing/pages';
 
 type MarketPageProps = { marketId: LendMarketId };
+
+const HERO_EVENTS = {
+  lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
+  withdraw: MATOMO_LEND_EVENTS_TYPES.lendEthHeroWithdraw,
+} as const satisfies Record<ManagePositionTab, string>;
 
 const reloadPage = () => window.location.reload();
 const sectionFallback = <LoadError onRetry={reloadPage} />;
@@ -53,18 +59,26 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     <ConnectButton fullWidth={false} chainId={config.defaultChain} />
   );
 
-  const [isManagePositionOpen, setIsManagePositionOpen] = useState(false);
-  const openManagePosition = () => {
+  const [managePositionTab, setManagePositionTab] =
+    useState<ManagePositionTab>();
+  const openManagePosition = (tab: ManagePositionTab) => {
     // the tracking plan has events for the ETH market only
-    if (marketId === 'eth')
-      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend);
-    setIsManagePositionOpen(true);
+    if (marketId === 'eth') trackMatomoEvent(HERO_EVENTS[tab]);
+    setManagePositionTab(tab);
   };
+  // the region check closes new deposits; a withdrawal stays open
+  const geoNoticeState = useLendGeoNoticeState();
+  const isLendAvailable = !requiresRegionCheck || geoNoticeState === null;
+
   // the forms need a wallet on the chain of the market
+  const canUseForms = !needsWallet && isWalletConnected;
   const heroActions =
     walletButton ||
-    (isWalletConnected && (
-      <Button onClick={openManagePosition} data-testid="lend-open-deposit">
+    (canUseForms && (
+      <Button
+        onClick={() => openManagePosition('lend')}
+        data-testid="lend-open-deposit"
+      >
         Lend
       </Button>
     ));
@@ -92,7 +106,15 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           bottom={
             snapshot && (
               <ErrorBoundary fallback={sectionFallback}>
-                <Position marketId={marketId} snapshot={snapshot} />
+                <Position
+                  marketId={marketId}
+                  snapshot={snapshot}
+                  onWithdraw={
+                    canUseForms
+                      ? () => openManagePosition('withdraw')
+                      : undefined
+                  }
+                />
               </ErrorBoundary>
             )
           }
@@ -129,8 +151,10 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
       <RatesDisclaimer />
       <ManagePositionModal
         marketId={marketId}
-        isOpen={isManagePositionOpen}
-        onClose={() => setIsManagePositionOpen(false)}
+        tab={managePositionTab}
+        onTabChange={setManagePositionTab}
+        isLendAvailable={isLendAvailable}
+        onClose={() => setManagePositionTab(undefined)}
       />
     </Stack>
   );

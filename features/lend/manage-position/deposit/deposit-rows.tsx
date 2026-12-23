@@ -3,10 +3,9 @@ import { DataListRow } from '@lidofinance/lido-app-ui';
 
 import { useLendMarket, useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
-import { FormatToken } from 'shared/formatters';
 
-import { LEND_MARKET_CONTENT } from '../../consts';
-import { LEND_DATA_UNAVAILABLE, formatRatePercent } from '../../utils/format';
+import { formatRatePercent } from '../../utils/format';
+import { DepositBalanceRow } from '../deposit-balance-row';
 
 import type { LendMarketId } from '../../routing/pages';
 import type { LendDepositFormValues } from './types';
@@ -18,7 +17,6 @@ export const LendDepositRows = ({ marketId }: LendDepositRowsProps) => {
   const amount = useWatch<LendDepositFormValues, 'amount'>({ name: 'amount' });
   const { data: snapshot } = useLendMarket(marketId);
   const { data: position } = useLendPosition(marketId);
-  const { loanSymbol } = LEND_MARKET_CONTENT[marketId];
   const decimals = snapshot?.market.loanDecimals;
 
   const { isDappActive } = useDappStatus();
@@ -34,28 +32,12 @@ export const LendDepositRows = ({ marketId }: LendDepositRowsProps) => {
         value={formatRatePercent(snapshot?.rates?.supplyApy)}
         dataTestId={{ root: 'lend-deposit-apy' }}
       />
-      <DataListRow
-        label={`Deposit (${loanSymbol})`}
-        dataTestId={{ root: 'lend-deposit-balance' }}
-        value={
-          <>
-            <FormatToken
-              fallback={LEND_DATA_UNAVAILABLE}
-              amount={depositNow}
-              decimals={decimals}
-            />
-            {depositAfter !== undefined && (
-              <>
-                {' → '}
-                <FormatToken
-                  fallback={LEND_DATA_UNAVAILABLE}
-                  amount={depositAfter}
-                  decimals={decimals}
-                />
-              </>
-            )}
-          </>
-        }
+      <DepositBalanceRow
+        marketId={marketId}
+        depositNow={depositNow}
+        depositAfter={depositAfter}
+        decimals={decimals}
+        testId="lend-deposit-balance"
       />
     </>
   );

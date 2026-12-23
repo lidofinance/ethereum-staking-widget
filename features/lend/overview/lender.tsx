@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react';
 import {
+  Button,
   InfoTooltip,
   Skeleton,
   Stack,
@@ -32,8 +33,18 @@ export type PositionRowProps = {
   position: LendPositionSnapshot;
 };
 
+type LenderProps = PositionRowProps & {
+  /** opens the withdraw form; no button without it */
+  onWithdraw?: () => void;
+};
+
 /** the account's deposit and what it earns */
-export const Lender = ({ marketId, snapshot, position }: PositionRowProps) => {
+export const Lender = ({
+  marketId,
+  snapshot,
+  position,
+  onWithdraw,
+}: LenderProps) => {
   const { canAdd, addToWallet, isPending } = useAddToWallet();
   const { data: vaultSymbol, isLoading: isVaultSymbolLoading } =
     useLendVaultSymbol(marketId);
@@ -117,16 +128,28 @@ export const Lender = ({ marketId, snapshot, position }: PositionRowProps) => {
             }
           />
         </div>
-        <div className={styles.amountRow}>
-          <FormatToken
-            fallback={LEND_DATA_UNAVAILABLE}
-            amount={position.supplyAssets}
-            decimals={market.loanDecimals}
-          />
-          <span className={styles.usdAmount}>
-            <LoanUsd marketId={marketId} amount={position.supplyAssets} />
-          </span>
-        </div>
+        <Stack direction="row" gap={16} align="center" justify="between" wrap>
+          <div className={styles.amountRow}>
+            <FormatToken
+              fallback={LEND_DATA_UNAVAILABLE}
+              amount={position.supplyAssets}
+              decimals={market.loanDecimals}
+            />
+            <span className={styles.usdAmount}>
+              <LoanUsd marketId={marketId} amount={position.supplyAssets} />
+            </span>
+          </div>
+          {onWithdraw && (
+            <Button
+              size="small"
+              variant="outline"
+              onClick={onWithdraw}
+              data-testid="lend-open-withdraw"
+            >
+              Withdraw
+            </Button>
+          )}
+        </Stack>
       </div>
       <div className={styles.column}>
         <Stack

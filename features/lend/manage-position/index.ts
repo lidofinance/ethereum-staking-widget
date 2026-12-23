@@ -1,1 +1,4 @@
-export { ManagePositionModal } from './manage-position-modal';
+export {
+  ManagePositionModal,
+  type ManagePositionTab,
+} from './manage-position-modal';

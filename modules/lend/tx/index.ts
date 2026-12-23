@@ -16,6 +16,7 @@ export {
   buildLendWithdrawCollateralStEth,
   buildLendWithdrawNative,
 } from './actions';
+export { findLendCallRevertMessage } from './plan-steps';
 export { findLendRevertReason, getLendRevertMessage } from './revert-reason';
 
 export type {
