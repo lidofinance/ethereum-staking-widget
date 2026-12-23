@@ -14,6 +14,7 @@ import {
   LEND_LINEAR_KINK_IRM_ABI,
   LEND_VAULT_ABI,
   LEND_VAULT_ADAPTER_ABI,
+  LEND_WSTETH_RATE_ABI,
 } from './abi';
 import { resolveLendDeployment } from './deployments';
 
@@ -32,7 +33,8 @@ export const LEND_CONTRACT_ABIS = {
   lendBundler: LEND_BUNDLER_ABI,
   lendGeneralAdapter: LEND_GENERAL_ADAPTER_ABI,
   lendVaultAdapter: LEND_VAULT_ADAPTER_ABI,
-  lendToken: erc20Abi,
+  // wstETH is a token with two rate getters the forms read
+  lendToken: [...erc20Abi, ...LEND_WSTETH_RATE_ABI],
 } as const;
 
 export type LendContractName = keyof typeof LEND_CONTRACT_ABIS;
