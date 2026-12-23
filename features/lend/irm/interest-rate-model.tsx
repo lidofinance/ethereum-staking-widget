@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import {
   Button,
   Copy,
@@ -14,6 +14,7 @@ import {
 
 import { useLendRateModel } from 'modules/lend';
 import { getEtherscanAddressLink } from 'utils/etherscan';
+import { lazyWithReload } from 'shared/missing-chunk';
 
 import { LoanUsd } from '../components/loan-usd';
 import { formatPlainPercent, formatWadPercent } from '../utils/format';
@@ -25,7 +26,7 @@ import type { ReactNode } from 'react';
 import type { LendMarketSnapshot } from 'modules/lend';
 import type { LendMarketId } from '../routing/pages';
 
-const RateChart = lazy(() => import('./rate-chart'));
+const RateChart = lazyWithReload(() => import('./rate-chart'));
 
 const CHART_HEIGHT = 248;
 const ADDRESS_SYMBOLS = 4;

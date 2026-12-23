@@ -7,7 +7,7 @@ const MISSING_CHUNK_MESSAGES = [
   'Unable to preload CSS',
 ];
 
-/** true for the error of a page chunk that could not be loaded */
+/** true for the error of a chunk of the app that could not be loaded */
 export const isMissingChunkError = (error: unknown) =>
   error instanceof Error &&
   MISSING_CHUNK_MESSAGES.some((message) => error.message.includes(message));

@@ -3,11 +3,10 @@ import { useRouteError } from 'react-router';
 import { Spinner, Stack } from '@lidofinance/lido-app-ui';
 
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
-
 import {
   canReloadForMissingChunk,
   markMissingChunkReload,
-} from './missing-chunk';
+} from 'shared/missing-chunk';
 
 const getSessionStore = () => window.sessionStorage;
 
