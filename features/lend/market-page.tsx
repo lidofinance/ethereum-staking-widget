@@ -24,6 +24,7 @@ import { Position } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
 import { lendPath } from './routing/pages';
 import { Transactions } from './transactions/transactions';
+import { getLendHeroAction } from './utils/hero-action';
 
 import lendStyles from './lend.module.css';
 
@@ -50,17 +51,18 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     refetch,
   } = useLendMarket(marketId);
   const { data: position } = useLendPosition(marketId);
-  const { isWalletConnected, walletChainId } = useDappStatus();
+  const { isWalletConnected, isWalletResolving, walletChainId } =
+    useDappStatus();
   const { isWalletConnectionAllowed } = useConnectWallet();
   const { requiresRegionCheck } = LEND_MARKET_CONTENT[marketId];
 
-  // the position is read on the default chain
-  const needsWallet = isWalletConnected
-    ? walletChainId !== config.defaultChain
-    : isWalletConnectionAllowed;
-  const walletButton = needsWallet && (
-    <ConnectButton fullWidth={false} chainId={config.defaultChain} />
-  );
+  // the position and the forms are on the default chain
+  const heroAction = getLendHeroAction({
+    isWalletResolving,
+    isWalletConnected,
+    isOnMarketChain: walletChainId === config.defaultChain,
+    isWalletConnectionAllowed,
+  });
 
   const [managePositionTab, setManagePositionTab] =
     useState<ManagePositionTab>();
@@ -75,18 +77,26 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
   const geoNoticeState = useLendGeoNoticeState();
   const isLendAvailable = !requiresRegionCheck || geoNoticeState === null;
 
-  // the forms need a wallet on the chain of the market
-  const canUseForms = !needsWallet && isWalletConnected;
-  const heroActions =
-    walletButton ||
-    (canUseForms && (
-      <Button
-        onClick={() => openManagePosition('lend')}
-        data-testid="lend-open-deposit"
-      >
+  const canUseForms = heroAction === 'lend';
+  const lendButton = (
+    <Button
+      onClick={() => openManagePosition('lend')}
+      data-testid="lend-open-deposit"
+    >
+      Lend
+    </Button>
+  );
+  const heroActions = {
+    wallet: <ConnectButton fullWidth={false} chainId={config.defaultChain} />,
+    lend: lendButton,
+    // keeps the place of the button, so the hero does not change its height
+    pending: (
+      <Button disabled aria-hidden="true" style={{ visibility: 'hidden' }}>
         Lend
       </Button>
-    ));
+    ),
+    none: null,
+  }[heroAction];
 
   return (
     <Stack gap={40}>
