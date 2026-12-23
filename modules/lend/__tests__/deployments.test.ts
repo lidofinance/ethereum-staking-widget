@@ -5,12 +5,40 @@ import { MARKET_PARAMS } from '../abi/market-structs';
 import {
   LEND_DEPLOYMENTS,
   resolveLendDeployment,
+  resolveLendIndexerUrl,
   type LendDeployment,
 } from '../deployments';
 
 const deployments = Object.entries<LendDeployment>(LEND_DEPLOYMENTS);
 
+describe('resolveLendIndexerUrl', () => {
+  const { mainnet: mainnetDeployment } = LEND_DEPLOYMENTS;
+
+  it('is the host of the deployment without an override', () => {
+    expect(resolveLendIndexerUrl(mainnetDeployment, undefined)).toBe(
+      mainnetDeployment.indexerUrl,
+    );
+    expect(resolveLendIndexerUrl(mainnetDeployment, '')).toBe(
+      mainnetDeployment.indexerUrl,
+    );
+  });
+
+  it('is the override without its trailing slash', () => {
+    expect(
+      resolveLendIndexerUrl(mainnetDeployment, 'https://indexer.test/'),
+    ).toBe('https://indexer.test');
+  });
+
+  it('is undefined without a deployment and an override', () => {
+    expect(resolveLendIndexerUrl(undefined, undefined)).toBeUndefined();
+  });
+});
+
 describe.each(deployments)('Lend deployment %s', (_key, deployment) => {
+  it('has an HTTPS indexer host without a trailing slash', () => {
+    expect(deployment.indexerUrl).toMatch(/^https:\/\/[a-z0-9.-]+$/u);
+  });
+
   it('has a unique slug and market ID for every market', () => {
     const slugs = deployment.markets.map(({ id }) => id);
     const marketIds = deployment.markets.map(({ marketId }) => marketId);

@@ -51,6 +51,8 @@ export type LendBundler = {
 
 export type LendDeployment = {
   chainId: number;
+  // the indexer of this core: history, transactions and rewards
+  indexerUrl: string;
   core: Address;
   bundler?: LendBundler;
   // adapters of earlier bundlers: their calls are still in the indexer history
@@ -75,6 +77,7 @@ const HOODI_PILOT_GUARDIAN = '0x17155336C62bf6979F992D9948FdAcB38D5546E2';
 // Hoodi deployments are not verified on the explorer: the ABIs in `abi/` are the only source.
 const HOODI_PILOT_2: LendDeployment = {
   chainId: hoodi.id,
+  indexerUrl: 'https://lend-devnet-indexer.testnet.fi',
   core: '0x3DAa6a62cF303627bC680f706551e0cBAe7fd46B',
   bundler: HOODI_PILOT_2_BUNDLER,
   markets: [
@@ -179,6 +182,7 @@ const HOODI_TESTNET_TREASURY_GUARDIAN =
 
 const HOODI_TESTNET: LendDeployment = {
   chainId: hoodi.id,
+  indexerUrl: 'https://lido-lend-indexer.testnet.fi',
   core: '0x78d3262E82A35d290507bCF9B4834735DdA6b854',
   bundler: HOODI_TESTNET_BUNDLER,
   previousAdapters: [
@@ -279,6 +283,7 @@ const MAINNET_BUNDLER: LendBundler = {
 };
 const MAINNET: LendDeployment = {
   chainId: mainnet.id,
+  indexerUrl: 'https://lend-indexer.lido.fi',
   core: '0x026a770badc7126c7252Ef8d407E5b9C56147491',
   bundler: MAINNET_BUNDLER,
   markets: [
@@ -328,6 +333,12 @@ const DEFAULT_LEND_DEPLOYMENT: Partial<Record<number, LendDeploymentKey>> = {
 
 const isLendDeploymentKey = (key: string): key is LendDeploymentKey =>
   Object.hasOwn(LEND_DEPLOYMENTS, key);
+
+/** the indexer host without a trailing slash; the override wins over the deployment */
+export const resolveLendIndexerUrl = (
+  deployment: LendDeployment | undefined,
+  override: string | undefined,
+) => (override || deployment?.indexerUrl)?.replace(/\/$/, '');
 
 // A key that is unknown or belongs to another chain resolves to the chain default.
 export const resolveLendDeployment = (

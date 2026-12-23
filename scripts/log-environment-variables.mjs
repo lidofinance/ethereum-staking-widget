@@ -13,6 +13,7 @@ export const openKeys = [
   'IPFS_MODE',
   'DEVNET_OVERRIDES',
   'LEND_DEPLOYMENT',
+  'LEND_INDEXER_URL',
 
   'SUPPORTED_CHAINS',
   'DEFAULT_CHAIN',
