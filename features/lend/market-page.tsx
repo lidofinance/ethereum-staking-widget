@@ -35,6 +35,8 @@ type MarketPageProps = { marketId: LendMarketId };
 
 const ManagePositionModal = lazy(() => import('./manage-position'));
 
+const ManageCollateralModal = lazy(() => import('./manage-collateral'));
+
 const HERO_EVENTS = {
   lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
   withdraw: MATOMO_LEND_EVENTS_TYPES.lendEthHeroWithdraw,
@@ -72,6 +74,15 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     if (isLendMarketTracked(marketId)) trackMatomoEvent(HERO_EVENTS[tab]);
     setHasOpenedManagePosition(true);
     setManagePositionTab(tab);
+  };
+  // loaded on the first open, as the forms of the lender
+  const [hasOpenedCollateral, setHasOpenedCollateral] = useState(false);
+  const [isCollateralOpen, setIsCollateralOpen] = useState(false);
+  const openManageCollateral = () => {
+    if (isLendMarketTracked(marketId))
+      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroManageCollateral);
+    setHasOpenedCollateral(true);
+    setIsCollateralOpen(true);
   };
   // the region check closes new deposits; a withdrawal stays open
   const geoNoticeState = useLendGeoNoticeState();
@@ -129,6 +140,11 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
                       ? () => openManagePosition('withdraw')
                       : undefined
                   }
+                  onManageCollateral={
+                    canUseForms && isLendAvailable
+                      ? openManageCollateral
+                      : undefined
+                  }
                 />
               </ErrorBoundary>
             )
@@ -164,6 +180,16 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
         </Stack>
       )}
       <RatesDisclaimer />
+      {hasOpenedCollateral && (
+        <Suspense fallback={null}>
+          <ManageCollateralModal
+            marketId={marketId}
+            // closes when the forms or the market stop being available
+            isOpen={isCollateralOpen && canUseForms && isLendAvailable}
+            onClose={() => setIsCollateralOpen(false)}
+          />
+        </Suspense>
+      )}
       {hasOpenedManagePosition && (
         <Suspense fallback={null}>
           <ManagePositionModal

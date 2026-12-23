@@ -1,0 +1,12 @@
+/* the health of a position on the light surface of a form */
+.health[data-level='safe'] {
+  color: var(--lido-app-ui-color-text-success);
+}
+
+.health[data-level='moderate'] {
+  color: var(--lido-app-ui-color-text-warning);
+}
+
+.health[data-level='risky'] {
+  color: var(--lido-app-ui-color-text-error);
+}

@@ -1,4 +1,4 @@
-import type { Address, Hash, Hex } from 'viem';
+import { isAddressEqual, type Address, type Hash, type Hex } from 'viem';
 import { hoodi, mainnet } from 'viem/chains';
 
 export type LendRateModel =
@@ -351,3 +351,11 @@ export const resolveLendDeployment = (
   const defaultKey = DEFAULT_LEND_DEPLOYMENT[chainId];
   return defaultKey ? LEND_DEPLOYMENTS[defaultKey] : undefined;
 };
+
+/** true when the bundler wraps and unwraps stETH for the collateral of the market */
+export const canUseStEthCollateral = (
+  market: Pick<LendMarket, 'collateralToken'>,
+  bundler: Pick<LendBundler, 'wstEth' | 'coreActions'> | undefined,
+) =>
+  !!bundler?.coreActions &&
+  isAddressEqual(market.collateralToken, bundler.wstEth);

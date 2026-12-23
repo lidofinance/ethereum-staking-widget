@@ -23,6 +23,7 @@ export const lendKeys = defineQueryKeys('lend', {
   market: keyByChain<MarketArgs>(),
   position: keyByWallet<MarketArgs>(),
   wallet: keyByWallet<MarketArgs>(),
+  collateralWallet: keyByWallet<MarketArgs>(),
   rateModel: keyByChain<MarketArgs>(),
   vaultSymbol: keyByChain<VaultArgs>(),
   // indexer reads
@@ -39,6 +40,7 @@ export const LEND_TX_REFETCH_SCOPE = [
   lendKeys.market.all,
   lendKeys.position.all,
   lendKeys.wallet.all,
+  lendKeys.collateralWallet.all,
   lendKeys.rewards.all,
   lendKeys.transactions.all,
   lendKeys.accountTransactions.all,

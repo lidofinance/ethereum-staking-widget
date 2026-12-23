@@ -1,4 +1,4 @@
-import { InfoTooltip, Stack } from '@lidofinance/lido-app-ui';
+import { Button, InfoTooltip, Stack } from '@lidofinance/lido-app-ui';
 
 import { getHealthLevel, ltvWad } from 'modules/lend';
 import { FormatToken } from 'shared/formatters';
@@ -25,11 +25,17 @@ const HEALTH_LEVEL_LABELS: Record<HealthLevel, string> = {
 };
 
 /** the account's collateral, debt and distance to liquidation */
+type BorrowerProps = PositionRowProps & {
+  /** opens the collateral forms; no button without it */
+  onManageCollateral?: () => void;
+};
+
 export const Borrower = ({
   marketId,
   snapshot,
   position,
-}: PositionRowProps) => {
+  onManageCollateral,
+}: BorrowerProps) => {
   const { loanDecimals, collateralDecimals, lltv } = snapshot.market;
   const { debtAssets, collateral, healthFactorHundredths, totalValue } =
     position;
@@ -49,16 +55,28 @@ export const Borrower = ({
             collateralDecimals={collateralDecimals}
           />
         </div>
-        <div className={styles.amountRow}>
-          <FormatToken
-            fallback={LEND_DATA_UNAVAILABLE}
-            amount={collateral}
-            decimals={collateralDecimals}
-          />
-          <span className={styles.usdAmount}>
-            <LoanUsd marketId={marketId} amount={totalValue} />
-          </span>
-        </div>
+        <Stack direction="row" gap={16} align="center" justify="between" wrap>
+          <div className={styles.amountRow}>
+            <FormatToken
+              fallback={LEND_DATA_UNAVAILABLE}
+              amount={collateral}
+              decimals={collateralDecimals}
+            />
+            <span className={styles.usdAmount}>
+              <LoanUsd marketId={marketId} amount={totalValue} />
+            </span>
+          </div>
+          {onManageCollateral && (
+            <Button
+              size="small"
+              variant="outline"
+              onClick={onManageCollateral}
+              data-testid="lend-open-collateral"
+            >
+              Manage collateral
+            </Button>
+          )}
+        </Stack>
       </div>
       <div className={styles.column}>
         <div className={styles.label}>Debt, {marketLoanSymbol}</div>

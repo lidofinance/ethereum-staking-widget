@@ -11,7 +11,7 @@ import { AmountCard } from 'shared/components/amount-card';
 import { useTokenMaxAmount } from 'shared/hooks/use-token-max-amount';
 
 import { useLoanUsdAmount } from '../../hooks/use-loan-usd-amount';
-import { LoanTokenSelect } from '../loan-token-select';
+import { FormTokenSelect } from '../../components/form-token-select';
 import { getLendDepositGasLimit } from './deposit-gas-limit';
 
 import type { PropsWithChildren } from 'react';
@@ -72,7 +72,7 @@ export const LendDepositInput = ({
       amountInUsd={amountField.value ? usdAmount : 0}
       isUsdLoading={!!amountField.value && isUsdLoading}
       inputTestId="lend-deposit-input"
-      tokenSelector={<LoanTokenSelect tokens={tokens} />}
+      tokenSelector={<FormTokenSelect tokens={tokens} />}
     >
       {children}
     </AmountCard>

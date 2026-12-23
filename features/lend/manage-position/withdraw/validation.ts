@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { generalErrorTexts } from 'shared/error-texts';
 import {
   buildFormValidationResolver,
   dataUnavailableResult,
@@ -16,6 +15,7 @@ import {
   type AmountCheck,
 } from 'shared/validation';
 
+import { ethCoversGas } from '../../utils/form-checks';
 import { getLendWithdrawLimit } from './withdraw-limit';
 
 import type {
@@ -32,22 +32,6 @@ export const LIQUIDITY_LIMITED = 'Not enough liquidity in the market';
 
 const { eth, weth, usdc } = TOKEN_SYMBOLS;
 
-// A withdrawal needs ETH for its gas, whatever the token of the payout.
-// An unpriced transaction or an unread balance is not checked: the wallet
-// prices the transaction again.
-const coversGas = (
-  { etherBalance, getGasCost, isSmartAccount }: LendWithdrawFormData,
-  { token }: Pick<LendWithdrawFormValidatedValues, 'token'>,
-): AmountCheck => {
-  const gasCost = getGasCost(token) ?? 0n;
-  return (schema) =>
-    schema.refine(
-      () =>
-        isSmartAccount || etherBalance === undefined || gasCost <= etherBalance,
-      generalErrorTexts.form.insufficientGas(gasCost),
-    );
-};
-
 type KnownLimits = { supplyAssets: bigint; maxAssets: bigint };
 
 /** the checks of an amount, in the order their errors matter */
@@ -59,7 +43,11 @@ const getLendWithdrawAmountChecks = (
   validAmount(values.token),
   atMost(supplyAssets, INSUFFICIENT_DEPOSIT),
   atMost(maxAssets, LIQUIDITY_LIMITED),
-  coversGas(data, values),
+  ethCoversGas({
+    etherBalance: data.etherBalance,
+    gasCost: data.getGasCost(values.token),
+    isSmartAccount: data.isSmartAccount,
+  }),
 ];
 
 export const lendWithdrawFormResolver = buildFormValidationResolver<

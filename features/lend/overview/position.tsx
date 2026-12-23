@@ -13,10 +13,17 @@ type PositionProps = {
   snapshot: LendMarketSnapshot;
   /** opens the withdraw form of the lender */
   onWithdraw?: () => void;
+  /** opens the collateral forms of the borrower */
+  onManageCollateral?: () => void;
 };
 
 /** the connected account's deposit and loan; nothing for an account without them */
-export const Position = ({ marketId, snapshot, onWithdraw }: PositionProps) => {
+export const Position = ({
+  marketId,
+  snapshot,
+  onWithdraw,
+  onManageCollateral,
+}: PositionProps) => {
   const { isDappActive } = useDappStatus();
   const {
     data: position,
@@ -48,7 +55,12 @@ export const Position = ({ marketId, snapshot, onWithdraw }: PositionProps) => {
         />
       )}
       {isBorrower && (
-        <Borrower marketId={marketId} snapshot={snapshot} position={position} />
+        <Borrower
+          marketId={marketId}
+          snapshot={snapshot}
+          position={position}
+          onManageCollateral={onManageCollateral}
+        />
       )}
     </>
   );
