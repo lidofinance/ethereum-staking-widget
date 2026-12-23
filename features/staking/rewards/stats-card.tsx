@@ -8,10 +8,11 @@ import {
   Divider,
   Stack,
   StatItem,
+  downQuery,
 } from '@lidofinance/lido-app-ui';
 
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
-import { useIsMobile } from 'shared/hooks';
+import { useMediaQuery } from 'shared/hooks';
 import { Loader } from 'shared/components/loader';
 
 import { useRewards } from './rewards-context';
@@ -102,10 +103,13 @@ const useStats = (): Stat[] => {
   ];
 };
 
-type MobileStatsProps = { stats: Stat[] };
+// four stats in a row need the desktop width; a long balance is cut below it
+const STATS_LIST_QUERY = downQuery('lg');
 
-// a phone: one row a stat, the value at the end
-const MobileStats = ({ stats }: MobileStatsProps) => (
+type StatsListProps = { stats: Stat[] };
+
+// one row a stat, the value at the end
+const StatsList = ({ stats }: StatsListProps) => (
   <DataList divided flush>
     {stats.map((stat) => (
       <DataListRow
@@ -136,12 +140,12 @@ const MobileStats = ({ stats }: MobileStatsProps) => (
 
 export const StatsCard = () => {
   const stats = useStats();
-  const isMobile = useIsMobile();
+  const isList = useMediaQuery(STATS_LIST_QUERY);
 
   return (
     <Card align="stretch" dataTestId={{ root: 'topCard' }}>
-      {isMobile ? (
-        <MobileStats stats={stats} />
+      {isList ? (
+        <StatsList stats={stats} />
       ) : (
         <Stack direction="row" gap={32}>
           {stats.map((stat, index) => (
