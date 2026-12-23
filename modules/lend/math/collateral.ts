@@ -18,6 +18,13 @@ export const safeLltv = ({
 export const collateralValueInLoan = (collateral: bigint, price: bigint) =>
   (collateral * price) / ORACLE_PRICE_SCALE;
 
+/**
+ * A loan token amount in collateral tokens at the oracle price. It rounds
+ * down, as the core does when a settlement takes collateral.
+ */
+export const loanToCollateral = (loanAssets: bigint, price: bigint) =>
+  price ? (loanAssets * ORACLE_PRICE_SCALE) / price : 0n;
+
 export const maxBorrow = (collateralValue: bigint, lltv: bigint) =>
   (collateralValue * lltv) / WAD;
 
@@ -44,6 +51,37 @@ export const ltvWad = (
     : debt === undefined || !collateralValue
       ? undefined
       : ceilDiv(debt * WAD, collateralValue);
+
+/**
+ * The LTV after a change of the position. The whole collateral counts, as in
+ * the core's `_isHealthy`. Undefined with debt and no collateral value.
+ */
+export const projectedLtvWad = (
+  debtAfter: bigint,
+  collateralAfter: bigint,
+  price: bigint,
+) =>
+  ltvWad(
+    debtAfter,
+    collateralAfter > 0n ? collateralValueInLoan(collateralAfter, price) : 0n,
+  );
+
+/**
+ * The two parts of a vault exit larger than the liquidity, when it fills
+ * whole: loan tokens up to the liquidity and collateral for the rest, at the
+ * oracle price.
+ */
+export const splitExitOverLiquidity = (
+  requestedAssets: bigint,
+  liquidity: bigint,
+  price: bigint,
+) =>
+  requestedAssets <= liquidity
+    ? { loanAssets: requestedAssets, collateral: 0n }
+    : {
+        loanAssets: liquidity,
+        collateral: loanToCollateral(requestedAssets - liquidity, price),
+      };
 
 /** floored, so a position just under 1.00 never reads as 1.00; none without debt */
 export const healthFactorHundredths = (
@@ -86,6 +124,55 @@ export const minCollateralForDebt = (
   if (debt === 0n) return 0n;
   if (!lltv || !price) return undefined;
   return ceilDiv(ceilDiv(debt * WAD, lltv) * ORACLE_PRICE_SCALE, price);
+};
+
+/** true when `minActivation`, not the debt, sets how much collateral must stay */
+export const minActivationBindsWithdrawal = (
+  debt: bigint,
+  market: MarketLltv,
+  price: bigint | undefined,
+  minActivation: bigint,
+) => {
+  const locked = minCollateralForDebt(debt, safeLltv(market), price);
+  return locked !== undefined && debt > 0n && minActivation > locked;
+};
+
+export type CollateralDepositArgs = {
+  /** collateral that reaches the position: for a stETH deposit, in wstETH */
+  assets: bigint;
+  dust: bigint;
+  /** active collateral with the activating lot */
+  activeAndActivating: bigint;
+  minDeposit: bigint;
+  minActivation: bigint;
+  /**
+   * of the address that calls `supplyCollateral`: the account, or the adapter
+   * for a deposit through the bundler, where it is false
+   */
+  hasInstantActivation: boolean;
+};
+
+export type CollateralDepositBlock = 'belowMinDeposit' | 'belowMinActivation';
+
+/**
+ * Why a collateral deposit is refused. The two cases follow the reverts of
+ * `CollateralActivationLib.credit`. The form also refuses a first deposit
+ * under `minActivation`, which the contract would keep as dust.
+ */
+export const getCollateralDepositBlock = ({
+  assets,
+  dust,
+  activeAndActivating,
+  minDeposit,
+  minActivation,
+  hasInstantActivation,
+}: CollateralDepositArgs): CollateralDepositBlock | undefined => {
+  // such an account leaves `credit` before both checks
+  if (hasInstantActivation) return undefined;
+  if (assets < minDeposit) return 'belowMinDeposit';
+  if (assets + dust < minActivation && (dust > 0n || !activeAndActivating))
+    return 'belowMinActivation';
+  return undefined;
 };
 
 export type CollateralPosition = {

@@ -2,13 +2,20 @@ export {
   borrowCapacity,
   collateralValueInLoan,
   collateralWithdrawLimit,
+  getCollateralDepositBlock,
   getHealthLevel,
   healthFactorHundredths,
   isActivatingMatured,
   liquidationIncentiveFactor,
+  loanToCollateral,
   ltvWad,
+  minActivationBindsWithdrawal,
+  projectedLtvWad,
   remainingBorrow,
   safeLltv,
+  splitExitOverLiquidity,
+  type CollateralDepositArgs,
+  type CollateralDepositBlock,
   type CollateralWithdrawLimit,
   type HealthLevel,
 } from './collateral';
@@ -22,4 +29,16 @@ export {
   supplyCapHeadroom,
   supplyRatePerSecond,
 } from './rates';
+export {
+  STETH_RATE_SCALE,
+  STETH_WRAP_SLACK,
+  stEthDepositFor,
+  stEthDepositInWstEth,
+  stEthForWstEth,
+  stEthToWstEth,
+  stEthWithdrawInWstEth,
+  stEthWithdrawnFrom,
+  wstEthToStEth,
+  type StEthRate,
+} from './steth';
 export { WAD } from './units';

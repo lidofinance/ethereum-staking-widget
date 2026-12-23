@@ -22,6 +22,7 @@ type VaultArgs = { vault: Address };
 export const lendKeys = defineQueryKeys('lend', {
   market: keyByChain<MarketArgs>(),
   position: keyByWallet<MarketArgs>(),
+  wallet: keyByWallet<MarketArgs>(),
   rateModel: keyByChain<MarketArgs>(),
   vaultSymbol: keyByChain<VaultArgs>(),
   // indexer reads
