@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useRouteError } from 'react-router';
+import { Spinner, Stack } from '@lidofinance/lido-app-ui';
 
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
 
@@ -10,17 +11,22 @@ import {
 
 const getSessionStore = () => window.sessionStorage;
 
+// A reload keeps this page until the new one answers. If the page is still
+// here after this time, the reload did not happen, and the error page shows.
+const RELOAD_WAIT_MS = 15_000;
+
 type PageLoadErrorProps = { error: unknown };
 
 /**
  * A page that could not load. After a deploy the page chunks of the build
  * an open tab runs are gone from the server. The URL is already the one of
- * the new page, so one reload gets the current build and opens that page.
- * The error page shows meanwhile, and stays when the reload does not happen.
+ * the new page, so one reload opens it on the current build. A loader shows
+ * meanwhile: an error page before a working page would read as a failure.
  */
 export const PageLoadError = ({ error }: PageLoadErrorProps) => {
-  // decided once per error; the mark is written by the effect
-  const [canReload] = useState(() =>
+  // true from the first render for an error a reload can fix: no error
+  // page shows before the reload starts
+  const [isReloading, setIsReloading] = useState(() =>
     canReloadForMissingChunk({
       error,
       isOnline: window.navigator.onLine,
@@ -30,14 +36,33 @@ export const PageLoadError = ({ error }: PageLoadErrorProps) => {
   );
 
   useEffect(() => {
-    if (canReload && markMissingChunkReload(getSessionStore, Date.now())) {
-      window.location.reload();
+    // decided again for every error: the cooldown may have started since
+    const canReload = canReloadForMissingChunk({
+      error,
+      isOnline: window.navigator.onLine,
+      getStore: getSessionStore,
+      now: Date.now(),
+    });
+    if (!canReload || !markMissingChunkReload(getSessionStore, Date.now())) {
+      setIsReloading(false);
+      console.error('[router] page load error', error);
       return;
     }
-    console.error('[router] page load error', error);
-  }, [canReload, error]);
+    setIsReloading(true);
+    window.location.reload();
+    const reloadTimeout = setTimeout(
+      () => setIsReloading(false),
+      RELOAD_WAIT_MS,
+    );
+    return () => clearTimeout(reloadTimeout);
+  }, [error]);
 
-  return <ErrorBoundaryFallback />;
+  if (!isReloading) return <ErrorBoundaryFallback />;
+  return (
+    <Stack align="center" justify="center" role="status" aria-label="Loading">
+      <Spinner size="md" decorative />
+    </Stack>
+  );
 };
 
 /** the same for an error the router reports, e.g. from a loader */
