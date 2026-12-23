@@ -22,7 +22,7 @@ import type { ComponentType } from 'react';
 
 // A lazy chunk per page; the stake card is the landing page, it stays in the
 // entry chunk. A chunk that does not load becomes a page of its own: the
-// router shows no error boundary for a route whose `lazy` never resolved.
+// router does not show the error boundary of a route whose `lazy` failed.
 const lazyRoute =
   (load: () => Promise<{ default: ComponentType }>) => async () => {
     try {

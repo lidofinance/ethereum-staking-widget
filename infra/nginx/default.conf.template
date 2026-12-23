@@ -10,6 +10,14 @@ upstream staking_widget_api {
   keepalive 16;
 }
 
+# A hashed asset never changes, so a found one is cached for a year. A miss
+# must not be cached: during a rollout a pod of the old build answers 404
+# for a file the new build has.
+map $status $hashed_asset_cache_control {
+  ~^[23]  "public, max-age=31536000, immutable";
+  default "no-store";
+}
+
 # Request query appended after a legacy redirect's own query (routes.conf)
 map $args $legacy_redirect_args {
   ""      "";
@@ -40,7 +48,7 @@ server {
   # Cache static assets aggressively (immutable in Vite output).
   location ~* \.(js|css|woff2?|svg|png|jpg|jpeg|gif|webp|ico|mp3)$ {
     include /var/cache/nginx/security-headers.conf;
-    add_header cache-control "public, max-age=31536000, immutable" always;
+    add_header cache-control $hashed_asset_cache_control always;
     try_files $uri =404;
   }
 
