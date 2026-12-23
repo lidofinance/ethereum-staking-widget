@@ -1,0 +1,77 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* the rows of the page before stay dimmed while the next page loads */
+.table[aria-busy='true'] {
+  opacity: 0.5;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 112px;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--lido-app-ui-color-text-secondary);
+}
+
+.usd {
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--lido-app-ui-color-text-secondary);
+}
+
+.filter {
+  position: relative;
+  display: inline-flex;
+}
+
+.filterCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  color: var(--lido-app-ui-color-text-inverse);
+  background: var(--lido-app-ui-color-text-default);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.filterMenu {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  box-sizing: border-box;
+  padding: 3px;
+  border: 1px solid var(--lido-app-ui-color-border-default);
+  border-radius: 20px;
+  background: var(--lido-app-ui-color-background-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+}
+
+.filterOption {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 16px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+
+.filterOption:hover {
+  background: var(--lido-app-ui-color-background-surface-hover);
+}

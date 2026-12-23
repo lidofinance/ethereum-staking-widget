@@ -1,4 +1,4 @@
-/* breakpoints: tablet 900px and mobile 600px (lido-app-ui md and sm), compact hero 440px, narrow 400px (xs) */
+/* breakpoints: two catalog columns 1124px, tablet 900px and mobile 600px (lido-app-ui md and sm), compact hero 440px, narrow 400px (xs) */
 
 .hint {
   position: relative;
@@ -162,6 +162,17 @@
   .banner[data-layout='catalog'] .caption {
     min-height: 320px;
   }
+
+  .banner[data-layout='market'] .content {
+    padding: 40px;
+  }
+}
+
+/* a full-width catalog card is lower */
+@media (900px <= width < 1124px) {
+  .banner[data-layout='catalog'] .caption {
+    min-height: 260px;
+  }
 }
 
 .content {
@@ -184,8 +195,17 @@
   min-height: 0;
 }
 
+/* the text column ends before the artwork */
+.banner[data-layout='catalog'] {
+  --artwork-space: 272px;
+}
+
+.banner[data-layout='market'] {
+  --artwork-space: 330px;
+}
+
 .caption > * {
-  max-width: 60%;
+  max-width: calc(100% - var(--artwork-space));
 }
 
 .label {
@@ -200,7 +220,7 @@
 }
 
 .tokenNames {
-  line-height: 24px;
+  line-height: 28px;
   font-weight: 600;
   letter-spacing: -0.14px;
 }
@@ -244,7 +264,7 @@
 .exposure {
   display: flex;
   align-items: center;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 22px;
   letter-spacing: -0.14px;
   gap: 6px;
@@ -252,6 +272,14 @@
 
 .exposureTitle {
   font-weight: 600;
+}
+
+.banner[data-layout='market'] .exposure {
+  line-height: 24px;
+}
+
+.banner[data-layout='market'] .exposureTitle {
+  font-weight: 400;
 }
 
 .bottom {
@@ -335,10 +363,6 @@
   .actions {
     align-self: stretch;
   }
-
-  .exposureTitle {
-    font-weight: 500;
-  }
 }
 
 @media (width < 900px) and (prefers-reduced-motion: no-preference) {
@@ -386,6 +410,7 @@
     order: 2;
     width: 100%;
     justify-content: flex-start;
+    font-size: 16px;
   }
 
   .banner[data-layout='catalog'] .exposureTokenName {
@@ -397,6 +422,7 @@
   }
 
   .banner[data-layout='catalog'] .exposureTitle {
+    font-weight: 500;
     opacity: 0.6;
   }
 }
@@ -413,6 +439,12 @@
 
   .banner[data-layout='market'] .exposure {
     order: 2;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .banner[data-layout='market'] .exposureTitle {
+    font-weight: 500;
   }
 
   .banner[data-layout='market'] .exposureTokenName {
@@ -482,7 +514,7 @@
 }
 
 /* the catalog puts the features above the markets below this width */
-@media (width < 1064px) {
+@media (width < 1124px) {
   .featureList {
     order: -1;
     flex-direction: row;

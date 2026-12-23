@@ -19,7 +19,8 @@
   letter-spacing: -0.14px;
 }
 
-/* the market needs 688px, the features 340px and the gap 32px */
+/* the market needs 688px, the features 340px and the gap 32px;
+   with the page padding they fit from 1124px */
 .markets {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -102,7 +103,7 @@
   z-index: 1;
 }
 
-@media (width < 1064px) {
+@media (width < 1124px) {
   .markets {
     grid-template-columns: minmax(0, 1fr);
   }

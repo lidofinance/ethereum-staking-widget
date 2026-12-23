@@ -4,7 +4,7 @@ import { DATA_UNAVAILABLE } from 'consts/text';
 import { Component } from 'types';
 import { FormatBalanceArgs, useFormattedBalance } from 'utils';
 
-import { getShortenedNumber } from './utils';
+import { getShortenedTokenAmount } from './utils';
 
 // the placement names callers pass, as lido-app-ui positions
 const TOOLTIP_POSITIONS = {
@@ -21,6 +21,7 @@ export type FormatTokenProps = FormatBalanceArgs & {
   tooltipPlacement?: keyof typeof TOOLTIP_POSITIONS;
   fallback?: string;
   decimals?: number;
+  /** "1.2K" for an amount of a thousand and more */
   shortened?: boolean;
 };
 export type FormatTokenComponent = Component<'span', FormatTokenProps>;
@@ -62,7 +63,9 @@ export const FormatToken: FormatTokenComponent = ({
   const body = (
     <span {...rest}>
       {prefix}
-      {shortened ? getShortenedNumber(Number(trimmed), fallback) : trimmed}
+      {shortened
+        ? getShortenedTokenAmount({ actual, trimmed, fallback })
+        : trimmed}
       {symbol && <>&nbsp;{symbol}</>}
     </span>
   );

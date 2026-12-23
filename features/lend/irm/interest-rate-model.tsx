@@ -16,7 +16,7 @@ import { useLendRateModel } from 'modules/lend';
 import { getEtherscanAddressLink } from 'utils/etherscan';
 
 import { LoanUsd } from '../components/loan-usd';
-import { formatRatePercent, formatWadPercent } from '../utils/format';
+import { formatPlainPercent, formatWadPercent } from '../utils/format';
 
 import lendStyles from '../lend.module.css';
 import styles from './rate-model.module.css';
@@ -43,17 +43,17 @@ export const InterestRateModel = ({
   const { data: rateModel, isLoading, refetch } = useLendRateModel(marketId);
   const chartSkeleton = <Skeleton variant="block" height={CHART_HEIGHT} />;
 
-  const targetLabel = formatRatePercent(rateModel?.target.utilizationPercent);
+  const targetLabel = formatPlainPercent(rateModel?.target.utilizationPercent);
   const currentLabel = formatWadPercent(rateModel?.utilizationWad);
   const capLabel =
     rateModel && rateModel.capApy === undefined
       ? 'No cap'
-      : formatRatePercent(rateModel?.capApy);
+      : formatPlainPercent(rateModel?.capApy);
   const getFieldValue = (skeletonWidth: number, value: ReactNode) =>
     isLoading ? <Skeleton width={skeletonWidth} /> : value;
 
   return (
-    <Stack as="section" gap={20} data-testid="lend-rate-model">
+    <Stack as="section" gap={16} data-testid="lend-rate-model">
       <H2 className={lendStyles.sectionTitle}>Interest Rate Model</H2>
       <div className={styles.panel}>
         <div className={styles.fields}>

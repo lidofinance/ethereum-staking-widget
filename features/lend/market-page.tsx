@@ -11,12 +11,16 @@ import { LendGeoNotice } from './components/lend-geo-notice';
 import { LoadError } from './components/load-status';
 import { RatesDisclaimer } from './components/rates-disclaimer';
 import { LEND_MARKET_CONTENT } from './consts';
+import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
 import { MarketOverview } from './overview/market-overview';
 import { Position } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
 import { lendPath } from './routing/pages';
+import { Transactions } from './transactions/transactions';
+
+import lendStyles from './lend.module.css';
 
 import type { LendMarketId } from './routing/pages';
 
@@ -76,18 +80,31 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
         {marketError && !snapshot ? (
           <LoadError onRetry={() => void refetch()} />
         ) : (
-          <ErrorBoundary fallback={sectionFallback}>
-            <MarketOverview marketId={marketId} snapshot={snapshot} />
-          </ErrorBoundary>
+          <Stack gap={16} className={lendStyles.sectionInset}>
+            <ErrorBoundary fallback={sectionFallback}>
+              <MarketOverview marketId={marketId} snapshot={snapshot} />
+            </ErrorBoundary>
+            {snapshot && (
+              <ErrorBoundary fallback={sectionFallback}>
+                <AmountHistory marketId={marketId} snapshot={snapshot} />
+              </ErrorBoundary>
+            )}
+          </Stack>
         )}
       </Stack>
       {snapshot && (
-        <>
+        <Stack gap={40} className={lendStyles.sectionInset}>
+          <ErrorBoundary fallback={sectionFallback}>
+            <RateHistory marketId={marketId} />
+          </ErrorBoundary>
           <ErrorBoundary fallback={sectionFallback}>
             <InterestRateModel marketId={marketId} snapshot={snapshot} />
           </ErrorBoundary>
           <Liquidations snapshot={snapshot} />
-        </>
+          <ErrorBoundary fallback={sectionFallback}>
+            <Transactions marketId={marketId} snapshot={snapshot} />
+          </ErrorBoundary>
+        </Stack>
       )}
       <RatesDisclaimer />
     </Stack>
