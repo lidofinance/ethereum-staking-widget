@@ -80,3 +80,26 @@ export const lendableRoom = (maxDeposit: bigint, headroom: bigint) =>
   maxDeposit === maxUint256
     ? maxDeposit
     : positiveDifference(maxDeposit, headroom);
+
+/**
+ * A simple APR compounded daily. The Lido SMA APR in this form can sit next
+ * to the per-second compounded borrow APY.
+ */
+export const aprToApy = (aprPercent: number | undefined) => {
+  if (aprPercent === undefined || !Number.isFinite(aprPercent))
+    return undefined;
+  const apy = ((1 + aprPercent / 100 / 365) ** 365 - 1) * 100;
+  return Number.isFinite(apy) ? apy : undefined;
+};
+
+/** the collateral yield less the borrow cost spread over the collateral by LTV */
+export const getApySpread = (
+  intrinsicApy: number | undefined,
+  borrowApy: number | undefined,
+  ltv: bigint | undefined,
+) => {
+  if (intrinsicApy === undefined || ltv === undefined) return undefined;
+  if (ltv === 0n) return intrinsicApy;
+  if (borrowApy === undefined) return undefined;
+  return intrinsicApy - (Number(ltv) / Number(WAD)) * borrowApy;
+};

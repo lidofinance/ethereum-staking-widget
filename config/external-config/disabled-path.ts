@@ -26,7 +26,7 @@ export const isRouteDisabled = (path: string, config: RouteConfig): boolean => {
     return config.products.stake.disabled;
   const owner = PRODUCTS.find((product) => {
     const root = PRODUCT_PATHS[product];
-    return product !== 'stake' && root !== null && isUnder(route, root);
+    return product !== 'stake' && isUnder(route, root);
   });
   return !!owner && config.products[owner].disabled;
 };

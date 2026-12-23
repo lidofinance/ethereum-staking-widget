@@ -1,0 +1,158 @@
+/* breakpoints: tablet 900px and mobile 600px (lido-app-ui md and sm) */
+
+.header {
+  text-align: center;
+}
+
+.title.title {
+  font-size: 42px;
+  font-weight: 400;
+  line-height: 58px;
+  letter-spacing: -1.26px;
+  margin: 0;
+}
+
+.subtitle.subtitle {
+  max-width: 625px;
+  margin: 8px auto 0;
+  line-height: 24px;
+  letter-spacing: -0.14px;
+}
+
+/* the market needs 688px, the features 340px and the gap 32px */
+.markets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 32px;
+  align-items: start;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+}
+
+.metrics {
+  display: flex;
+  flex: 1 0 0;
+  gap: 16px;
+  min-width: 0;
+}
+
+.metric {
+  display: flex;
+  flex: 1 0 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+  letter-spacing: -0.14px;
+}
+
+.metricValue {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 24px;
+  line-height: 34px;
+  letter-spacing: -0.74px;
+  color: white;
+  white-space: nowrap;
+}
+
+/* a value with a tooltip stays above the card link */
+.metricValue [tabindex] {
+  position: relative;
+  z-index: 1;
+}
+
+.marketLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 40px;
+  color: #0c0c0d;
+  background: white;
+}
+
+/* the whole card opens the market */
+.marketLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.marketLinkText {
+  display: none;
+}
+
+/* above the card link */
+.interactive {
+  position: relative;
+  z-index: 1;
+}
+
+@media (width < 1064px) {
+  .markets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 900px) {
+  .stats {
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .metrics {
+    flex-basis: 100%;
+  }
+
+  .marketLink {
+    width: 100%;
+    height: 52px;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.14px;
+  }
+
+  .marketLinkText {
+    display: block;
+  }
+
+  .marketLinkIcon {
+    display: none;
+  }
+}
+
+@media (width < 600px) {
+  .header {
+    padding-inline: 20px;
+  }
+
+  .title.title {
+    font-size: 28px;
+    line-height: 38px;
+    letter-spacing: -0.84px;
+  }
+
+  .metrics {
+    flex-direction: column;
+  }
+
+  .metric {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

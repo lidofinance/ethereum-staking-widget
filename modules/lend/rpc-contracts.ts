@@ -9,6 +9,9 @@ import {
   LEND_IRM_ABI,
   LEND_IRM_ROUTER_ABI,
   LEND_ORACLE_ABI,
+  LEND_ADAPTIVE_CURVE_CONFIG_ABI,
+  LEND_ADAPTIVE_CURVE_IRM_ABI,
+  LEND_LINEAR_KINK_IRM_ABI,
   LEND_VAULT_ABI,
   LEND_VAULT_ADAPTER_ABI,
 } from './abi';
@@ -23,6 +26,9 @@ export const LEND_CONTRACT_ABIS = {
   lendOracle: LEND_ORACLE_ABI,
   // the market `irm` is a router proxy in front of the rate model
   lendIrm: [...LEND_IRM_ABI, ...LEND_IRM_ROUTER_ABI],
+  lendAdaptiveCurveIrm: LEND_ADAPTIVE_CURVE_IRM_ABI,
+  lendAdaptiveCurveConfig: LEND_ADAPTIVE_CURVE_CONFIG_ABI,
+  lendLinearKinkIrm: LEND_LINEAR_KINK_IRM_ABI,
   lendBundler: LEND_BUNDLER_ABI,
   lendGeneralAdapter: LEND_GENERAL_ADAPTER_ABI,
   lendVaultAdapter: LEND_VAULT_ADAPTER_ABI,
@@ -63,6 +69,13 @@ export const getLendContractNames = (
     register(market.guardianSignals, 'lendGuardianSignals');
     register(market.oracle, 'lendOracle');
     register(market.irm, 'lendIrm');
+    const { rateModel } = market;
+    if (rateModel.model === 'adaptive') {
+      register(rateModel.implementation, 'lendAdaptiveCurveIrm');
+      register(rateModel.config, 'lendAdaptiveCurveConfig');
+    } else {
+      register(rateModel.implementation, 'lendLinearKinkIrm');
+    }
     register(market.loanToken, 'lendToken');
     register(market.collateralToken, 'lendToken');
   }

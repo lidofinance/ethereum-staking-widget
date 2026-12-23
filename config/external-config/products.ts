@@ -7,7 +7,6 @@ import {
   OPTIONAL_PRODUCTS,
   PRODUCT_PATHS,
   PRODUCTS,
-  ROUTED_PRODUCTS,
   type OptionalProduct,
   type Product,
 } from './product-names';
@@ -45,15 +44,13 @@ const splitProducts = (value: string): Product[] =>
     .map((item) => item.trim())
     .filter(isProduct);
 
-// products with pages listed in `product` params, in URL order; a link
-// product (Lend) alone would leave the app without a page
+// products listed in `product` params, in URL order
 const getAllowlist = (
   entries: readonly (readonly [string, string])[],
 ): Product[] =>
   entries
     .filter(([key]) => key === PRODUCT_PARAM)
-    .flatMap(([, value]) => splitProducts(value))
-    .filter((product) => PRODUCT_PATHS[product] !== null);
+    .flatMap(([, value]) => splitProducts(value));
 
 /**
  * Products state from URL params.
@@ -95,13 +92,13 @@ export const parseProductsUrlState = (
       : { enabled: true, value };
   }
 
-  if (ROUTED_PRODUCTS.every((product) => !products[product].enabled)) {
+  if (PRODUCTS.every((product) => !products[product].enabled)) {
     products.stake = { enabled: true };
   }
 
-  const order = [
-    ...new Set<Product>([...allowlist, ...ROUTED_PRODUCTS]),
-  ].filter((product) => products[product].enabled);
+  const order = [...new Set<Product>([...allowlist, ...PRODUCTS])].filter(
+    (product) => products[product].enabled,
+  );
 
   return { products, order };
 };
@@ -151,11 +148,6 @@ export type RuntimeDisabledProducts = Record<OptionalProduct, boolean>;
 
 export type DisabledProducts = Record<Product, boolean>;
 
-// the products with pages but stake: when all are off, stake stays
-const ROUTED_OPTIONAL_PRODUCTS = OPTIONAL_PRODUCTS.filter((product) =>
-  ROUTED_PRODUCTS.includes(product),
-);
-
 /**
  * Products off by URL params, at runtime or remotely (`products`). Stake
  * stays available when every other product with pages is off, so the app is
@@ -174,7 +166,7 @@ export const getDisabledProducts = (
         config.products[product].disabled,
     ]),
   ) as DisabledProducts;
-  if (ROUTED_OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
+  if (OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
     isDisabled.stake = false;
   }
   return isDisabled;
@@ -205,9 +197,6 @@ export const getHomePath = (
   { order }: ProductsUrlState,
   config: RouteConfig,
 ): string => {
-  const path = order
-    .filter((item) => !isProductDisabled(item, config))
-    .map((item) => PRODUCT_PATHS[item])
-    .find((item) => item !== null);
-  return path ?? HOME_PATH;
+  const homeProduct = order.find((item) => !isProductDisabled(item, config));
+  return homeProduct ? PRODUCT_PATHS[homeProduct] : HOME_PATH;
 };

@@ -465,8 +465,7 @@ const SwitchOnlyProductSchema = z.preprocess(
   z.object({ disabled: z.boolean().catch(false) }),
 );
 
-// Lend is a link out of the dApp, a promo: off unless the manifest turns it
-// on, with the nav's NEW badge
+// off unless the manifest turns it on; `showNew` puts the NEW badge on its nav item
 const LendProductSchema = z.preprocess(
   (value) => (isUnknownRecord(value) ? value : {}),
   z.object({

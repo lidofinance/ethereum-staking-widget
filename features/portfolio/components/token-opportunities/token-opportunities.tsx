@@ -3,6 +3,7 @@ import { Typography } from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
 import { isRouteDisabled } from 'config/external-config/disabled-path';
+import { getActiveLendDeployment } from 'modules/lend';
 import {
   OpportunityEarnEthIcon,
   OpportunityEarnUsdIcon,
@@ -17,6 +18,7 @@ import { useOpportunityRates } from '../../hooks';
 import {
   formatOpportunityRate,
   getTokenOpportunities,
+  isOpportunityMarketAvailable,
   type OpportunityIcon,
 } from '../../utils';
 import {
@@ -48,8 +50,12 @@ type TokenOpportunitiesProps = {
 export const TokenOpportunities: FC<TokenOpportunitiesProps> = ({ row }) => {
   const { externalConfig } = useConfig();
   const rates = useOpportunityRates();
+  const lendMarketIds =
+    getActiveLendDeployment()?.markets.map(({ id }) => id) ?? [];
   const opportunities = getTokenOpportunities(row.iconToken).filter(
-    (opportunity) => !isRouteDisabled(opportunity.href, externalConfig),
+    (opportunity) =>
+      !isRouteDisabled(opportunity.href, externalConfig) &&
+      isOpportunityMarketAvailable(opportunity, lendMarketIds),
   );
   if (opportunities.length === 0) return null;
 

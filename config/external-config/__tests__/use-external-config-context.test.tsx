@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { mainnet, sepolia } from 'viem/chains';
 
 import { useExternalConfigContext } from '../use-external-config-context';
 import { getLocalFallbackManifest } from '../utils';
@@ -13,6 +14,7 @@ const state = vi.hoisted(() => ({
   isStakeOffRemotely: false,
   isPortfolioOffRemotely: false,
   productParams: [] as [string, string][],
+  defaultChain: 1,
 }));
 
 vi.mock('config', () => ({
@@ -20,7 +22,9 @@ vi.mock('config', () => ({
     get ipfsMode() {
       return state.ipfsMode;
     },
-    defaultChain: 1,
+    get defaultChain() {
+      return state.defaultChain;
+    },
     useConfigManifestFile: true,
   },
 }));
@@ -84,6 +88,7 @@ describe('useExternalConfigContext runtime overrides', () => {
     state.isStakeOffRemotely = false;
     state.isPortfolioOffRemotely = false;
     state.productParams = [];
+    state.defaultChain = mainnet.id;
   });
 
   it('disables /portfolio in IPFS mode', () => {
@@ -133,12 +138,22 @@ describe('useExternalConfigContext runtime overrides', () => {
     expect(products.swap.disabled).toBe(true);
   });
 
-  it('shows the Lend link the manifest enables', () => {
+  it('enables Lend when the manifest does', () => {
     expect(render().products.lend.disabled).toBe(false);
   });
 
-  it('hides the Lend link in Ledger Live', () => {
+  it('disables Lend in Ledger Live', () => {
     state.appFlag = 'ledger-live';
+    expect(render().products.lend.disabled).toBe(true);
+  });
+
+  it('disables Lend in IPFS mode', () => {
+    state.ipfsMode = true;
+    expect(render().products.lend.disabled).toBe(true);
+  });
+
+  it('disables Lend on a chain without a deployment', () => {
+    state.defaultChain = sepolia.id;
     expect(render().products.lend.disabled).toBe(true);
   });
 });
@@ -152,6 +167,7 @@ describe('useExternalConfigContext stake product', () => {
     state.isStakeOffRemotely = false;
     state.isPortfolioOffRemotely = false;
     state.productParams = [];
+    state.defaultChain = mainnet.id;
   });
 
   it('is on by default', () => {

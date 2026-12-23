@@ -23,9 +23,10 @@ export type PortfolioOpportunity = {
   rateLabel?: 'APR' | 'APY';
 };
 
-const LEND_ETH_PATH = `${LEND_PATH}/markets/eth`;
-const LEND_USDC_JAAA_PATH = `${LEND_PATH}/markets/usdc-jaaa`;
-const LEND_USDC_JTRSY_PATH = `${LEND_PATH}/markets/usdc-jtrsy`;
+const LEND_MARKETS_PATH = `${LEND_PATH}/markets/`;
+const LEND_ETH_PATH = `${LEND_MARKETS_PATH}eth`;
+const LEND_USDC_JAAA_PATH = `${LEND_MARKETS_PATH}usdc-dejaaa`;
+const LEND_USDC_JTRSY_PATH = `${LEND_MARKETS_PATH}usdc-dejtrsy`;
 
 const STABLECOINS_DESCRIPTION = 'DeFi yield on your stablecoins';
 const LEND_STABLECOINS_DESCRIPTION = 'Lend stablecoins with fallback exit';
@@ -139,3 +140,11 @@ export const formatOpportunityRate = (
     return null;
   return `${formatPercent(rate, 'percent')} ${opportunity.rateLabel}`;
 };
+
+/** false for a Lend market the active deployment lacks: its page is a 404 */
+export const isOpportunityMarketAvailable = (
+  { href }: PortfolioOpportunity,
+  lendMarketIds: readonly string[],
+) =>
+  !href.startsWith(LEND_MARKETS_PATH) ||
+  lendMarketIds.includes(href.slice(LEND_MARKETS_PATH.length));

@@ -1,6 +1,10 @@
 import { TOKENS } from 'consts/tokens';
 
-import { formatOpportunityRate, getTokenOpportunities } from '../opportunities';
+import {
+  formatOpportunityRate,
+  getTokenOpportunities,
+  isOpportunityMarketAvailable,
+} from '../opportunities';
 
 const LEND_ETH_PATH = '/lend/markets/eth';
 
@@ -97,8 +101,8 @@ describe('getTokenOpportunities', () => {
       'Lido Savings',
     ]);
     expect(opportunities.map((opportunity) => opportunity.href)).toEqual([
-      '/lend/markets/usdc-jaaa',
-      '/lend/markets/usdc-jtrsy',
+      '/lend/markets/usdc-dejaaa',
+      '/lend/markets/usdc-dejtrsy',
       '/earn/usd/deposit',
       '/savings',
     ]);
@@ -120,6 +124,22 @@ describe('getTokenOpportunities', () => {
     lendAndSavingsOpportunities.forEach((opportunity) => {
       expect(opportunity.rateSource).toBeUndefined();
     });
+  });
+});
+
+describe('isOpportunityMarketAvailable', () => {
+  const [lendJaaa, , earnUsd] = getTokenOpportunities(TOKENS.usdc);
+
+  it('hides a Lend market the deployment lacks', () => {
+    expect(isOpportunityMarketAvailable(lendJaaa, ['eth'])).toBe(false);
+    expect(isOpportunityMarketAvailable(lendJaaa, [])).toBe(false);
+  });
+
+  it('keeps a Lend market of the deployment and every other product', () => {
+    expect(isOpportunityMarketAvailable(lendJaaa, ['eth', 'usdc-dejaaa'])).toBe(
+      true,
+    );
+    expect(isOpportunityMarketAvailable(earnUsd, [])).toBe(true);
   });
 });
 

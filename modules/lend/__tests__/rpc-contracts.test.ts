@@ -9,6 +9,8 @@ describe('getLendContractNames', () => {
     const { core, bundler, markets } = LEND_DEPLOYMENTS.mainnet;
     const [market] = markets;
     invariant(bundler, 'mainnet has a bundler');
+    invariant(market.rateModel.model === 'adaptive', 'an adaptive model');
+    const adaptiveCurveConfig = market.rateModel.config;
     expect(getLendContractNames(mainnet.id, undefined)).toEqual({
       [core]: 'lendCore',
       [bundler.bundler3]: 'lendBundler',
@@ -22,6 +24,8 @@ describe('getLendContractNames', () => {
       [market.guardianSignals]: 'lendGuardianSignals',
       [market.oracle]: 'lendOracle',
       [market.irm]: 'lendIrm',
+      [market.rateModel.implementation]: 'lendAdaptiveCurveIrm',
+      [adaptiveCurveConfig]: 'lendAdaptiveCurveConfig',
     });
   });
 

@@ -52,6 +52,22 @@ export const healthFactorHundredths = (
   debt: bigint,
 ) => (debt === 0n ? undefined : (collateralValue * lltv * 100n) / (debt * WAD));
 
+export type HealthLevel = 'safe' | 'moderate' | 'risky';
+
+/** safe under half of the liquidation LTV, risky from four fifths of it */
+export const getHealthLevel = (
+  debt: bigint | undefined,
+  collateralValue: bigint | undefined,
+  lltv: bigint,
+): HealthLevel | undefined => {
+  if (debt === 0n) return 'safe';
+  if (debt === undefined || collateralValue === undefined) return undefined;
+  const liquidationDebt = collateralValue * lltv;
+  if (debt * WAD * 2n < liquidationDebt) return 'safe';
+  if (debt * WAD * 5n < liquidationDebt * 4n) return 'moderate';
+  return 'risky';
+};
+
 /** the factor of LidoLend.liquidate, with the constants of its ConstantsLib */
 export const liquidationIncentiveFactor = (lltv: bigint) => {
   const cursor = (3n * WAD) / 10n;

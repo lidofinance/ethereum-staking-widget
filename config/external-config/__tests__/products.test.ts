@@ -28,7 +28,13 @@ describe('parseProductsUrlState', () => {
       'portfolio',
       'lend',
     ]);
-    expect(parse('').order).toEqual(['stake', 'earn', 'swap', 'portfolio']);
+    expect(parse('').order).toEqual([
+      'stake',
+      'earn',
+      'swap',
+      'portfolio',
+      'lend',
+    ]);
   });
 
   it('disables a product with `disabled`', () => {
@@ -137,24 +143,21 @@ describe('parseProductsUrlState', () => {
     ).toEqual(['stake']);
   });
 
-  it('keeps stake when only the Lend link is left', () => {
+  it('leaves Lend as the only product', () => {
     expect(
       enabledProducts(
         '?stake=disabled&earn=disabled&swap=disabled&portfolio=disabled',
       ),
-    ).toEqual(['stake', 'lend']);
+    ).toEqual(['lend']);
   });
 
-  it('ignores Lend in `product`, it has no page', () => {
-    expect(enabledProducts('?product=lend')).toEqual([
-      'stake',
+  it('takes Lend in `product` like any other product', () => {
+    expect(enabledProducts('?product=lend')).toEqual(['lend']);
+    expect(enabledProducts('?product=lend&product=earn')).toEqual([
       'earn',
-      'swap',
-      'portfolio',
       'lend',
     ]);
-    expect(enabledProducts('?product=lend&product=earn')).toEqual(['earn']);
-    expect(parse('?product=lend&product=earn').order).toEqual(['earn']);
+    expect(parse('?product=lend&product=earn').order).toEqual(['lend', 'earn']);
   });
 });
 
@@ -266,7 +269,7 @@ describe('getDisabledProducts: lend', () => {
     ).toBe(true);
   });
 
-  it('turns stake back on when only Lend is left', () => {
+  it('keeps stake off while Lend is left', () => {
     expect(
       getDisabledProducts(
         parse(''),
@@ -276,7 +279,7 @@ describe('getDisabledProducts: lend', () => {
         noRuntime,
       ),
     ).toEqual({
-      stake: false,
+      stake: true,
       earn: true,
       swap: true,
       portfolio: true,

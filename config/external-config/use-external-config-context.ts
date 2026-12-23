@@ -8,6 +8,7 @@ import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useEarnRuntimeState } from 'features/earn/shared/hooks/use-earn-state';
+import { getActiveLendDeployment } from 'modules/lend/active-deployment';
 import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 
 import { useFallbackManifestEntry } from './frontend-fallback';
@@ -102,7 +103,8 @@ export const useExternalConfigContext = (
         swap: isLedgerLive || !!config.ipfsMode,
         // Portfolio needs /api routes
         portfolio: isLedgerLive || !!config.ipfsMode,
-        lend: isLedgerLive,
+        // Lend needs /api routes and a deployment on the default chain
+        lend: isLedgerLive || !!config.ipfsMode || !getActiveLendDeployment(),
       },
     );
     const overrideConfig = applyDisabledProducts(cleanConfig, disabledProducts);

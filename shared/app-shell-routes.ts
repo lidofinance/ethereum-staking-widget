@@ -1,5 +1,8 @@
 // App pages without own HTML → the prerendered page served for them
+import { lendAppShellPaths } from '../features/lend/seo';
 import { EARN_VAULT_ACTIONS } from './seo';
+
+const LEND_SHELL = '/lend';
 
 export type AppShellRoute = {
   // `:name` matches one path segment
@@ -25,5 +28,6 @@ export const APP_SHELL_ROUTES: readonly AppShellRoute[] = [
   { pattern: '/settings', shell: '/' },
   { pattern: '/portfolio/activity', shell: '/portfolio' },
   { pattern: '/portfolio/token/:id', shell: '/portfolio' },
+  ...lendAppShellPaths.map((pattern) => ({ pattern, shell: LEND_SHELL })),
   ...earnAppShellRoutes(),
 ];

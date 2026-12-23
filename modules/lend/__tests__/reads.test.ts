@@ -3,6 +3,7 @@ import {
   custom,
   encodeAbiParameters,
   toFunctionSelector,
+  padHex,
   type Hex,
 } from 'viem';
 import invariant from 'tiny-invariant';
@@ -11,11 +12,17 @@ import { LEND_DEPLOYMENTS } from '../deployments';
 import { ORACLE_PRICE_SCALE, WAD } from '../math/units';
 import { readLendMarket } from '../reads/market';
 import { readLendPosition } from '../reads/position';
+import { readLendRateModel } from '../reads/rate-model';
+import { readLendVaultSymbol } from '../reads/vault-symbol';
 
 const ACCOUNT = '0x1111111111111111111111111111111111111111';
 const BLOCK_NUMBER_HEX = '0x2a';
 const BORROW_RATE_VIEW =
   'borrowRateView((address,address,address,address,uint256),(uint128,uint128,uint128,uint128,uint128,uint128))';
+
+const RATE_AT_TARGET = 4_000_000_000n;
+// the adaptive curve at 19.8% utilization: 0.25 + 0.75 * 0.22 of the target rate
+const BORROW_RATE = (RATE_AT_TARGET * 415n) / 1000n;
 
 const encodeWords = (...values: bigint[]) =>
   encodeAbiParameters(
@@ -50,7 +57,7 @@ const createFixture = () => {
   setResponse('isPaused()', encodeWords(0n));
   setResponse('hasBadDebt()', encodeWords(0n));
   setResponse('maxDeposit()', encodeWords(100n));
-  setResponse(BORROW_RATE_VIEW, encodeWords(1_000_000_000n));
+  setResponse(BORROW_RATE_VIEW, encodeWords(BORROW_RATE));
   setResponse('positionOf(address)', encodeControllerPosition());
   setResponse('position(bytes32,address)', encodeWords(0n, 10_000_000n, 100n));
   setResponse('balanceOf(address)', encodeWords(40n));
@@ -70,11 +77,41 @@ const createFixture = () => {
     transport: custom({ request }, { retryCount: 0 }),
   });
 
+  // adaptive model: target 90%, steepness 4, no adaptation, no cap
+  invariant(market.rateModel.model === 'adaptive', 'an adaptive model');
+  setResponse('marketIrm(bytes32)', padHex(market.rateModel.implementation));
+  setResponse('marketCurveConfig(bytes32)', padHex(market.rateModel.config));
+  setResponse('rateAtTarget(bytes32)', encodeWords(RATE_AT_TARGET));
+  setResponse(
+    'getCurveParams()',
+    encodeWords(
+      4n * WAD,
+      0n,
+      (9n * WAD) / 10n,
+      RATE_AT_TARGET,
+      0n,
+      10n * RATE_AT_TARGET,
+      0n,
+    ),
+  );
+
   const readMarket = () => readLendMarket(publicClient, deployment, market);
   const readPosition = async () =>
     readLendPosition(publicClient, deployment, await readMarket(), ACCOUNT);
 
-  return { market, request, setResponse, readMarket, readPosition };
+  const readRateModel = async () =>
+    readLendRateModel(publicClient, await readMarket());
+  const readVaultSymbol = () => readLendVaultSymbol(publicClient, market.vault);
+
+  return {
+    market,
+    request,
+    setResponse,
+    readMarket,
+    readPosition,
+    readRateModel,
+    readVaultSymbol,
+  };
 };
 
 describe('readLendMarket', () => {
@@ -270,5 +307,72 @@ describe('readLendPosition', () => {
     setResponse('positionOf(address)', new Error('timeout'));
 
     await expect(readPosition()).rejects.toThrow();
+  });
+});
+
+describe('readLendRateModel', () => {
+  it('reads the curve whose current point is the market rate', async () => {
+    const { market, readMarket, readRateModel } = createFixture();
+    const snapshot = await readMarket();
+    const rateModel = await readRateModel();
+
+    expect(rateModel).toMatchObject({
+      blockNumber: 42n,
+      model: 'adaptive',
+      implementation: market.rateModel.implementation,
+      utilizationWad: snapshot.utilizationWad,
+      // 90% of the supply of 500 less the borrow of 99
+      borrowToTarget: 351n,
+      capApy: undefined,
+    });
+    expect(rateModel.current.borrowApy).toBe(snapshot.rates?.borrowApy);
+    expect(rateModel.target.utilizationPercent).toBe(90);
+  });
+
+  it('fails when the router points at another model', async () => {
+    const { setResponse, readRateModel } = createFixture();
+    setResponse('marketIrm(bytes32)', padHex(ACCOUNT));
+
+    await expect(readRateModel()).rejects.toThrow('implementation');
+  });
+
+  it('fails when the model uses another configuration', async () => {
+    const { setResponse, readRateModel } = createFixture();
+    setResponse('marketCurveConfig(bytes32)', padHex(ACCOUNT));
+
+    await expect(readRateModel()).rejects.toThrow('configuration');
+  });
+
+  it('fails when the curve does not give the market rate', async () => {
+    const { setResponse, readRateModel } = createFixture();
+    setResponse('rateAtTarget(bytes32)', encodeWords(RATE_AT_TARGET + 1000n));
+
+    await expect(readRateModel()).rejects.toThrow('does not match');
+  });
+
+  it('fails for a market without rates', async () => {
+    const { setResponse, readRateModel } = createFixture();
+    setResponse(BORROW_RATE_VIEW, new Error('timeout'));
+
+    await expect(readRateModel()).rejects.toThrow('no rates');
+  });
+});
+
+describe('readLendVaultSymbol', () => {
+  const encodeString = (text: string) =>
+    encodeAbiParameters([{ type: 'string' }], [text]);
+
+  it('reads the vault token symbol', async () => {
+    const { setResponse, readVaultSymbol } = createFixture();
+    setResponse('symbol()', encodeString('lendWETHwstETH'));
+
+    expect(await readVaultSymbol()).toBe('lendWETHwstETH');
+  });
+
+  it('rejects a symbol that is not a plain token name', async () => {
+    const { setResponse, readVaultSymbol } = createFixture();
+    setResponse('symbol()', encodeString('<b>token</b>'));
+
+    await expect(readVaultSymbol()).rejects.toThrow('Invalid vault symbol');
   });
 });

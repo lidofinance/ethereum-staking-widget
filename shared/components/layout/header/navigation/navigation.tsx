@@ -8,10 +8,10 @@ import {
 } from '@lidofinance/lido-app-ui';
 
 import { useConfig } from 'config';
-import { LEND_URL } from 'consts/external-links';
 import {
   EARN_PATH,
   HOME_PATH,
+  LEND_PATH,
   PORTFOLIO_PATH,
   STAKE_SECTION_PATH,
   SWAP_PATH,
@@ -31,6 +31,7 @@ const ROUTES: PageRoute[] = [
     testId: 'navStake',
   },
   { name: 'Earn', path: EARN_PATH, testId: 'navEarn' },
+  { name: 'Lend', path: LEND_PATH, testId: 'navLend' },
   { name: 'Swap', path: SWAP_PATH, testId: 'navSwap' },
   { name: 'Portfolio', path: PORTFOLIO_PATH, testId: 'navPortfolio' },
 ];
@@ -46,27 +47,17 @@ type NavItem = {
 const useNavItems = () => {
   const pathname = sanitizePath(useRouterPath());
   const { externalConfig } = useConfig();
-  const items: NavItem[] = filterAvailableRoutes(ROUTES, externalConfig).map(
-    (route) => ({
+  const { lend } = externalConfig.products;
+  return filterAvailableRoutes(ROUTES, externalConfig).map(
+    (route): NavItem => ({
       name: route.name,
       href: route.path,
       isActive: isRouteActive(route, pathname),
       testId: route.testId,
+      // the manifest marks Lend as new
+      isNew: route.path === LEND_PATH && lend.showNew,
     }),
   );
-  const { lend } = externalConfig.products;
-  if (!lend.disabled) {
-    // external, right after Earn
-    const earnIndex = items.findIndex((item) => item.href === EARN_PATH);
-    items.splice(earnIndex < 0 ? items.length : earnIndex + 1, 0, {
-      name: 'Lend',
-      href: LEND_URL,
-      isActive: false,
-      testId: 'lendNavLink',
-      isNew: lend.showNew,
-    });
-  }
-  return items;
 };
 
 const NewTag = () => (
