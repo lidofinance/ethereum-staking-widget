@@ -19,9 +19,13 @@ describe('getRewardsHistoryBase', () => {
     });
   });
 
-  it('uses the api route outside IPFS, even with a public backend set', () => {
-    config.rewardsBackendBasePath = BACKEND;
+  it('uses the api route when no public backend is set', () => {
     expect(getRewardsHistoryBase()).toBe('/api/rewards');
+  });
+
+  it('calls the public backend directly when one is set', () => {
+    config.rewardsBackendBasePath = BACKEND;
+    expect(getRewardsHistoryBase()).toBe(BACKEND);
   });
 
   it('calls the backend directly in IPFS mode', () => {

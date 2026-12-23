@@ -101,7 +101,7 @@ Fastify routes in `server/src/routes/`:
 - `/api/metrics` — Prometheus metrics
 - `/api/rpc` — RPC proxy (hides RPC credentials, method allowlist)
 - `/api/config-manifest` — remote config
-- `/api/rewards` — rewards backend proxy
+- `/api/rewards` — rewards backend proxy; the browser uses it when `REWARDS_BACKEND_BASE_PATH` is not set
 - `/api/validation` — address validation
 - `/api/geo` — visitor country availability
 - `/api/portfolio/positions | rewards | transactions` — portfolio data over the P2P Lambda API (`server/src/portfolio/`)
