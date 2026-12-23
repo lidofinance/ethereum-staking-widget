@@ -11,4 +11,5 @@ export const MATOMO_CATEGORY = {
   rewards: 'Ethereum_Rewards_Widget',
   earn: 'Ethereum_Earn_Widget',
   swap: 'Ethereum_Swap_Widget',
+  lendEthMarket: 'Eth_Lend_UI',
 } as const;

@@ -7,6 +7,7 @@ export { getActiveLendDeployment } from './active-deployment';
 export { lendKeys } from './query-keys';
 export * from './indexer';
 export type { LendActivationConfig, LendMarketSnapshot } from './reads/market';
+export { readLendHasBadDebt } from './reads/bad-debt';
 export type { LendPositionSnapshot } from './reads/position';
 export type { LendWalletSnapshot } from './reads/wallet';
 export type { LendRateModelSnapshot } from './reads/rate-model';
