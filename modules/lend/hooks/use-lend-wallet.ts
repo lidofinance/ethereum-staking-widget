@@ -1,16 +1,12 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
-import {
-  BALANCE_READ_META,
-  STRATEGY_EAGER,
-  readFreshPublicQuery,
-} from 'modules/query';
+import { BALANCE_READ_META, STRATEGY_EAGER } from 'modules/query';
 import { useDappStatus } from 'modules/web3';
 
 import { lendKeys } from '../query-keys';
 import { readLendWallet } from '../reads/wallet';
 import {
-  publicLendMarketQuery,
+  readShownLendMarket,
   useLendMarketReadArgs,
   type LendMarketReadArgs,
 } from './use-lend-market';
@@ -36,12 +32,16 @@ export const walletLendWalletQueryOptions = (
     queryFn:
       readArgs && account
         ? async ({ client: queryClient }) => {
-            // a read after a transaction must not take the block before it
-            const { blockNumber } = await readFreshPublicQuery(
+            const { blockNumber } = await readShownLendMarket(
               queryClient,
-              publicLendMarketQuery(readArgs),
+              readArgs,
             );
-            return readLendWallet({ ...readArgs, account, blockNumber });
+            return readLendWallet({
+              publicClient: readArgs.publicClient,
+              market: readArgs.market,
+              account,
+              blockNumber,
+            });
           }
         : skipToken,
   });

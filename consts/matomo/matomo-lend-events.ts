@@ -8,6 +8,21 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Click ”Lend” in hero card',
     'eth_lend_lend',
   ],
+  lendEthHeroWithdraw: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click “Withdraw” in hero card',
+    'eth_lend_withdraw',
+  ],
+  lendEthWithdrawalStart: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click on “Withdraw” (Manage position popup)',
+    'eth_lend_withdrawal_start',
+  ],
+  lendEthWithdrawalFinish: [
+    MATOMO_CATEGORY.lendEthMarket,
+    '“Withdraw submitted” popup',
+    'eth_lend_withdrawal_finish',
+  ],
   lendEthLendingStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click on “Lend” button (Manage position popup)',

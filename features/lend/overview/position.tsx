@@ -11,10 +11,12 @@ import type { LendMarketId } from '../routing/pages';
 type PositionProps = {
   marketId: LendMarketId;
   snapshot: LendMarketSnapshot;
+  /** opens the withdraw form of the lender */
+  onWithdraw?: () => void;
 };
 
 /** the connected account's deposit and loan; nothing for an account without them */
-export const Position = ({ marketId, snapshot }: PositionProps) => {
+export const Position = ({ marketId, snapshot, onWithdraw }: PositionProps) => {
   const { isDappActive } = useDappStatus();
   const {
     data: position,
@@ -38,7 +40,12 @@ export const Position = ({ marketId, snapshot }: PositionProps) => {
   return (
     <>
       {isLender && (
-        <Lender marketId={marketId} snapshot={snapshot} position={position} />
+        <Lender
+          marketId={marketId}
+          snapshot={snapshot}
+          position={position}
+          onWithdraw={onWithdraw}
+        />
       )}
       {isBorrower && (
         <Borrower marketId={marketId} snapshot={snapshot} position={position} />

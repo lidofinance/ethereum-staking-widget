@@ -88,6 +88,33 @@ describe('lendDepositFormResolver', () => {
     expect((await errorOf({}, { maxDeposit: ETHER })).amount).toBeUndefined();
   });
 
+  it('names the supply cap, not the balance, for an amount over both', async () => {
+    expect(
+      (
+        await errorOf(
+          { amount: 20n * ETHER },
+          { maxDeposit: 15n * ETHER, etherBalance: 10n * ETHER },
+        )
+      ).amount,
+    ).toBe(SUPPLY_CAP_REACHED);
+  });
+
+  it('blocks when the balance of the chosen token is not read', async () => {
+    expect(
+      (await errorOf({}, { etherBalance: undefined })).amount,
+    ).toBeDefined();
+    expect(
+      (await errorOf({ token: 'WETH' }, { loanTokenBalance: undefined }))
+        .amount,
+    ).toBeDefined();
+  });
+
+  it('takes a token amount when only the ETH balance is not read', async () => {
+    expect(
+      (await errorOf({ token: 'WETH' }, { etherBalance: undefined })).amount,
+    ).toBeUndefined();
+  });
+
   it('does not block on a room that is not read', async () => {
     expect(
       (await errorOf({}, { maxDeposit: undefined })).amount,

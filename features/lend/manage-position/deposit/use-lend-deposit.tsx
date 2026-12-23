@@ -6,16 +6,16 @@ import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
   buildLendDeposit,
   buildLendDepositNative,
-  lendKeys,
-  readLendHasBadDebt,
+  publicLendMarketQuery,
   useSendLendPlan,
   type LendMarketReadArgs,
   type SendLendPlanArgs,
 } from 'modules/lend';
+import { readFreshPublicQuery } from 'modules/query';
 import { TxWouldRevertError, useDappStatus } from 'modules/web3';
 import { TxAmount } from 'shared/transaction-stage-modal';
 
-import { getLendDepositTokens } from './deposit-tokens';
+import { getLendLoanTokens } from '../loan-tokens';
 
 import type { LendDepositFormValidatedValues } from './types';
 
@@ -46,10 +46,10 @@ export const useLendDeposit = ({
       isBadDebtAccepted,
     }: LendDepositFormValidatedValues) => {
       invariant(readArgs && address, 'needs a market and a connected wallet');
-      const { publicClient, deployment, market } = readArgs;
+      const { deployment, market } = readArgs;
       const { bundler } = deployment;
       invariant(
-        getLendDepositTokens(market, bundler).includes(token),
+        getLendLoanTokens(market, bundler).includes(token),
         'the market does not take this token',
       );
 
@@ -78,14 +78,12 @@ export const useLendDeposit = ({
       // accepted it goes back to the form, which then shows the warning.
       const checkBeforeSubmit = async () => {
         if (isBadDebtAccepted) return;
-        if (!(await readLendHasBadDebt(publicClient, market))) return;
-        void queryClient.invalidateQueries({
-          queryKey: lendKeys.market({
-            chainId: deployment.chainId,
-            marketId: market.marketId,
-          }),
-        });
-        throw new TxWouldRevertError(BAD_DEBT_APPEARED);
+        // the fresh read also updates the form
+        const { hasBadDebt } = await readFreshPublicQuery(
+          queryClient,
+          publicLendMarketQuery(readArgs),
+        );
+        if (hasBadDebt) throw new TxWouldRevertError(BAD_DEBT_APPEARED);
       };
 
       const { isSuccess } = await sendLendPlan({

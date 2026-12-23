@@ -1,8 +1,6 @@
-import { useMemo, type PropsWithChildren } from 'react';
-import { useController, useFormContext, useFormState } from 'react-hook-form';
+import { useController, useFormContext } from 'react-hook-form';
 
-import { config } from 'config';
-import { TOKEN_SYMBOLS, type Token } from 'consts/tokens';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
   useLendMarket,
   useLendMarketReadArgs,
@@ -10,23 +8,20 @@ import {
 } from 'modules/lend';
 import { BALANCE_PADDING, useAA, useDappStatus } from 'modules/web3';
 import { AmountCard } from 'shared/components/amount-card';
-import {
-  TokenSelector,
-  type TokenSelectorOption,
-} from 'shared/components/token-selector';
 import { useTokenMaxAmount } from 'shared/hooks/use-token-max-amount';
-import { asToken } from 'utils/as-token';
 
 import { useLoanUsdAmount } from '../../hooks/use-loan-usd-amount';
+import { LoanTokenSelect } from '../loan-token-select';
 import { getLendDepositGasLimit } from './deposit-gas-limit';
 
+import type { PropsWithChildren } from 'react';
 import type { LendMarketId } from '../../routing/pages';
-import type { LendDepositToken } from './deposit-tokens';
+import type { LendLoanToken } from '../loan-tokens';
 import type { LendDepositFormValues } from './types';
 
 type LendDepositInputProps = PropsWithChildren<{
   marketId: LendMarketId;
-  tokens: readonly LendDepositToken[];
+  tokens: readonly LendLoanToken[];
 }>;
 
 /** the amount and the token to lend; `children` are the rows under the input */
@@ -35,11 +30,9 @@ export const LendDepositInput = ({
   tokens,
   children,
 }: LendDepositInputProps) => {
-  const { control, setValue, clearErrors } =
-    useFormContext<LendDepositFormValues>();
+  const { control } = useFormContext<LendDepositFormValues>();
   const { field: tokenField } = useController({ control, name: 'token' });
   const { field: amountField } = useController({ control, name: 'amount' });
-  const { disabled, isSubmitting } = useFormState({ control });
   const token = tokenField.value;
   const isNative = token === TOKEN_SYMBOLS.eth;
 
@@ -67,16 +60,6 @@ export const LendDepositInput = ({
     isLoading: isNative && isAALoading,
   });
 
-  const options = useMemo(
-    () =>
-      tokens.map((symbol): TokenSelectorOption => ({
-        token: asToken(symbol),
-        tokenLabel: symbol,
-        chainId: config.defaultChain,
-      })),
-    [tokens],
-  );
-
   return (
     <AmountCard
       control={control}
@@ -89,22 +72,7 @@ export const LendDepositInput = ({
       amountInUsd={amountField.value ? usdAmount : 0}
       isUsdLoading={!!amountField.value && isUsdLoading}
       inputTestId="lend-deposit-input"
-      tokenSelector={
-        <TokenSelector
-          value={{ token: asToken(token), chainId: config.defaultChain }}
-          options={options}
-          label="Available tokens"
-          // keep the values of a pending transaction on screen
-          disabled={disabled || isSubmitting}
-          onChange={(next) => {
-            const nextToken = TOKEN_SYMBOLS[next.token as Token];
-            if (!tokens.some((symbol) => symbol === nextToken)) return;
-            setValue('token', nextToken as LendDepositToken);
-            setValue('amount', null);
-            clearErrors('amount');
-          }}
-        />
-      }
+      tokenSelector={<LoanTokenSelect tokens={tokens} />}
     >
       {children}
     </AmountCard>
