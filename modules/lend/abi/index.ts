@@ -8,3 +8,4 @@ export * from './irm';
 export * from './bundler';
 export * from './general-adapter';
 export * from './vault-adapter';
+export * from './errors';

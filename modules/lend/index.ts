@@ -2,6 +2,7 @@ export * from './abi';
 export * from './deployments';
 export * from './hooks';
 export * from './math';
+export * from './tx';
 export { getActiveLendDeployment } from './active-deployment';
 export { lendKeys } from './query-keys';
 export * from './indexer';
