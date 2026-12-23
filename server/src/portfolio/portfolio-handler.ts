@@ -21,7 +21,6 @@ import {
 import { LambdaHttpError, type LambdaClient } from './lambda-client.js';
 import { fetchPositions, type PositionsResult } from './positions.js';
 import { fetchLidoRewards } from './rewards.js';
-import type { StethRewardsFetcher } from './steth-rewards.js';
 import { fetchTransactions, isValidCursor } from './transactions.js';
 import { UpstreamUnavailableError, isQuotaError } from './upstream-guard.js';
 import type {
@@ -91,16 +90,10 @@ const getTransactionsKey = (address: string, cursor?: string | null) =>
 
 // LRU fetch() joins concurrent requests for one address into one upstream call
 // history and rewards have their own clients, so their own upstream budgets
-export type PortfolioServiceOptions = {
-  // stETH rewards from the rewards backend; without it they come upstream
-  fetchStethRewards?: StethRewardsFetcher;
-};
-
 export const createPortfolioService = (
   client: LambdaClient,
   historyClient: LambdaClient = client,
   rewardsClient: LambdaClient = client,
-  { fetchStethRewards }: PortfolioServiceOptions = {},
 ): PortfolioService => {
   const recentFailures = new LRUCache<string, true>({
     max: CACHE_MAX_ENTRIES,
@@ -183,13 +176,6 @@ export const createPortfolioService = (
         rewardsClient,
         address,
         tokens,
-        Date.now(),
-        {
-          fetchStethRewards,
-          hasSavedRewards: snapshots.has(
-            `${REWARDS_SNAPSHOT_SCOPE}:${address}`,
-          ),
-        },
       );
       // a wallet that just staked should not wait hours for its rewards
       if (lidoRewards.length === 0) options.ttl = POSITIONS_TTL_MS;

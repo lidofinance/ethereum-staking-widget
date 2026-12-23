@@ -2,10 +2,6 @@ import { z } from 'zod';
 
 import type { LambdaClient } from './lambda-client.js';
 import type { PortfolioTokenWithPnl } from './positions.js';
-import {
-  STETH_MAINNET_ADDRESS,
-  type StethRewardsFetcher,
-} from './steth-rewards.js';
 import type { PortfolioTokenRewards } from './types.js';
 
 const PNL_CHAIN = 'ethereum';
@@ -89,27 +85,14 @@ export const parsePnlResponse = (
   });
 };
 
-// the stETH source failed and an earlier answer can be shown instead
-export class StethRewardsUnavailableError extends Error {
-  constructor() {
-    super('stETH rewards are unavailable');
-  }
-}
-
-export type LidoRewardsOptions = {
-  // stETH rewards come from here; without it every token goes upstream
-  fetchStethRewards?: StethRewardsFetcher;
-  // an earlier answer for this address is kept, so a failure can fall on it
-  hasSavedRewards?: boolean;
-};
-
 // one upstream call covers every token, so it is skipped only with no tokens
-const fetchUpstreamRewards = async (
+export const fetchLidoRewards = async (
   client: LambdaClient,
   address: string,
-  lidoTokens: PortfolioTokenWithPnl[],
-  currentTime: number,
+  tokens: PortfolioTokenWithPnl[],
+  currentTime = Date.now(),
 ): Promise<PortfolioTokenRewards[]> => {
+  const lidoTokens = tokens.filter((token) => token.isLido && token.pnl);
   if (lidoTokens.length === 0) return [];
 
   const responseBody = await client.post(
@@ -128,38 +111,4 @@ const fetchUpstreamRewards = async (
     PNL_TIMEOUT_MS,
   );
   return parsePnlResponse(responseBody, lidoTokens);
-};
-
-export const fetchLidoRewards = async (
-  client: LambdaClient,
-  address: string,
-  tokens: PortfolioTokenWithPnl[],
-  currentTime = Date.now(),
-  { fetchStethRewards, hasSavedRewards = false }: LidoRewardsOptions = {},
-): Promise<PortfolioTokenRewards[]> => {
-  const lidoTokens = tokens.filter((token) => token.isLido && token.pnl);
-  const stethToken = fetchStethRewards
-    ? lidoTokens.find((token) => token.address === STETH_MAINNET_ADDRESS)
-    : undefined;
-  if (!fetchStethRewards || !stethToken) {
-    return fetchUpstreamRewards(client, address, lidoTokens, currentTime);
-  }
-
-  let stethRewards: PortfolioTokenRewards;
-  try {
-    stethRewards = await fetchStethRewards(address);
-  } catch {
-    // the two sources count differently, so a kept answer is shown first
-    if (hasSavedRewards) throw new StethRewardsUnavailableError();
-    return fetchUpstreamRewards(client, address, lidoTokens, currentTime);
-  }
-
-  const otherLidoTokens = lidoTokens.filter((token) => token !== stethToken);
-  const otherRewards = await fetchUpstreamRewards(
-    client,
-    address,
-    otherLidoTokens,
-    currentTime,
-  );
-  return [stethRewards, ...otherRewards];
 };
