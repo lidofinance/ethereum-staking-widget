@@ -14,16 +14,23 @@ import {
 } from 'features/staking';
 import { IPFSInfoBox } from 'features/ipfs';
 
+import { PageLoadError, RouteErrorBoundary } from './route-error-boundary';
 import RouterLayout from './router-layout';
 import { hasTrailingSlash, stripTrailingSlashLoader } from './trailing-slash';
 
 import type { ComponentType } from 'react';
 
-// a lazy chunk per page; the stake card is the landing page, it stays in the entry chunk
+// A lazy chunk per page; the stake card is the landing page, it stays in the
+// entry chunk. A chunk that does not load becomes a page of its own: the
+// router shows no error boundary for a route whose `lazy` never resolved.
 const lazyRoute =
-  (load: () => Promise<{ default: ComponentType }>) => async () => ({
-    Component: (await load()).default,
-  });
+  (load: () => Promise<{ default: ComponentType }>) => async () => {
+    try {
+      return { Component: (await load()).default };
+    } catch (error) {
+      return { Component: () => <PageLoadError error={error} /> };
+    }
+  };
 
 // IPFS gateways serve static files under a path prefix with no rewrite to
 // index.html, so the route lives in the URL fragment there
@@ -71,6 +78,8 @@ export const router = createRouter([
       defaultShouldRevalidate || hasTrailingSlash(nextUrl.pathname),
     // the served body is empty until the app mounts (head-only prerender)
     HydrateFallback: () => null,
+    // for an error outside a page, e.g. in the layout loader
+    ErrorBoundary: RouteErrorBoundary,
     children: [
       stakingRoute,
       ...legacyRoutes,
