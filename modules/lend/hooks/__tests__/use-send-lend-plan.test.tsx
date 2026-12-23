@@ -21,6 +21,9 @@ const state = vi.hoisted(() => ({
   walletAccount: '0x0000000000000000000000000000000000000001',
   allowance: 0n,
   callError: undefined as Error | undefined,
+  // how many dry runs fail before they pass; none when undefined
+  failingCalls: undefined as number | undefined,
+  callCount: 0,
   sent: [] as { to: string; value: bigint; gas?: bigint }[],
   batches: [] as { to: string }[][],
   toast: vi.fn(),
@@ -37,7 +40,11 @@ vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
   const publicClient = {
     readContract: async () => state.allowance,
     call: async () => {
-      if (state.callError) throw state.callError;
+      state.callCount += 1;
+      const isOverFailures =
+        state.failingCalls !== undefined &&
+        state.callCount > state.failingCalls;
+      if (state.callError && !isOverFailures) throw state.callError;
       return { data: '0x' };
     },
     estimateGas: async () => 100_000n,
@@ -139,6 +146,8 @@ beforeEach(() => {
     walletAccount: ACCOUNT,
     allowance: 0n,
     callError: undefined,
+    failingCalls: undefined,
+    callCount: 0,
     sent: [],
     batches: [],
   });
@@ -202,6 +211,49 @@ describe('useSendLendPlan', () => {
 
     expect(isSuccess).toBe(false);
     expect(state.sent).toEqual([]);
+  });
+
+  it('checks a revert once more after a step of the flow was sent', async () => {
+    vi.useFakeTimers();
+    // the node still answers from the block before the approval
+    state.callError = new ExecutionRevertedError({});
+    state.failingCalls = 1;
+    const sending = send();
+    await vi.advanceTimersByTimeAsync(5000);
+    const { isSuccess } = await sending;
+    vi.useRealTimers();
+
+    expect(isSuccess).toBe(true);
+    expect(state.sent.map(({ to }) => to)).toEqual([TOKEN, VAULT]);
+    expect(state.callCount).toBe(2);
+  });
+
+  it('does not wait for a second check when no step was sent', async () => {
+    state.allowance = 5n;
+    state.callError = new ExecutionRevertedError({});
+    await send();
+
+    expect(state.callCount).toBe(1);
+  });
+
+  it('builds the plan inside the run and shows a failure to build it', async () => {
+    const { isSuccess } = await send({
+      plan: async () => {
+        throw new Error('the read failed');
+      },
+    });
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+    expect(state.toast).toHaveBeenCalled();
+  });
+
+  it('sends a plan that is built by a function', async () => {
+    state.allowance = 5n;
+    const { isSuccess } = await send({ plan: async () => plan });
+
+    expect(isSuccess).toBe(true);
+    expect(state.sent.map(({ to }) => to)).toEqual([VAULT]);
   });
 
   it('runs the check of the flow for a batch with an approval', async () => {

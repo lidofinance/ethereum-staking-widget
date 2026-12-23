@@ -32,34 +32,35 @@ export const LIQUIDITY_LIMITED = 'Not enough liquidity in the market';
 
 const { eth, weth, usdc } = TOKEN_SYMBOLS;
 
-// the gas of a withdrawal is paid in ETH, whatever the token of the payout
+// A withdrawal needs ETH for its gas, whatever the token of the payout.
+// An unpriced transaction or an unread balance is not checked: the wallet
+// prices the transaction again.
 const coversGas = (
   { etherBalance, getGasCost, isSmartAccount }: LendWithdrawFormData,
   { token }: Pick<LendWithdrawFormValidatedValues, 'token'>,
 ): AmountCheck => {
-  // an unpriced transaction is not checked: the wallet prices it again
   const gasCost = getGasCost(token) ?? 0n;
   return (schema) =>
     schema.refine(
-      () => isSmartAccount || gasCost <= etherBalance,
+      () =>
+        isSmartAccount || etherBalance === undefined || gasCost <= etherBalance,
       generalErrorTexts.form.insufficientGas(gasCost),
     );
 };
 
+type KnownLimits = { supplyAssets: bigint; maxAssets: bigint };
+
 /** the checks of an amount, in the order their errors matter */
-export const getLendWithdrawAmountChecks = (
+const getLendWithdrawAmountChecks = (
   data: LendWithdrawFormData,
+  { supplyAssets, maxAssets }: KnownLimits,
   values: Pick<LendWithdrawFormValidatedValues, 'token'>,
-): AmountCheck[] => {
-  const { supplyAssets = 0n } = data;
-  const { maxAssets = supplyAssets } = getLendWithdrawLimit(data);
-  return [
-    validAmount(values.token),
-    atMost(supplyAssets, INSUFFICIENT_DEPOSIT),
-    atMost(maxAssets, LIQUIDITY_LIMITED),
-    coversGas(data, values),
-  ];
-};
+): AmountCheck[] => [
+  validAmount(values.token),
+  atMost(supplyAssets, INSUFFICIENT_DEPOSIT),
+  atMost(maxAssets, LIQUIDITY_LIMITED),
+  coversGas(data, values),
+];
 
 export const lendWithdrawFormResolver = buildFormValidationResolver<
   LendWithdrawFormValues,
@@ -81,11 +82,19 @@ export const lendWithdrawFormResolver = buildFormValidationResolver<
       console.warn(`[${FORM_NAME}] form data read failed`, error);
       return dataUnavailableResult(FORM_NAME, 'amount');
     }
-    // without the deposit in assets no amount can be checked
-    if (data.supplyAssets === undefined)
+    // without the deposit and the limit no amount can be checked
+    const { supplyAssets } = data;
+    const { maxAssets } = getLendWithdrawLimit(data);
+    if (supplyAssets === undefined || maxAssets === undefined)
       return dataUnavailableResult(FORM_NAME, 'amount');
     parseOrThrow(
-      amountSchema(...getLendWithdrawAmountChecks(data, validated)),
+      amountSchema(
+        ...getLendWithdrawAmountChecks(
+          data,
+          { supplyAssets, maxAssets },
+          validated,
+        ),
+      ),
       validated.amount,
     );
   },

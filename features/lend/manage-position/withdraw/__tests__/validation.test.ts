@@ -79,6 +79,21 @@ describe('lendWithdrawFormResolver', () => {
     ).toBeUndefined();
   });
 
+  it('does not check the gas against an ETH balance that is not read', async () => {
+    expect(
+      await amountErrorOf({}, { etherBalance: undefined }),
+    ).toBeUndefined();
+  });
+
+  it('blocks with bad debt until the vault limits are read', async () => {
+    const unread = { maxWithdraw: undefined, maxRedeem: undefined };
+
+    expect(await amountErrorOf({}, unread)).toBeUndefined();
+    expect(
+      (await resolve({}, { ...unread, hasBadDebt: true })).errors.amount,
+    ).toBeDefined();
+  });
+
   it('blocks when the deposit is not read', async () => {
     expect(await amountErrorOf({}, { supplyAssets: undefined })).toBeDefined();
   });

@@ -76,7 +76,9 @@ const WithdrawNotices = ({ marketId }: MarketIdProps) => {
 
 /** the deposit of the lender before and after the amount */
 const WithdrawRows = ({ marketId }: MarketIdProps) => {
-  const amount = useWatch<LendWithdrawFormValues, 'amount'>({ name: 'amount' });
+  const [amount, token] = useWatch<LendWithdrawFormValues, ['amount', 'token']>(
+    { name: ['amount', 'token'] },
+  );
   const readArgs = useLendMarketReadArgs(marketId);
   const { limits } = useShownWithdrawLimit(marketId);
   const { isDappActive } = useDappStatus();
@@ -90,7 +92,7 @@ const WithdrawRows = ({ marketId }: MarketIdProps) => {
 
   return (
     <DepositBalanceRow
-      marketId={marketId}
+      token={token}
       depositNow={depositNow}
       depositAfter={depositAfter}
       decimals={readArgs?.market.loanDecimals}
@@ -99,44 +101,51 @@ const WithdrawRows = ({ marketId }: MarketIdProps) => {
   );
 };
 
-const LendWithdrawFormBody = ({
-  marketId,
-  onSubmittingChange,
-}: LendWithdrawFormProps) => {
+/** the amount and the token of the payout, with the rows under the input */
+const LendWithdrawInput = ({ marketId }: MarketIdProps) => {
   const { control } = useFormContext<LendWithdrawFormValues>();
   const [amount, token] = useWatch({ control, name: ['amount', 'token'] });
-  const { isSubmitting } = useFormState({ control });
-  useEffect(() => {
-    onSubmittingChange?.(isSubmitting);
-  }, [isSubmitting, onSubmittingChange]);
-
   const tokens = useLendLoanTokens(marketId);
   const readArgs = useLendMarketReadArgs(marketId);
   const { isWalletConnected } = useDappStatus();
-  const { maxAssets, isPositionLoading } = useShownWithdrawLimit(marketId);
+  const { maxAssets, isLoading } = useShownWithdrawLimit(marketId);
   const { usdAmount, isLoading: isUsdLoading } = useLoanUsdAmount(
     marketId,
     amount ?? undefined,
   );
 
   return (
+    <AmountCard
+      control={control}
+      name="amount"
+      label="Withdraw"
+      symbol={token}
+      decimals={readArgs?.market.loanDecimals}
+      maxAmount={isWalletConnected ? maxAssets : undefined}
+      isMaxLoading={isWalletConnected && isLoading}
+      amountInUsd={amount ? usdAmount : 0}
+      isUsdLoading={!!amount && isUsdLoading}
+      inputTestId="lend-withdraw-input"
+      tokenSelector={<LoanTokenSelect tokens={tokens} />}
+    >
+      <WithdrawRows marketId={marketId} />
+    </AmountCard>
+  );
+};
+
+const LendWithdrawFormBody = ({
+  marketId,
+  onSubmittingChange,
+}: LendWithdrawFormProps) => {
+  const { isSubmitting } = useFormState<LendWithdrawFormValues>();
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
+
+  return (
     <FormController data-testid="lend-withdraw-form">
       <Stack gap={16}>
-        <AmountCard
-          control={control}
-          name="amount"
-          label="Withdraw"
-          symbol={token}
-          decimals={readArgs?.market.loanDecimals}
-          maxAmount={isWalletConnected ? maxAssets : undefined}
-          isMaxLoading={isWalletConnected && isPositionLoading}
-          amountInUsd={amount ? usdAmount : 0}
-          isUsdLoading={!!amount && isUsdLoading}
-          inputTestId="lend-withdraw-input"
-          tokenSelector={<LoanTokenSelect tokens={tokens} />}
-        >
-          <WithdrawRows marketId={marketId} />
-        </AmountCard>
+        <LendWithdrawInput marketId={marketId} />
         <WithdrawNotices marketId={marketId} />
         <FormSubmitButton<LendWithdrawFormValues>
           errorFields={['amount']}

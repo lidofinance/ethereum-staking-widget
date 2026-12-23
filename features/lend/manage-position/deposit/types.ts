@@ -14,8 +14,9 @@ export type LendDepositFormValidatedValues = LendDepositFormValues & {
 /** what the checks of the form read */
 export type LendDepositFormData = {
   chainId: number;
-  etherBalance: bigint;
-  loanTokenBalance: bigint;
+  /** undefined when the balance is not read */
+  etherBalance: bigint | undefined;
+  loanTokenBalance: bigint | undefined;
   /** the most the vault accepts now; undefined when it is not read */
   maxDeposit: bigint | undefined;
   hasBadDebt: boolean | undefined;

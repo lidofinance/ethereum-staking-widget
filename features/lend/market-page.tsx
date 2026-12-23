@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Button, MessageBox, Stack } from '@lidofinance/lido-app-ui';
 
@@ -13,9 +13,9 @@ import { trackMatomoEvent } from 'utils/track-matomo-event';
 import { LendGeoNotice } from './components/lend-geo-notice';
 import { LoadError } from './components/load-status';
 import { RatesDisclaimer } from './components/rates-disclaimer';
-import { LEND_MARKET_CONTENT } from './consts';
+import { LEND_MARKET_CONTENT, isLendMarketTracked } from './consts';
 import { useLendGeoNoticeState } from './hooks/use-lend-geo-notice-state';
-import { ManagePositionModal, type ManagePositionTab } from './manage-position';
+
 import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
@@ -27,9 +27,12 @@ import { Transactions } from './transactions/transactions';
 
 import lendStyles from './lend.module.css';
 
+import type { ManagePositionTab } from './manage-position';
 import type { LendMarketId } from './routing/pages';
 
 type MarketPageProps = { marketId: LendMarketId };
+
+const ManagePositionModal = lazy(() => import('./manage-position'));
 
 const HERO_EVENTS = {
   lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
@@ -61,9 +64,11 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
 
   const [managePositionTab, setManagePositionTab] =
     useState<ManagePositionTab>();
+  // the forms are a chunk of their own, loaded on the first open
+  const [hasOpenedManagePosition, setHasOpenedManagePosition] = useState(false);
   const openManagePosition = (tab: ManagePositionTab) => {
-    // the tracking plan has events for the ETH market only
-    if (marketId === 'eth') trackMatomoEvent(HERO_EVENTS[tab]);
+    if (isLendMarketTracked(marketId)) trackMatomoEvent(HERO_EVENTS[tab]);
+    setHasOpenedManagePosition(true);
     setManagePositionTab(tab);
   };
   // the region check closes new deposits; a withdrawal stays open
@@ -149,13 +154,17 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
         </Stack>
       )}
       <RatesDisclaimer />
-      <ManagePositionModal
-        marketId={marketId}
-        tab={managePositionTab}
-        onTabChange={setManagePositionTab}
-        isLendAvailable={isLendAvailable}
-        onClose={() => setManagePositionTab(undefined)}
-      />
+      {hasOpenedManagePosition && (
+        <Suspense fallback={null}>
+          <ManagePositionModal
+            marketId={marketId}
+            tab={managePositionTab}
+            onTabChange={setManagePositionTab}
+            isLendAvailable={isLendAvailable}
+            onClose={() => setManagePositionTab(undefined)}
+          />
+        </Suspense>
+      )}
     </Stack>
   );
 };

@@ -14,7 +14,9 @@ type LendDepositRowsProps = { marketId: LendMarketId };
 
 /** the rate and the deposit of the lender before and after the amount */
 export const LendDepositRows = ({ marketId }: LendDepositRowsProps) => {
-  const amount = useWatch<LendDepositFormValues, 'amount'>({ name: 'amount' });
+  const [amount, token] = useWatch<LendDepositFormValues, ['amount', 'token']>({
+    name: ['amount', 'token'],
+  });
   const { data: snapshot } = useLendMarket(marketId);
   const { data: position } = useLendPosition(marketId);
   const decimals = snapshot?.market.loanDecimals;
@@ -33,7 +35,7 @@ export const LendDepositRows = ({ marketId }: LendDepositRowsProps) => {
         dataTestId={{ root: 'lend-deposit-apy' }}
       />
       <DepositBalanceRow
-        marketId={marketId}
+        token={token}
         depositNow={depositNow}
         depositAfter={depositAfter}
         decimals={decimals}

@@ -1,16 +1,12 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
-import {
-  BALANCE_READ_META,
-  STRATEGY_EAGER,
-  readPublicQuery,
-} from 'modules/query';
+import { BALANCE_READ_META, STRATEGY_EAGER } from 'modules/query';
 import { useDappStatus } from 'modules/web3';
 
 import { lendKeys } from '../query-keys';
 import { readLendWallet } from '../reads/wallet';
 import {
-  publicLendMarketQuery,
+  readShownLendMarket,
   useLendMarketReadArgs,
   type LendMarketReadArgs,
 } from './use-lend-market';
@@ -36,14 +32,16 @@ export const walletLendWalletQueryOptions = (
     queryFn:
       readArgs && account
         ? async ({ client: queryClient }) => {
-            // The market cache gives the block, so the polls of the page
-            // share one market read. A Lend transaction marks the market
-            // stale, and this then reads it again.
-            const { blockNumber } = await readPublicQuery(
+            const { blockNumber } = await readShownLendMarket(
               queryClient,
-              publicLendMarketQuery(readArgs),
+              readArgs,
             );
-            return readLendWallet({ ...readArgs, account, blockNumber });
+            return readLendWallet({
+              publicClient: readArgs.publicClient,
+              market: readArgs.market,
+              account,
+              blockNumber,
+            });
           }
         : skipToken,
   });

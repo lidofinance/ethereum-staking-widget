@@ -2,13 +2,11 @@ import { DataListRow } from '@lidofinance/lido-app-ui';
 
 import { FormatToken } from 'shared/formatters';
 
-import { LEND_MARKET_CONTENT } from '../consts';
 import { LEND_DATA_UNAVAILABLE } from '../utils/format';
 
-import type { LendMarketId } from '../routing/pages';
-
 type DepositBalanceRowProps = {
-  marketId: LendMarketId;
+  /** the token of the form: the deposit is shown in it */
+  token: string;
   /** the deposit of the lender now; undefined until it is read */
   depositNow: bigint | undefined;
   /** the deposit after the amount of the form; none without an amount */
@@ -19,14 +17,14 @@ type DepositBalanceRowProps = {
 
 /** the deposit of the lender before and after the amount of a form */
 export const DepositBalanceRow = ({
-  marketId,
+  token,
   depositNow,
   depositAfter,
   decimals,
   testId,
 }: DepositBalanceRowProps) => (
   <DataListRow
-    label={`Deposit (${LEND_MARKET_CONTENT[marketId].loanSymbol})`}
+    label={`Deposit (${token})`}
     dataTestId={{ root: testId }}
     value={
       <>

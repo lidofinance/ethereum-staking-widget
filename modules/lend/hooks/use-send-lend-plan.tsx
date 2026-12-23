@@ -29,6 +29,9 @@ import type { Address, WalletClient } from 'viem';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import type { LendTokenApproval, LendTxPlan } from '../tx/actions';
 
+// how long a node may need to serve the block of a step it has confirmed
+const RECHECK_AFTER_STEP_MS = 2000;
+
 const APPROVED_NOT_SENT =
   'Your tokens were approved, but the transaction was not sent. Retry to send it.';
 const AUTHORIZED_NOT_SENT =
@@ -115,16 +118,28 @@ export const useSendLendPlan = () => {
           const plan =
             typeof planSource === 'function' ? await planSource() : planSource;
 
-          // Stops the flow before the wallet when the call would revert. With
-          // steps still to send the call cannot pass yet, so it is not run.
-          const checkCall = async () => {
-            await checkBeforeSubmit?.();
-            const revertMessage = await findLendCallRevertMessage({
+          const findCallRevert = () =>
+            findLendCallRevertMessage({
               publicClient,
               account,
               call: plan.call,
               tokenSymbol,
             });
+
+          // Stops the flow before the wallet when the call would revert. With
+          // steps still to send the call cannot pass yet, so it is not run.
+          // Right after a step of this flow the node can still answer from
+          // the block before it, so a revert is then checked once more.
+          let hasSentStep = false;
+          const checkCall = async () => {
+            await checkBeforeSubmit?.();
+            let revertMessage = await findCallRevert();
+            if (revertMessage && hasSentStep) {
+              await new Promise((resolve) =>
+                setTimeout(resolve, RECHECK_AFTER_STEP_MS),
+              );
+              revertMessage = await findCallRevert();
+            }
             if (revertMessage) throw new TxWouldRevertError(revertMessage);
           };
 
@@ -170,7 +185,7 @@ export const useSendLendPlan = () => {
             refetchScope: LEND_TX_REFETCH_SCOPE,
             transaction: { kind, label: action },
             prepare: async () => {
-              // before any approval is paid for
+              // before any approval is sent
               await checkBeforeSubmit?.();
               return readLendPlanPrerequisites({ publicClient, account, plan });
             },
@@ -212,6 +227,7 @@ export const useSendLendPlan = () => {
                   walletClient.sendTransaction({ ...options, ...request }),
                 callback: txStagesCallback,
               });
+              hasSentStep = true;
             },
             ...stages,
           });

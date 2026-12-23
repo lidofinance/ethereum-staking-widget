@@ -32,6 +32,7 @@ import {
 
 import { LEND_DEPOSIT_EVENTS } from './deposit-events';
 import { getLendDepositGasLimit } from './deposit-gas-limit';
+import { isLendMarketTracked } from '../../consts';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { useLendDeposit } from './use-lend-deposit';
 import { lendDepositFormResolver } from './validation';
@@ -75,9 +76,18 @@ export const LendDepositFormProvider = ({
     if (!isOnMarketChain || !address || !readArgs) return { readData: null };
     return {
       readData: async () => {
+        // What the form shows: a keystroke must not start a read. The
+        // checks before the send read the chain again.
         const [market, walletData] = await Promise.all([
-          readPublicQuery(queryClient, publicLendMarketQuery(readArgs)),
-          queryClient.query(walletLendWalletQueryOptions(readArgs, address)),
+          readPublicQuery(
+            queryClient,
+            publicLendMarketQuery(readArgs),
+            'static',
+          ),
+          queryClient.query({
+            ...walletLendWalletQueryOptions(readArgs, address),
+            staleTime: 'static',
+          }),
         ]);
         return {
           chainId: readArgs.deployment.chainId,
@@ -137,7 +147,7 @@ export const LendDepositFormProvider = ({
   // the acceptance is for the debt the lender saw, not for a later one
   const hasBadDebt = snapshot?.hasBadDebt;
   useEffect(() => {
-    if (!hasBadDebt) setValue('isBadDebtAccepted', false);
+    if (hasBadDebt === false) setValue('isBadDebtAccepted', false);
   }, [hasBadDebt, setValue]);
 
   const status = useMemo((): FormStatus => {
@@ -152,8 +162,7 @@ export const LendDepositFormProvider = ({
 
   const deposit = useLendDeposit({
     readArgs,
-    // the tracking plan has events for the ETH market only
-    analytics: marketId === 'eth' ? LEND_DEPOSIT_EVENTS : undefined,
+    analytics: isLendMarketTracked(marketId) ? LEND_DEPOSIT_EVENTS : undefined,
     onRetry: retryFire,
   });
 

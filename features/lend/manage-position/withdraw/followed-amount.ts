@@ -1,5 +1,7 @@
+import type { LendWithdrawLimit } from './withdraw-limit';
+
 /** the maximum a form shows and whether the vault, not the deposit, sets it */
-export type ShownMax = { maxAssets: bigint | undefined; isLimited: boolean };
+export type ShownMax = LendWithdrawLimit;
 
 type FollowedAmountArgs = {
   amount: bigint | null;

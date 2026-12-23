@@ -42,6 +42,31 @@ describe('getLendWithdrawLimit', () => {
     ).toEqual({ maxAssets: 100n, isLimited: false });
   });
 
+  it('has no amount when the vault is limited and its asset limit is not read', () => {
+    expect(
+      getLendWithdrawLimit({
+        ...position,
+        maxRedeem: 36n,
+        maxWithdraw: undefined,
+      }),
+    ).toEqual({ maxAssets: undefined, isLimited: true });
+  });
+
+  it('has no amount with bad debt until the limits are read', () => {
+    const unread = {
+      ...position,
+      maxWithdraw: undefined,
+      maxRedeem: undefined,
+    };
+
+    expect(
+      getLendWithdrawLimit({ ...unread, hasBadDebt: true }).maxAssets,
+    ).toBeUndefined();
+    expect(
+      getLendWithdrawLimit({ ...position, hasBadDebt: true }).maxAssets,
+    ).toBe(100n);
+  });
+
   it('has no amount until the deposit is read', () => {
     expect(
       getLendWithdrawLimit({ ...position, supplyAssets: undefined }).maxAssets,

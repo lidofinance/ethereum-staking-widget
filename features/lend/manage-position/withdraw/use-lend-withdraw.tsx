@@ -6,6 +6,8 @@ import { TOKEN_SYMBOLS } from 'consts/tokens';
 
 import {
   LEND_VAULT_ABI,
+  buildLendRedeem,
+  buildLendWithdraw,
   findLendCallRevertMessage,
   useSendLendPlan,
   type LendMarketReadArgs,
@@ -60,9 +62,6 @@ export const useLendWithdraw = ({
         'the market does not pay in this token',
       );
       const isNative = token === TOKEN_SYMBOLS.eth;
-      // the token the vault itself pays in
-      const vaultToken = getLendLoanTokens(market, undefined)[0];
-      invariant(vaultToken, 'the market has a loan token the form knows');
       const vault = getContract({
         abi: LEND_VAULT_ABI,
         address: market.vault,
@@ -96,16 +95,10 @@ export const useLendWithdraw = ({
       // The same exit straight from the vault can: it fails for the same
       // reasons, so the approval is not sent for a call that cannot pass.
       const checkVaultExit = async () => {
-        const { call } = await buildLendWithdrawPlan({
-          market,
-          bundler,
-          account: address,
-          token: vaultToken,
-          amount,
-          isWholeDeposit,
-          shares: await readShares(),
-          readSharesForAmount: () => vault.previewWithdraw([amount]),
-        });
+        const shares = await readShares();
+        const { call } = isWholeDeposit
+          ? buildLendRedeem({ market, account: address, shares })
+          : buildLendWithdraw({ market, account: address, assets: amount });
         const revertMessage = await findLendCallRevertMessage({
           publicClient,
           account: address,

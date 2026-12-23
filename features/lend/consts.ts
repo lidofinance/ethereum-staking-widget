@@ -34,3 +34,7 @@ export const LEND_MARKET_CONTENT: Record<LendMarketId, LendMarketContent> = {
 };
 
 export const LEND_TERMS_URL = `${config.rootOrigin}/lend/terms-of-use`;
+
+/** the tracking plan has events for the ETH market only */
+export const isLendMarketTracked = (marketId: LendMarketId) =>
+  marketId === 'eth';

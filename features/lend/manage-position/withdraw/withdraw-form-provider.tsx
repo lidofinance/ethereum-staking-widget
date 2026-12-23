@@ -5,11 +5,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { config } from 'config';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
+  publicLendMarketQuery,
   useLendMarket,
   useLendMarketReadArgs,
   walletLendPositionQueryOptions,
   walletLendWalletQueryOptions,
 } from 'modules/lend';
+import { readPublicQuery } from 'modules/query';
 import {
   composeMaxTxCost,
   useAA,
@@ -28,6 +30,7 @@ import {
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
 
+import { isLendMarketTracked } from '../../consts';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { getFollowedAmount, type ShownMax } from './followed-amount';
 import { useLendWithdraw } from './use-lend-withdraw';
@@ -79,15 +82,29 @@ export const LendWithdrawFormProvider = ({
     if (!isOnMarketChain || !address || !readArgs) return { readData: null };
     return {
       readData: async () => {
-        const [positionData, walletData] = await Promise.all([
-          queryClient.query(walletLendPositionQueryOptions(readArgs, address)),
-          queryClient.query(walletLendWalletQueryOptions(readArgs, address)),
+        // What the form shows: a keystroke must not start a read. The
+        // checks before the send read the chain again.
+        const [market, positionData, walletData] = await Promise.all([
+          readPublicQuery(
+            queryClient,
+            publicLendMarketQuery(readArgs),
+            'static',
+          ),
+          queryClient.query({
+            ...walletLendPositionQueryOptions(readArgs, address),
+            staleTime: 'static',
+          }),
+          queryClient.query({
+            ...walletLendWalletQueryOptions(readArgs, address),
+            staleTime: 'static',
+          }),
         ]);
         return {
           supplyAssets: positionData.supplyAssets,
           supplyShares: positionData.supplyShares,
           maxWithdraw: walletData.maxWithdraw,
           maxRedeem: walletData.maxRedeem,
+          hasBadDebt: market.hasBadDebt ?? false,
           etherBalance: walletData.balances.native,
           isSmartAccount: isAA,
           // the token of the payout is known only to the resolver
@@ -141,6 +158,8 @@ export const LendWithdrawFormProvider = ({
     shownLimits.supplyAssets,
     shownLimits.maxWithdraw,
     shownLimits.maxRedeem,
+    shownLimits.supplyShares,
+    shownLimits.hasBadDebt,
     etherBalance,
     maxGasPrice,
   ].join(':');
@@ -163,8 +182,7 @@ export const LendWithdrawFormProvider = ({
 
   const withdraw = useLendWithdraw({
     readArgs,
-    // the tracking plan has events for the ETH market only
-    analytics: marketId === 'eth' ? LEND_WITHDRAW_EVENTS : undefined,
+    analytics: isLendMarketTracked(marketId) ? LEND_WITHDRAW_EVENTS : undefined,
     onRetry: retryFire,
   });
 

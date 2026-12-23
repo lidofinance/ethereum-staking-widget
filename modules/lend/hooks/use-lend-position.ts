@@ -1,12 +1,12 @@
 import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
-import { STRATEGY_EAGER, readPublicQuery } from 'modules/query';
+import { STRATEGY_EAGER } from 'modules/query';
 import { useDappStatus } from 'modules/web3';
 
 import { lendKeys } from '../query-keys';
 import { readLendPosition } from '../reads/position';
 import {
-  publicLendMarketQuery,
+  readShownLendMarket,
   useLendMarketReadArgs,
   type LendMarketReadArgs,
 } from './use-lend-market';
@@ -31,9 +31,9 @@ export const walletLendPositionQueryOptions = (
     queryFn:
       readArgs && account
         ? async ({ client: queryClient }) => {
-            const marketSnapshot = await readPublicQuery(
+            const marketSnapshot = await readShownLendMarket(
               queryClient,
-              publicLendMarketQuery(readArgs),
+              readArgs,
             );
             return readLendPosition(
               readArgs.publicClient,

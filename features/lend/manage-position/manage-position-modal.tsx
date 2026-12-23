@@ -16,6 +16,11 @@ const MANAGE_POSITION_TABS = [
 
 export type ManagePositionTab = (typeof MANAGE_POSITION_TABS)[number]['value'];
 
+const TAB_LABELS: Record<ManagePositionTab, string> = {
+  lend: 'Lend',
+  withdraw: 'Withdraw',
+};
+
 const isManagePositionTab = (value: string): value is ManagePositionTab =>
   MANAGE_POSITION_TABS.some((tab) => tab.value === value);
 
@@ -44,7 +49,8 @@ export const ManagePositionModal = ({
   const [lastTab, setLastTab] = useState<ManagePositionTab>('lend');
   if (tab && tab !== lastTab) setLastTab(tab);
   // a withdrawal stays open where lending is not
-  const shownTab = isLendAvailable ? (tab ?? lastTab) : 'withdraw';
+  const shownTab =
+    isLendAvailable || isSubmitting ? (tab ?? lastTab) : 'withdraw';
 
   return (
     <Modal
@@ -72,20 +78,22 @@ export const ManagePositionModal = ({
             }}
           />
           {/* the key gives every tab its own form state */}
-          {shownTab === 'withdraw' ? (
-            <LendWithdrawForm
-              key="withdraw"
-              marketId={marketId}
-              onSubmittingChange={setIsSubmitting}
-            />
-          ) : (
-            <LendDepositForm
-              key="lend"
-              marketId={marketId}
-              isAvailable={isLendAvailable}
-              onSubmittingChange={setIsSubmitting}
-            />
-          )}
+          <div role="tabpanel" aria-label={TAB_LABELS[shownTab]}>
+            {shownTab === 'withdraw' ? (
+              <LendWithdrawForm
+                key="withdraw"
+                marketId={marketId}
+                onSubmittingChange={setIsSubmitting}
+              />
+            ) : (
+              <LendDepositForm
+                key="lend"
+                marketId={marketId}
+                isAvailable={isLendAvailable}
+                onSubmittingChange={setIsSubmitting}
+              />
+            )}
+          </div>
         </Stack>
       </TransactionStageModalProvider>
     </Modal>
