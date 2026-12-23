@@ -114,7 +114,7 @@ export const MarketPromo = ({
           </div>
           {children}
         </div>
-        {bottom && <div className={styles.bottom}>{bottom}</div>}
+        {bottom}
       </article>
     </DarkThemeProvider>
   );

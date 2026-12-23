@@ -30,6 +30,24 @@
 }
 
 /* the sections under the hero are narrower than the hero */
+/* a section that comes with its data fades in */
+.appear {
+  animation: lend-appear var(--lido-app-ui-duration-base)
+    var(--lido-app-ui-easing-out) both;
+}
+
+@keyframes lend-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear {
+    animation-duration: var(--lido-app-ui-duration-fast);
+  }
+}
+
 .sectionInset {
   padding-inline: 16px;
 }

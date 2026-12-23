@@ -8,6 +8,7 @@ import { useLendMarket, useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
 import { BackLink } from 'shared/components/back-link';
 import { lazyWithReload } from 'shared/missing-chunk';
+import { Collapse } from 'shared/motion';
 import { ConnectButton, useConnectWallet } from 'shared/wallet';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
@@ -22,7 +23,7 @@ import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
 import { MarketOverview } from './overview/market-overview';
-import { Position } from './overview/position';
+import { Position, PositionPanel } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
 import { lendPath } from './routing/pages';
 import { Transactions } from './transactions/transactions';
@@ -117,12 +118,15 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     <Stack gap={40}>
       <Stack gap={16}>
         <BackLink href={lendPath('catalog')}>Back to all markets</BackLink>
-        {position?.banned && (
+        <Collapse
+          open={!!position?.banned}
+          gapAfter="var(--lido-app-ui-space-16)"
+        >
           <MessageBox variant="error">
             Borrowing has been suspended for your account. Please contact
             Support for more information.
           </MessageBox>
-        )}
+        </Collapse>
         <MarketPromo
           marketId={marketId}
           layout="market"
@@ -135,7 +139,9 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           }
           bottom={
             snapshot && (
-              <ErrorBoundary fallback={sectionFallback}>
+              <ErrorBoundary
+                fallback={<PositionPanel>{sectionFallback}</PositionPanel>}
+              >
                 <Position
                   marketId={marketId}
                   snapshot={snapshot}
@@ -160,15 +166,20 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
               <MarketOverview marketId={marketId} snapshot={snapshot} />
             </ErrorBoundary>
             {snapshot && (
-              <ErrorBoundary fallback={sectionFallback}>
-                <AmountHistory marketId={marketId} snapshot={snapshot} />
-              </ErrorBoundary>
+              <div className={lendStyles.appear}>
+                <ErrorBoundary fallback={sectionFallback}>
+                  <AmountHistory marketId={marketId} snapshot={snapshot} />
+                </ErrorBoundary>
+              </div>
             )}
           </Stack>
         )}
       </Stack>
       {snapshot && (
-        <Stack gap={40} className={lendStyles.sectionInset}>
+        <Stack
+          gap={40}
+          className={`${lendStyles.sectionInset} ${lendStyles.appear}`}
+        >
           <ErrorBoundary fallback={sectionFallback}>
             <RateHistory marketId={marketId} />
           </ErrorBoundary>
