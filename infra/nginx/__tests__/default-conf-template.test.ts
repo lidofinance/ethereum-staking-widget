@@ -63,6 +63,26 @@ describe('default.conf.template not-found handling', () => {
   });
 });
 
+describe('default.conf.template hashed asset cache-control', () => {
+  it('is long for a found asset and off for a missing one', () => {
+    const cacheMap = template.match(
+      /map \$status \$hashed_asset_cache_control \{([^}]+)\}/,
+    );
+    expect(cacheMap?.[1]).toMatch(
+      /~\^\[23\]\s+"public, max-age=31536000, immutable";/,
+    );
+    expect(cacheMap?.[1]).toMatch(/default\s+"no-store";/);
+  });
+
+  it('is set by the response status in the assets location', () => {
+    const assets = locations.find(({ header }) => header.includes('js|css'));
+    expect(assets?.body).toContain(
+      'add_header cache-control $hashed_asset_cache_control always;',
+    );
+    expect(assets?.body).not.toContain('immutable');
+  });
+});
+
 describe('default.conf.template page cache-control', () => {
   it('matches the cache-control of the generated redirects', () => {
     const root = locations.find(({ header }) => header === '/');

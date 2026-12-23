@@ -3,7 +3,12 @@ import { useRouteError } from 'react-router';
 
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
 
-import { claimMissingChunkReload, isMissingChunkError } from './missing-chunk';
+import {
+  canReloadForMissingChunk,
+  markMissingChunkReload,
+} from './missing-chunk';
+
+const getSessionStore = () => window.sessionStorage;
 
 type PageLoadErrorProps = { error: unknown };
 
@@ -11,22 +16,28 @@ type PageLoadErrorProps = { error: unknown };
  * A page that could not load. After a deploy the page chunks of the build
  * an open tab runs are gone from the server. The URL is already the one of
  * the new page, so one reload gets the current build and opens that page.
- * Any other error shows the error page.
+ * The error page shows meanwhile, and stays when the reload does not happen.
  */
 export const PageLoadError = ({ error }: PageLoadErrorProps) => {
-  // decided once per error: a render must not claim the reload again
-  const [isReloading] = useState(
-    () =>
-      isMissingChunkError(error) &&
-      claimMissingChunkReload(window.sessionStorage, Date.now()),
+  // decided once per error; the mark is written by the effect
+  const [canReload] = useState(() =>
+    canReloadForMissingChunk({
+      error,
+      isOnline: window.navigator.onLine,
+      getStore: getSessionStore,
+      now: Date.now(),
+    }),
   );
 
   useEffect(() => {
-    if (isReloading) window.location.reload();
-    else console.error('[router] page load error', error);
-  }, [isReloading, error]);
+    if (canReload && markMissingChunkReload(getSessionStore, Date.now())) {
+      window.location.reload();
+      return;
+    }
+    console.error('[router] page load error', error);
+  }, [canReload, error]);
 
-  return isReloading ? null : <ErrorBoundaryFallback />;
+  return <ErrorBoundaryFallback />;
 };
 
 /** the same for an error the router reports, e.g. from a loader */
