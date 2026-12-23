@@ -16,7 +16,6 @@ import {
   createPortfolioTransactionsHandler,
   type PortfolioHandlerOptions,
 } from '../portfolio/portfolio-handler.js';
-import { createStethRewardsFetcher } from '../portfolio/steth-rewards.js';
 import {
   createQuotaBreaker,
   createUpstreamGuard,
@@ -100,11 +99,6 @@ export const portfolioRoute: FastifyPluginAsync = async (fastify) => {
     createClient('positions'),
     createClient('history'),
     createClient('rewards'),
-    {
-      fetchStethRewards: config.REWARDS_BACKEND
-        ? createStethRewardsFetcher({ backendUrl: config.REWARDS_BACKEND })
-        : undefined,
-    },
   );
 
   const handlerOptions: PortfolioHandlerOptions = {
