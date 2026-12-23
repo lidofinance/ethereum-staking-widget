@@ -5,6 +5,9 @@ import {
   type LendMarket,
 } from 'modules/lend';
 
+/** shown when stETH is chosen and its balance or rate is not read */
+export const STETH_DATA_UNAVAILABLE = 'stETH data unavailable';
+
 /** the tokens of the collateral forms; the default is the collateral token */
 export type LendCollateralTokens = {
   /** the symbol of the token the market holds as collateral */

@@ -1,6 +1,7 @@
 import { formatUnits } from 'viem';
 
 import { roundAmountUp } from '../../utils/round-amount';
+import { STETH_DATA_UNAVAILABLE } from '../collateral-tokens';
 import {
   getAmountForCollateral,
   getSuppliedCollateral,
@@ -10,7 +11,6 @@ import {
 
 import type { StEthRate } from 'modules/lend';
 
-export const STETH_DATA_UNAVAILABLE = 'stETH data unavailable';
 export const MATURATION_THRESHOLD_NOT_REACHED =
   'Maturation threshold not reached';
 export const getMinimumDepositText = (amount: string, token: string) =>

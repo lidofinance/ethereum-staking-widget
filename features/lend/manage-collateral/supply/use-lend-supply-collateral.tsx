@@ -84,8 +84,12 @@ export const useLendSupplyCollateral = ({
       // under the threshold does not revert: it would wait on the position,
       // so only this check stops it.
       const checkBeforeSubmit = async () => {
-        const [marketNow, positionNow, walletNow] = await Promise.all([
-          readFreshPublicQuery(queryClient, publicLendMarketQuery(readArgs)),
+        // the market first: the position is read at the block of its snapshot
+        const marketNow = await readFreshPublicQuery(
+          queryClient,
+          publicLendMarketQuery(readArgs),
+        );
+        const [positionNow, walletNow] = await Promise.all([
           queryClient.query({
             ...walletLendPositionQueryOptions(readArgs, address),
             staleTime: 0,

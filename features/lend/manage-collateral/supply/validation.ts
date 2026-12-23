@@ -16,10 +16,11 @@ import {
 
 import { ethCoversGas } from '../../utils/form-checks';
 import {
+  STETH_DATA_UNAVAILABLE,
   isStEthCollateralToken,
   listLendCollateralTokens,
 } from '../collateral-tokens';
-import { STETH_DATA_UNAVAILABLE, findSupplyRefusal } from './supply-rules';
+import { findSupplyRefusal } from './supply-rules';
 
 import type {
   LendSupplyCollateralFormData,
