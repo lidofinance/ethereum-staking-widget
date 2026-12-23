@@ -32,3 +32,15 @@ export const lendKeys = defineQueryKeys('lend', {
   rewards: keyByWallet<MarketArgs>(),
   indexerMarket: keyByChain<MarketArgs>(),
 });
+
+// What a Lend transaction can change. The indexer follows the chain with a
+// delay, so its reads are refetched too and catch up on a later poll.
+export const LEND_TX_REFETCH_SCOPE = [
+  lendKeys.market.all,
+  lendKeys.position.all,
+  lendKeys.wallet.all,
+  lendKeys.rewards.all,
+  lendKeys.transactions.all,
+  lendKeys.accountTransactions.all,
+  lendKeys.indexerMarket.all,
+] as const;

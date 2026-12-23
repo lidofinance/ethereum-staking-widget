@@ -4,6 +4,7 @@ export {
 } from './apply-round-up-gas-limit';
 export {
   QuoteMismatchError,
+  TxWouldRevertError,
   TransactionRevertedError,
   TxSentDataUnavailableError,
   TxSettledError,

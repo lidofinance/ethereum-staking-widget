@@ -1,0 +1,227 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
+import { ExecutionRevertedError } from 'viem';
+
+import type { Address } from 'viem';
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
+import type { LendTxPlan } from '../../tx/actions';
+
+const ACCOUNT: Address = '0x0000000000000000000000000000000000000001';
+const OTHER_ACCOUNT: Address = '0x0000000000000000000000000000000000000002';
+const TOKEN: Address = '0x0000000000000000000000000000000000000003';
+const VAULT: Address = '0x0000000000000000000000000000000000000004';
+const CHAIN_ID = 1;
+
+type SentRequest = { to: string; value: bigint; gas?: bigint };
+
+const state = vi.hoisted(() => ({
+  isAA: false,
+  chainId: 1,
+  walletAccount: '0x0000000000000000000000000000000000000001',
+  allowance: 0n,
+  callError: undefined as Error | undefined,
+  sent: [] as { to: string; value: bigint; gas?: bigint }[],
+  batches: [] as { to: string }[][],
+  toast: vi.fn(),
+}));
+
+vi.mock('@lidofinance/lido-app-ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@lidofinance/lido-app-ui')>()),
+  toast: state.toast,
+}));
+vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('shared/transaction-stage-modal')>();
+  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
+  const publicClient = {
+    readContract: async () => state.allowance,
+    call: async () => {
+      if (state.callError) throw state.callError;
+      return { data: '0x' };
+    },
+    estimateGas: async () => 100_000n,
+  };
+  return {
+    ...actual,
+    useTxSubmitTools: () => ({
+      account: ACCOUNT,
+      txFlow: (args: TxFlowArgs) =>
+        runTxFlow(args, {
+          address: ACCOUNT,
+          isAA: state.isAA,
+          validateAddress: async () => true,
+          isCurrent: () => true,
+          sendAACalls: async (calls, callback) => {
+            state.batches.push(calls as { to: string }[]);
+            await callback({ stage: TransactionCallbackStage.DONE });
+          },
+        }),
+      lidoSDK: {
+        core: {
+          chainId: state.chainId,
+          publicClient,
+          walletClient: {
+            account: { address: state.walletAccount },
+            sendTransaction: async (request: SentRequest) => {
+              state.sent.push(request);
+              return '0x01';
+            },
+          },
+          performTransaction: async ({
+            getGasLimit,
+            sendTransaction,
+            callback,
+          }: {
+            getGasLimit: (options: object) => Promise<bigint>;
+            sendTransaction: (options: object) => Promise<string>;
+            callback: (props: object) => Promise<unknown>;
+          }) => {
+            const gas = await getGasLimit({});
+            await sendTransaction({ gas });
+            await callback({ stage: TransactionCallbackStage.DONE });
+          },
+        },
+      },
+      wagmiConfig: {},
+      dispatchTransactionModal: vi.fn(),
+      dispatchAsyncModal: vi.fn(),
+      startTransactionRun: () => () => undefined,
+    }),
+  };
+});
+vi.mock('wagmi/actions', () => ({
+  getConnection: () => ({ chainId: state.chainId }),
+}));
+vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
+
+import { useSendLendPlan, type SendLendPlanArgs } from '../use-send-lend-plan';
+
+const plan: LendTxPlan = {
+  approvals: [{ token: TOKEN, spender: VAULT, amount: 5n }],
+  call: { to: VAULT, data: '0x1234', value: 0n },
+};
+
+// Hooks run during a server render; the returned function is then driven
+// outside of React like a form submit would
+const renderHook = <T,>(useHook: () => T): T => {
+  let result: T | undefined;
+  const Probe = () => {
+    result = useHook();
+    return null;
+  };
+  renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}>
+      <Probe />
+    </QueryClientProvider>,
+  );
+  return result as T;
+};
+
+const send = (args: Partial<SendLendPlanArgs> = {}) =>
+  renderHook(useSendLendPlan)({
+    kind: 'lend-test',
+    chainId: CHAIN_ID,
+    account: ACCOUNT,
+    plan,
+    action: 'Deposit',
+    amountLine: null,
+    submitTitles: { sign: 'Confirm', pending: 'Pending' },
+    getApprovalLine: () => null,
+    success: { title: 'Done' },
+    ...args,
+  });
+
+beforeEach(() => {
+  Object.assign(state, {
+    isAA: false,
+    chainId: CHAIN_ID,
+    walletAccount: ACCOUNT,
+    allowance: 0n,
+    callError: undefined,
+    sent: [],
+    batches: [],
+  });
+  state.toast.mockClear();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+describe('useSendLendPlan', () => {
+  it('sends the approval, then the call, with a padded gas limit', async () => {
+    const { isSuccess } = await send();
+
+    expect(isSuccess).toBe(true);
+    expect(state.sent.map(({ to }) => to)).toEqual([TOKEN, VAULT]);
+    // 100_000 * 1.05 + 120_000, rounded up to the thousand
+    expect(state.sent[1].gas).toBe(225_999n);
+  });
+
+  it('skips an approval the account already has', async () => {
+    state.allowance = 5n;
+    await send();
+
+    expect(state.sent.map(({ to }) => to)).toEqual([VAULT]);
+  });
+
+  it('sends nothing on another chain than the one of the plan', async () => {
+    state.chainId = 17000;
+    const { isSuccess } = await send();
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+    expect(state.toast).toHaveBeenCalled();
+  });
+
+  it('sends nothing for a plan of another account', async () => {
+    const { isSuccess } = await send({ account: OTHER_ACCOUNT });
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+  });
+
+  it('sends nothing when the wallet account is not the one of the plan', async () => {
+    state.walletAccount = OTHER_ACCOUNT;
+    const { isSuccess } = await send();
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+  });
+
+  it('runs the check of the flow before any approval is sent', async () => {
+    const checkBeforeSubmit = vi.fn().mockRejectedValue(new Error('stop'));
+    const { isSuccess } = await send({ checkBeforeSubmit });
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+  });
+
+  it('stops before the wallet when the call would revert', async () => {
+    state.allowance = 5n;
+    state.callError = new ExecutionRevertedError({});
+    const { isSuccess } = await send();
+
+    expect(isSuccess).toBe(false);
+    expect(state.sent).toEqual([]);
+  });
+
+  it('runs the check of the flow for a batch with an approval', async () => {
+    state.isAA = true;
+    const checkBeforeSubmit = vi.fn().mockResolvedValue(undefined);
+    await send({ checkBeforeSubmit });
+
+    expect(state.batches).toHaveLength(1);
+    expect(state.batches[0].map(({ to }) => to)).toEqual([TOKEN, VAULT]);
+    // once before the reads, once when the batch is built
+    expect(checkBeforeSubmit).toHaveBeenCalledTimes(2);
+  });
+
+  it('builds no batch when the call alone would revert', async () => {
+    state.isAA = true;
+    state.allowance = 5n;
+    state.callError = new ExecutionRevertedError({});
+    const { isSuccess } = await send();
+
+    expect(isSuccess).toBe(false);
+    expect(state.batches).toEqual([]);
+  });
+});

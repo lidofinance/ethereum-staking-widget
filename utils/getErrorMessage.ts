@@ -6,6 +6,7 @@ import {
   TxFlowInterruptedError,
   TxStaleError,
   QuoteMismatchError,
+  TxWouldRevertError,
 } from 'modules/web3/utils/errors';
 import { UnknownBundleIdError, UserRejectedRequestError } from 'viem';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
@@ -128,7 +129,9 @@ export const isRetryableTxError = (error: unknown): boolean => {
     error instanceof TxStaleError ||
     // a retry would be checked against the new quote, which the modal does not
     // show: the user goes back to the form and sees it before submitting again
-    error instanceof QuoteMismatchError
+    error instanceof QuoteMismatchError ||
+    // the form shows the state that stopped the flow
+    error instanceof TxWouldRevertError
   )
     return false;
   return getError(error) !== ErrorMessage.NOT_ENOUGH_ETHER;
@@ -272,7 +275,10 @@ const extractHumaneMessage = (error: unknown): ErrorMessage | string | null => {
   if (error instanceof TxSentDataUnavailableError) {
     return ErrorMessage.BUNDLE_NOT_FOUND;
   }
-  if (error instanceof TxFlowInterruptedError) {
+  if (
+    error instanceof TxFlowInterruptedError ||
+    error instanceof TxWouldRevertError
+  ) {
     return error.message;
   }
   if (error instanceof QuoteMismatchError) {

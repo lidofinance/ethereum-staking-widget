@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { skipToken, useQueries, useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
 
@@ -43,9 +44,14 @@ export const useLendMarketReadArgs = (
   const publicClient = usePublicClient({ chainId: config.defaultChain });
   const deployment = getActiveLendDeployment();
   const market = deployment?.markets.find(({ id }) => id === marketSlug);
-  return publicClient && deployment && market
-    ? { publicClient, deployment, market }
-    : undefined;
+  // one object while its parts stay, so it can be a hook dependency
+  return useMemo(
+    () =>
+      publicClient && deployment && market
+        ? { publicClient, deployment, market }
+        : undefined,
+    [publicClient, deployment, market],
+  );
 };
 
 /** every market of the active deployment, in its order */

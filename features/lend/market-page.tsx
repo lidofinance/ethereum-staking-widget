@@ -1,16 +1,20 @@
+import { useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { MessageBox, Stack } from '@lidofinance/lido-app-ui';
+import { Button, MessageBox, Stack } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
+import { MATOMO_LEND_EVENTS_TYPES } from 'consts/matomo';
 import { useLendMarket, useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
 import { BackLink } from 'shared/components/back-link';
 import { ConnectButton, useConnectWallet } from 'shared/wallet';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { LendGeoNotice } from './components/lend-geo-notice';
 import { LoadError } from './components/load-status';
 import { RatesDisclaimer } from './components/rates-disclaimer';
 import { LEND_MARKET_CONTENT } from './consts';
+import { ManagePositionModal } from './manage-position';
 import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
@@ -49,6 +53,22 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     <ConnectButton fullWidth={false} chainId={config.defaultChain} />
   );
 
+  const [isManagePositionOpen, setIsManagePositionOpen] = useState(false);
+  const openManagePosition = () => {
+    // the tracking plan has events for the ETH market only
+    if (marketId === 'eth')
+      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend);
+    setIsManagePositionOpen(true);
+  };
+  // the forms need a wallet on the chain of the market
+  const heroActions =
+    walletButton ||
+    (isWalletConnected && (
+      <Button onClick={openManagePosition} data-testid="lend-open-deposit">
+        Lend
+      </Button>
+    ));
+
   return (
     <Stack gap={40}>
       <Stack gap={16}>
@@ -64,9 +84,9 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           layout="market"
           actions={
             requiresRegionCheck ? (
-              <LendGeoNotice>{walletButton}</LendGeoNotice>
+              <LendGeoNotice>{heroActions}</LendGeoNotice>
             ) : (
-              walletButton
+              heroActions
             )
           }
           bottom={
@@ -107,6 +127,11 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
         </Stack>
       )}
       <RatesDisclaimer />
+      <ManagePositionModal
+        marketId={marketId}
+        isOpen={isManagePositionOpen}
+        onClose={() => setIsManagePositionOpen(false)}
+      />
     </Stack>
   );
 };
