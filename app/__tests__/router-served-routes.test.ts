@@ -9,6 +9,7 @@ import {
   EARN_VAULT_DEPOSIT_SLUG,
   EARN_VAULT_WITHDRAW_SLUG,
 } from 'features/earn/consts';
+import { LEND_MARKET_IDS, lendPath } from 'features/lend/routing/pages';
 import { STAKE_PATHS } from 'features/staking/routing/stake-path';
 import { APP_SHELL_ROUTES } from 'shared/app-shell-routes';
 import { EARN_VAULT_ACTIONS, ROUTE_META } from 'shared/seo';
@@ -33,9 +34,8 @@ const concreteUrls = (routerPath: string): string[] | null => {
       return EARN_VAULTS.flatMap((vault) =>
         EARN_ACTIONS.map((action) => `/earn/${vault}/${action}`),
       );
-    // no Lend screens yet: every path is a 404
     case 'lend/*':
-      return [];
+      return (['catalog', ...LEND_MARKET_IDS] as const).map(lendPath);
     case 'portfolio/*':
       return ['/portfolio', '/portfolio/activity', '/portfolio/token/abc'];
     default:

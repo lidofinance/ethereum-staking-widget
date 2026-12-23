@@ -1,0 +1,36 @@
+import { config } from 'config';
+
+import type { LendMarketId } from './routing/pages';
+
+type LendMarketContent = {
+  // the asset the lender supplies, as it is named in amounts
+  loanSymbol: 'ETH' | 'USDC';
+  // the token the market holds
+  marketLoanSymbol: string;
+  collateralSymbol: string;
+  // the market is open only where the region check allows it
+  requiresRegionCheck: boolean;
+};
+
+export const LEND_MARKET_CONTENT: Record<LendMarketId, LendMarketContent> = {
+  eth: {
+    loanSymbol: 'ETH',
+    marketLoanSymbol: 'wETH',
+    collateralSymbol: 'wstETH',
+    requiresRegionCheck: false,
+  },
+  'usdc-dejaaa': {
+    loanSymbol: 'USDC',
+    marketLoanSymbol: 'USDC',
+    collateralSymbol: 'deJAAA',
+    requiresRegionCheck: true,
+  },
+  'usdc-dejtrsy': {
+    loanSymbol: 'USDC',
+    marketLoanSymbol: 'USDC',
+    collateralSymbol: 'deJTRSY',
+    requiresRegionCheck: true,
+  },
+};
+
+export const LEND_TERMS_URL = `${config.rootOrigin}/lend/terms-of-use`;

@@ -1,3 +1,5 @@
+import { lendRouteMeta } from '../features/lend/seo';
+
 /**
  * Per-route SEO head data — framework-agnostic, pure data + serializers.
  *
@@ -7,7 +9,7 @@
  * (`scripts/prerender.ts` via vite-prerender-plugin) so each route's static
  * HTML carries its own head for crawlers that do not run JS.
  *
- * Imports nothing from the app on purpose (only pure-data siblings, via
+ * Imports nothing from the app on purpose (only pure-data modules, via
  * RELATIVE paths — this module also loads inside vite.config.ts, where
  * tsconfig aliases are unavailable): the prerender stays a pure data
  * pipeline, wallet SDKs never load at build time.
@@ -158,6 +160,7 @@ export const ROUTE_META: Record<string, PageMetaInput> = {
     description: 'Track your Lido positions and other holdings in one place.',
   },
   ...earnRouteMeta(),
+  ...lendRouteMeta,
 };
 
 // ---- Serializers ----

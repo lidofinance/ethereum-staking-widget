@@ -2,8 +2,6 @@ import { config } from 'config';
 
 // Lido sites
 
-export const LEND_URL = 'https://lend.lido.fi';
-
 /** the header's More menu and the mobile menu */
 export const LIDO_LINKS = [
   { label: 'Lido.fi', href: config.rootOrigin },

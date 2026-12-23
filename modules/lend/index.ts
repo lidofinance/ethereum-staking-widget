@@ -6,4 +6,5 @@ export { getActiveLendDeployment } from './active-deployment';
 export { lendKeys } from './query-keys';
 export type { LendActivationConfig, LendMarketSnapshot } from './reads/market';
 export type { LendPositionSnapshot } from './reads/position';
+export type { LendRateModelSnapshot } from './reads/rate-model';
 export type { LendCollateralBuckets } from './reads/position-limits';

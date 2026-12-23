@@ -2,6 +2,7 @@ import {
   borrowCapacity,
   collateralValueInLoan,
   collateralWithdrawLimit,
+  getHealthLevel,
   healthFactorHundredths,
   isActivatingMatured,
   liquidationIncentiveFactor,
@@ -128,5 +129,23 @@ describe('borrower limits', () => {
     expect(
       isActivatingMatured({ ...context, timestamp: 13n, isFrozen: true }, 10n),
     ).toBe(false);
+  });
+});
+
+describe('getHealthLevel', () => {
+  const lltv = (WAD * 80n) / 100n;
+
+  it('is safe without debt and unknown without a value', () => {
+    expect(getHealthLevel(0n, undefined, lltv)).toBe('safe');
+    expect(getHealthLevel(undefined, 100n, lltv)).toBeUndefined();
+    expect(getHealthLevel(1n, undefined, lltv)).toBeUndefined();
+  });
+
+  it('is safe under half of the liquidation LTV and risky from four fifths', () => {
+    // the liquidation debt of 1000 at 80% is 800
+    expect(getHealthLevel(399n, 1000n, lltv)).toBe('safe');
+    expect(getHealthLevel(400n, 1000n, lltv)).toBe('moderate');
+    expect(getHealthLevel(639n, 1000n, lltv)).toBe('moderate');
+    expect(getHealthLevel(640n, 1000n, lltv)).toBe('risky');
   });
 });

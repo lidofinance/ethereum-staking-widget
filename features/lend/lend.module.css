@@ -1,0 +1,35 @@
+/* breakpoints: tablet 900px and mobile 600px (lido-app-ui md and sm) */
+
+/* the Lend pages are wider than the app's default content column */
+.page.page {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1064px;
+  margin: 0 auto;
+  padding: 8px 32px 0;
+}
+
+.catalogPage.catalogPage {
+  max-width: 1124px;
+  padding-top: 40px;
+}
+
+.sectionTitle.sectionTitle {
+  font: 400 28px/38px var(--lido-app-ui-font-family);
+  letter-spacing: -0.84px;
+  margin: 0;
+}
+
+@media (width < 900px) {
+  .page.page {
+    padding-inline: 20px;
+  }
+}
+
+@media (width < 600px) {
+  .page.page {
+    padding-inline: 12px;
+  }
+}

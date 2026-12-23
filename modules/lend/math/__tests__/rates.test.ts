@@ -2,7 +2,9 @@ import { maxUint256 } from 'viem';
 
 import {
   accruedInterest,
+  aprToApy,
   debtAssetsUp,
+  getApySpread,
   lendableRoom,
   ratePerSecondToApy,
   supplyCapHeadroom,
@@ -36,5 +38,26 @@ describe('interest and shares', () => {
       ),
     ).toEqual([0n, 0n, 1n, maxUint256]);
     expect(supplyCapHeadroom(0n, 1n)).toBe(0n);
+  });
+});
+
+describe('collateral yield against the borrow cost', () => {
+  it('compounds a simple APR daily', () => {
+    expect(aprToApy(0)).toBe(0);
+    expect(aprToApy(3)).toBeCloseTo(3.0453, 3);
+    expect(aprToApy(undefined)).toBeUndefined();
+    expect(aprToApy(Number.NaN)).toBeUndefined();
+  });
+
+  it('spreads the borrow cost over the collateral by LTV', () => {
+    expect(getApySpread(3, 2, WAD)).toBe(1);
+    expect(getApySpread(3, 2, WAD / 2n)).toBe(2);
+    expect(getApySpread(3, undefined, 0n)).toBe(3);
+  });
+
+  it('has no spread without the yield, the LTV or the borrow rate', () => {
+    expect(getApySpread(undefined, 2, WAD)).toBeUndefined();
+    expect(getApySpread(3, 2, undefined)).toBeUndefined();
+    expect(getApySpread(3, undefined, WAD)).toBeUndefined();
   });
 });

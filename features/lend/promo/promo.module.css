@@ -1,0 +1,528 @@
+/* breakpoints: tablet 900px and mobile 600px (lido-app-ui md and sm), compact hero 440px, narrow 400px (xs) */
+
+.hint {
+  position: relative;
+  z-index: 1;
+  cursor: help;
+  border-radius: 8px;
+}
+
+.hint:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.ltvBadge.ltvBadge {
+  height: 24px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 8px;
+  color: #939eff;
+  background: #1e2566;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.14px;
+}
+
+/* the badge wraps its content in a span with its own padding */
+.ltvBadge > span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 0;
+}
+
+.banner {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  border-radius: 40px;
+  font: 400 16px var(--lido-app-ui-font-family);
+  color: #fff;
+  background-color: #1c1c1c;
+}
+
+.banner[data-collateral='eth'] {
+  background-color: #000e22;
+}
+
+.banner[data-collateral='eth']::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  transform-origin: 100% 100%;
+  background:
+    radial-gradient(
+      62% 70% at 78% 30%,
+      rgba(40, 110, 255, 0.45),
+      transparent 70%
+    ),
+    radial-gradient(55% 80% at 88% 80%, rgba(0, 70, 200, 0.3), transparent 70%);
+}
+
+.artwork {
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  top: 32px;
+  right: -55px;
+  width: 362px;
+  aspect-ratio: 529 / 578;
+}
+
+.banner[data-collateral='eth'] .artwork {
+  aspect-ratio: 330 / 381;
+}
+
+.artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  object-position: top center;
+  transform-origin: 572px 505px;
+}
+
+.banner[data-collateral='eth'][data-layout='catalog'] .artwork img {
+  transform-origin: 575px 517px;
+}
+
+.banner[data-collateral='treasury'] .artwork::before,
+.banner[data-collateral='treasury'] .artwork::after {
+  content: '';
+  position: absolute;
+}
+
+.banner[data-collateral='treasury'] .artwork::before {
+  z-index: -1;
+  top: -0.08%;
+  left: -61.7%;
+  width: 163.17%;
+  height: 79.18%;
+  transform: rotate(-25.91deg);
+  background: url('../../../assets/lend/treasury-back-glow.svg') center / 100%
+    100% no-repeat;
+}
+
+.banner[data-collateral='treasury'] .artwork::after {
+  left: 14.09%;
+  top: 4.45%;
+  width: 113.42%;
+  height: 102.59%;
+  transform: rotate(-76.36deg) scaleY(-1);
+  background: url('../../../assets/lend/treasury-front-glow.svg') center / 100%
+    100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .banner[data-layout='catalog'] {
+    transition: transform 200ms ease-out;
+  }
+
+  .banner[data-layout='catalog']:active {
+    transform: scale(0.97);
+  }
+
+  .banner[data-layout='catalog']::before,
+  .banner[data-layout='catalog'] .artwork,
+  .banner[data-layout='catalog'] .artwork img {
+    transition: transform 400ms ease-out;
+  }
+
+  .banner[data-layout='catalog']:hover::before,
+  .banner[data-layout='catalog']:has(a:focus-visible)::before,
+  .banner[data-layout='catalog']:hover .artwork img,
+  .banner[data-layout='catalog']:has(a:focus-visible) .artwork img {
+    transform: scale(1.043);
+  }
+}
+
+/* the artwork sits at the right edge from the tablet width up */
+@media (width >= 900px) {
+  .banner[data-layout='catalog'] .artwork {
+    top: 40px;
+    right: -105px;
+  }
+
+  .banner[data-collateral='treasury'] .artwork {
+    top: -54.5px;
+    right: -168px;
+    width: 531px;
+  }
+
+  .banner[data-collateral='treasury'][data-layout='catalog'] .artwork {
+    top: -34.6px;
+    right: -205.8px;
+    width: 529px;
+  }
+
+  .banner[data-layout='catalog'] .caption {
+    min-height: 320px;
+  }
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 32px;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 273px;
+}
+
+.banner[data-collateral='eth'][data-layout='market'] .caption {
+  min-height: 0;
+}
+
+.caption > * {
+  max-width: 60%;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tokenIcons > :last-child {
+  margin-left: -8px;
+}
+
+.tokenNames {
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.14px;
+}
+
+/* the "|" between the tokens drawn as a thin line */
+.tokenSeparator {
+  display: inline-block;
+  vertical-align: middle;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  overflow: hidden;
+  text-indent: -20px;
+  opacity: 0.2;
+  background: currentColor;
+}
+
+.headline {
+  margin: -8px 0 0;
+  font: 400 24px/34px var(--lido-app-ui-font-family);
+  letter-spacing: -0.84px;
+}
+
+.banner[data-layout='catalog'] .headline {
+  margin: 0;
+}
+
+.headline b {
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.actions:empty {
+  display: none;
+}
+
+.exposure {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  line-height: 22px;
+  letter-spacing: -0.14px;
+  gap: 6px;
+}
+
+.exposureTitle {
+  font-weight: 600;
+}
+
+.bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(22px);
+}
+
+.bottom:empty {
+  display: none;
+}
+
+@media (width < 900px) {
+  .banner[data-collateral='eth']::before {
+    transform-origin: center;
+    background:
+      radial-gradient(
+        70% 34% at 52% 16%,
+        rgba(40, 110, 255, 0.45),
+        transparent 72%
+      ),
+      radial-gradient(
+        62% 26% at 66% 30%,
+        rgba(0, 70, 200, 0.3),
+        transparent 72%
+      );
+  }
+
+  .banner .artwork {
+    top: 25px;
+    right: auto;
+    left: 50%;
+    width: 350px;
+    transform: translateX(-50%);
+  }
+
+  .banner .artwork img {
+    mask-image: linear-gradient(to bottom, #000 43%, transparent 70%);
+  }
+
+  .banner[data-layout='market'] .artwork {
+    --art-top: -43.5px;
+    top: var(--art-top);
+    width: 503px;
+    left: calc(50% + 26px);
+    margin-left: clamp(-3px, calc(57px - 6.67vw), 17px);
+  }
+
+  .banner[data-layout='market'][data-collateral='eth'] .artwork {
+    --art-top: 36px;
+    width: 335px;
+    left: 50%;
+  }
+
+  .banner[data-layout='market'] .artwork img {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(214px - var(--art-top)),
+      transparent calc(368px - var(--art-top))
+    );
+  }
+
+  .content {
+    padding-top: 292px;
+    gap: 24px;
+  }
+
+  .banner[data-layout='catalog'] .content {
+    padding-top: 264px;
+  }
+
+  .caption {
+    min-height: 0;
+    justify-content: flex-start;
+  }
+
+  .caption > * {
+    max-width: 100%;
+  }
+
+  .actions {
+    align-self: stretch;
+  }
+
+  .exposureTitle {
+    font-weight: 500;
+  }
+}
+
+@media (width < 900px) and (prefers-reduced-motion: no-preference) {
+  .banner[data-layout='catalog']:hover .artwork,
+  .banner[data-layout='catalog']:has(a:focus-visible) .artwork {
+    transform: translateX(-50%) scale(1.043);
+  }
+
+  .banner[data-layout='catalog']:hover .artwork img,
+  .banner[data-layout='catalog']:has(a:focus-visible) .artwork img {
+    transform: none;
+  }
+}
+
+@media (width < 600px) {
+  .banner .artwork {
+    width: 310px;
+  }
+
+  .banner[data-layout='market'] .artwork {
+    width: 503px;
+  }
+
+  .banner[data-layout='market'][data-collateral='eth'] .artwork {
+    width: 335px;
+  }
+
+  .content {
+    padding-inline: min(32px, max(16px, (100% - 232px) / 2));
+  }
+
+  .banner[data-layout='catalog'] .content {
+    padding-top: 232px;
+  }
+
+  .banner[data-layout='catalog'] .caption {
+    display: contents;
+  }
+
+  .actions > * {
+    flex: 1 1 0;
+  }
+
+  .banner[data-layout='catalog'] .exposure {
+    order: 2;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .banner[data-layout='catalog'] .exposureTokenName {
+    display: none;
+  }
+
+  .banner[data-layout='catalog'] .exposureToken:last-child {
+    margin-left: -10px;
+  }
+
+  .banner[data-layout='catalog'] .exposureTitle {
+    opacity: 0.6;
+  }
+}
+
+@media (width < 440px) {
+  .banner[data-layout='market'] .artwork {
+    --art-top: -47.5px;
+    margin-left: 12px;
+  }
+
+  .banner[data-layout='market'][data-collateral='eth'] .artwork {
+    --art-top: 32px;
+  }
+
+  .banner[data-layout='market'] .exposure {
+    order: 2;
+  }
+
+  .banner[data-layout='market'] .exposureTokenName {
+    display: none;
+  }
+
+  .banner[data-layout='market'] .exposureToken:last-child {
+    margin-left: -10px;
+  }
+}
+
+@media (width < 400px) {
+  .actions {
+    flex-direction: column;
+  }
+
+  .banner[data-layout='market'] .exposure {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .banner[data-layout='market'] .exposureTitle {
+    opacity: 0.6;
+  }
+}
+
+/* product features */
+
+.featureList {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 12px;
+  padding: 23px;
+  border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 20px;
+  min-width: 0;
+}
+
+.featurePill.featurePill {
+  height: 36px;
+  gap: 4px;
+  border: none;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-weight: 400;
+}
+
+.featurePills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.featurePillIcon {
+  object-fit: contain;
+  object-position: left;
+}
+
+/* the catalog puts the features above the markets below this width */
+@media (width < 1064px) {
+  .featureList {
+    order: -1;
+    flex-direction: row;
+  }
+
+  .feature {
+    flex: 1 1 0;
+  }
+}
+
+@media (width < 900px) {
+  .featureList {
+    gap: 24px;
+  }
+
+  .feature {
+    padding: 0;
+    border: none;
+    text-align: center;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .featureDescription.featureDescription {
+    display: none;
+  }
+
+  .featurePills {
+    padding-inline: 20px;
+    align-self: stretch;
+  }
+}
+
+@media (width < 600px) {
+  .featureList {
+    gap: 16px;
+  }
+
+  .featureTitle.featureTitle {
+    font-size: 14px;
+    line-height: 20px;
+  }
+}

@@ -1,0 +1,20 @@
+.icon {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  place-items: center;
+  position: relative;
+  border-radius: 50%;
+  background: var(--lido-app-ui-color-tint-neutral);
+}
+
+/* the warning mark over the corner of the globe */
+.warningIcon {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #1c1c1c;
+}

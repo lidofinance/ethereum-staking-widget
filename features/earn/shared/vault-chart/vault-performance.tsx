@@ -7,6 +7,7 @@ import { Skeleton, Typography, useThemeToggle } from '@lidofinance/lido-app-ui';
 
 import { getContractAddress } from 'config/networks/contract-address';
 import { CHAINS } from 'consts/chains';
+import { useEChartsInstance } from 'shared/hooks/use-echarts-instance';
 
 import { EarnCard, EarnCardTitle } from '../earn-card';
 
@@ -21,7 +22,7 @@ import {
 import { readChartColors } from './chart-colors';
 import { buildChartOption } from './chart-options';
 import { buildChartSeries, getLegendItems } from './utils';
-import { useChartData, useEChartsInstance } from './hooks';
+import { useChartData } from './hooks';
 import {
   PerformanceControls,
   type VaultPerformanceMatomo,
