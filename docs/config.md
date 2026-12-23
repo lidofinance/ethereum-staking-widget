@@ -77,7 +77,7 @@ LEND_INDEXER_URL=...          # Lend indexer host; empty picks the host of the d
 ```
 WALLETCONNECT_PROJECT_ID=...  # WalletConnect v2
 REWARDS_BACKEND=...           # Rewards data API, proxied by /api/rewards
-REWARDS_BACKEND_BASE_PATH=... # Public rewards API with its path; when set, the browser calls it and not /api/rewards. IPFS has no other source
+REWARDS_BACKEND_BASE_PATH=... # Address of the public rewards API, no path; when set, the browser calls its /api/rewards and not the widget's. IPFS has no other source
 P2P_LAMBDA_API_KEY=...        # P2P Lambda key for /api/portfolio/* (unset: routes answer 404)
 P2P_LAMBDA_DISABLED=...       # Kill switch: "all" or a list of positions, rewards, history
 MATOMO_URL=...                # Analytics

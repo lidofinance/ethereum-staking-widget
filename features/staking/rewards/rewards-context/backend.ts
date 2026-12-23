@@ -74,11 +74,13 @@ export type RewardsHistoryFilter = {
 };
 
 /**
- * Where the history is read: the public backend when one is set, else the api
- * route; null in the static IPFS build without a backend, which has no api
+ * Where the history is read: the public backend when its address is set, else
+ * the api of the widget; both serve it on the same route. Null in the static
+ * IPFS build without a backend, which has no api
  */
 export const getRewardsHistoryBase = (): string | null => {
-  if (config.rewardsBackendBasePath) return config.rewardsBackendBasePath;
+  const backendBase = config.rewardsBackendBasePath?.replace(/\/$/, '');
+  if (backendBase) return `${backendBase}/${API_ROUTES.REWARDS}`;
   return config.ipfsMode ? null : `/${API_ROUTES.REWARDS}`;
 };
 
