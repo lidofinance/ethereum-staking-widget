@@ -126,6 +126,7 @@ const MANIFEST = {
   ),
   devnetOverrides: entry('DEVNET_OVERRIDES', toOptionalString, optionalString),
   lendDeployment: entry('LEND_DEPLOYMENT', toOptionalString, optionalString),
+  lendIndexerUrl: entry('LEND_INDEXER_URL', toOptionalString, optionalString),
   // presence-only flags: the browser gets true/false, never the value —
   // these paths are api-pod filesystem details / internal endpoints
   addressApiValidationEnabled: entry(

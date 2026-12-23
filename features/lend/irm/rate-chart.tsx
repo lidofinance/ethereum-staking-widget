@@ -8,6 +8,8 @@ import { SVGRenderer } from 'echarts/renderers';
 import { formatPercent } from 'shared/formatters';
 import { useEChartsInstance } from 'shared/hooks/use-echarts-instance';
 
+import { getAxisStep } from '../utils/axis-step';
+
 import styles from './rate-model.module.css';
 
 import type { LendRateModelSnapshot } from 'modules/lend';
@@ -19,17 +21,6 @@ const GRID = { top: 34, right: 56, bottom: 34, left: 0 };
 const PLOT_HEIGHT = 180;
 const AXIS_STEPS = 3;
 const TAG_HEIGHT = 24;
-
-// a "nice" axis step: 1, 2 or 5 times a power of ten
-const getAxisStep = (maxValue: number) => {
-  if (!maxValue) return 1;
-  const rawStep = maxValue / AXIS_STEPS;
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-  const normalized = rawStep / magnitude;
-  const niceStep =
-    normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
-  return niceStep * magnitude;
-};
 
 type RateChartProps = {
   rateModel: LendRateModelSnapshot;
@@ -55,6 +46,7 @@ export default function RateChart({
       (maxApy, point) => Math.max(maxApy, point.borrowApy, point.supplyApy),
       capApy ?? 0,
     ),
+    AXIS_STEPS,
   );
   const axisMax = AXIS_STEPS * axisStep;
 

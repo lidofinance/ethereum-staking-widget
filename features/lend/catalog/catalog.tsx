@@ -6,6 +6,7 @@ import { FeatureList } from '../promo/product-features';
 import { getAvailableLendMarketIds } from '../routing';
 import { MarketCard } from './market-card';
 
+import lendStyles from '../lend.module.css';
 import styles from './catalog.module.css';
 
 /** `/lend`: the markets of the active deployment */
@@ -15,7 +16,7 @@ export const Catalog = () => {
   const marketIds = getAvailableLendMarketIds();
 
   return (
-    <Stack gap={40}>
+    <div className={lendStyles.catalog}>
       <header className={styles.header}>
         <H1 className={styles.title}>Lido Lend</H1>
         <Body color="secondary" className={styles.subtitle}>
@@ -44,6 +45,6 @@ export const Catalog = () => {
           <FeatureList />
         </div>
       )}
-    </Stack>
+    </div>
   );
 };

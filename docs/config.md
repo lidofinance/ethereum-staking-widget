@@ -69,6 +69,7 @@ DEFAULT_CHAIN=1               # Default network; put first in SUPPORTED_CHAINS,
                               # a wrong order or duplicates are fixed and logged
 DEVNET_OVERRIDES=...          # Overrides for devnet
 LEND_DEPLOYMENT=...           # Lend deployment of the default chain; empty picks the chain default
+LEND_INDEXER_URL=...          # Lend indexer host; empty picks the host of the deployment
 ```
 
 ### External services

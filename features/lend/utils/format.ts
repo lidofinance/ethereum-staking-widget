@@ -12,7 +12,7 @@ const SMALLEST_SHOWN_PERCENT = 10 ** -PERCENT_FRACTION_DIGITS;
 const COMPACT_HEALTH_FACTOR_HUNDREDTHS = 100_000n;
 
 /** a percent with two digits after the point; `<0.01%` below that */
-export const formatRatePercent = (percent: number | undefined) => {
+export const formatPlainPercent = (percent: number | undefined) => {
   if (percent === undefined || !Number.isFinite(percent))
     return LEND_DATA_UNAVAILABLE;
   if (percent !== 0 && Math.abs(percent) < SMALLEST_SHOWN_PERCENT)
@@ -20,13 +20,19 @@ export const formatRatePercent = (percent: number | undefined) => {
   return formatPercent(percent, 'percent', PERCENT_FRACTION_DIGITS);
 };
 
+/** an APY; a zero APY shows the dash */
+export const formatRatePercent = (percent: number | undefined) =>
+  percent === 0 ? LEND_DATA_UNAVAILABLE : formatPlainPercent(percent);
+
 /** a WAD ratio as a percent number, floored to two digits */
 const wadToPercent = (wad: bigint) => Number((wad * 10_000n) / WAD) / 100;
 
+/** a WAD ratio as a percent without trailing zeros: `95.5%` */
 export const formatWadPercent = (wad: bigint | undefined) =>
-  wad === undefined
-    ? LEND_DATA_UNAVAILABLE
-    : formatRatePercent(wadToPercent(wad));
+  formatPlainPercent(wad === undefined ? undefined : wadToPercent(wad)).replace(
+    /(\.\d*?)0+%$/,
+    '$1%',
+  );
 
 export const formatHealthFactor = (
   debt: bigint | undefined,

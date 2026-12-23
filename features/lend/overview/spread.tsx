@@ -9,7 +9,7 @@ import { WAD, aprToApy, getApySpread } from 'modules/lend';
 import { useLidoApr } from 'shared/hooks/useLidoApr';
 
 import { LEND_MARKET_CONTENT } from '../consts';
-import { formatRatePercent } from '../utils/format';
+import { formatPlainPercent, formatRatePercent } from '../utils/format';
 
 import type { LendMarketId } from '../routing/pages';
 
@@ -53,7 +53,7 @@ const SpreadValue = (props: SpreadValueProps) => {
         <Skeleton width={36} aria-label={`Loading ${label}`} />
       ) : (
         <Typography as="span" variant="inherit" color={color}>
-          {formatRatePercent(spread)}
+          {formatPlainPercent(spread)}
         </Typography>
       )}
       <InfoTooltip
@@ -85,7 +85,7 @@ const SpreadValue = (props: SpreadValueProps) => {
             Borrow APY: {formatRatePercent(borrowApy)}
             <br />
             {label}: {kind === 'carrySpread' && shownSpread > 0 && '+'}
-            {formatRatePercent(spread)}
+            {formatPlainPercent(spread)}
           </>
         }
       />

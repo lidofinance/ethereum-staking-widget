@@ -1,3 +1,4 @@
+export * from './use-lend-indexer';
 export * from './use-lend-market';
 export * from './use-lend-position';
 export * from './use-lend-rate-model';

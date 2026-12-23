@@ -20,7 +20,7 @@
 }
 
 .chartSlot {
-  flex: 0 1 422px;
+  flex: 1 1 0;
   min-width: 280px;
   height: 248px;
 }
@@ -39,6 +39,7 @@
 
   .chartSlot {
     flex: none;
+    order: -1;
     align-self: center;
     width: 100%;
     min-width: min(254px, calc(100% + 20px));
