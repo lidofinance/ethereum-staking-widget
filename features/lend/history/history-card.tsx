@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { Suspense, useMemo, useState, type ReactNode } from 'react';
 import { SegmentedControl, Skeleton } from '@lidofinance/lido-app-ui';
 
 import {
@@ -7,6 +7,7 @@ import {
   type LendHistoryKind,
   type LendHistoryRange,
 } from 'modules/lend';
+import { lazyWithReload } from 'shared/missing-chunk';
 
 import { LEND_DATA_UNAVAILABLE } from '../utils/format';
 import {
@@ -21,7 +22,7 @@ import styles from './history.module.css';
 
 import type { LendMarketId } from '../routing/pages';
 
-const HistoryChart = lazy(() => import('./history-chart'));
+const HistoryChart = lazyWithReload(() => import('./history-chart'));
 
 const PLOT_HEIGHT = 219;
 

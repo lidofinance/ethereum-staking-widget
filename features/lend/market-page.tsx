@@ -1,4 +1,4 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Button, MessageBox, Stack } from '@lidofinance/lido-app-ui';
 
@@ -7,9 +7,12 @@ import { MATOMO_LEND_EVENTS_TYPES } from 'consts/matomo';
 import { useLendMarket, useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
 import { BackLink } from 'shared/components/back-link';
+import { lazyWithReload } from 'shared/missing-chunk';
+import { Collapse } from 'shared/motion';
 import { ConnectButton, useConnectWallet } from 'shared/wallet';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
+import { FormModalBoundary } from './components/form-modal-boundary';
 import { LendGeoNotice } from './components/lend-geo-notice';
 import { LoadError } from './components/load-status';
 import { RatesDisclaimer } from './components/rates-disclaimer';
@@ -20,7 +23,7 @@ import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
 import { Liquidations } from './overview/liquidations';
 import { MarketOverview } from './overview/market-overview';
-import { Position } from './overview/position';
+import { Position, PositionPanel } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
 import { lendPath } from './routing/pages';
 import { Transactions } from './transactions/transactions';
@@ -33,9 +36,11 @@ import type { LendMarketId } from './routing/pages';
 
 type MarketPageProps = { marketId: LendMarketId };
 
-const ManagePositionModal = lazy(() => import('./manage-position'));
+const ManagePositionModal = lazyWithReload(() => import('./manage-position'));
 
-const ManageCollateralModal = lazy(() => import('./manage-collateral'));
+const ManageCollateralModal = lazyWithReload(
+  () => import('./manage-collateral'),
+);
 
 const HERO_EVENTS = {
   lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
@@ -113,12 +118,15 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     <Stack gap={40}>
       <Stack gap={16}>
         <BackLink href={lendPath('catalog')}>Back to all markets</BackLink>
-        {position?.banned && (
+        <Collapse
+          open={!!position?.banned}
+          gapAfter="var(--lido-app-ui-space-16)"
+        >
           <MessageBox variant="error">
             Borrowing has been suspended for your account. Please contact
             Support for more information.
           </MessageBox>
-        )}
+        </Collapse>
         <MarketPromo
           marketId={marketId}
           layout="market"
@@ -131,7 +139,9 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           }
           bottom={
             snapshot && (
-              <ErrorBoundary fallback={sectionFallback}>
+              <ErrorBoundary
+                fallback={<PositionPanel>{sectionFallback}</PositionPanel>}
+              >
                 <Position
                   marketId={marketId}
                   snapshot={snapshot}
@@ -156,15 +166,20 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
               <MarketOverview marketId={marketId} snapshot={snapshot} />
             </ErrorBoundary>
             {snapshot && (
-              <ErrorBoundary fallback={sectionFallback}>
-                <AmountHistory marketId={marketId} snapshot={snapshot} />
-              </ErrorBoundary>
+              <div className={lendStyles.appear}>
+                <ErrorBoundary fallback={sectionFallback}>
+                  <AmountHistory marketId={marketId} snapshot={snapshot} />
+                </ErrorBoundary>
+              </div>
             )}
           </Stack>
         )}
       </Stack>
       {snapshot && (
-        <Stack gap={40} className={lendStyles.sectionInset}>
+        <Stack
+          gap={40}
+          className={`${lendStyles.sectionInset} ${lendStyles.appear}`}
+        >
           <ErrorBoundary fallback={sectionFallback}>
             <RateHistory marketId={marketId} />
           </ErrorBoundary>
@@ -179,7 +194,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
       )}
       <RatesDisclaimer />
       {hasOpenedCollateral && (
-        <Suspense fallback={null}>
+        <FormModalBoundary openingKey={isCollateralOpen}>
           <ManageCollateralModal
             marketId={marketId}
             // closes when the forms stop being available
@@ -187,10 +202,10 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
             isSupplyAvailable={isLendAvailable}
             onClose={() => setIsCollateralOpen(false)}
           />
-        </Suspense>
+        </FormModalBoundary>
       )}
       {hasOpenedManagePosition && (
-        <Suspense fallback={null}>
+        <FormModalBoundary openingKey={managePositionTab !== undefined}>
           <ManagePositionModal
             marketId={marketId}
             tab={managePositionTab}
@@ -198,7 +213,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
             isLendAvailable={isLendAvailable}
             onClose={() => setManagePositionTab(undefined)}
           />
-        </Suspense>
+        </FormModalBoundary>
       )}
     </Stack>
   );

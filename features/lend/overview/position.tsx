@@ -1,12 +1,21 @@
 import { useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
+import { Collapse } from 'shared/motion';
 
 import { LoadError } from '../components/load-status';
 import { Borrower } from './borrower';
 import { Lender } from './lender';
 
+import styles from './overview.module.css';
+
+import type { PropsWithChildren } from 'react';
 import type { LendMarketSnapshot } from 'modules/lend';
 import type { LendMarketId } from '../routing/pages';
+
+/** the surface of the position under the hero */
+export const PositionPanel = ({ children }: PropsWithChildren) => (
+  <div className={styles.positionPanel}>{children}</div>
+);
 
 type PositionProps = {
   marketId: LendMarketId;
@@ -17,7 +26,10 @@ type PositionProps = {
   onManageCollateral?: () => void;
 };
 
-/** the connected account's deposit and loan; nothing for an account without them */
+/**
+ * The connected account's deposit and loan. It opens when the position is
+ * read and stays closed for an account without them.
+ */
 export const Position = ({
   marketId,
   snapshot,
@@ -25,43 +37,40 @@ export const Position = ({
   onManageCollateral,
 }: PositionProps) => {
   const { isDappActive } = useDappStatus();
-  const {
-    data: position,
-    error,
-    isLoading,
-    refetch,
-  } = useLendPosition(marketId);
+  const { data: position, error, refetch } = useLendPosition(marketId);
 
-  if (!isDappActive || isLoading) return null;
-  if (!position) {
-    return error ? <LoadError onRetry={() => void refetch()} /> : null;
-  }
-
+  const shownPosition = isDappActive ? position : undefined;
   const isLender =
-    position.supplyAssets === undefined
-      ? position.supplyShares > 0n
-      : position.supplyAssets > 0n;
-  const isBorrower = position.collateral > 0n || position.borrowShares > 0n;
-  if (!isLender && !isBorrower) return null;
+    !!shownPosition &&
+    (shownPosition.supplyAssets === undefined
+      ? shownPosition.supplyShares > 0n
+      : shownPosition.supplyAssets > 0n);
+  const isBorrower =
+    !!shownPosition &&
+    (shownPosition.collateral > 0n || shownPosition.borrowShares > 0n);
+  const hasLoadError = isDappActive && !position && !!error;
 
   return (
-    <>
-      {isLender && (
-        <Lender
-          marketId={marketId}
-          snapshot={snapshot}
-          position={position}
-          onWithdraw={onWithdraw}
-        />
-      )}
-      {isBorrower && (
-        <Borrower
-          marketId={marketId}
-          snapshot={snapshot}
-          position={position}
-          onManageCollateral={onManageCollateral}
-        />
-      )}
-    </>
+    <Collapse open={isLender || isBorrower || hasLoadError}>
+      <PositionPanel>
+        {hasLoadError && <LoadError onRetry={() => void refetch()} />}
+        {shownPosition && isLender && (
+          <Lender
+            marketId={marketId}
+            snapshot={snapshot}
+            position={shownPosition}
+            onWithdraw={onWithdraw}
+          />
+        )}
+        {shownPosition && isBorrower && (
+          <Borrower
+            marketId={marketId}
+            snapshot={snapshot}
+            position={shownPosition}
+            onManageCollateral={onManageCollateral}
+          />
+        )}
+      </PositionPanel>
+    </Collapse>
   );
 };

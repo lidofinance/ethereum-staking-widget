@@ -282,16 +282,6 @@
   font-weight: 400;
 }
 
-.bottom {
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(0, 0, 0, 0.32);
-  backdrop-filter: blur(22px);
-}
-
-.bottom:empty {
-  display: none;
-}
-
 @media (width < 900px) {
   .banner[data-collateral='eth']::before {
     transform-origin: center;

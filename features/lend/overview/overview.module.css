@@ -45,6 +45,13 @@
 
 /* the position rows sit on the dark promo banner */
 
+/* the position of the account, under the hero */
+.positionPanel {
+  border-top: 1px solid rgb(255 255 255 / 10%);
+  background-color: rgb(0 0 0 / 32%);
+  backdrop-filter: blur(22px);
+}
+
 .balanceRow {
   display: flex;
   width: 100%;
