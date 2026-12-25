@@ -1,3 +1,4 @@
+import { LOCALE } from 'config/groups/locale';
 import { WAD } from 'modules/lend';
 import { formatPercent } from 'shared/formatters';
 import { getShortenedNumber } from 'shared/formatters/utils';
@@ -45,3 +46,12 @@ export const formatHealthFactor = (
     ? getShortenedNumber(healthFactor, LEND_DATA_UNAVAILABLE)
     : healthFactor.toFixed(2);
 };
+
+/** a day with its year in UTC: `Dec 5, 2026` */
+export const formatUtcDay = (date: Date) =>
+  date.toLocaleDateString(LOCALE, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });

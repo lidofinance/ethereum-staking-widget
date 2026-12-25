@@ -29,6 +29,7 @@ vi.mock('../../metrics/index.js', () => ({
 
 import { rpcRoute } from '../rpc.js';
 import { allowlists } from '../../data/rpc-allowlist.js';
+import { LEND_DEPLOYMENTS } from 'modules/lend/deployments';
 
 const fetchMock = vi.fn();
 vi.stubGlobal('fetch', fetchMock);
@@ -191,6 +192,28 @@ describe('/api/rpc', () => {
     });
     expect(res.json().error.code).toBe(-32602);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('serves the logs of the Lend guardian contract and not of the Lend core', async () => {
+    const { core, markets } = LEND_DEPLOYMENTS.mainnet;
+    const logsOf = (address: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/rpc?chainId=1',
+        payload: rpcCall('eth_getLogs', [
+          { address, fromBlock: '0x1', toBlock: '0x2' },
+        ]),
+      });
+    fetchMock.mockResolvedValueOnce(
+      upstreamResponse({ jsonrpc: '2.0', id: 1, result: [] }),
+    );
+
+    const served = await logsOf(markets[0].guardianSignals);
+    const refused = await logsOf(core);
+
+    expect(served.json().result).toEqual([]);
+    expect(refused.json().error.code).toBe(-32602);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('rejects eth_getLogs block ranges over 20 000', async () => {

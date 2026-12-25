@@ -1,6 +1,6 @@
 import { defineQueryKeys, keyByChain, keyByWallet } from 'modules/query';
 
-import type { Address, Hex } from 'viem';
+import type { Address, Hash, Hex } from 'viem';
 import type { LendHistoryKind, LendHistoryRange } from './indexer';
 
 type MarketArgs = { marketId: Hex };
@@ -20,6 +20,8 @@ type VaultArgs = { vault: Address };
 
 type RepayFormArgs = { hash: string; caller: Address };
 
+type GuardianArgs = { guardianSignals: Address };
+
 // a market ID is unique across the deployments of a chain
 export const lendKeys = defineQueryKeys('lend', {
   market: keyByChain<MarketArgs>(),
@@ -37,6 +39,14 @@ export const lendKeys = defineQueryKeys('lend', {
   indexerMarket: keyByChain<MarketArgs>(),
   // read from the receipt of the transaction, which does not change
   repayForm: keyByChain<RepayFormArgs>(),
+  oracleCreatedAt: keyByChain<{ oracleCreationTx: Hash }>(),
+  // stETH for one wstETH by an outside price source
+  stEthRate: keyByChain<{ wstEth: Address }>(),
+  // one guardian contract can serve several markets
+  guardianFrontier: keyByChain<GuardianArgs>(),
+  // the block of a frontier does not change
+  reviewedBlock: keyByChain<GuardianArgs & { frontier: bigint }>(),
+  banCounts: keyByChain<MarketArgs>(),
 });
 
 // What a Lend transaction can change. The indexer follows the chain with a

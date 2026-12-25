@@ -1,6 +1,8 @@
 import { LOCALE } from 'config/groups/locale';
 import { DAY_SECONDS, HOUR_SECONDS, MONTH_SECONDS } from 'modules/lend';
 
+import { formatUtcDay } from '../../utils/format';
+
 const MS_PER_SECOND = 1000;
 
 const toDate = (seconds: number) => new Date(seconds * MS_PER_SECOND);
@@ -15,13 +17,7 @@ const formatTime = (date: Date) =>
 const formatDay = (date: Date, timeZone?: string) =>
   date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', timeZone });
 
-const formatDayWithYear = (date: Date) =>
-  date.toLocaleDateString(LOCALE, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+const formatDayWithYear = (date: Date) => formatUtcDay(date);
 
 const formatMonth = (date: Date) =>
   date.toLocaleDateString(LOCALE, {

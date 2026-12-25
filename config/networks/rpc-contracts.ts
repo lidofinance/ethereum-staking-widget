@@ -95,6 +95,7 @@ import {
 import {
   LEND_CONTRACT_ABIS,
   getLendContractNames,
+  getLendEventContractNames,
 } from 'modules/lend/rpc-contracts';
 
 export const METRIC_CONTRACT_ABIS = {
@@ -309,11 +310,14 @@ export const METRIC_CONTRACT_EVENT_ADDRESSES =
     (mapped, chainId) => {
       return {
         ...mapped,
-        [chainId]: invertContractsNamesToAddress(
-          Object.values(CONTRACTS_WITH_EVENTS),
-          chainId,
-        ),
+        [chainId]: {
+          ...invertContractsNamesToAddress(
+            Object.values(CONTRACTS_WITH_EVENTS),
+            chainId,
+          ),
+          ...getLendEventContractNames(chainId, dynamics.lendDeployment),
+        },
       };
     },
-    {} as Record<CHAINS, Record<Address, CONTRACT_NAMES>>,
+    {} as Record<CHAINS, Record<Address, MetricContractName>>,
   );
