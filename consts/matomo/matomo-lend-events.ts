@@ -73,6 +73,21 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Successful Borrow tx popup',
     'eth_lend_borrow_finish',
   ],
+  lendEthHeroRepay: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click “Repay” in hero card',
+    'eth_lend_repay',
+  ],
+  lendEthRepayStart: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click “Repay” in Repay/Withdraw popup',
+    'eth_lend_repay_start',
+  ],
+  lendEthRepayFinish: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Successful Repay tx popup',
+    'eth_lend_repay_finish',
+  ],
   lendEthLendingStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click on “Lend” button (Manage position popup)',

@@ -44,6 +44,8 @@ const ManageCollateralModal = lazyWithReload(
 
 const BorrowModal = lazyWithReload(() => import('./borrow'));
 
+const RepayModal = lazyWithReload(() => import('./repay'));
+
 const HERO_EVENTS = {
   lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
   withdraw: MATOMO_LEND_EVENTS_TYPES.lendEthHeroWithdraw,
@@ -93,6 +95,14 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     if (isLendMarketTracked(marketId))
       trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroManageCollateral);
     showManageCollateral();
+  };
+  const [hasOpenedRepay, setHasOpenedRepay] = useState(false);
+  const [isRepayOpen, setIsRepayOpen] = useState(false);
+  const openRepay = () => {
+    if (isLendMarketTracked(marketId))
+      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroRepay);
+    setHasOpenedRepay(true);
+    setIsRepayOpen(true);
   };
   const [hasOpenedBorrow, setHasOpenedBorrow] = useState(false);
   const [isBorrowOpen, setIsBorrowOpen] = useState(false);
@@ -171,6 +181,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
                   onManageCollateral={
                     canUseForms ? openManageCollateral : undefined
                   }
+                  onRepay={canUseForms ? openRepay : undefined}
                 />
               </ErrorBoundary>
             )
@@ -219,6 +230,16 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
             isOpen={isCollateralOpen && canUseForms}
             isSupplyAvailable={isLendAvailable}
             onClose={() => setIsCollateralOpen(false)}
+          />
+        </FormModalBoundary>
+      )}
+      {hasOpenedRepay && (
+        <FormModalBoundary openingKey={isRepayOpen}>
+          <RepayModal
+            marketId={marketId}
+            // closes when the forms stop being available
+            isOpen={isRepayOpen && canUseForms}
+            onClose={() => setIsRepayOpen(false)}
           />
         </FormModalBoundary>
       )}

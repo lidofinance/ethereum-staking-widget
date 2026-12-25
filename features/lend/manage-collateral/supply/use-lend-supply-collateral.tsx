@@ -16,6 +16,7 @@ import { readFreshPublicQuery } from 'modules/query';
 import { TxWouldRevertError, useDappStatus } from 'modules/web3';
 import { TxAmount } from 'shared/transaction-stage-modal';
 
+import { LEND_POSITION_UNAVAILABLE } from '../../consts';
 import {
   isStEthCollateralToken,
   listLendCollateralTokens,
@@ -24,9 +25,6 @@ import {
 import { findSupplyRefusal } from './supply-rules';
 
 import type { LendSupplyCollateralFormValidatedValues } from './types';
-
-const POSITION_UNAVAILABLE =
-  'Could not read your position. Try again in a moment.';
 
 type UseLendSupplyCollateralArgs = {
   // undefined without a deployment on the chain
@@ -100,7 +98,7 @@ export const useLendSupplyCollateral = ({
           }),
         ]);
         if (!positionNow.buckets)
-          throw new TxWouldRevertError(POSITION_UNAVAILABLE);
+          throw new TxWouldRevertError(LEND_POSITION_UNAVAILABLE);
         const refusal = findSupplyRefusal({
           amount,
           token,

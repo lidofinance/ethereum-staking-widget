@@ -1,11 +1,13 @@
-import { LEND_MARKET_FROZEN, LEND_MARKET_PAUSED } from '../consts';
+import {
+  LEND_MARKET_FROZEN,
+  LEND_MARKET_PAUSED,
+  LEND_POSITION_UNAVAILABLE,
+} from '../consts';
 import { fitToMovedLimit } from '../utils/moved-limit';
 
 export const INSUFFICIENT_CAPACITY = 'Insufficient borrow capacity';
 export const INSUFFICIENT_LIQUIDITY = 'Insufficient available liquidity';
 export const ACCOUNT_RESTRICTED = 'Account restricted';
-export const POSITION_UNAVAILABLE =
-  'Could not read your position. Try again in a moment.';
 export const LIMIT_CHANGED =
   'The amount you can borrow changed. Check the amount and try again.';
 
@@ -78,7 +80,7 @@ export const checkBorrowAtSend = ({
 }: BorrowAtSendArgs): CheckedBorrow => {
   const blockReason = getBorrowBlockReason(block);
   if (blockReason) return { refusal: blockReason };
-  if (room === undefined) return { refusal: POSITION_UNAVAILABLE };
+  if (room === undefined) return { refusal: LEND_POSITION_UNAVAILABLE };
   const assets = fitToMovedLimit(
     amount,
     getBorrowLimit({ room, liquidity }).max,

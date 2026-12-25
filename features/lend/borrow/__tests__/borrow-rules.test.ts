@@ -1,10 +1,13 @@
-import { LEND_MARKET_FROZEN, LEND_MARKET_PAUSED } from '../../consts';
+import {
+  LEND_MARKET_FROZEN,
+  LEND_MARKET_PAUSED,
+  LEND_POSITION_UNAVAILABLE,
+} from '../../consts';
 import {
   ACCOUNT_RESTRICTED,
   INSUFFICIENT_CAPACITY,
   INSUFFICIENT_LIQUIDITY,
   LIMIT_CHANGED,
-  POSITION_UNAVAILABLE,
   checkBorrowAtSend,
   getBorrowBlockReason,
   getBorrowLimit,
@@ -95,7 +98,7 @@ describe('checkBorrowAtSend', () => {
     });
     expect(
       checkBorrowAtSend({ ...now, room: undefined, amount: ETHER }),
-    ).toEqual({ refusal: POSITION_UNAVAILABLE });
+    ).toEqual({ refusal: LEND_POSITION_UNAVAILABLE });
   });
 
   it('names a market or an account that stopped taking loans', () => {

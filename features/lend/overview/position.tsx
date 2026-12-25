@@ -24,6 +24,8 @@ type PositionProps = {
   onWithdraw?: () => void;
   /** opens the collateral forms of the borrower */
   onManageCollateral?: () => void;
+  /** opens the repay form of the borrower */
+  onRepay?: () => void;
 };
 
 /**
@@ -35,6 +37,7 @@ export const Position = ({
   snapshot,
   onWithdraw,
   onManageCollateral,
+  onRepay,
 }: PositionProps) => {
   const { isDappActive } = useDappStatus();
   const { data: position, error, refetch } = useLendPosition(marketId);
@@ -68,6 +71,7 @@ export const Position = ({
             snapshot={snapshot}
             position={shownPosition}
             onManageCollateral={onManageCollateral}
+            onRepay={onRepay}
           />
         )}
       </PositionPanel>
