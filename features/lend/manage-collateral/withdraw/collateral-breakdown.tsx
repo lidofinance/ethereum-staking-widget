@@ -3,8 +3,7 @@ import { Stack } from '@lidofinance/lido-app-ui';
 import { FormatToken } from 'shared/formatters';
 
 import { LEND_DATA_UNAVAILABLE } from '../../utils/format';
-import { roundAmountUp } from '../../utils/round-amount';
-import { SHOWN_AMOUNT_DIGITS } from './withdraw-slider';
+import { SHOWN_AMOUNT_DIGITS, roundAmountUp } from '../../utils/round-amount';
 
 import styles from '../manage-collateral.module.css';
 

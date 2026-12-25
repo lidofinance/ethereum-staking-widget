@@ -1,12 +1,9 @@
-import { roundAmountUp } from '../../utils/round-amount';
+import { SHOWN_AMOUNT_DIGITS, roundAmountUp } from '../../utils/round-amount';
 
 import type { WithdrawRange } from './withdraw-amounts';
 
 /** the steps of the slider, from the minimum to the maximum */
 export const SLIDER_STEPS = 1000;
-
-/** the digits a token amount is shown with */
-export const SHOWN_AMOUNT_DIGITS = 4;
 
 /** where the amount is between the minimum and the maximum, in steps */
 export const getSliderPosition = (

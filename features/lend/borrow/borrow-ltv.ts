@@ -1,10 +1,9 @@
 import { WAD } from 'modules/lend';
 
+import { SHOWN_AMOUNT_DIGITS, cutAmount } from '../utils/round-amount';
+
 /** the steps of the LTV slider: hundredths of a percent */
 const LTV_STEP = WAD / 10_000n;
-
-/** the digits an amount set by the slider keeps */
-const SLIDER_AMOUNT_DIGITS = 4;
 
 /** a tenth of a percent: what one press of an arrow key moves the slider by */
 export const LTV_SLIDER_STEP = 10;
@@ -51,7 +50,6 @@ export const getBorrowForLtv = ({
   if (targetDebt <= debt || max === 0n) return null;
   const amount = targetDebt - debt;
   if (amount >= max) return max;
-  const shownUnit = 10n ** BigInt(Math.max(decimals - SLIDER_AMOUNT_DIGITS, 0));
   // an amount under the shown digits stays as it is: cut, it would be none
-  return amount < shownUnit ? amount : amount - (amount % shownUnit);
+  return cutAmount(amount, decimals, SHOWN_AMOUNT_DIGITS) || amount;
 };

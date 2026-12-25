@@ -1,6 +1,6 @@
 import { formatUnits } from 'viem';
 
-import { roundAmountUp } from '../../utils/round-amount';
+import { SHOWN_AMOUNT_DIGITS, roundAmountUp } from '../../utils/round-amount';
 import { STETH_DATA_UNAVAILABLE } from '../collateral-tokens';
 import {
   getAmountForCollateral,
@@ -15,9 +15,6 @@ export const MATURATION_THRESHOLD_NOT_REACHED =
   'Maturation threshold not reached';
 export const getMinimumDepositText = (amount: string, token: string) =>
   `Minimum deposit ${amount} ${token}`;
-
-// the digits a limit is shown with
-const LIMIT_DIGITS = 4;
 
 export type SupplyRulesArgs = {
   amount: bigint;
@@ -72,7 +69,7 @@ export const findSupplyRefusal = ({
     minDeposit;
   return getMinimumDepositText(
     formatUnits(
-      roundAmountUp(minimum, collateralDecimals, LIMIT_DIGITS),
+      roundAmountUp(minimum, collateralDecimals, SHOWN_AMOUNT_DIGITS),
       collateralDecimals,
     ),
     token,

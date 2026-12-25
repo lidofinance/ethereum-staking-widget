@@ -28,6 +28,8 @@ const HEALTH_LEVEL_LABELS: Record<HealthLevel, string> = {
 type BorrowerProps = PositionRowProps & {
   /** opens the collateral forms; no button without it */
   onManageCollateral?: () => void;
+  /** opens the repay form; no button without it */
+  onRepay?: () => void;
 };
 
 export const Borrower = ({
@@ -35,6 +37,7 @@ export const Borrower = ({
   snapshot,
   position,
   onManageCollateral,
+  onRepay,
 }: BorrowerProps) => {
   const { loanDecimals, collateralDecimals, lltv } = snapshot.market;
   const { debtAssets, collateral, healthFactorHundredths, totalValue } =
@@ -80,16 +83,28 @@ export const Borrower = ({
       </div>
       <div className={styles.column}>
         <div className={styles.label}>Debt, {marketLoanSymbol}</div>
-        <div className={styles.amountRow}>
-          <FormatToken
-            fallback={LEND_DATA_UNAVAILABLE}
-            amount={debtAssets}
-            decimals={loanDecimals}
-          />
-          <span className={styles.usdAmount}>
-            <LoanUsd marketId={marketId} amount={debtAssets} />
-          </span>
-        </div>
+        <Stack direction="row" gap={16} align="center" justify="between" wrap>
+          <div className={styles.amountRow}>
+            <FormatToken
+              fallback={LEND_DATA_UNAVAILABLE}
+              amount={debtAssets}
+              decimals={loanDecimals}
+            />
+            <span className={styles.usdAmount}>
+              <LoanUsd marketId={marketId} amount={debtAssets} />
+            </span>
+          </div>
+          {onRepay && !!debtAssets && (
+            <Button
+              size="small"
+              variant="outline"
+              onClick={onRepay}
+              data-testid="lend-open-repay"
+            >
+              Repay
+            </Button>
+          )}
+        </Stack>
       </div>
       <div className={styles.column}>
         <div className={styles.label}>Position health</div>

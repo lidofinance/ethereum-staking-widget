@@ -42,3 +42,7 @@ export const isLendMarketTracked = (marketId: LendMarketId) =>
 /** the reasons a form is closed while the market is held */
 export const LEND_MARKET_PAUSED = 'Market paused';
 export const LEND_MARKET_FROZEN = 'Market frozen';
+
+/** shown when a form needs the position and cannot read it */
+export const LEND_POSITION_UNAVAILABLE =
+  'Could not read your position. Try again in a moment.';

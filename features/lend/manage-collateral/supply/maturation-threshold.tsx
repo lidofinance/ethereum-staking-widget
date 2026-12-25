@@ -4,7 +4,7 @@ import { InfoTooltip, ProgressBar, Stack } from '@lidofinance/lido-app-ui';
 import { FormatToken } from 'shared/formatters';
 
 import { LEND_DATA_UNAVAILABLE } from '../../utils/format';
-import { roundAmountUp } from '../../utils/round-amount';
+import { SHOWN_AMOUNT_DIGITS, roundAmountUp } from '../../utils/round-amount';
 
 import type { MaturationProgress, MaturationState } from './supply-amounts';
 
@@ -14,9 +14,6 @@ const BAR_COLORS: Record<MaturationState, string> = {
   reached: 'success',
   allowed: 'active',
 };
-
-// the digits a token amount is shown with
-const SHOWN_DIGITS = 4;
 
 type MaturationThresholdProps = {
   progress: MaturationProgress;
@@ -56,7 +53,7 @@ export const MaturationThreshold = ({
             amount={
               threshold === undefined
                 ? undefined
-                : roundAmountUp(threshold, decimals, SHOWN_DIGITS)
+                : roundAmountUp(threshold, decimals, SHOWN_AMOUNT_DIGITS)
             }
             symbol={symbol}
             decimals={decimals}

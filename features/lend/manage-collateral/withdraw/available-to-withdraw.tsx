@@ -3,9 +3,8 @@ import { Slider } from '@lidofinance/lido-app-ui';
 
 import { FormatToken } from 'shared/formatters';
 
-import { roundAmountUp } from '../../utils/round-amount';
+import { SHOWN_AMOUNT_DIGITS, roundAmountUp } from '../../utils/round-amount';
 import {
-  SHOWN_AMOUNT_DIGITS,
   SLIDER_STEPS,
   getSliderAmount,
   getSliderPosition,
