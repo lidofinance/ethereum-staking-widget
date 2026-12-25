@@ -6,6 +6,7 @@ import { useLendPosition } from 'modules/lend';
 import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
+import { CloseFormWithSuccess } from '../components/close-form-with-success';
 import { LoadError } from '../components/load-status';
 import { isLendMarketTracked } from '../consts';
 import {
@@ -84,6 +85,7 @@ export const BorrowModal = ({
       data-testid="lend-borrow-modal"
     >
       <TransactionStageModalProvider>
+        <CloseFormWithSuccess onClose={onClose} />
         {view === 'loading' ? (
           <Stack
             align="center"

@@ -3,6 +3,7 @@ import { Modal, SegmentedControl, Stack } from '@lidofinance/lido-app-ui';
 
 import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
+import { CloseFormWithSuccess } from '../components/close-form-with-success';
 import { LendSupplyCollateralForm } from './supply/supply-form';
 import { LendWithdrawCollateralForm } from './withdraw/withdraw-form';
 
@@ -60,6 +61,7 @@ export const ManageCollateralModal = ({
       title="Manage collateral"
     >
       <TransactionStageModalProvider>
+        <CloseFormWithSuccess onClose={onClose} />
         <Stack gap={16}>
           <SegmentedControl
             aria-label="Action"

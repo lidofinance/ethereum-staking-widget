@@ -3,6 +3,7 @@ import { Modal } from '@lidofinance/lido-app-ui';
 
 import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
+import { CloseFormWithSuccess } from '../components/close-form-with-success';
 import { LendRepayForm } from './repay-form';
 
 import type { LendMarketId } from '../routing/pages';
@@ -32,6 +33,7 @@ export const RepayModal = ({ marketId, isOpen, onClose }: RepayModalProps) => {
       data-testid="lend-repay-modal"
     >
       <TransactionStageModalProvider>
+        <CloseFormWithSuccess onClose={onClose} />
         <LendRepayForm
           marketId={marketId}
           onSubmittingChange={setIsSubmitting}
