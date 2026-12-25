@@ -5,6 +5,7 @@ import {
   healthFactorHundredths,
   ltvWad,
   remainingBorrow,
+  type CollateralWithdrawLimit,
 } from '../math';
 
 import type { LendMarketSnapshot } from './market';
@@ -23,20 +24,43 @@ type GetPositionLimitsArgs = {
   debt: bigint | undefined;
 };
 
+/**
+ * The collateral the position lets out with a given debt: its present one,
+ * or the one a repay leaves. Undefined when it is not known: a debt without
+ * the oracle price, or parts the controller did not report.
+ */
+export const getCollateralWithdrawLimit = (
+  { price, market, activation, blockTimestamp }: LendMarketSnapshot,
+  { collateral, buckets, debt }: GetPositionLimitsArgs,
+): CollateralWithdrawLimit | undefined => {
+  const { minActivationAmount, activatingLockDuration } = activation;
+  // `unlockTime` is not earlier than the lock start, so this cannot end the lock early
+  const isLockOver =
+    activatingLockDuration === 0 ||
+    (!!buckets &&
+      blockTimestamp >= buckets.unlockTime + BigInt(activatingLockDuration));
+  // without the oracle price only a position without debt has a known limit
+  if (debt !== 0n && price === undefined) return undefined;
+  if (buckets && debt !== undefined)
+    return collateralWithdrawLimit(
+      { ...buckets, debt },
+      market,
+      price,
+      minActivationAmount,
+      isLockOver ? 'unlocked' : 'unknown',
+    );
+  return debt === 0n && isLockOver
+    ? { min: collateral, max: collateral, clearsInactive: true }
+    : undefined;
+};
+
 /** what the position can borrow and withdraw, and how close it is to liquidation */
 export const getPositionLimits = (
-  {
-    price,
-    isPaused,
-    isFrozen,
-    market,
-    maxLtv,
-    activation,
-    blockTimestamp,
-  }: LendMarketSnapshot,
+  snapshot: LendMarketSnapshot,
   { collateral, buckets, debt }: GetPositionLimitsArgs,
 ) => {
-  const { minActivationAmount, activatingLockDuration } = activation;
+  const { price, isPaused, isFrozen, market, maxLtv, activation } = snapshot;
+  const { minActivationAmount } = activation;
   const totalValue = price && collateralValueInLoan(collateral, price);
   const activeValue =
     price && buckets ? collateralValueInLoan(buckets.active, price) : undefined;
@@ -51,26 +75,11 @@ export const getPositionLimits = (
         )
       : undefined;
 
-  // `unlockTime` is not earlier than the lock start, so this cannot end the lock early
-  const isLockOver =
-    activatingLockDuration === 0 ||
-    (!!buckets &&
-      blockTimestamp >= buckets.unlockTime + BigInt(activatingLockDuration));
-  // without the oracle price only a position without debt has a known limit
-  const isLimitKnown = debt === 0n || price !== undefined;
-  const withdrawLimit = !isLimitKnown
-    ? undefined
-    : buckets && debt !== undefined
-      ? collateralWithdrawLimit(
-          { ...buckets, debt },
-          market,
-          price,
-          minActivationAmount,
-          isLockOver ? 'unlocked' : 'unknown',
-        )
-      : debt === 0n && isLockOver
-        ? { min: collateral, max: collateral, clearsInactive: true }
-        : undefined;
+  const withdrawLimit = getCollateralWithdrawLimit(snapshot, {
+    collateral,
+    buckets,
+    debt,
+  });
   // a freeze blocks a withdrawal only while there is debt
   const canWithdrawCollateral = !isPaused && (!isFrozen || debt === 0n);
 

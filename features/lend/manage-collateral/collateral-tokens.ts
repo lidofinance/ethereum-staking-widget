@@ -48,3 +48,6 @@ export const isStEthCollateralToken = (
   token: string,
   { stEth }: LendCollateralTokens,
 ) => stEth !== undefined && token === stEth;
+
+export const STETH_UNWRAP_NOTICE =
+  'You receive stETH: the wstETH is unwrapped for you as part of this transaction.';

@@ -13,6 +13,7 @@ import { FormTokenSelect } from '../../components/form-token-select';
 import { LEND_MARKET_CONTENT } from '../../consts';
 import { useLoanUsdAmount } from '../../hooks/use-loan-usd-amount';
 import {
+  STETH_UNWRAP_NOTICE,
   isStEthCollateralToken,
   listLendCollateralTokens,
 } from '../collateral-tokens';
@@ -117,10 +118,7 @@ const LendWithdrawCollateralFields = ({ marketId }: MarketIdProps) => {
       </AmountCard>
       {lockReason && <WithdrawLockedNotice reason={lockReason} />}
       {isStEthCollateralToken(token, tokens) && (
-        <MessageBox>
-          You receive stETH: the wstETH is unwrapped for you as part of this
-          transaction.
-        </MessageBox>
+        <MessageBox>{STETH_UNWRAP_NOTICE}</MessageBox>
       )}
     </>
   );

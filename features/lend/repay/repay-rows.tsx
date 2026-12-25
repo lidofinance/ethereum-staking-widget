@@ -10,23 +10,49 @@ import {
 
 import styles from '../components/position-health.module.css';
 
-import type { RepayPreview } from './repay-preview';
+import type { HealthLevel } from 'modules/lend';
+
+/** a figure of the position now and after the form, when it changes */
+type Change<Value> = { now: Value | undefined; after: Value | undefined };
 
 type RepayRowsProps = {
   loanSymbol: string;
   loanDecimals: number;
   collateralSymbol: string;
   collateralDecimals: number;
-  /** undefined until the market or the position is read */
+  /** undefined until the market is read */
   borrowApy: number | undefined;
-  collateral: bigint | undefined;
-  debt: bigint | undefined;
+  collateral: Change<bigint>;
+  debt: Change<bigint>;
+  ltv: Change<bigint>;
+  healthLevel: Change<HealthLevel>;
   /** the LTV at which the position can be liquidated */
   lltv: bigint;
-  preview: RepayPreview;
 };
 
-/** the rate, the collateral, and the loan and the LTV after the repay */
+type AmountChangeProps = { change: Change<bigint>; decimals: number };
+
+const AmountChange = ({ change, decimals }: AmountChangeProps) => (
+  <>
+    <FormatToken
+      fallback={LEND_DATA_UNAVAILABLE}
+      amount={change.now}
+      decimals={decimals}
+    />
+    {change.after !== undefined && (
+      <>
+        {' → '}
+        <FormatToken
+          fallback={LEND_DATA_UNAVAILABLE}
+          amount={change.after}
+          decimals={decimals}
+        />
+      </>
+    )}
+  </>
+);
+
+/** the rate, and the collateral, the loan and the LTV after the form */
 export const RepayRows = ({
   loanSymbol,
   loanDecimals,
@@ -35,60 +61,35 @@ export const RepayRows = ({
   borrowApy,
   collateral,
   debt,
+  ltv,
+  healthLevel,
   lltv,
-  preview,
 }: RepayRowsProps) => (
   <>
     <DataListRow label="Borrow APY" value={formatRatePercent(borrowApy)} />
     <DataListRow
       label={`Collateral (${collateralSymbol})`}
-      value={
-        <FormatToken
-          fallback={LEND_DATA_UNAVAILABLE}
-          amount={collateral}
-          decimals={collateralDecimals}
-        />
-      }
+      dataTestId={{ root: 'lend-repay-collateral' }}
+      value={<AmountChange change={collateral} decimals={collateralDecimals} />}
     />
     <DataListRow
       label={`Loan (${loanSymbol})`}
       dataTestId={{ root: 'lend-repay-loan' }}
-      value={
-        <>
-          <FormatToken
-            fallback={LEND_DATA_UNAVAILABLE}
-            amount={debt}
-            decimals={loanDecimals}
-          />
-          {preview.debtAfter !== undefined && (
-            <>
-              {' → '}
-              <FormatToken
-                fallback={LEND_DATA_UNAVAILABLE}
-                amount={preview.debtAfter}
-                decimals={loanDecimals}
-              />
-            </>
-          )}
-        </>
-      }
+      value={<AmountChange change={debt} decimals={loanDecimals} />}
     />
     <DataListRow
       label="LTV"
       dataTestId={{ root: 'lend-repay-ltv' }}
       value={
         <>
-          <span className={styles.health} data-level={preview.healthLevelNow}>
-            {formatWadPercent(preview.ltvNow)}
+          <span className={styles.health} data-level={healthLevel.now}>
+            {formatWadPercent(ltv.now)}
           </span>
-          {preview.debtAfter !== undefined && (
+          {ltv.after !== undefined && (
             <>
               {' → '}
-              <span
-                className={styles.health}
-                data-level={preview.healthLevelAfter}
-              >
-                {formatWadPercent(preview.ltvAfter)}
+              <span className={styles.health} data-level={healthLevel.after}>
+                {formatWadPercent(ltv.after)}
               </span>
             </>
           )}

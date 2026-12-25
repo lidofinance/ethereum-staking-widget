@@ -10,9 +10,22 @@ import {
 } from 'shared/components/token-selector';
 import { asToken } from 'utils/as-token';
 
-type TokenFormValues = { amount: bigint | null; token: string };
+// the amount each token field belongs to
+const AMOUNT_FIELD = {
+  token: 'amount',
+  collateralToken: 'collateralAmount',
+} as const;
 
-type FormTokenSelectProps = { tokens: readonly string[] };
+type TokenField = keyof typeof AMOUNT_FIELD;
+
+type TokenFormValues = Record<TokenField, string> &
+  Record<(typeof AMOUNT_FIELD)[TokenField], bigint | null>;
+
+type FormTokenSelectProps = {
+  tokens: readonly string[];
+  /** the token field, in a form with two amounts */
+  field?: TokenField;
+};
 
 const KNOWN_SYMBOLS: readonly string[] = Object.values(TOKEN_SYMBOLS);
 
@@ -21,9 +34,15 @@ const KNOWN_SYMBOLS: readonly string[] = Object.values(TOKEN_SYMBOLS);
  * of the amount depend on the token. A token the app has no icon for is
  * shown as its symbol.
  */
-export const FormTokenSelect = ({ tokens }: FormTokenSelectProps) => {
+export const FormTokenSelect = ({
+  tokens,
+  field: tokenField = 'token',
+}: FormTokenSelectProps) => {
+  const amountField = AMOUNT_FIELD[tokenField];
   const { control, setValue, clearErrors } = useFormContext<TokenFormValues>();
-  const { field } = useController({ control, name: 'token' });
+  const {
+    field: { value: token },
+  } = useController({ control, name: tokenField });
   const { disabled, isSubmitting } = useFormState({ control });
 
   const options = useMemo(
@@ -41,7 +60,7 @@ export const FormTokenSelect = ({ tokens }: FormTokenSelectProps) => {
   if (options.length !== tokens.length) {
     return (
       <Typography as="span" variant="body" weight="medium">
-        {field.value}
+        {token}
       </Typography>
     );
   }
@@ -49,7 +68,7 @@ export const FormTokenSelect = ({ tokens }: FormTokenSelectProps) => {
   return (
     <TokenSelector
       value={{
-        token: asToken(field.value as TokenSymbol),
+        token: asToken(token as TokenSymbol),
         chainId: config.defaultChain,
       }}
       options={options}
@@ -61,9 +80,9 @@ export const FormTokenSelect = ({ tokens }: FormTokenSelectProps) => {
           (symbol) => asToken(symbol as TokenSymbol) === next.token,
         );
         if (!nextToken) return;
-        setValue('token', nextToken);
-        setValue('amount', null);
-        clearErrors('amount');
+        setValue(tokenField, nextToken);
+        setValue(amountField, null);
+        clearErrors(amountField);
       }}
     />
   );

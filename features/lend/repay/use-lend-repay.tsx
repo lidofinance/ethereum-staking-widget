@@ -19,7 +19,7 @@ import { getLendBorrowTokens } from '../borrow/borrow-tokens';
 import { buildLendRepayPlan } from './repay-plan';
 import { checkRepayAtSend } from './repay-rules';
 
-import type { LendRepayFormValidatedValues } from './types';
+import type { LendLoanToken } from '../manage-position/loan-tokens';
 
 type UseLendRepayArgs = {
   // undefined without a deployment on the chain
@@ -28,7 +28,9 @@ type UseLendRepayArgs = {
   onRetry?: () => void;
 };
 
-type LendRepayArgs = Omit<LendRepayFormValidatedValues, 'chosenWholeDebt'> & {
+type LendRepayArgs = {
+  amount: bigint;
+  token: LendLoanToken;
   /** the debt the user chose to repay whole; none for a part of the debt */
   chosenWholeDebt: bigint | undefined;
   /**

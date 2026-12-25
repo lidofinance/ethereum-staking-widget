@@ -30,7 +30,7 @@ type WithdrawRulesArgs = {
 };
 
 /** the collateral a withdrawal takes, or why the market refuses it */
-type CheckedWithdrawal =
+export type CheckedWithdrawal =
   | { collateral: bigint; refusal?: undefined }
   | { collateral?: undefined; refusal: string };
 
