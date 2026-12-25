@@ -18,6 +18,12 @@ export {
 export { padLendGasEstimate, padLendSettlementGasEstimate } from './gas';
 export { dryRunLendCall, findLendCallRevertMessage } from './plan-steps';
 export {
+  readLendFallbackExitAmounts,
+  readLendRepaidAssets,
+  readLendTokenReceived,
+  readLendWithdrawnAssets,
+} from './receipt-amounts';
+export {
   LEND_EXIT_CHANGED,
   findLendRevertReason,
   getLendRevertMessage,

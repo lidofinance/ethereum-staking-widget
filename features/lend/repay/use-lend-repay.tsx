@@ -4,7 +4,9 @@ import invariant from 'tiny-invariant';
 
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
+  listLendCallers,
   publicLendMarketQuery,
+  readLendRepaidAssets,
   useSendLendPlan,
   walletLendPositionQueryOptions,
   walletLendWalletQueryOptions,
@@ -100,13 +102,14 @@ export const useLendRepay = ({
         });
       };
 
-      const amountLine = (
+      const renderAmount = (assets: bigint) => (
         <TxAmount
           symbol={token}
-          amount={amount}
+          amount={assets}
           decimals={market.loanDecimals}
         />
       );
+      const amountLine = renderAmount(amount);
 
       const { isSuccess } = await sendLendPlan({
         kind: 'lend-repay',
@@ -123,7 +126,22 @@ export const useLendRepay = ({
             decimals={market.loanDecimals}
           />
         ),
-        success: { title: 'Repay submitted', subTitle: amountLine },
+        // a repay of the whole debt closes what the debt is in the block
+        success: (logs) => {
+          const repaid =
+            logs &&
+            readLendRepaidAssets({
+              logs,
+              core,
+              marketId: market.marketId,
+              onBehalf: address,
+              callers: listLendCallers(address, bundler),
+            });
+          return {
+            title: 'Repay submitted',
+            subTitle: renderAmount(repaid || amount),
+          };
+        },
         tokenSymbol: token,
         analytics,
         onRetry,

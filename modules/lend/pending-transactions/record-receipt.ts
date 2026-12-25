@@ -34,8 +34,9 @@ type RecordLendTransactionArgs = {
   chainId: number;
   account: Address;
   txHash: Hash;
-  // the receipt when the sender reported it; read by the hash otherwise
-  receipt?: TransactionReceipt;
+  // the receipt when the sender reported it, or a read of it that may give
+  // none; read by the hash otherwise
+  receipt?: TransactionReceipt | Promise<TransactionReceipt | undefined>;
 };
 
 /**
@@ -53,7 +54,7 @@ export const recordLendTransaction = async ({
     const deployment = getActiveLendDeployment();
     if (!deployment || deployment.chainId !== chainId) return;
     const mined =
-      receipt ??
+      (await receipt) ??
       (await publicClient.waitForTransactionReceipt({
         hash: txHash,
         timeout: RECEIPT_TIMEOUT_MS,

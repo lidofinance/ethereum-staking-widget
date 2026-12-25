@@ -8,6 +8,7 @@ import {
   LEND_VAULT_ABI,
   buildLendRedeem,
   buildLendWithdraw,
+  readLendWithdrawnAssets,
   useSendLendPlan,
   type LendCheckPhase,
   type LendMarketReadArgs,
@@ -109,13 +110,14 @@ export const useLendWithdraw = ({
         });
       };
 
-      const amountLine = (
+      const renderAmount = (assets: bigint) => (
         <TxAmount
           symbol={token}
-          amount={amount}
+          amount={assets}
           decimals={market.loanDecimals}
         />
       );
+      const amountLine = renderAmount(amount);
 
       const { isSuccess } = await sendLendPlan({
         kind: 'lend-withdraw',
@@ -130,7 +132,20 @@ export const useLendWithdraw = ({
         },
         // the approval is of the share token of the vault, not of the amount
         getApprovalLine: () => null,
-        success: { title: 'Withdraw submitted', subTitle: amountLine },
+        // a withdrawal of the whole deposit gives what the shares are worth in the block
+        success: (logs) => {
+          const withdrawn =
+            logs &&
+            readLendWithdrawnAssets({
+              logs,
+              vault: market.vault,
+              owner: address,
+            });
+          return {
+            title: 'Withdraw submitted',
+            subTitle: renderAmount(withdrawn || amount),
+          };
+        },
         tokenSymbol: token,
         analytics,
         checkBeforeSubmit: isNative ? checkVaultExit : undefined,
