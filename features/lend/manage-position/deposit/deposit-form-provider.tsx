@@ -32,7 +32,8 @@ import {
 
 import { LEND_DEPOSIT_EVENTS } from './deposit-events';
 import { getLendDepositGasLimit } from './deposit-gas-limit';
-import { isLendMarketTracked } from '../../consts';
+import { LEND_MARKET_PAUSED, isLendMarketTracked } from '../../consts';
+import { useRevalidateOnNewData } from '../../hooks/use-revalidate-on-new-data';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { useLendDeposit } from './use-lend-deposit';
 import { lendDepositFormResolver } from './validation';
@@ -43,8 +44,6 @@ import type {
   LendDepositFormValues,
   LendDepositValidationContext,
 } from './types';
-
-const MARKET_PAUSED = 'Market paused';
 
 type LendDepositFormProviderProps = PropsWithChildren<{
   marketId: LendMarketId;
@@ -137,12 +136,12 @@ export const LendDepositFormProvider = ({
     maxGasPrice,
   ].join(':');
   const { isSubmitting } = formState;
-  useEffect(() => {
-    // the values of a pending transaction stay as they were sent
-    if (getValues('amount') !== null && !isSubmitting) void trigger();
-    // only new data starts a check, not the submit state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkedData, getValues, trigger]);
+  useRevalidateOnNewData({
+    checkedData,
+    hasAmount: () => getValues('amount') !== null,
+    isSubmitting,
+    trigger,
+  });
 
   // the acceptance is for the debt the lender saw, not for a later one
   const hasBadDebt = snapshot?.hasBadDebt;
@@ -155,7 +154,7 @@ export const LendDepositFormProvider = ({
       !isAvailable || !readArgs || tokens.length === 0
         ? generalErrorTexts.form.unavailable()
         : snapshot?.isPaused
-          ? MARKET_PAUSED
+          ? LEND_MARKET_PAUSED
           : undefined;
     return { disabledReason, hasWallet: isOnMarketChain };
   }, [isAvailable, readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);

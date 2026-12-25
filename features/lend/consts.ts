@@ -38,3 +38,7 @@ export const LEND_TERMS_URL = `${config.rootOrigin}/lend/terms-of-use`;
 /** the tracking plan has events for the ETH market only */
 export const isLendMarketTracked = (marketId: LendMarketId) =>
   marketId === 'eth';
+
+/** the reasons a form is closed while the market is held */
+export const LEND_MARKET_PAUSED = 'Market paused';
+export const LEND_MARKET_FROZEN = 'Market frozen';

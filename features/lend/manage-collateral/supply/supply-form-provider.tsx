@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type PropsWithChildren } from 'react';
+import { useMemo, type PropsWithChildren } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -31,7 +31,8 @@ import {
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
 
-import { isLendMarketTracked } from '../../consts';
+import { LEND_MARKET_PAUSED, isLendMarketTracked } from '../../consts';
+import { useRevalidateOnNewData } from '../../hooks/use-revalidate-on-new-data';
 import { useLendCollateralTokens } from '../use-lend-collateral-tokens';
 import { LEND_SUPPLY_COLLATERAL_EVENTS } from './supply-events';
 import { getLendSupplyCollateralGasLimit } from './supply-gas-limit';
@@ -44,8 +45,6 @@ import type {
   LendSupplyCollateralFormValues,
   LendSupplyCollateralValidationContext,
 } from './types';
-
-const MARKET_PAUSED = 'Market paused';
 
 type LendSupplyCollateralFormProviderProps = PropsWithChildren<{
   marketId: LendMarketId;
@@ -156,19 +155,19 @@ export const LendSupplyCollateralFormProvider = ({
     snapshot?.activation.minActivationAmount,
     maxGasPrice,
   ].join(':');
-  useEffect(() => {
-    // the values of a pending transaction stay as they were sent
-    if (getValues('amount') !== null && !isSubmitting) void trigger();
-    // only new data starts a check, not the submit state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkedData, getValues, trigger]);
+  useRevalidateOnNewData({
+    checkedData,
+    hasAmount: () => getValues('amount') !== null,
+    isSubmitting,
+    trigger,
+  });
 
   const status = useMemo((): FormStatus => {
     const disabledReason =
       !readArgs || !tokens
         ? generalErrorTexts.form.unavailable()
         : snapshot?.isPaused
-          ? MARKET_PAUSED
+          ? LEND_MARKET_PAUSED
           : undefined;
     return { disabledReason, hasWallet: isOnMarketChain };
   }, [readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);

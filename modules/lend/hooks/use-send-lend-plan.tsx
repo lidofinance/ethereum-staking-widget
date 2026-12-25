@@ -39,6 +39,12 @@ const AUTHORIZED_NOT_SENT =
 
 type StepTitles = { sign: string; pending: string };
 
+/**
+ * When a check of the flow runs: before any step is sent, or before the
+ * call, when the steps it needs may already be sent.
+ */
+export type LendCheckPhase = 'beforeSteps' | 'beforeCall';
+
 export type SendLendPlanArgs = {
   /** a constant of the flow, e.g. "lend-deposit": never shown */
   kind: string;
@@ -59,8 +65,8 @@ export type SendLendPlanArgs = {
   /** names the token in a balance or allowance message */
   tokenSymbol?: string;
   analytics?: { start?: MATOMO_EVENT_TYPE; finish?: MATOMO_EVENT_TYPE };
-  /** runs right before the call is sent; throws to stop the flow */
-  checkBeforeSubmit?: () => Promise<void>;
+  /** runs before the steps and again before the call; throws to stop the flow */
+  checkBeforeSubmit?: (phase: LendCheckPhase) => Promise<void>;
   onRetry?: () => void;
 };
 
@@ -132,7 +138,7 @@ export const useSendLendPlan = () => {
           // the block before it, so a revert is then checked once more.
           let hasSentStep = false;
           const checkCall = async () => {
-            await checkBeforeSubmit?.();
+            await checkBeforeSubmit?.('beforeCall');
             let revertMessage = await findCallRevert();
             if (revertMessage && hasSentStep) {
               await new Promise((resolve) =>
@@ -186,7 +192,7 @@ export const useSendLendPlan = () => {
             transaction: { kind, label: action },
             prepare: async () => {
               // before any approval is sent
-              await checkBeforeSubmit?.();
+              await checkBeforeSubmit?.('beforeSteps');
               return readLendPlanPrerequisites({ publicClient, account, plan });
             },
             callsFn: async ({ isAA, data }) => {
@@ -195,7 +201,7 @@ export const useSendLendPlan = () => {
               // with steps before it only the check of the flow can.
               if (isAA) {
                 if (steps.length === 1) await checkCall();
-                else await checkBeforeSubmit?.();
+                else await checkBeforeSubmit?.('beforeSteps');
               }
               return steps;
             },

@@ -136,7 +136,6 @@ export const readLendPosition = async (
       collateral,
       buckets,
       debt: debtAssets,
-      banned,
     }),
   };
 };

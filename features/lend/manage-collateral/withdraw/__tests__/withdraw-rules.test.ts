@@ -7,7 +7,6 @@ import {
   LIMIT_CHANGED,
   checkWithdrawal,
   getCollateralToSend,
-  getFollowedWithdrawMax,
   getWithdrawLockReason,
 } from '../withdraw-rules';
 
@@ -109,26 +108,6 @@ describe('getCollateralToSend', () => {
         limit,
       }),
     ).toEqual({ refusal: LIMIT_CHANGED });
-  });
-});
-
-describe('getFollowedWithdrawMax', () => {
-  it('follows the maximum down', () => {
-    expect(
-      getFollowedWithdrawMax({ amount: 10n, previousMax: 10n, nextMax: 9n }),
-    ).toBe(9n);
-  });
-
-  it('does not follow the maximum up', () => {
-    expect(
-      getFollowedWithdrawMax({ amount: 10n, previousMax: 10n, nextMax: 50n }),
-    ).toBeUndefined();
-  });
-
-  it('keeps an amount that was not the maximum', () => {
-    expect(
-      getFollowedWithdrawMax({ amount: 5n, previousMax: 10n, nextMax: 9n }),
-    ).toBeUndefined();
   });
 });
 

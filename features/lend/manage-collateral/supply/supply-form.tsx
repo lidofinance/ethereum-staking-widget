@@ -32,7 +32,7 @@ import { MaturationThreshold } from './maturation-threshold';
 import { LendSupplyCollateralFormProvider } from './supply-form-provider';
 import { getSupplyPreview, type SupplyPreview } from './supply-preview';
 
-import styles from '../manage-collateral.module.css';
+import styles from '../../components/position-health.module.css';
 
 import type { LendMarketId } from '../../routing/pages';
 import type { LendSupplyCollateralFormValues } from './types';

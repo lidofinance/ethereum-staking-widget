@@ -8,14 +8,15 @@ import {
   LEND_VAULT_ABI,
   buildLendRedeem,
   buildLendWithdraw,
-  findLendCallRevertMessage,
   useSendLendPlan,
+  type LendCheckPhase,
   type LendMarketReadArgs,
   type SendLendPlanArgs,
 } from 'modules/lend';
 import { TxWouldRevertError, useDappStatus } from 'modules/web3';
 import { TxAmount } from 'shared/transaction-stage-modal';
 
+import { assertDirectCallPasses } from '../../utils/direct-call-check';
 import { getLendLoanTokens } from '../loan-tokens';
 import { buildLendWithdrawPlan } from './withdraw-plan';
 
@@ -94,18 +95,18 @@ export const useLendWithdraw = ({
       // The call through the bundler cannot be run before its approval.
       // The same exit straight from the vault can: it fails for the same
       // reasons, so the approval is not sent for a call that cannot pass.
-      const checkVaultExit = async () => {
+      const checkVaultExit = async (phase: LendCheckPhase) => {
         const shares = await readShares();
         const { call } = isWholeDeposit
           ? buildLendRedeem({ market, account: address, shares })
           : buildLendWithdraw({ market, account: address, assets: amount });
-        const revertMessage = await findLendCallRevertMessage({
+        await assertDirectCallPasses({
           publicClient,
           account: address,
           call,
           tokenSymbol: token,
+          phase,
         });
-        if (revertMessage) throw new TxWouldRevertError(revertMessage);
       };
 
       const amountLine = (

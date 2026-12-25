@@ -23,3 +23,32 @@ export const getFollowedMax = ({
   amount === previousMax
     ? nextMax
     : undefined;
+
+/**
+ * The same for a maximum that the debt lowers with every block. The amount
+ * follows it down only: a larger amount is for the user to choose.
+ */
+export const getFollowedMaxDown = (args: FollowedMaxArgs) => {
+  const { previousMax, nextMax } = args;
+  return previousMax !== undefined &&
+    nextMax !== undefined &&
+    nextMax < previousMax
+    ? getFollowedMax(args)
+    : undefined;
+};
+
+/**
+ * The maximum to compare the next one with. A maximum that is not read for
+ * a moment is not a new one. One that rose over an amount that was the
+ * whole maximum is not taken either: the amount still stands at the old
+ * maximum, and follows when the next one falls under it.
+ */
+export const getComparedMax = ({
+  amount,
+  previousMax,
+  nextMax,
+}: FollowedMaxArgs) => {
+  if (nextMax === undefined) return previousMax;
+  const isAtPreviousMax = !!amount && amount === previousMax;
+  return isAtPreviousMax && nextMax > amount ? previousMax : nextMax;
+};

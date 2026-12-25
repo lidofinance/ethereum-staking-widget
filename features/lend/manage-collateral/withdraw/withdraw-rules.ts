@@ -6,7 +6,7 @@ import {
   type StEthRate,
 } from 'modules/lend';
 
-import { getFollowedMax } from '../../utils/followed-max';
+import { fitToMovedLimit } from '../../utils/moved-limit';
 import { STETH_DATA_UNAVAILABLE } from '../collateral-tokens';
 import {
   getMinWithdrawnCollateral,
@@ -56,10 +56,6 @@ export const checkWithdrawal = ({
   return { collateral };
 };
 
-// The debt grows with every block, so the limit read at the send is a
-// little under the one the form showed. This much is taken as the same.
-const LIMIT_DRIFT_DIVISOR = 10_000n;
-
 type CollateralToSendArgs = {
   /** the collateral the form showed for its amount */
   shownCollateral: bigint;
@@ -78,33 +74,10 @@ export const getCollateralToSend = ({
   isStEth,
   limit,
 }: CollateralToSendArgs): CheckedWithdrawal => {
-  const drift = shownCollateral - limit.max;
-  if (drift > shownCollateral / LIMIT_DRIFT_DIVISOR)
-    return { refusal: LIMIT_CHANGED };
-  const collateral = drift > 0n ? limit.max : shownCollateral;
+  const collateral = fitToMovedLimit(shownCollateral, limit.max);
   if (!collateral || collateral < getMinWithdrawnCollateral(isStEth, limit))
     return { refusal: LIMIT_CHANGED };
   return { collateral };
-};
-
-type FollowedLimitArgs = {
-  amount: bigint | null;
-  previousMax: bigint | undefined;
-  nextMax: bigint | undefined;
-};
-
-/**
- * The amount of the form when its maximum moved. An amount that was the
- * whole maximum follows it down, as the debt grows. It does not follow it
- * up: a larger withdrawal is for the user to choose.
- */
-export const getFollowedWithdrawMax = (args: FollowedLimitArgs) => {
-  const { previousMax, nextMax } = args;
-  return previousMax !== undefined &&
-    nextMax !== undefined &&
-    nextMax < previousMax
-    ? getFollowedMax(args)
-    : undefined;
 };
 
 /** why nothing can leave: the debt, the minimum for a loan, or a lot that still matures */
