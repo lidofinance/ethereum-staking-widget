@@ -6,6 +6,7 @@ import {
   buildLendWithdrawCollateral,
   buildLendWithdrawCollateralStEth,
   publicLendMarketQuery,
+  readLendTokenReceived,
   useSendLendPlan,
   walletLendPositionQueryOptions,
   type LendCheckPhase,
@@ -120,13 +121,14 @@ export const useLendWithdrawCollateral = ({
         });
       };
 
-      const amountLine = (
+      const renderAmount = (assets: bigint) => (
         <TxAmount
           symbol={token}
-          amount={amount}
+          amount={assets}
           decimals={market.collateralDecimals}
         />
       );
+      const amountLine = renderAmount(amount);
 
       const { isSuccess } = await sendLendPlan({
         kind: 'lend-withdraw-collateral',
@@ -141,9 +143,23 @@ export const useLendWithdrawCollateral = ({
         },
         // a withdrawal needs no token approval
         getApprovalLine: () => null,
-        success: {
-          title: 'Withdraw collateral submitted',
-          subTitle: amountLine,
+        // stETH arrives a few wei under the amount: the transfer says how much
+        success: (logs) => {
+          const stEthReceived =
+            logs && isStEth && bundler
+              ? readLendTokenReceived({
+                  logs,
+                  token: bundler.stEth,
+                  sender: bundler.generalAdapter,
+                  receiver: address,
+                })
+              : undefined;
+          // without stETH the collateral that left is the amount that was sent
+          const collateralSent = isStEth ? undefined : collateralToSend;
+          return {
+            title: 'Withdraw collateral submitted',
+            subTitle: renderAmount(stEthReceived || collateralSent || amount),
+          };
         },
         tokenSymbol: token,
         analytics,

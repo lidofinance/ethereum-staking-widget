@@ -18,6 +18,8 @@ type HistoryArgs = MarketArgs & {
 
 type VaultArgs = { vault: Address };
 
+type RepayFormArgs = { hash: string; caller: Address };
+
 // a market ID is unique across the deployments of a chain
 export const lendKeys = defineQueryKeys('lend', {
   market: keyByChain<MarketArgs>(),
@@ -33,6 +35,8 @@ export const lendKeys = defineQueryKeys('lend', {
   accountTransactions: keyByWallet<MarketArgs & TransactionsPageArgs>(),
   rewards: keyByWallet<MarketArgs>(),
   indexerMarket: keyByChain<MarketArgs>(),
+  // read from the receipt of the transaction, which does not change
+  repayForm: keyByChain<RepayFormArgs>(),
 });
 
 // What a Lend transaction can change. The indexer follows the chain with a

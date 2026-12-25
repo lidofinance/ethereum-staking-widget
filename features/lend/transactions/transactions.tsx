@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Address as AddressLabel,
   H2,
   IconArrowNarrowUpRight,
   Pagination,
+  Skeleton,
   Spinner,
   Stack,
   Table,
@@ -14,7 +15,11 @@ import {
 
 import { TreasuryIcon } from 'assets/lend';
 import {
+  STETH_WRAP_SLACK,
+  canUseStEthCollateral,
   collateralValueInLoan,
+  isLendAdapter,
+  useLendMarketReadArgs,
   useLendTransactions,
   type LendMarketSnapshot,
   type LendTransaction,
@@ -25,15 +30,18 @@ import { getEtherscanTxLink } from 'utils/etherscan';
 
 import { LoanUsd } from '../components/loan-usd';
 import { LEND_MARKET_CONTENT } from '../consts';
+import { canUseNativeLoan } from '../manage-position/loan-tokens';
 import { LEND_DATA_UNAVAILABLE } from '../utils/format';
 import {
   TransactionsFilter,
   type TransactionsFilterOption,
 } from './transactions-filter';
+import { useBundledRepayForms } from './use-bundled-repay-forms';
 import {
   ACCOUNT_FILTER,
   LEND_TRANSACTIONS_SECTION_ID,
 } from './use-transactions-filter';
+import { getRowTokenForm, listBundledRepays } from './utils/row-token';
 import {
   LEND_FILTER_TYPES,
   formatTransactionTime,
@@ -46,6 +54,8 @@ import {
 import lendStyles from '../lend.module.css';
 import styles from './transactions.module.css';
 
+import type { TokenIconSymbol } from '@lidofinance/lido-app-ui';
+import type { Address } from 'viem';
 import type { LendMarketId } from '../routing/pages';
 
 const PAGE_SIZES = [10, 25, 50, 100];
@@ -112,39 +122,83 @@ export const Transactions = ({
     setPage(1);
   };
 
-  const renderAmount = ({ type, assets }: TransactionRow) => {
-    const isCollateral = isCollateralTransaction(type);
-    const collateralIcon = isEthMarket ? (
-      <TokenIcon
-        token="wstETH"
-        width={TOKEN_ICON_SIZE}
-        height={TOKEN_ICON_SIZE}
-      />
-    ) : (
-      <TreasuryIcon width={TOKEN_ICON_SIZE} height={TOKEN_ICON_SIZE} />
-    );
-    // a collateral amount is priced through the oracle of the market
-    const loanAmount =
-      assets === null || !isCollateral
-        ? (assets ?? undefined)
-        : snapshot.price === undefined
-          ? undefined
-          : collateralValueInLoan(assets, snapshot.price);
+  // Where the bundler wraps ETH and stETH, a row shows that token. A stETH
+  // amount is at the current rate: the oracle of such a market prices wstETH
+  // in stETH.
+  const readArgs = useLendMarketReadArgs(marketId);
+  const deployment = readArgs?.deployment;
+  const bundler = deployment?.bundler;
+  const hasLoanForms = !!readArgs && canUseNativeLoan(readArgs.market, bundler);
+  const hasCollateralForms =
+    hasLoanForms && canUseStEthCollateral(readArgs.market, bundler);
+  const bundledRepays = useMemo(
+    () => listBundledRepays(transactions?.items ?? []),
+    [transactions],
+  );
+  const repayForms = useBundledRepayForms(
+    bundledRepays,
+    readArgs,
+    hasLoanForms ? bundler?.weth : undefined,
+  );
+  const isAdapter = (address: Address | null | undefined) =>
+    !!deployment && isLendAdapter(deployment, address);
 
-    return (
-      <Stack as="span" direction="row" inline align="center" gap={8}>
-        {isCollateral ? (
-          collateralIcon
-        ) : (
-          <TokenIcon
-            token={loanSymbol}
+  const renderTokenIcon = (token: TokenIconSymbol) => (
+    <TokenIcon token={token} width={TOKEN_ICON_SIZE} height={TOKEN_ICON_SIZE} />
+  );
+
+  const renderAmount = (row: TransactionRow) => {
+    const { type, assets } = row;
+    const isCollateral = isCollateralTransaction(type);
+    const tokenForm =
+      (isCollateral ? hasCollateralForms : hasLoanForms) &&
+      // a stETH amount needs the price to convert the wstETH the core books
+      (!isCollateral || snapshot.price !== undefined)
+        ? getRowTokenForm({ row, isAdapter, repayForms })
+        : undefined;
+    const isUnwrapped = tokenForm === 'unwrapped';
+
+    const getIcon = () => {
+      if (tokenForm === 'unread') {
+        return (
+          <Skeleton
+            variant="circle"
             width={TOKEN_ICON_SIZE}
             height={TOKEN_ICON_SIZE}
           />
-        )}
+        );
+      }
+      if (isCollateral) {
+        if (isUnwrapped) return renderTokenIcon('stETH');
+        return isEthMarket ? (
+          renderTokenIcon('wstETH')
+        ) : (
+          <TreasuryIcon width={TOKEN_ICON_SIZE} height={TOKEN_ICON_SIZE} />
+        );
+      }
+      if (isUnwrapped) return renderTokenIcon('ETH');
+      return renderTokenIcon(tokenForm === 'wrapped' ? 'WETH' : loanSymbol);
+    };
+
+    // a collateral amount is priced through the oracle of the market
+    const collateralInLoan =
+      assets === null || snapshot.price === undefined
+        ? undefined
+        : collateralValueInLoan(assets, snapshot.price);
+    const loanAmount = isCollateral ? collateralInLoan : (assets ?? undefined);
+    // The conversion rounds down and a stETH transfer lands a wei or two
+    // short: without the room 1 stETH reads as 0.9999.
+    const shownAmount =
+      isCollateral && isUnwrapped && collateralInLoan
+        ? collateralInLoan + STETH_WRAP_SLACK
+        : assets;
+
+    return (
+      <Stack as="span" direction="row" inline align="center" gap={8}>
+        {getIcon()}
         <FormatToken
           fallback={LEND_DATA_UNAVAILABLE}
-          amount={assets}
+          amount={shownAmount}
           decimals={isCollateral ? collateralDecimals : loanDecimals}
         />
         <span className={styles.usd}>

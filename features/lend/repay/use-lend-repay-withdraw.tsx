@@ -8,7 +8,10 @@ import {
   buildLendRepayWithdrawBundle,
   buildLendWithdrawCollateral,
   getCollateralWithdrawLimit,
+  listLendCallers,
   publicLendMarketQuery,
+  readLendRepaidAssets,
+  readLendTokenReceived,
   useSendLendPlan,
   walletLendPositionQueryOptions,
   walletLendWalletQueryOptions,
@@ -251,13 +254,13 @@ export const useLendRepayWithdraw = ({
           throw new TxWouldRevertError(again.refusal);
       };
 
-      const amountLine = (
+      const renderAmounts = (repaid: bigint, collateral: bigint) => (
         <Stack gap={8} align="center">
           <span>
             Repay{' '}
             <TxAmount
               symbol={token}
-              amount={amount}
+              amount={repaid}
               decimals={market.loanDecimals}
             />
           </span>
@@ -265,12 +268,13 @@ export const useLendRepayWithdraw = ({
             Withdraw collateral{' '}
             <TxAmount
               symbol={collateralToken}
-              amount={collateralAmount}
+              amount={collateral}
               decimals={market.collateralDecimals}
             />
           </span>
         </Stack>
       );
+      const amountLine = renderAmounts(amount, collateralAmount);
 
       const { isSuccess } = await sendLendPlan({
         kind: 'lend-repay-withdraw',
@@ -290,7 +294,36 @@ export const useLendRepayWithdraw = ({
             decimals={market.loanDecimals}
           />
         ),
-        success: { title: 'Transaction submitted', subTitle: amountLine },
+        // the debt closed in the block, and the stETH that arrived
+        success: (logs) => {
+          const repaid =
+            logs &&
+            readLendRepaidAssets({
+              logs,
+              core,
+              marketId: market.marketId,
+              onBehalf: address,
+              callers: listLendCallers(address, bundler),
+            });
+          const stEthReceived =
+            logs && isStEth
+              ? readLendTokenReceived({
+                  logs,
+                  token: bundler.stEth,
+                  sender: bundler.generalAdapter,
+                  receiver: address,
+                })
+              : undefined;
+          // without stETH the collateral that left is the amount that was sent
+          const collateralSent = isStEth ? undefined : sent?.collateral;
+          return {
+            title: 'Transaction submitted',
+            subTitle: renderAmounts(
+              repaid || amount,
+              stEthReceived || collateralSent || collateralAmount,
+            ),
+          };
+        },
         tokenSymbol: token,
         analytics,
         checkBeforeSubmit,

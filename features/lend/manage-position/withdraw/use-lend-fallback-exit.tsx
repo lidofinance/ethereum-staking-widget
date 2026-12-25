@@ -9,6 +9,7 @@ import {
   getLendRevertMessage,
   padLendSettlementGasEstimate,
   publicLendMarketQuery,
+  readLendFallbackExitAmounts,
   useSendLendPlan,
   walletLendFallbackExitQueryOptions,
   walletLendPositionQueryOptions,
@@ -150,28 +151,32 @@ export const useLendFallbackExit = ({
         if (phase === 'beforeCall') await readExitToSend();
       };
 
-      // both parts as the form showed them: the block sets the final split
-      const amountLine = (
+      const renderAmounts = (loanAssets: bigint, collateral: bigint) => (
         <Stack gap={8} align="center">
-          {shownExit.loanAssets > 0n && (
+          {loanAssets > 0n && (
             <span>
               <TxAmount
                 symbol={token}
-                amount={shownExit.loanAssets}
+                amount={loanAssets}
                 decimals={market.loanDecimals}
               />
             </span>
           )}
-          {shownExit.collateralSeized > 0n && (
+          {collateral > 0n && (
             <span>
               <TxAmount
                 symbol={collateralSymbol}
-                amount={shownExit.collateralSeized}
+                amount={collateral}
                 decimals={market.collateralDecimals}
               />
             </span>
           )}
         </Stack>
+      );
+      // both parts as the form showed them: the block sets the final split
+      const amountLine = renderAmounts(
+        shownExit.loanAssets,
+        shownExit.collateralSeized,
       );
 
       const { isSuccess } = await sendLendPlan({
@@ -187,7 +192,23 @@ export const useLendFallbackExit = ({
         },
         // the approval is of the share token of the vault, not of an amount
         getApprovalLine: () => null,
-        success: { title: 'Withdraw submitted', subTitle: amountLine },
+        // the split the vault logged in the block
+        success: (logs) => {
+          const exit =
+            logs &&
+            readLendFallbackExitAmounts({
+              logs,
+              vault: market.vault,
+              owner: address,
+            });
+          return {
+            title: 'Withdraw submitted',
+            subTitle:
+              exit && (exit.assetsWithdrawn > 0n || exit.collateralSeized > 0n)
+                ? renderAmounts(exit.assetsWithdrawn, exit.collateralSeized)
+                : amountLine,
+          };
+        },
         tokenSymbol: token,
         analytics,
         padCallGasEstimate: padLendSettlementGasEstimate,

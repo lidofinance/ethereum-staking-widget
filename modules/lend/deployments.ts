@@ -352,6 +352,23 @@ export const resolveLendDeployment = (
   return defaultKey ? LEND_DEPLOYMENTS[defaultKey] : undefined;
 };
 
+/** true for an adapter of the bundler of the deployment, the earlier ones included */
+export const isLendAdapter = (
+  { bundler, previousAdapters = [] }: LendDeployment,
+  address: Address | null | undefined,
+) =>
+  !!address &&
+  [
+    ...(bundler ? [bundler.generalAdapter, bundler.vaultAdapter] : []),
+    ...previousAdapters,
+  ].some((adapter) => isAddressEqual(adapter, address));
+
+/** who sends a call of the account to the core: the account, or the adapter in a bundle */
+export const listLendCallers = (
+  account: Address,
+  bundler: LendBundler | undefined,
+): Address[] => (bundler ? [account, bundler.generalAdapter] : [account]);
+
 /** true when the bundler wraps and unwraps stETH for the collateral of the market */
 export const canUseStEthCollateral = (
   market: Pick<LendMarket, 'collateralToken'>,

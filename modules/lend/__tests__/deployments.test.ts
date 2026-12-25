@@ -4,6 +4,8 @@ import { hoodi, mainnet, sepolia } from 'viem/chains';
 import { MARKET_PARAMS } from '../abi/market-structs';
 import {
   LEND_DEPLOYMENTS,
+  isLendAdapter,
+  listLendCallers,
   resolveLendDeployment,
   resolveLendIndexerUrl,
   type LendDeployment,
@@ -120,5 +122,38 @@ describe('resolveLendDeployment', () => {
   it('has no deployment on a chain without Lend', () => {
     expect(resolveLendDeployment(sepolia.id, undefined)).toBeUndefined();
     expect(resolveLendDeployment(sepolia.id, 'mainnet')).toBeUndefined();
+  });
+});
+
+describe('isLendAdapter', () => {
+  const ADAPTER = '0x00000000000000000000000000000000000000Ad';
+  const VAULT_ADAPTER = '0x00000000000000000000000000000000000000aE';
+  const EARLIER_ADAPTER = '0x00000000000000000000000000000000000000aF';
+  const WALLET = '0x00000000000000000000000000000000000000E1';
+  const deployment = {
+    bundler: { generalAdapter: ADAPTER, vaultAdapter: VAULT_ADAPTER },
+    previousAdapters: [EARLIER_ADAPTER],
+  } as unknown as LendDeployment;
+
+  it('knows the adapters of the bundler and the earlier ones, in any case', () => {
+    expect(
+      isLendAdapter(deployment, ADAPTER.toLowerCase() as typeof ADAPTER),
+    ).toBe(true);
+    expect(isLendAdapter(deployment, VAULT_ADAPTER)).toBe(true);
+    expect(isLendAdapter(deployment, EARLIER_ADAPTER)).toBe(true);
+  });
+
+  it('is false for another address, for none and without a bundler', () => {
+    expect(isLendAdapter(deployment, WALLET)).toBe(false);
+    expect(isLendAdapter(deployment, null)).toBe(false);
+    expect(isLendAdapter({} as LendDeployment, ADAPTER)).toBe(false);
+  });
+
+  it('lists the account and the adapter that calls the core for it', () => {
+    expect(listLendCallers(WALLET, deployment.bundler)).toEqual([
+      WALLET,
+      ADAPTER,
+    ]);
+    expect(listLendCallers(WALLET, undefined)).toEqual([WALLET]);
   });
 });

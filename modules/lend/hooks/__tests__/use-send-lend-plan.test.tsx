@@ -27,7 +27,10 @@ const state = vi.hoisted(() => ({
   sent: [] as { to: string; value: bigint; gas?: bigint }[],
   batches: [] as { to: string }[][],
   // the receipt a sent transaction reports; none when undefined
-  receipt: undefined as { transactionHash: string } | undefined,
+  receipt: undefined as
+    { transactionHash: string; logs?: object[] } | undefined,
+  // what reading the receipt of a batch gives; the read fails when undefined
+  batchReceipt: undefined as { logs: object[] } | undefined,
   // the hash a batch reports; none when undefined
   batchTxHash: undefined as string | undefined,
   recordTransaction: vi.fn(),
@@ -53,6 +56,10 @@ vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
       return { data: '0x' };
     },
     estimateGas: async () => 100_000n,
+    waitForTransactionReceipt: async () => {
+      if (!state.batchReceipt) throw new Error('no receipt');
+      return state.batchReceipt;
+    },
   };
   return {
     ...actual,
@@ -173,6 +180,7 @@ beforeEach(() => {
     sent: [],
     batches: [],
     receipt: undefined,
+    batchReceipt: undefined,
     batchTxHash: undefined,
   });
   state.toast.mockClear();
@@ -217,6 +225,58 @@ describe('useSendLendPlan', () => {
         receipt: state.receipt,
       }),
     );
+  });
+
+  it('builds the success screen from the logs of the mined call', async () => {
+    const logs = [{ address: VAULT }];
+    state.allowance = 5n;
+    state.receipt = { transactionHash: '0xaa', logs };
+    const success = vi.fn(() => ({ title: 'Done' }));
+
+    await send({ success });
+
+    expect(success).toHaveBeenCalledWith(logs);
+  });
+
+  it('reads the receipt of a batch for the success screen', async () => {
+    const logs = [{ address: VAULT }];
+    state.isAA = true;
+    state.batchTxHash = '0xbb';
+    state.batchReceipt = { logs };
+    const success = vi.fn(() => ({ title: 'Done' }));
+
+    await send({ success });
+
+    expect(success).toHaveBeenCalledWith(logs);
+    const [{ txHash, receipt }] = state.recordTransaction.mock.calls[0];
+    expect(txHash).toBe('0xbb');
+    await expect(receipt).resolves.toBe(state.batchReceipt);
+  });
+
+  it('builds the success screen without logs when they cannot be read', async () => {
+    state.allowance = 5n;
+    state.receipt = { transactionHash: '0xaa', logs: [{ address: VAULT }] };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const success = vi.fn((logs?: object) => {
+      if (logs) throw new Error('unknown log');
+      return { title: 'Done' };
+    });
+
+    const { isSuccess } = await send({ success });
+
+    expect(isSuccess).toBe(true);
+    expect(success).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it('shows the success screen without logs when the receipt of a batch is not read', async () => {
+    state.isAA = true;
+    state.batchTxHash = '0xbb';
+    const success = vi.fn(() => ({ title: 'Done' }));
+
+    const { isSuccess } = await send({ success });
+
+    expect(isSuccess).toBe(true);
+    expect(success).toHaveBeenCalledWith(undefined);
   });
 
   it('records nothing for a transaction that reported no hash', async () => {

@@ -30,9 +30,13 @@ import type { ReactNode } from 'react';
 import type { Address, Hash, TransactionReceipt, WalletClient } from 'viem';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import type { LendTokenApproval, LendTxPlan } from '../tx/actions';
+import type { LendReceiptLogs } from '../tx/receipt-amounts';
 
 // how long a node may need to serve the block of a step it has confirmed
 const RECHECK_AFTER_STEP_MS = 2000;
+
+// how long the success screen waits for the receipt of a batch
+const BATCH_RECEIPT_TIMEOUT_MS = 8000;
 
 const APPROVED_NOT_SENT =
   'Your tokens were approved, but the transaction was not sent. Retry to send it.';
@@ -46,6 +50,24 @@ type StepTitles = { sign: string; pending: string };
  * call, when the steps it needs may already be sent.
  */
 export type LendCheckPhase = 'beforeSteps' | 'beforeCall';
+
+type BuildSuccessContent = (
+  logs: LendReceiptLogs | undefined,
+) => TransactionModalContent;
+
+// The call is mined: logs that cannot be read must not hide that, so the
+// screen is then built without them.
+const buildSuccess = (
+  build: BuildSuccessContent,
+  logs: LendReceiptLogs | undefined,
+) => {
+  try {
+    return build(logs);
+  } catch (error) {
+    console.warn('[lend] the logs of the call were not read', error);
+    return build(undefined);
+  }
+};
 
 export type SendLendPlanArgs = {
   /** a constant of the flow, e.g. "lend-deposit": never shown */
@@ -63,7 +85,12 @@ export type SendLendPlanArgs = {
   submitTitles: StepTitles;
   /** the amount line of an approval step */
   getApprovalLine: (approval: LendTokenApproval) => ReactNode;
-  success: TransactionModalContent;
+  /**
+   * The success screen, or how to build it from the logs of the mined call:
+   * they hold the amounts of the block. The logs are missing when the
+   * receipt could not be read.
+   */
+  success: TransactionModalContent | BuildSuccessContent;
   /** names the token in a balance or allowance message */
   tokenSymbol?: string;
   analytics?: { start?: MATOMO_EVENT_TYPE; finish?: MATOMO_EVENT_TYPE };
@@ -154,6 +181,9 @@ export const useSendLendPlan = () => {
             if (revertMessage) throw new TxWouldRevertError(revertMessage);
           };
 
+          // the receipt of the call, once it is mined and read
+          let callReceipt: TransactionReceipt | undefined;
+
           const approvalSteps = Object.fromEntries(
             plan.approvals.map((approval, approvalIndex) => [
               getLendApproveStepId(approvalIndex),
@@ -175,7 +205,10 @@ export const useSendLendPlan = () => {
               }),
               [LEND_PLAN_STEP.submit]: txStepTexts(submitTitles, amountLine),
             },
-            success,
+            success:
+              typeof success === 'function'
+                ? () => buildSuccess(success, callReceipt?.logs)
+                : success,
             ...txOutcomeTexts(action, amountLine),
             retry: onRetry,
             interruptions: [
@@ -193,7 +226,11 @@ export const useSendLendPlan = () => {
           });
 
           // not awaited: the rows are for the table, the flow goes on
-          const recordMined = (txHash: Hash, receipt?: TransactionReceipt) =>
+          const recordMined = (
+            txHash: Hash,
+            receipt?:
+              TransactionReceipt | Promise<TransactionReceipt | undefined>,
+          ) =>
             void recordLendTransaction({
               publicClient,
               chainId,
@@ -204,9 +241,24 @@ export const useSendLendPlan = () => {
 
           return txFlow<LendPlanPrerequisites>({
             ...stages,
-            // a batch reports only its hash
-            onSuccess: (args) => {
-              if (args.isAA && args.txHash) recordMined(args.txHash);
+            // A batch reports only its hash. Its receipt is read here when the
+            // success screen shows amounts from it; a failed read shows the
+            // screen without them.
+            onSuccess: async (args) => {
+              if (args.isAA && args.txHash) {
+                const receiptRead =
+                  typeof success === 'function'
+                    ? publicClient
+                        .waitForTransactionReceipt({
+                          hash: args.txHash,
+                          timeout: BATCH_RECEIPT_TIMEOUT_MS,
+                        })
+                        .catch(() => undefined)
+                    : undefined;
+                // before the wait, so a page closed during it keeps the rows
+                recordMined(args.txHash, receiptRead);
+                callReceipt = await receiptRead;
+              }
               return stages.onSuccess?.(args);
             },
             refetchScope: LEND_TX_REFETCH_SCOPE,
@@ -265,6 +317,9 @@ export const useSendLendPlan = () => {
                     props.payload
                   ) {
                     recordMined(props.payload.transactionHash, props.payload);
+                    if (step.stepId === LEND_PLAN_STEP.submit) {
+                      callReceipt = props.payload;
+                    }
                   }
                   return txStagesCallback(props);
                 },
