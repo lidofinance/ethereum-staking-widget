@@ -58,7 +58,7 @@ export const WIDGET_PAGES = [
 export const CACHE_CONTROL_PAGES = [
   ...WIDGET_PAGES,
   '/manifest.json',
-  '/favicon:size*',
+  '/favicon:size',
   '/runtime/window-env.js',
   // unhashed public assets referenced from _document and feature code
   '/apple-touch-icon.png',
