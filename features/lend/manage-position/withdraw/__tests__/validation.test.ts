@@ -21,6 +21,7 @@ const formData: LendWithdrawFormData = {
   maxRedeem: 9n * ETHER,
   etherBalance: ETHER,
   getGasCost: () => GAS_COST,
+  blockedExit: undefined,
   isSmartAccount: false,
 };
 
@@ -49,7 +50,7 @@ describe('lendWithdrawFormResolver', () => {
     );
   });
 
-  it('stops at what the vault pays out now', async () => {
+  it('stops at what the vault releases now', async () => {
     const limited = { maxWithdraw: 4n * ETHER, maxRedeem: 3n * ETHER };
 
     expect(
@@ -69,7 +70,7 @@ describe('lendWithdrawFormResolver', () => {
     ).toBeUndefined();
   });
 
-  it('needs ETH for the gas, whatever the token of the payout', async () => {
+  it('needs ETH for the gas, whatever the token to receive', async () => {
     const noGas = { etherBalance: GAS_COST - 1n };
 
     expect(await amountErrorOf({}, noGas)).toBeDefined();
@@ -100,5 +101,56 @@ describe('lendWithdrawFormResolver', () => {
 
   it('blocks without a wallet', async () => {
     expect((await resolve({}, null)).errors.amount).toBeDefined();
+  });
+});
+
+describe('lendWithdrawFormResolver: over the liquidity', () => {
+  const limited = {
+    maxWithdraw: 4n * ETHER,
+    maxRedeem: 3n * ETHER,
+    hasFallbackExit: true,
+  };
+
+  it('takes an amount over the liquidity, up to the whole deposit', async () => {
+    expect(
+      await amountErrorOf({ amount: 5n * ETHER }, limited),
+    ).toBeUndefined();
+    expect(
+      await amountErrorOf({ amount: 10n * ETHER }, limited),
+    ).toBeUndefined();
+  });
+
+  it('stops at the liquidity while the market has bad debt', async () => {
+    expect(
+      await amountErrorOf(
+        { amount: 5n * ETHER },
+        { ...limited, hasBadDebt: true },
+      ),
+    ).toBe(LIQUIDITY_LIMITED);
+  });
+
+  it('refuses the amount whose exit cannot be sent, with the reason', async () => {
+    const message = 'Nothing can be withdrawn over the liquidity now';
+    const blocked = {
+      ...limited,
+      blockedExit: { amount: 5n * ETHER, message },
+    };
+
+    expect(await amountErrorOf({ amount: 5n * ETHER }, blocked)).toBe(message);
+    expect(
+      await amountErrorOf({ amount: 6n * ETHER }, blocked),
+    ).toBeUndefined();
+  });
+
+  it('checks the gas of the route the amount takes', async () => {
+    const getGasCost = vi.fn(() => GAS_COST);
+
+    await resolve({ amount: 5n * ETHER }, { ...limited, getGasCost });
+    await resolve({ amount: 4n * ETHER }, { ...limited, getGasCost });
+
+    expect(getGasCost.mock.calls).toEqual([
+      ['ETH', true],
+      ['ETH', false],
+    ]);
   });
 });

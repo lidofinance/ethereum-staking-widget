@@ -5,6 +5,9 @@ import { LEND_ERRORS_ABI } from '../abi/errors';
 const UNHEALTHY_POSITION = 'Position would become unhealthy';
 const THRESHOLD_NOT_REACHED = 'Maturation threshold not reached';
 const SUPPLY_CAP_CHANGED = 'Supply cap changed';
+export const LEND_EXIT_CHANGED =
+  'The amounts you receive changed. Check them and try again.';
+const NOTHING_TO_SETTLE = 'Nothing can be withdrawn over the liquidity now';
 
 const REVERT_MESSAGES: Record<string, string> = {
   'insufficient collateral': UNHEALTHY_POSITION,
@@ -21,6 +24,12 @@ const REVERT_MESSAGES: Record<string, string> = {
   SettlementBadDebt:
     'Fallback exit is unavailable because this market has bad debt. You can withdraw up to the available liquidity.',
   DustNotResolved: THRESHOLD_NOT_REACHED,
+  // the minimums of a fallback exit, set from what the form showed
+  ExitBelowMinimum: LEND_EXIT_CHANGED,
+  BurnBelowMinimum: LEND_EXIT_CHANGED,
+  'settlement disabled': 'Fallback exit is not enabled in this market',
+  NothingSettled: NOTHING_TO_SETTLE,
+  ZeroMorphoSupplyShares: NOTHING_TO_SETTLE,
 };
 
 // The transfer guard of the core, the OpenZeppelin 5 errors and the string

@@ -30,19 +30,36 @@ import {
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
 
-import { LEND_MARKET_PAUSED, isLendMarketTracked } from '../../consts';
+import {
+  LEND_MARKET_CONTENT,
+  LEND_MARKET_PAUSED,
+  isLendMarketTracked,
+} from '../../consts';
 import { useRevalidateOnNewData } from '../../hooks/use-revalidate-on-new-data';
+import { CHECK_UNAVAILABLE } from '../../utils/direct-call-check';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { getFollowedAmount, type ShownMax } from './followed-amount';
+import {
+  FallbackExitPreviewProvider,
+  useFallbackExitPreview,
+} from './use-fallback-exit-preview';
+import { useLendFallbackExit } from './use-lend-fallback-exit';
 import { useLendWithdraw } from './use-lend-withdraw';
 import { useShownWithdrawLimit } from './use-shown-withdraw-limit';
 import { lendWithdrawFormResolver } from './validation';
-import { LEND_WITHDRAW_EVENTS } from './withdraw-events';
+import {
+  LEND_FALLBACK_WITHDRAW_EVENTS,
+  LEND_WITHDRAW_EVENTS,
+} from './withdraw-events';
 import { getLendWithdrawGasLimit } from './withdraw-gas-limit';
-import { isWholeDepositWithdrawal } from './withdraw-limit';
+import {
+  getLendWithdrawRoute,
+  isWholeDepositWithdrawal,
+} from './withdraw-limit';
 
 import type { LendMarketId } from '../../routing/pages';
 import type {
+  LendWithdrawFormData,
   LendWithdrawFormValidatedValues,
   LendWithdrawFormValues,
   LendWithdrawValidationContext,
@@ -65,6 +82,7 @@ export const LendWithdrawFormProvider = ({
   const readArgs = useLendMarketReadArgs(marketId);
   const { data: snapshot } = useLendMarket(marketId);
   const tokens = useLendLoanTokens(marketId);
+  const hasFallbackExit = !!readArgs?.deployment.bundler;
   // the addresses of the form are of this chain only
   const isOnMarketChain =
     isDappActive && walletChainId === readArgs?.deployment.chainId;
@@ -72,9 +90,12 @@ export const LendWithdrawFormProvider = ({
   const {
     limits: shownLimits,
     maxAssets,
-    isLimited,
+    isCapped,
     etherBalance,
   } = useShownWithdrawLimit(marketId);
+
+  // set below, from what is known of the exit of the amount on screen
+  const blockedExitRef = useRef<LendWithdrawFormData['blockedExit']>();
 
   // The resolver reads the caches the form shows, so both agree.
   const validationContext = useMemo((): LendWithdrawValidationContext => {
@@ -104,19 +125,29 @@ export const LendWithdrawFormProvider = ({
           maxWithdraw: walletData.maxWithdraw,
           maxRedeem: walletData.maxRedeem,
           hasBadDebt: market.hasBadDebt ?? false,
+          hasFallbackExit,
           etherBalance: walletData.balances.native,
           isSmartAccount: isAA,
-          // the token of the payout is known only to the resolver
-          getGasCost: (token) =>
+          // the token and the route of the amount are known only to the resolver
+          getGasCost: (token, isFallbackExit) =>
             composeMaxTxCost({
-              gasLimit: getLendWithdrawGasLimit(token),
+              gasLimit: getLendWithdrawGasLimit(token, isFallbackExit),
               maxGasPrice,
               isTxFeesNeeded: false,
             }),
+          blockedExit: blockedExitRef.current,
         };
       },
     };
-  }, [isOnMarketChain, address, readArgs, queryClient, isAA, maxGasPrice]);
+  }, [
+    isOnMarketChain,
+    address,
+    readArgs,
+    queryClient,
+    hasFallbackExit,
+    isAA,
+    maxGasPrice,
+  ]);
 
   const form = useForm<
     LendWithdrawFormValues,
@@ -131,13 +162,30 @@ export const LendWithdrawFormProvider = ({
   const { control, getValues, trigger, reset, setValue, formState } = form;
   const { isSubmitting } = formState;
 
+  const [amount, token] = useWatch({ control, name: ['amount', 'token'] });
+  const exitPreview = useFallbackExitPreview({ marketId, amount });
+  const { state: exitState, request: exitRequest } = exitPreview;
+  // the reason the exit of this amount cannot be sent, for the resolver
+  const exitBlockMessage =
+    exitState.status === 'refused'
+      ? exitState.message
+      : exitState.status === 'unavailable'
+        ? CHECK_UNAVAILABLE
+        : undefined;
+  blockedExitRef.current =
+    exitBlockMessage && amount
+      ? { amount, message: exitBlockMessage }
+      : undefined;
+  const isExitPending = exitState.status === 'pending';
+  const shownExit = exitState.status === 'ready' ? exitState.exit : undefined;
+
   // The deposit grows with interest. An amount set to the maximum follows
   // it, so the whole deposit stays the whole deposit while the form is open.
-  const shownMaxRef = useRef<ShownMax>({ maxAssets, isLimited });
+  const shownMaxRef = useRef<ShownMax>({ maxAssets, isCapped });
   useEffect(() => {
     // a pending transaction keeps its amount; the check runs again after it
     if (isSubmitting) return;
-    const shownMax = { maxAssets, isLimited };
+    const shownMax = { maxAssets, isCapped };
     const followedAmount = getFollowedAmount({
       amount: getValues('amount'),
       previous: shownMaxRef.current,
@@ -146,10 +194,9 @@ export const LendWithdrawFormProvider = ({
     shownMaxRef.current = shownMax;
     if (followedAmount !== undefined)
       setValue('amount', followedAmount, { shouldValidate: true });
-  }, [maxAssets, isLimited, isSubmitting, getValues, setValue]);
+  }, [maxAssets, isCapped, isSubmitting, getValues, setValue]);
 
   // A stale error would keep the submit blocked after the data changed.
-  const token = useWatch({ control, name: 'token' });
   const checkedData = [
     address,
     isAA,
@@ -161,6 +208,7 @@ export const LendWithdrawFormProvider = ({
     shownLimits.hasBadDebt,
     etherBalance,
     maxGasPrice,
+    exitBlockMessage,
   ].join(':');
   useRevalidateOnNewData({
     checkedData,
@@ -176,12 +224,24 @@ export const LendWithdrawFormProvider = ({
         : snapshot?.isPaused
           ? LEND_MARKET_PAUSED
           : undefined;
-    return { disabledReason, hasWallet: isOnMarketChain };
-  }, [readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);
+    return {
+      disabledReason,
+      // the route or the exit of the amount is not known yet
+      isChecking: isExitPending,
+      hasWallet: isOnMarketChain,
+    };
+  }, [readArgs, tokens, snapshot?.isPaused, isExitPending, isOnMarketChain]);
 
+  const isTracked = isLendMarketTracked(marketId);
   const withdraw = useLendWithdraw({
     readArgs,
-    analytics: isLendMarketTracked(marketId) ? LEND_WITHDRAW_EVENTS : undefined,
+    analytics: isTracked ? LEND_WITHDRAW_EVENTS : undefined,
+    onRetry: retryFire,
+  });
+  const fallbackExit = useLendFallbackExit({
+    readArgs,
+    collateralSymbol: LEND_MARKET_CONTENT[marketId].collateralSymbol,
+    analytics: isTracked ? LEND_FALLBACK_WITHDRAW_EVENTS : undefined,
     onRetry: retryFire,
   });
 
@@ -190,28 +250,51 @@ export const LendWithdrawFormProvider = ({
       LendWithdrawFormValues,
       LendWithdrawFormValidatedValues
     > => ({
-      onSubmit: (values) =>
-        withdraw({
-          ...values,
-          isWholeDeposit: isWholeDepositWithdrawal({
-            ...shownLimits,
-            amount: values.amount,
-          }),
-          shownShares: shownLimits.supplyShares,
-        }),
+      onSubmit: async (values) => {
+        const route = getLendWithdrawRoute({
+          ...shownLimits,
+          amount: values.amount,
+        });
+        // Limits that are not read do not hold the amount: it goes as one
+        // the vault covers, and the dry run before the send checks it.
+        if (route !== 'fallback')
+          return withdraw({
+            ...values,
+            isWholeDeposit: isWholeDepositWithdrawal({
+              ...shownLimits,
+              amount: values.amount,
+            }),
+            shownShares: shownLimits.supplyShares,
+          });
+        // over the liquidity only with the exit the form showed for the amount
+        if (!exitRequest || !shownExit || values.amount !== amount)
+          return false;
+        return fallbackExit({ ...values, request: exitRequest, shownExit });
+      },
       // keep the token
       onReset: ({ token: currentToken }) =>
         reset({ amount: null, token: currentToken }),
       retryEvent,
     }),
-    [withdraw, shownLimits, reset, retryEvent],
+    [
+      withdraw,
+      fallbackExit,
+      exitRequest,
+      shownExit,
+      amount,
+      shownLimits,
+      reset,
+      retryEvent,
+    ],
   );
 
   return (
     <FormProvider {...form}>
       <FormStatusContext.Provider value={status}>
         <FormControllerProvider value={controller}>
-          {children}
+          <FallbackExitPreviewProvider value={exitPreview}>
+            {children}
+          </FallbackExitPreviewProvider>
         </FormControllerProvider>
       </FormStatusContext.Provider>
     </FormProvider>

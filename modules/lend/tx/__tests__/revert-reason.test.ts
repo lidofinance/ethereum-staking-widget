@@ -137,4 +137,23 @@ describe('getLendRevertMessage', () => {
       'Transaction would fail: SomethingNew',
     );
   });
+
+  it.each([
+    [
+      'ExitBelowMinimum',
+      'The amounts you receive changed. Check them and try again.',
+    ],
+    [
+      'BurnBelowMinimum',
+      'The amounts you receive changed. Check them and try again.',
+    ],
+    ['NothingSettled', 'Nothing can be withdrawn over the liquidity now'],
+    [
+      'ZeroMorphoSupplyShares',
+      'Nothing can be withdrawn over the liquidity now',
+    ],
+    ['settlement disabled', 'Fallback exit is not enabled in this market'],
+  ])('names the refusal of a fallback exit: %s', (reason, message) => {
+    expect(getLendRevertMessage(reason)).toBe(message);
+  });
 });

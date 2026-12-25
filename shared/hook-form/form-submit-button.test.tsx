@@ -165,6 +165,13 @@ describe('FormSubmitButton', () => {
     },
   );
 
+  it('is held while a check of the form runs', () => {
+    const html = render({}, { hasWallet: true, isChecking: true });
+
+    expect(buttonText(html)).toBe(submitLabel);
+    expect(html).toMatch(disabledButton);
+  });
+
   it('uses a short blocking reason as the button label', () => {
     const html = render(
       {},

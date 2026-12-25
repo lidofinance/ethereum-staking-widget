@@ -2,11 +2,11 @@ import { getFollowedAmount, type ShownMax } from '../followed-amount';
 
 const deposit = (maxAssets: bigint | undefined): ShownMax => ({
   maxAssets,
-  isLimited: false,
+  isCapped: false,
 });
 const vaultLimit = (maxAssets: bigint): ShownMax => ({
   maxAssets,
-  isLimited: true,
+  isCapped: true,
 });
 
 describe('getFollowedAmount', () => {
@@ -80,5 +80,20 @@ describe('getFollowedAmount', () => {
         next: deposit(100n),
       }),
     ).toBeUndefined();
+  });
+
+  it('follows the deposit while the vault is limited and a fallback exit is open', () => {
+    const open = (maxAssets: bigint): ShownMax => ({
+      maxAssets,
+      isCapped: false,
+    });
+
+    expect(
+      getFollowedAmount({
+        amount: 100n,
+        previous: open(100n),
+        next: open(101n),
+      }),
+    ).toBe(101n);
   });
 });

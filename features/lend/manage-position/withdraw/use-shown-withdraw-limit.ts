@@ -1,13 +1,19 @@
 import { useMemo } from 'react';
 
-import { useLendMarket, useLendPosition, useLendWallet } from 'modules/lend';
+import {
+  useLendMarket,
+  useLendMarketReadArgs,
+  useLendPosition,
+  useLendWallet,
+} from 'modules/lend';
 
 import { getLendWithdrawLimit } from './withdraw-limit';
 
 import type { LendMarketId } from '../../routing/pages';
 
-/** what the vault pays the lender now, from the data the form shows */
+/** the most the lender can withdraw now, from the data the form shows */
 export const useShownWithdrawLimit = (marketId: LendMarketId) => {
+  const readArgs = useLendMarketReadArgs(marketId);
   const { data: snapshot } = useLendMarket(marketId);
   const { data: position, isLoading: isPositionLoading } =
     useLendPosition(marketId);
@@ -18,6 +24,8 @@ export const useShownWithdrawLimit = (marketId: LendMarketId) => {
   const maxWithdraw = wallet?.maxWithdraw;
   const maxRedeem = wallet?.maxRedeem;
   const hasBadDebt = snapshot?.hasBadDebt ?? false;
+  // the exit over the liquidity goes through the bundler
+  const hasFallbackExit = !!readArgs?.deployment.bundler;
   const etherBalance = wallet?.balances.native;
   const isLoading = isPositionLoading || isWalletLoading;
 
@@ -29,6 +37,7 @@ export const useShownWithdrawLimit = (marketId: LendMarketId) => {
       maxWithdraw,
       maxRedeem,
       hasBadDebt,
+      hasFallbackExit,
     };
     return {
       limits,
@@ -42,6 +51,7 @@ export const useShownWithdrawLimit = (marketId: LendMarketId) => {
     maxWithdraw,
     maxRedeem,
     hasBadDebt,
+    hasFallbackExit,
     etherBalance,
     isLoading,
   ]);

@@ -19,11 +19,11 @@ import { TxAmount } from 'shared/transaction-stage-modal';
 import { assertDirectCallPasses } from '../../utils/direct-call-check';
 import { getLendLoanTokens } from '../loan-tokens';
 import { buildLendWithdrawPlan } from './withdraw-plan';
+import { DEPOSIT_CHANGED } from './withdraw-texts';
 
 import type { LendWithdrawFormValidatedValues } from './types';
 
 const NO_DEPOSIT = 'There is no deposit to withdraw.';
-const DEPOSIT_CHANGED = 'Your deposit changed. Check the amount and try again.';
 
 type UseLendWithdrawArgs = {
   // undefined without a deployment on the chain
@@ -60,7 +60,7 @@ export const useLendWithdraw = ({
       const { bundler } = deployment;
       invariant(
         getLendLoanTokens(market, bundler).includes(token),
-        'the market does not pay in this token',
+        'the market has no such loan token',
       );
       const isNative = token === TOKEN_SYMBOLS.eth;
       const vault = getContract({

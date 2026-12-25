@@ -65,6 +65,8 @@ export type SendLendPlanArgs = {
   /** names the token in a balance or allowance message */
   tokenSymbol?: string;
   analytics?: { start?: MATOMO_EVENT_TYPE; finish?: MATOMO_EVENT_TYPE };
+  /** the gas limit of the call for its estimate; the usual padding when omitted */
+  padCallGasEstimate?: (gasEstimate: bigint) => bigint;
   /** runs before the steps and again before the call; throws to stop the flow */
   checkBeforeSubmit?: (phase: LendCheckPhase) => Promise<void>;
   onRetry?: () => void;
@@ -91,6 +93,7 @@ export const useSendLendPlan = () => {
       success,
       tokenSymbol,
       analytics = {},
+      padCallGasEstimate = padLendGasEstimate,
       checkBeforeSubmit,
       onRetry,
     }: SendLendPlanArgs) => {
@@ -218,10 +221,14 @@ export const useSendLendPlan = () => {
                 data: step.data,
                 value: step.value ?? 0n,
               };
+              const padStepGasEstimate =
+                step.stepId === LEND_PLAN_STEP.submit
+                  ? padCallGasEstimate
+                  : padLendGasEstimate;
               await core.performTransaction({
                 account,
                 getGasLimit: async ({ maxFeePerGas, maxPriorityFeePerGas }) =>
-                  padLendGasEstimate(
+                  padStepGasEstimate(
                     await publicClient.estimateGas({
                       account,
                       maxFeePerGas,

@@ -1,11 +1,10 @@
+export { LEND_FALLBACK_EXIT_MAX_ITERATIONS } from '../fallback-exit-iterations';
 export {
-  LEND_FALLBACK_EXIT_MAX_ITERATIONS,
   buildLendBorrow,
   buildLendBorrowNative,
   buildLendDeposit,
   buildLendDepositNative,
   buildLendFallbackExit,
-  buildLendFallbackExitNative,
   buildLendRedeem,
   buildLendRepay,
   buildLendRepayWithdrawBundle,
@@ -16,9 +15,13 @@ export {
   buildLendWithdrawCollateralStEth,
   buildLendWithdrawNative,
 } from './actions';
-export { padLendGasEstimate } from './gas';
+export { padLendGasEstimate, padLendSettlementGasEstimate } from './gas';
 export { dryRunLendCall, findLendCallRevertMessage } from './plan-steps';
-export { findLendRevertReason, getLendRevertMessage } from './revert-reason';
+export {
+  LEND_EXIT_CHANGED,
+  findLendRevertReason,
+  getLendRevertMessage,
+} from './revert-reason';
 
 export type {
   LendAuthorization,

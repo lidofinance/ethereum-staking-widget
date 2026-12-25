@@ -38,7 +38,8 @@ type FormSubmitButtonProps<T extends FieldValues> = {
  * on the form's chain; without a wallet it says nothing else. A blocked form
  * (switched off, unavailable) or a validation error disables it: a short
  * reason is its label, a long one a message box above it, in place of any
- * `warning`; fields only turn red. While submitting it spins but stays
+ * `warning`; fields only turn red. A running check of the form holds it and
+ * spins. While submitting it spins but stays
  * clickable: a click reopens the run's closed stage modal, never submits again.
  */
 export const FormSubmitButton = <T extends FieldValues>({
@@ -51,7 +52,7 @@ export const FormSubmitButton = <T extends FieldValues>({
 }: FormSubmitButtonProps<T>) => {
   const { isValidating, isSubmitting, disabled } = useFormState<T>();
   const submitError = useSubmitError<T>(errorFields);
-  const { disabledReason, hasWallet } = useFormStatus();
+  const { disabledReason, isChecking = false, hasWallet } = useFormStatus();
   const isBlocked = !!disabledReason;
   const { reopenTransactionModal } = useTransactionStageModal();
   // without a wallet the button asks to connect, nothing more
@@ -86,7 +87,7 @@ export const FormSubmitButton = <T extends FieldValues>({
         {...rest}
         type="submit"
         chainId={chainId}
-        loading={isSubmitting || isValidating}
+        loading={isSubmitting || isValidating || isChecking}
         disableOnLoading={!isSubmitting}
         onClick={isSubmitting ? reopenOnClick : undefined}
         disabled={
