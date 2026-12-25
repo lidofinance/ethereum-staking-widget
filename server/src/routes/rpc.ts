@@ -1,43 +1,51 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
-
-import { PROVIDER_MAX_BATCH, rpcProvidersUrls } from '../config.js';
 import {
-  isAllowedCallAddress,
-  isAllowedLogsAddress,
+  rpcFactory,
+  type FetchRPC,
+  type RpcProviders,
+} from '@lidofinance/api-rpc-proxy';
+import { fetchRpc } from '@lidofinance/rpc';
+
+import { PROVIDER_MAX_BATCH, config, rpcProvidersUrls } from '../config.js';
+import {
+  allowedCallAddresses,
+  allowedLogsAddresses,
 } from '../data/rpc-allowlist.js';
 import metrics from '../metrics/index.js';
 import { collectRequestAddressMetric } from '../metrics/collect-request-address-metric.js';
+import { SECURITY_HEADERS } from '../plugins/security-headers.js';
+import { JSON_CONTENT_TYPE } from '../utils/enforce-json-only.js';
 import { ROUTES } from '../consts.js';
 import { USER_AGENT } from 'config/groups/app';
 
 /**
- * JSON-RPC proxy — THE security-critical surface. Ported from
- * `pages/api/rpc.ts` (`@lidofinance/next-pages` `rpcFactory`).
+ * JSON-RPC proxy — THE security-critical surface. The requests are checked
+ * and relayed by `rpcFactory` of `@lidofinance/api-rpc-proxy`:
  *
- * Defenses preserved verbatim (RFC §5.3 "must-not-lose"):
- *   - Method allowlist (ALLOWED_METHODS — identical 18 entries)
- *   - `eth_call` `to` must be in the per-chain contract allowlist
- *     (derived from `getContractAddress()` — all supported chains incl. L2s)
- *   - `eth_getLogs` `address` must be allowlisted AND non-empty
- *     (empty address would return all chain logs)
- *   - Batch size ≤ PROVIDER_MAX_BATCH (20 — config/groups/web3.ts; the
- *     PoC port drifted to 50)
- *   - `eth_getLogs` block range ≤ 20 000
- *   - Response size ≤ 1 MiB
- *   - Chain via `?chainId=`; only configured chains accepted
- *   - Upstream URLs from server-only env (failover; first available wins)
- *   - Upstream timeout 15s; upstream URLs never leave the process unmasked
- *     (satanizer hook in src/logger.ts)
+ *   - method allowlist (ALLOWED_METHODS)
+ *   - `eth_call` only to the per-chain contract allowlist, with no state
+ *     or block overrides and no call without `to`
+ *   - `eth_getLogs` only for an allowlisted, non-empty `address`, over at
+ *     most MAX_LOGS_RANGE blocks or one block by its hash
+ *   - batch size ≤ PROVIDER_MAX_BATCH, response size ≤ MAX_RESPONSE_BYTES
+ *   - failover between the upstream URLs of the chain, which come from
+ *     server-only env and never leave the process unmasked
+ *
+ * This file adds what is specific to this app: `?chainId=` is mandatory,
+ * the app metrics, the security headers, JSON refusals. A refused request
+ * is answered 400, an oversized upstream reply 413, upstreams that all
+ * answer with an error 502, upstreams that cannot be reached 500.
  *
  * NO CORS here on purpose — the RPC proxy is same-origin only.
  * JSON-only request/response guard: utils/enforce-json-only.ts (registered in index.ts).
  */
 const MAX_LOGS_RANGE = 20_000;
 const MAX_RESPONSE_BYTES = 1_000_000;
-const UPSTREAM_TIMEOUT_MS = 15_000;
+// how long one upstream request may take in all, its body included
+const UPSTREAM_REQUEST_TIMEOUT_MS = 15_000;
 
-const ALLOWED_METHODS = new Set<string>([
+const ALLOWED_METHODS = [
   'test',
   'eth_call',
   'eth_gasPrice',
@@ -56,177 +64,11 @@ const ALLOWED_METHODS = new Set<string>([
   'eth_getLogs',
   'eth_chainId',
   'net_version',
-]);
-
-const HEX_RE = /^0x[0-9a-fA-F]+$/;
-const ADDR_RE = /^0x[a-fA-F0-9]{40}$/;
-
-const jsonRpcCallSchema = z.object({
-  jsonrpc: z.literal('2.0').optional(),
-  id: z.union([z.string(), z.number(), z.null()]).optional(),
-  method: z.string(),
-  params: z.unknown().optional(),
-});
-type JsonRpcCall = z.infer<typeof jsonRpcCallSchema>;
+];
 
 const querySchema = z.object({
   chainId: z.coerce.number().int().positive(),
 });
-
-interface RpcError {
-  code: number;
-  message: string;
-  data?: unknown;
-}
-
-interface RpcResponse {
-  jsonrpc: '2.0';
-  id: JsonRpcCall['id'];
-  result?: unknown;
-  error?: RpcError;
-}
-
-const rpcError = (
-  id: JsonRpcCall['id'],
-  code: number,
-  message: string,
-): RpcResponse => ({
-  jsonrpc: '2.0',
-  id: id ?? null,
-  error: { code, message },
-});
-
-const validateCall = (call: JsonRpcCall, chainId: number): RpcError | null => {
-  if (!ALLOWED_METHODS.has(call.method)) {
-    return { code: -32601, message: `method ${call.method} not allowed` };
-  }
-
-  if (call.method === 'eth_call') {
-    const params = call.params as unknown[] | undefined;
-    const tx = params?.[0] as { to?: unknown } | undefined;
-    const to = typeof tx?.to === 'string' ? tx.to : null;
-    if (!to || !ADDR_RE.test(to)) {
-      return { code: -32602, message: 'eth_call: invalid `to` address' };
-    }
-    if (!isAllowedCallAddress(chainId, to)) {
-      return {
-        code: -32602,
-        message: `eth_call: address ${to} not in chain ${chainId} allowlist`,
-      };
-    }
-  }
-
-  if (call.method === 'eth_getLogs') {
-    const params = call.params as unknown[] | undefined;
-    const filter = params?.[0] as
-      { address?: unknown; fromBlock?: unknown; toBlock?: unknown } | undefined;
-
-    // `address` is required and must be allowlisted (single or array).
-    const addresses = Array.isArray(filter?.address)
-      ? (filter.address as unknown[])
-      : filter?.address != null
-        ? [filter.address]
-        : [];
-
-    if (addresses.length === 0) {
-      return {
-        code: -32602,
-        message: 'eth_getLogs: empty `address` not allowed',
-      };
-    }
-    for (const a of addresses) {
-      if (typeof a !== 'string' || !ADDR_RE.test(a)) {
-        return { code: -32602, message: 'eth_getLogs: invalid `address`' };
-      }
-      if (!isAllowedLogsAddress(chainId, a)) {
-        return {
-          code: -32602,
-          message: `eth_getLogs: address ${a} not in chain ${chainId} allowlist`,
-        };
-      }
-    }
-
-    // Range cap.
-    const from = parseBlockNumber(filter?.fromBlock);
-    const to = parseBlockNumber(filter?.toBlock);
-    if (from != null && to != null && to - from > MAX_LOGS_RANGE) {
-      return {
-        code: -32602,
-        message: `eth_getLogs: block range ${to - from} exceeds max ${MAX_LOGS_RANGE}`,
-      };
-    }
-  }
-
-  return null;
-};
-
-const parseBlockNumber = (value: unknown): number | null => {
-  if (typeof value !== 'string') return null;
-  if (!HEX_RE.test(value)) return null;
-  return parseInt(value, 16);
-};
-
-const proxyToUpstream = async (
-  urls: readonly string[],
-  chainId: number,
-  body: unknown,
-  log: { warn: (obj: object, msg: string) => void },
-): Promise<{ data: unknown } | { error: RpcError }> => {
-  let lastErr: unknown = null;
-  for (const url of urls) {
-    const endUpstream = metrics.request.apiTimingsExternal.startTimer({
-      hostname: safeHostname(url),
-      entity: 'rpc',
-    });
-    try {
-      const res = await fetch(url, {
-        method: 'POST',
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-        headers: {
-          'content-type': 'application/json',
-          'user-agent': USER_AGENT,
-        },
-        body: JSON.stringify(body),
-      });
-      const raw = await res.text();
-      endUpstream({ status: statusBucket(res.status) });
-      if (raw.length > MAX_RESPONSE_BYTES) {
-        return {
-          error: {
-            code: -32603,
-            message: `upstream response too large (${raw.length} bytes)`,
-          },
-        };
-      }
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        return {
-          error: { code: -32603, message: 'upstream returned non-JSON' },
-        };
-      }
-      if (!res.ok) {
-        // `url` may embed a provider API key — masked by the satanizer
-        // logger hook, but keep it out of the message anyway.
-        log.warn({ chainId, status: res.status, url }, 'rpc: upstream non-2xx');
-        lastErr = `HTTP ${res.status}`;
-        continue; // try next URL
-      }
-      return { data: parsed };
-    } catch (err) {
-      endUpstream({ status: '5xx' });
-      lastErr = err;
-      // Try next URL.
-    }
-  }
-  return {
-    error: {
-      code: -32603,
-      message: `all upstreams failed: ${String(lastErr)}`,
-    },
-  };
-};
 
 const safeHostname = (url: string): string => {
   try {
@@ -238,6 +80,61 @@ const safeHostname = (url: string): string => {
 
 const statusBucket = (status: number): string => {
   return `${Math.min(Math.max(Math.floor(status / 100), 1), 5)}xx`;
+};
+
+// Asks an upstream: the time to its response headers goes to the metrics,
+// and the whole request, body included, has a deadline. The reply is passed
+// on as JSON whatever type the upstream names: the proxy copies that header
+// to the client.
+const fetchUpstream: FetchRPC = async (url, init) => {
+  // the proxy stops waiting for the headers; this also ends a body that stalls
+  const deadline = AbortSignal.timeout(UPSTREAM_REQUEST_TIMEOUT_MS);
+  const endUpstream = metrics.request.apiTimingsExternal.startTimer({
+    hostname: safeHostname(url),
+    entity: 'rpc',
+  });
+  try {
+    const response = await fetchRpc(url, {
+      ...init,
+      signal: init.signal ? AbortSignal.any([init.signal, deadline]) : deadline,
+      headers: { 'user-agent': USER_AGENT },
+    });
+    endUpstream({ status: statusBucket(response.status) });
+    const contentLength = response.headers.get('content-length');
+    return new Response(response.body, {
+      status: response.status,
+      headers: {
+        'content-type': JSON_CONTENT_TYPE,
+        ...(contentLength && { 'content-length': contentLength }),
+      },
+    });
+  } catch (error) {
+    endUpstream({ status: '5xx' });
+    throw error;
+  }
+};
+
+// the chains that have an upstream to ask
+const providers = Object.fromEntries(
+  Object.entries(rpcProvidersUrls).filter(([, urls]) => urls.length > 0),
+) as RpcProviders;
+
+const hasNamedParams = (call: unknown) =>
+  typeof call === 'object' &&
+  call !== null &&
+  'params' in call &&
+  call.params != null &&
+  !Array.isArray(call.params);
+
+// true for a reply body that is not JSON: the text of a refusal by the proxy
+const isPlainText = (payload: unknown): payload is string => {
+  if (typeof payload !== 'string') return false;
+  try {
+    JSON.parse(payload);
+    return false;
+  } catch {
+    return true;
+  }
 };
 
 // Cap the request body below the server's 1 MiB default, sized off the largest
@@ -252,100 +149,79 @@ const statusBucket = (status: number): string => {
 const MAX_BODY_BYTES = 512 * 1024;
 
 export const rpcRoute: FastifyPluginAsync = async (fastify) => {
-  fastify.post(
+  const relay = rpcFactory({
+    providers,
+    // a request always names its chain: one without it is refused before the relay
+    defaultChain: config.DEFAULT_CHAIN,
+    fetchRPC: fetchUpstream,
+    serverLogger: {
+      warn: (message: string) => fastify.log.warn(message),
+      error: (message: string) => fastify.log.error(message),
+    },
+    metrics: { rpcRequestBlocked: metrics.request.rpcRequestBlocked },
+    validation: {
+      allowedRPCMethods: ALLOWED_METHODS,
+      allowedCallAddresses,
+      allowedLogsAddresses,
+      blockEmptyAddressGetLogs: true,
+      maxGetLogsRange: MAX_LOGS_RANGE,
+      maxBatchCount: PROVIDER_MAX_BATCH,
+      maxResponseSize: MAX_RESPONSE_BYTES,
+    },
+  });
+
+  fastify.post<{ Querystring: { chainId?: string } }>(
     ROUTES.api.rpc,
-    { bodyLimit: MAX_BODY_BYTES },
+    {
+      bodyLimit: MAX_BODY_BYTES,
+      // Clients read every reply of this route as JSON, so the text of a
+      // refusal is wrapped.
+      onSend: async (_req, reply, payload) => {
+        if (reply.statusCode < 400 || !isPlainText(payload)) return payload;
+        reply.type(JSON_CONTENT_TYPE);
+        return JSON.stringify({ error: payload });
+      },
+    },
     async (req, reply) => {
-      // 1. Validate chain selection.
-      const q = querySchema.safeParse(req.query);
-      if (!q.success) {
+      const query = querySchema.safeParse(req.query);
+      if (!query.success) {
         return reply.code(400).send({
           error: 'missing or invalid chainId query parameter',
         });
       }
-      const chainId = q.data.chainId;
-      const urls = rpcProvidersUrls[chainId];
-      if (!urls || urls.length === 0) {
+      const { chainId } = query.data;
+      if (!providers[chainId]) {
         return reply.code(400).send({
           error: `chain ${chainId} not configured`,
         });
       }
 
-      // 2. Parse body (single call or batch).
-      const body = req.body;
-      if (body == null || typeof body !== 'object') {
-        return reply.code(400).send({ error: 'invalid JSON-RPC body' });
-      }
-      const isBatch = Array.isArray(body);
-      const calls = isBatch ? body : [body];
-
-      // 3. Batch size cap.
-      if (calls.length > PROVIDER_MAX_BATCH) {
-        return reply.code(400).send({
-          error: `batch size ${calls.length} exceeds max ${PROVIDER_MAX_BATCH}`,
-        });
-      }
+      const { body } = req;
+      const calls = Array.isArray(body) ? body : [body];
+      // an empty batch has nothing to check and nothing to ask
       if (calls.length === 0) {
         return reply.code(400).send({ error: 'empty batch' });
       }
+      // the relay checks params by position: params by name would pass unchecked
+      if (calls.some(hasNamedParams)) {
+        metrics.request.rpcRequestBlocked.inc({
+          reason: 'params not an array',
+        });
+        return reply.code(400).send({ error: 'params must be an array' });
+      }
 
-      // 4. eth_call address/method metrics (fire-and-forget, never throws).
+      // eth_call address/method metrics (fire-and-forget, never throws)
       collectRequestAddressMetric({
         calls,
         chainId,
         metrics: metrics.request.ethCallToAddress,
       });
 
-      // 5. Parse + validate each call.
-      const validated: JsonRpcCall[] = [];
-      const validationErrors: RpcResponse[] = [];
-      for (const raw of calls) {
-        const parsed = jsonRpcCallSchema.safeParse(raw);
-        if (!parsed.success) {
-          validationErrors.push(
-            rpcError(
-              (raw as { id?: JsonRpcCall['id'] })?.id,
-              -32600,
-              'invalid JSON-RPC envelope',
-            ),
-          );
-          continue;
-        }
-        const callError = validateCall(parsed.data, chainId);
-        if (callError) {
-          validationErrors.push({
-            jsonrpc: '2.0',
-            id: parsed.data.id ?? null,
-            error: callError,
-          });
-          continue;
-        }
-        validated.push(parsed.data);
-      }
-
-      // 6. If anything failed validation, short-circuit — do not call
-      //    upstream. Matches the Next.js handler: a single bad call in a
-      //    batch fails the whole batch (defensive default — avoids any
-      //    partial forwarding of unvalidated calls).
-      if (validationErrors.length > 0) {
-        return reply.send(isBatch ? validationErrors : validationErrors[0]);
-      }
-
-      // 7. Forward to upstream with failover.
-      const proxied = await proxyToUpstream(
-        urls,
-        chainId,
-        isBatch ? validated : validated[0],
-        req.log,
-      );
-      if ('error' in proxied) {
-        // Wrap in JSON-RPC error shape so clients parse it.
-        return reply.send(
-          rpcError(null, proxied.error.code, proxied.error.message),
-        );
-      }
-
-      return reply.type('application/json').send(proxied.data);
+      // A relayed answer is streamed past the reply hooks: the headers they
+      // would add are set here.
+      reply.headers(SECURITY_HEADERS);
+      await relay(req, reply);
+      return reply;
     },
   );
 };
