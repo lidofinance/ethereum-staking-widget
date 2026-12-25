@@ -20,5 +20,6 @@ export type {
   LendIndexerMarket,
   LendRewards,
   LendTransaction,
+  LendTransactionJson,
   LendTransactions,
 } from './schemas';

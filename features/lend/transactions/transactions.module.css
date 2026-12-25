@@ -1,3 +1,7 @@
+.section {
+  scroll-margin-top: var(--lido-app-ui-space-16);
+}
+
 .header {
   display: flex;
   align-items: center;

@@ -1,4 +1,5 @@
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { STRATEGY_LAZY } from 'modules/query';
 import { useDappStatus } from 'modules/web3';
@@ -15,12 +16,25 @@ import {
 } from '../indexer/client';
 import { getLendHistoryWindowStart } from '../indexer/history-range';
 import { shouldRetryLendIndexerRead } from '../indexer/retry';
-import { lendKeys } from '../query-keys';
+import {
+  filterPendingByTypes,
+  getAwaitedRecord,
+  getPendingTransactions,
+  getTransactionHashes,
+  markPendingRecordsIndexed,
+  mergePendingRows,
+  useLendPendingRecords,
+} from '../pending-transactions';
+import { LEND_INDEXER_REFETCH_SCOPE, lendKeys } from '../query-keys';
 
 import type { Hex } from 'viem';
 import type { LendHistoryKind, LendHistoryRange } from '../indexer';
 
 const MS_PER_SECOND = 1000;
+// how often the indexer is asked for a transaction sent from this browser
+const AWAITED_TRANSACTION_POLL_MS = 12_000;
+// the newest rows of the account: the first page of its list in the table
+const AWAITED_TRANSACTION_PAGE = { types: [], limit: 10, offset: 0 };
 
 const INDEXER_QUERY_OPTIONS = {
   ...STRATEGY_LAZY,
@@ -33,7 +47,7 @@ const getLendIndexerReadArgs = (marketSlug: string) => {
   const indexerUrl = getActiveLendIndexerUrl();
   const market = deployment?.markets.find(({ id }) => id === marketSlug);
   return deployment && indexerUrl && market
-    ? { chainId: deployment.chainId, indexerUrl, market }
+    ? { chainId: deployment.chainId, core: deployment.core, indexerUrl, market }
     : undefined;
 };
 
@@ -108,7 +122,73 @@ export type LendTransactionsPageArgs = {
   isAccountOnly: boolean;
 };
 
-/** one page of the market's transactions, newest first */
+type LendIndexerReadArgs = ReturnType<typeof getLendIndexerReadArgs>;
+
+/**
+ * The transactions this browser keeps for the table. While the indexer does
+ * not list a recent one, the sender's newest rows are asked for; once it
+ * does, every indexer read is read again.
+ */
+const useAwaitedLendTransactions = (readArgs: LendIndexerReadArgs) => {
+  const queryClient = useQueryClient();
+  const pendingRecords = useLendPendingRecords();
+  const chainId = readArgs?.chainId;
+  const core = readArgs?.core;
+  const marketId = readArgs?.market.marketId;
+  const getAwaited = () =>
+    chainId && core && marketId
+      ? getAwaitedRecord(
+          pendingRecords,
+          { chainId, core, marketId },
+          Date.now(),
+        )
+      : undefined;
+  const awaitedAccount = getAwaited()?.account;
+
+  const { data: newestListed } = useQuery({
+    ...INDEXER_QUERY_OPTIONS,
+    // a function, so the age of the record is checked again after every fetch
+    refetchInterval: () => (getAwaited() ? AWAITED_TRANSACTION_POLL_MS : false),
+    queryKey:
+      readArgs && awaitedAccount
+        ? lendKeys.accountTransactions({
+            chainId: readArgs.chainId,
+            marketId: readArgs.market.marketId,
+            account: awaitedAccount,
+            ...AWAITED_TRANSACTION_PAGE,
+          })
+        : lendKeys.accountTransactions.all,
+    queryFn:
+      readArgs && awaitedAccount
+        ? ({ signal }) =>
+            fetchLendTransactions({
+              indexerUrl: readArgs.indexerUrl,
+              marketId: readArgs.market.marketId,
+              page: { ...AWAITED_TRANSACTION_PAGE, user: awaitedAccount },
+              signal,
+            })
+        : skipToken,
+    // the table reads the same query: it keeps the scope the table gives it
+    meta: { listScope: awaitedAccount },
+  });
+
+  useEffect(() => {
+    if (!newestListed) return;
+    const listedHashes = getTransactionHashes(newestListed.items);
+    if (!markPendingRecordsIndexed(listedHashes)) return;
+    for (const queryKey of LEND_INDEXER_REFETCH_SCOPE) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  }, [newestListed, pendingRecords, queryClient]);
+
+  return pendingRecords;
+};
+
+/**
+ * One page of the market's transactions, newest first. The first page also
+ * holds the transactions sent from this browser that the indexer does not
+ * list yet.
+ */
 export const useLendTransactions = (
   marketSlug: string,
   { types, page, pageSize, isAccountOnly }: LendTransactionsPageArgs,
@@ -120,6 +200,17 @@ export const useLendTransactions = (
   const listScope = [account, ...types].join(',');
   const pageArgs = { types, limit: pageSize, offset: (page - 1) * pageSize };
   const canRead = readArgs && (!isAccountOnly || account);
+  const pendingRecords = useAwaitedLendTransactions(readArgs);
+  const chainId = readArgs?.chainId;
+  const core = readArgs?.core;
+  const marketId = readArgs?.market.marketId;
+  const pendingScope = useMemo(
+    () =>
+      chainId && core && marketId
+        ? { chainId, core, marketId, account }
+        : undefined,
+    [chainId, core, marketId, account],
+  );
 
   const getQueryKey = () => {
     if (!readArgs) return lendKeys.transactions.all;
@@ -133,7 +224,11 @@ export const useLendTransactions = (
       : lendKeys.transactions(marketArgs);
   };
 
-  return useQuery({
+  const {
+    data: listed,
+    isError,
+    isPlaceholderData,
+  } = useQuery({
     ...INDEXER_QUERY_OPTIONS,
     queryKey: getQueryKey(),
     queryFn: canRead
@@ -150,6 +245,27 @@ export const useLendTransactions = (
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.meta?.listScope === listScope ? previousData : undefined,
   });
+
+  // the newest rows lead the first page; a page of another list waits for its own
+  const showsPending = pageArgs.offset === 0 && !isPlaceholderData;
+  const data = useMemo(() => {
+    if (!listed || !showsPending || !pendingScope) return listed;
+    const pending = filterPendingByTypes(
+      getPendingTransactions(pendingRecords, pendingScope),
+      types,
+    );
+    return {
+      ...listed,
+      items: mergePendingRows(listed.items, pending, {
+        limit: pageSize,
+        isWholeList: listed.pagination.total <= listed.items.length,
+      }),
+    };
+    // `types` is a new array on every render: the scope of the list names it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listed, showsPending, pendingScope, pendingRecords, listScope, pageSize]);
+
+  return { data, isError, isPlaceholderData };
 };
 
 /** what the connected account earned in the market, in loan token units */

@@ -27,6 +27,7 @@ import { Position, PositionPanel } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
 import { lendPath } from './routing/pages';
 import { Transactions } from './transactions/transactions';
+import { useTransactionsFilter } from './transactions/use-transactions-filter';
 import { getLendHeroAction } from './utils/hero-action';
 
 import lendStyles from './lend.module.css';
@@ -112,6 +113,16 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
     setHasOpenedBorrow(true);
     setIsBorrowOpen(true);
   };
+  const {
+    filter: transactionsFilter,
+    setFilter: setTransactionsFilter,
+    showAccountTransactions,
+  } = useTransactionsFilter();
+  const viewAccountTransactions = () => {
+    if (isLendMarketTracked(marketId))
+      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroTransactions);
+    showAccountTransactions();
+  };
   // the region check closes new deposits and new collateral; a withdrawal stays open
   const geoNoticeState = useLendGeoNoticeState();
   const isLendAvailable = !requiresRegionCheck || geoNoticeState === null;
@@ -182,6 +193,7 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
                     canUseForms ? openManageCollateral : undefined
                   }
                   onRepay={canUseForms ? openRepay : undefined}
+                  onViewTransactions={viewAccountTransactions}
                 />
               </ErrorBoundary>
             )
@@ -217,7 +229,12 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           </ErrorBoundary>
           <Liquidations snapshot={snapshot} />
           <ErrorBoundary fallback={sectionFallback}>
-            <Transactions marketId={marketId} snapshot={snapshot} />
+            <Transactions
+              marketId={marketId}
+              snapshot={snapshot}
+              filter={transactionsFilter}
+              onFilterChange={setTransactionsFilter}
+            />
           </ErrorBoundary>
         </Stack>
       )}

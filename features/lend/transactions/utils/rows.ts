@@ -28,7 +28,9 @@ const COLLATERAL_TYPES = ['SupplyCollateral', 'WithdrawCollateral'];
 
 /** an action the table has no name for shows as the indexer names it */
 export const getTransactionTypeLabel = (type: string) =>
-  LEND_TRANSACTION_TYPE_LABELS[type] ?? type;
+  Object.hasOwn(LEND_TRANSACTION_TYPE_LABELS, type)
+    ? LEND_TRANSACTION_TYPE_LABELS[type]
+    : type;
 
 /** the row moves the collateral token; every other row moves the loan token */
 export const isCollateralTransaction = (type: string) =>

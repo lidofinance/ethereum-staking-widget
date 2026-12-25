@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 import { ExecutionRevertedError } from 'viem';
 
-import type { Address } from 'viem';
+import type { Address, Hash } from 'viem';
 import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import type { LendTxPlan } from '../../tx/actions';
 
@@ -26,6 +26,11 @@ const state = vi.hoisted(() => ({
   callCount: 0,
   sent: [] as { to: string; value: bigint; gas?: bigint }[],
   batches: [] as { to: string }[][],
+  // the receipt a sent transaction reports; none when undefined
+  receipt: undefined as { transactionHash: string } | undefined,
+  // the hash a batch reports; none when undefined
+  batchTxHash: undefined as string | undefined,
+  recordTransaction: vi.fn(),
   toast: vi.fn(),
 }));
 
@@ -61,7 +66,10 @@ vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
           isCurrent: () => true,
           sendAACalls: async (calls, callback) => {
             state.batches.push(calls as { to: string }[]);
-            await callback({ stage: TransactionCallbackStage.DONE });
+            await callback({
+              stage: TransactionCallbackStage.DONE,
+              txHash: state.batchTxHash as Hash | undefined,
+            });
           },
         }),
       lidoSDK: {
@@ -86,6 +94,17 @@ vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
           }) => {
             const gas = await getGasLimit({});
             await sendTransaction({ gas });
+            if (state.receipt) {
+              // the hash it was sent with; a sped-up one is mined with another
+              await callback({
+                stage: TransactionCallbackStage.RECEIPT,
+                payload: '0x5e',
+              });
+              await callback({
+                stage: TransactionCallbackStage.CONFIRMATION,
+                payload: state.receipt,
+              });
+            }
             await callback({ stage: TransactionCallbackStage.DONE });
           },
         },
@@ -101,6 +120,9 @@ vi.mock('wagmi/actions', () => ({
   getConnection: () => ({ chainId: state.chainId }),
 }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
+vi.mock('../../pending-transactions', () => ({
+  recordLendTransaction: state.recordTransaction,
+}));
 
 import { useSendLendPlan, type SendLendPlanArgs } from '../use-send-lend-plan';
 
@@ -150,8 +172,11 @@ beforeEach(() => {
     callCount: 0,
     sent: [],
     batches: [],
+    receipt: undefined,
+    batchTxHash: undefined,
   });
   state.toast.mockClear();
+  state.recordTransaction.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -163,6 +188,41 @@ describe('useSendLendPlan', () => {
     expect(state.sent.map(({ to }) => to)).toEqual([TOKEN, VAULT]);
     // 100_000 * 1.05 + 120_000, rounded up to the thousand
     expect(state.sent[1].gas).toBe(225_999n);
+  });
+
+  it('hands a batch to the pending rows by its hash', async () => {
+    state.isAA = true;
+    state.batchTxHash = '0xbb';
+
+    await send();
+
+    expect(state.recordTransaction).toHaveBeenCalledTimes(1);
+    expect(state.recordTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ txHash: '0xbb', receipt: undefined }),
+    );
+  });
+
+  it('hands a mined transaction to the pending rows with the receipt it was mined with', async () => {
+    state.allowance = 5n;
+    state.receipt = { transactionHash: '0xaa' };
+
+    await send();
+
+    expect(state.recordTransaction).toHaveBeenCalledTimes(1);
+    expect(state.recordTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        chainId: CHAIN_ID,
+        account: ACCOUNT,
+        txHash: '0xaa',
+        receipt: state.receipt,
+      }),
+    );
+  });
+
+  it('records nothing for a transaction that reported no hash', async () => {
+    await send();
+
+    expect(state.recordTransaction).not.toHaveBeenCalled();
   });
 
   it('skips an approval the account already has', async () => {

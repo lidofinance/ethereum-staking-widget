@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAddressEqual } from 'viem';
 import invariant from 'tiny-invariant';
+import { TransactionCallbackStage } from '@lidofinance/lido-ethereum-sdk/core';
 
 import { TxWouldRevertError } from 'modules/web3';
 import {
@@ -13,6 +14,7 @@ import {
   type TransactionModalContent,
 } from 'shared/transaction-stage-modal';
 
+import { recordLendTransaction } from '../pending-transactions';
 import { LEND_TX_REFETCH_SCOPE } from '../query-keys';
 import { padLendGasEstimate } from '../tx/gas';
 import {
@@ -25,7 +27,7 @@ import {
 } from '../tx/plan-steps';
 
 import type { ReactNode } from 'react';
-import type { Address, WalletClient } from 'viem';
+import type { Address, Hash, TransactionReceipt, WalletClient } from 'viem';
 import type { MATOMO_EVENT_TYPE } from 'consts/matomo';
 import type { LendTokenApproval, LendTxPlan } from '../tx/actions';
 
@@ -190,7 +192,23 @@ export const useSendLendPlan = () => {
             ],
           });
 
+          // not awaited: the rows are for the table, the flow goes on
+          const recordMined = (txHash: Hash, receipt?: TransactionReceipt) =>
+            void recordLendTransaction({
+              publicClient,
+              chainId,
+              account,
+              txHash,
+              receipt,
+            });
+
           return txFlow<LendPlanPrerequisites>({
+            ...stages,
+            // a batch reports only its hash
+            onSuccess: (args) => {
+              if (args.isAA && args.txHash) recordMined(args.txHash);
+              return stages.onSuccess?.(args);
+            },
             refetchScope: LEND_TX_REFETCH_SCOPE,
             transaction: { kind, label: action },
             prepare: async () => {
@@ -238,11 +256,21 @@ export const useSendLendPlan = () => {
                   ),
                 sendTransaction: (options) =>
                   walletClient.sendTransaction({ ...options, ...request }),
-                callback: txStagesCallback,
+                // The receipt the transaction was mined with: a sped-up one
+                // has another hash. Read here, so a flow the page left is
+                // recorded too.
+                callback: (props) => {
+                  if (
+                    props.stage === TransactionCallbackStage.CONFIRMATION &&
+                    props.payload
+                  ) {
+                    recordMined(props.payload.transactionHash, props.payload);
+                  }
+                  return txStagesCallback(props);
+                },
               });
               hasSentStep = true;
             },
-            ...stages,
           });
         },
       );

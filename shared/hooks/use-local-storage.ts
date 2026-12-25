@@ -6,6 +6,15 @@ import {
   SetStateAction,
 } from 'react';
 
+// tells the hooks of this tab; other tabs get the `storage` event
+const LOCAL_STORAGE_EVENT = 'local-storage';
+
+/** writes a key outside React; every `useLocalStorage` of the key follows */
+export const writeLocalStorage = <T>(key: string, value: T) => {
+  window.localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new Event(LOCAL_STORAGE_EVENT));
+};
+
 export const useLocalStorage = <T>(
   key: string,
   initialValue: T,
@@ -28,8 +37,7 @@ export const useLocalStorage = <T>(
   const saveToStorage = useCallback(
     (newValue: T) => {
       try {
-        window.localStorage.setItem(key, JSON.stringify(newValue));
-        window.dispatchEvent(new Event('local-storage'));
+        writeLocalStorage(key, newValue);
       } catch (error) {
         if (typeof window === 'undefined') {
           console.warn(`Error setting localStorage key "${key}"`);
@@ -64,11 +72,11 @@ export const useLocalStorage = <T>(
       setStoredValue(readValue());
     };
     window.addEventListener('storage', handleStorageChange);
-    window.addEventListener('local-storage', handleStorageChange);
+    window.addEventListener(LOCAL_STORAGE_EVENT, handleStorageChange);
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);
-      window.removeEventListener('local-storage', handleStorageChange);
+      window.removeEventListener(LOCAL_STORAGE_EVENT, handleStorageChange);
     };
   }, [readValue]);
 

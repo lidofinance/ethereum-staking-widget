@@ -47,3 +47,12 @@ export const LEND_TX_REFETCH_SCOPE = [
   lendKeys.accountTransactions.all,
   lendKeys.indexerMarket.all,
 ] as const;
+
+/** every read of the indexer: read again once it lists a transaction sent from here */
+export const LEND_INDEXER_REFETCH_SCOPE = [
+  lendKeys.history.all,
+  lendKeys.rewards.all,
+  lendKeys.indexerMarket.all,
+  lendKeys.transactions.all,
+  lendKeys.accountTransactions.all,
+] as const;

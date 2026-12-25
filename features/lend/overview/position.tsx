@@ -1,3 +1,5 @@
+import { Button, IconArrowDown } from '@lidofinance/lido-app-ui';
+
 import { useLendPosition } from 'modules/lend';
 import { useDappStatus } from 'modules/web3';
 import { Collapse } from 'shared/motion';
@@ -26,6 +28,8 @@ type PositionProps = {
   onManageCollateral?: () => void;
   /** opens the repay form of the borrower */
   onRepay?: () => void;
+  /** turns the transactions table to the account's rows */
+  onViewTransactions?: () => void;
 };
 
 /**
@@ -38,6 +42,7 @@ export const Position = ({
   onWithdraw,
   onManageCollateral,
   onRepay,
+  onViewTransactions,
 }: PositionProps) => {
   const { isDappActive } = useDappStatus();
   const { data: position, error, refetch } = useLendPosition(marketId);
@@ -73,6 +78,19 @@ export const Position = ({
             onManageCollateral={onManageCollateral}
             onRepay={onRepay}
           />
+        )}
+        {onViewTransactions && (isLender || isBorrower) && (
+          <div className={styles.positionFooter}>
+            <Button
+              variant="ghost"
+              size="small"
+              iconRight={<IconArrowDown />}
+              onClick={onViewTransactions}
+              data-testid="lend-view-transactions"
+            >
+              View your transactions
+            </Button>
+          </div>
         )}
       </PositionPanel>
     </Collapse>
