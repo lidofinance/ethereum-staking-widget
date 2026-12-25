@@ -11,6 +11,10 @@ import { SecurityStatusBanner } from 'features/ipfs';
 import { Providers } from 'providers';
 import { BackgroundGradient } from 'shared/components/background-gradient';
 import { ErrorBoundaryFallback } from 'shared/components/error-boundary';
+import {
+  WinterTheme,
+  WinterThemeProvider,
+} from 'shared/components/winter-theme';
 import { nprogress } from 'utils';
 import { AddressValidationFile } from 'utils/address-validation';
 
@@ -22,7 +26,12 @@ const App = (props: AppProps) => {
 
   return (
     <ErrorBoundary fallbackRender={ErrorBoundaryFallback}>
-      <Component {...pageProps} />
+      {/* Above the page, so the decor stays mounted when the page changes.
+          Inside the boundary, so the error screen shows without the decor. */}
+      <WinterThemeProvider>
+        <WinterTheme />
+        <Component {...pageProps} />
+      </WinterThemeProvider>
     </ErrorBoundary>
   );
 };

@@ -1,6 +1,7 @@
-import { useEffect, useRef, type FC } from 'react';
+import { useEffect, useLayoutEffect, useRef, type FC } from 'react';
 import styled from 'styled-components';
 
+import { useRouterPath } from 'shared/hooks/use-router-path';
 import { WINTER_SNOW_Z_INDEX } from 'styles/constants';
 
 import {
@@ -561,6 +562,7 @@ class SnowScene {
 
 export const SnowCanvas: FC = () => {
   const { snow, reducedMotion } = useWinterTheme();
+  const path = useRouterPath();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<SnowScene | null>(null);
@@ -601,6 +603,12 @@ export const SnowCanvas: FC = () => {
       scene.dispose();
     };
   }, []);
+
+  // The new page has other cards: find them in the next frame, before paint,
+  // so the drifts of the previous page do not stay in the air
+  useLayoutEffect(() => {
+    if (sceneRef.current) sceneRef.current.layoutChangedAt = performance.now();
+  }, [path]);
 
   useAnimationFrame((time, dt) => {
     const canvas = canvasRef.current;

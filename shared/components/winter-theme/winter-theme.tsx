@@ -6,6 +6,7 @@ import { createGlobalStyle } from 'styled-components';
 import { HOME_PATH } from 'consts/urls';
 import { devicesHeaderMedia } from 'styles/global';
 
+import { isServicePage } from './constants';
 import { useWinterTheme } from './winter-theme-context';
 
 const WinterLayers = dynamic(
@@ -32,7 +33,7 @@ export const WinterTheme: FC = () => {
   return (
     <>
       {requested && pathname === HOME_PATH && <StakeLayoutStyle />}
-      {enabled && <WinterLayers />}
+      {enabled && !isServicePage(pathname) && <WinterLayers />}
     </>
   );
 };
