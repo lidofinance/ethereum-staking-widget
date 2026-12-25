@@ -26,7 +26,7 @@ export const resolveCowswapBaseUrl = (value) => {
 // light/dark theme on pageload apply script
 // if script changes, new hash must be checked against CSP error and updated
 const THEME_BOOTSTRAP_SCRIPT_HASH =
-  "'sha256-wTvVT3oJ2rMAqNUILvSYccTn53N47S3NIZbPE0ql0No='";
+  "'sha256-AoqO9dXEyRJxzqYF7OiQEEitUafxo4VZH3HgFD2cfiw='";
 
 const WALLETCONNECT_HOSTS = [
   'https://*.walletconnect.org',

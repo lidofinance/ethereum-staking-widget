@@ -73,7 +73,7 @@ describe('createContentSecurityPolicy', () => {
   it('pins scripts to self, the theme bootstrap hash and the trusted hosts', () => {
     expect(directivesOf(serverInputs).scriptSrc).toEqual([
       "'self'",
-      "'sha256-wTvVT3oJ2rMAqNUILvSYccTn53N47S3NIZbPE0ql0No='",
+      "'sha256-AoqO9dXEyRJxzqYF7OiQEEitUafxo4VZH3HgFD2cfiw='",
       'https://trusted.example',
     ]);
   });
