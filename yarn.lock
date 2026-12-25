@@ -1832,6 +1832,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@lidofinance/api-rpc-proxy@npm:2.1.0":
+  version: 2.1.0
+  resolution: "@lidofinance/api-rpc-proxy@npm:2.1.0"
+  dependencies:
+    memory-cache: "npm:^0.2.0"
+  peerDependencies:
+    "@lidofinance/api-metrics": "*"
+    "@lidofinance/api-rpc": "*"
+    "@lidofinance/rpc": "*"
+    fastify: ^5.0.0
+    prom-client: ^14.0.0
+  checksum: 10c0/596e90a7e4565d5fd4d0eb4343de131604015ef00a4aac663bbb65e81d5d3607ad33210e2d47182492a322dd0ed07a6e494619a6ad7069e334fbe2abe4a982f8
+  languageName: node
+  linkType: hard
+
+"@lidofinance/api-rpc@npm:0.64.0":
+  version: 0.64.0
+  resolution: "@lidofinance/api-rpc@npm:0.64.0"
+  peerDependencies:
+    "@lidofinance/api-metrics": ^0.64.0
+    "@lidofinance/rpc": ^0.64.0
+    prom-client: ^14.0.0
+  checksum: 10c0/a97b385fc09d76d8cb3655a7c7fbd44b9417ca2436053da50c48e2d770e2fdefdd78230014d74e3d94a7a437d8fd2c5583a6abc783808df26ed79e3a9e8c02cf
+  languageName: node
+  linkType: hard
+
 "@lidofinance/lido-app-ui@npm:2.5.0":
   version: 2.5.0
   resolution: "@lidofinance/lido-app-ui@npm:2.5.0"
@@ -5134,7 +5160,10 @@ __metadata:
   dependencies:
     "@fastify/rate-limit": "npm:^10.1.1"
     "@lidofinance/api-metrics": "npm:0.64.1"
+    "@lidofinance/api-rpc": "npm:0.64.0"
+    "@lidofinance/api-rpc-proxy": "npm:2.1.0"
     "@lidofinance/lido-ethereum-sdk": "npm:4.11.0"
+    "@lidofinance/rpc": "npm:0.64.1"
     "@lidofinance/satanizer": "npm:0.64.3"
     "@types/node": "npm:24.19.2"
     esbuild: "npm:^0.28.2"
@@ -9159,6 +9188,13 @@ __metadata:
     crypt: "npm:0.0.2"
     is-buffer: "npm:~1.1.6"
   checksum: 10c0/14a21d597d92e5b738255fbe7fe379905b8cb97e0a49d44a20b58526a646ec5518c337b817ce0094ca94d3e81a3313879c4c7b510d250c282d53afbbdede9110
+  languageName: node
+  linkType: hard
+
+"memory-cache@npm:^0.2.0":
+  version: 0.2.0
+  resolution: "memory-cache@npm:0.2.0"
+  checksum: 10c0/d4fe58865dfdc252db18ae152ab6c9d62868cfc42d5e7f6cf30732fcf27f5f1f8d7b179c3b6f26f31a28ab1cc5c3937215c60aa9e8ad7ea8ff35e79f69ef14da
   languageName: node
   linkType: hard
 

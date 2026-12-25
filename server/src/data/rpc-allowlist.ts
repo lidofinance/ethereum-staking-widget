@@ -18,11 +18,6 @@ import {
  * reads. Addresses lowercase-normalized: `eth_call.to` / `eth_getLogs
  * .address` may come in any casing.
  */
-interface ChainAllowlists {
-  call: Set<string>;
-  logs: Set<string>;
-}
-
 const toSets = (
   source: Record<number, Record<string, string>>,
 ): Record<number, Set<string>> => {
@@ -38,24 +33,14 @@ const toSets = (
 const callSets = toSets(METRIC_CONTRACT_ADDRESSES);
 const logsSets = toSets(METRIC_CONTRACT_EVENT_ADDRESSES);
 
-export const allowlists: Record<number, ChainAllowlists> = {};
-for (const chainId of Object.keys(callSets)) {
-  allowlists[Number(chainId)] = {
-    call: callSets[Number(chainId)] ?? new Set(),
-    logs: logsSets[Number(chainId)] ?? new Set(),
-  };
-}
+const toLists = (sets: Record<number, Set<string>>): Record<number, string[]> =>
+  Object.fromEntries(
+    Object.entries(sets).map(([chainId, addresses]) => [
+      chainId,
+      [...addresses],
+    ]),
+  );
 
-export const isAllowedCallAddress = (
-  chainId: number,
-  address: string,
-): boolean => {
-  return allowlists[chainId]?.call.has(address.toLowerCase()) ?? false;
-};
-
-export const isAllowedLogsAddress = (
-  chainId: number,
-  address: string,
-): boolean => {
-  return allowlists[chainId]?.logs.has(address.toLowerCase()) ?? false;
-};
+/** the same lists by chain, in the form the RPC proxy takes */
+export const allowedCallAddresses = toLists(callSets);
+export const allowedLogsAddresses = toLists(logsSets);

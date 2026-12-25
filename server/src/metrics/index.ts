@@ -38,6 +38,7 @@ const METRIC_NAMES = {
   STARTUP_CHECKS_RPC_FAILED: 'startup_checks_rpc_failed',
   API_RESPONSE: 'api_response',
   ETH_CALL_ADDRESS_TO: 'eth_call_address_to',
+  RPC_REQUEST_BLOCKED: 'rpc_service_request_blocked',
   VALIDATION_FILE_LOAD_ERROR: 'validation_file_load_error',
   CONFIG_MANIFEST_LOAD_ERROR: 'config_manifest_load_error',
   PORTFOLIO_UPSTREAM_CALLS: 'portfolio_upstream_calls_total',
@@ -56,6 +57,7 @@ export class RequestMetrics {
   ethCallToAddress: Counter<
     'address' | 'contractName' | 'methodEncoded' | 'methodDecoded'
   >;
+  rpcRequestBlocked: Counter<'reason'>;
   validationFileLoadError: Counter<'error'>;
   configManifestLoadError: Counter<'source'>;
   portfolioUpstreamCalls: Counter<'scope' | 'result'>;
@@ -79,6 +81,13 @@ export class RequestMetrics {
       name: METRICS_PREFIX + METRIC_NAMES.ETH_CALL_ADDRESS_TO,
       help: 'eth_call invocations.',
       labelNames: ['address', 'contractName', 'methodEncoded', 'methodDecoded'],
+      registers: [registry],
+    });
+
+    this.rpcRequestBlocked = new Counter({
+      name: METRICS_PREFIX + METRIC_NAMES.RPC_REQUEST_BLOCKED,
+      help: 'RPC requests the proxy refused, by reason',
+      labelNames: ['reason'],
       registers: [registry],
     });
 
