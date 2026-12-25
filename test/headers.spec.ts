@@ -13,7 +13,7 @@ test.describe('Page Headers', () => {
   CACHE_CONTROL_PAGES.forEach((route) =>
     test(`Page ${route} should have proper headers`, async ({ request }) => {
       // case for only wildcard in config
-      if (route == '/favicon:size*') route = '/favicon.ico';
+      if (route == '/favicon:size') route = '/favicon.ico';
 
       const resp = await request.get(route);
       expect(resp.status()).toBe(200);
