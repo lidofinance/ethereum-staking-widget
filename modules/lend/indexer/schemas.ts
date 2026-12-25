@@ -121,6 +121,12 @@ const VAULT_TRANSACTION_SCHEMA = z.object({
   receiver: NULLABLE_ADDRESS_SCHEMA.optional(),
 });
 
+/** one row of the transactions list, as the indexer sends it */
+export const LEND_TRANSACTION_SCHEMA = z.union([
+  VAULT_TRANSACTION_SCHEMA,
+  CORE_TRANSACTION_SCHEMA,
+]);
+
 const TOKEN_META_SCHEMA = z.object({ decimals: TOKEN_DECIMALS_SCHEMA });
 
 const COUNT_SCHEMA = z.number().int().min(0);
@@ -132,13 +138,15 @@ export const LEND_TRANSACTIONS_RESPONSE_SCHEMA = z.object({
   }),
   // every row the filters match; `items` is one page of them
   pagination: z.object({ total: COUNT_SCHEMA }),
-  items: z.array(z.union([VAULT_TRANSACTION_SCHEMA, CORE_TRANSACTION_SCHEMA])),
+  items: z.array(LEND_TRANSACTION_SCHEMA),
 });
 
 export type LendTransactions = z.infer<
   typeof LEND_TRANSACTIONS_RESPONSE_SCHEMA
 >;
 export type LendTransaction = LendTransactions['items'][number];
+/** a row before it is parsed: amounts and times are strings */
+export type LendTransactionJson = z.input<typeof LEND_TRANSACTION_SCHEMA>;
 
 // a decimal string that can be negative, in base units
 const signedDecimalToUnitsSchema = (decimals: number) =>

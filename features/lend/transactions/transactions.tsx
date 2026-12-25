@@ -31,6 +31,10 @@ import {
   type TransactionsFilterOption,
 } from './transactions-filter';
 import {
+  ACCOUNT_FILTER,
+  LEND_TRANSACTIONS_SECTION_ID,
+} from './use-transactions-filter';
+import {
   LEND_FILTER_TYPES,
   formatTransactionTime,
   getPageCount,
@@ -49,7 +53,6 @@ const TOKEN_ICON_SIZE = 16;
 const ADDRESS_SYMBOLS = 4;
 // narrower than this the table scrolls sideways
 const TABLE_MIN_WIDTH = 720;
-const ACCOUNT_FILTER = 'account';
 
 const TYPE_FILTER_OPTIONS: TransactionsFilterOption[] = LEND_FILTER_TYPES.map(
   (type) => ({ value: type, label: getTransactionTypeLabel(type) }),
@@ -65,22 +68,32 @@ type TransactionRow = LendTransaction & { rowIndex: number };
 type TransactionsProps = {
   marketId: LendMarketId;
   snapshot: LendMarketSnapshot;
+  /** the selected filter values, see `useTransactionsFilter` */
+  filter: string[];
+  onFilterChange: (filter: string[]) => void;
 };
 
 /** the market's transactions, newest first, by pages the indexer cuts */
-export const Transactions = ({ marketId, snapshot }: TransactionsProps) => {
+export const Transactions = ({
+  marketId,
+  snapshot,
+  filter,
+  onFilterChange,
+}: TransactionsProps) => {
   const { address } = useDappStatus();
-  const [filter, setFilter] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
 
-  // the account option leaves with the wallet
-  if (!address && filter.includes(ACCOUNT_FILTER)) {
-    setFilter(filter.filter((value) => value !== ACCOUNT_FILTER));
-    setPage(1);
-  }
   const isAccountOnly = !!address && filter.includes(ACCOUNT_FILTER);
   const types = filter.filter((value) => value !== ACCOUNT_FILTER);
+  // A filter that was set, even to the same values, or another account is
+  // another list: it starts from its first page.
+  const listAccount = isAccountOnly ? address : undefined;
+  const [pagedList, setPagedList] = useState({ filter, listAccount });
+  if (pagedList.filter !== filter || pagedList.listAccount !== listAccount) {
+    setPagedList({ filter, listAccount });
+    setPage(1);
+  }
   const {
     data: transactions,
     isError,
@@ -94,10 +107,6 @@ export const Transactions = ({ marketId, snapshot }: TransactionsProps) => {
   // a list that became shorter than the page starts over
   if (transactions && !isPlaceholderData && page > pageCount) setPage(1);
 
-  const changeFilter = (selected: string[]) => {
-    setFilter(selected);
-    setPage(1);
-  };
   const changePageSize = (size: number) => {
     setPageSize(size);
     setPage(1);
@@ -200,7 +209,13 @@ export const Transactions = ({ marketId, snapshot }: TransactionsProps) => {
   };
 
   return (
-    <Stack as="section" gap={16} data-testid="lend-transactions">
+    <Stack
+      as="section"
+      gap={16}
+      className={styles.section}
+      id={LEND_TRANSACTIONS_SECTION_ID}
+      data-testid="lend-transactions"
+    >
       <div className={styles.header}>
         <H2 className={lendStyles.sectionTitle}>All transactions</H2>
         <TransactionsFilter
@@ -210,7 +225,7 @@ export const Transactions = ({ marketId, snapshot }: TransactionsProps) => {
               : TYPE_FILTER_OPTIONS
           }
           selected={filter}
-          onChange={changeFilter}
+          onChange={onFilterChange}
         />
       </div>
       <Table

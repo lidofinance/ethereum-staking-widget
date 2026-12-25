@@ -93,6 +93,11 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Click “Repay” in hero card',
     'eth_lend_repay',
   ],
+  lendEthHeroTransactions: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click “View your transactions” in hero card',
+    'eth_lend_transactions',
+  ],
   lendEthRepayStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click “Repay” in Repay/Withdraw popup',
