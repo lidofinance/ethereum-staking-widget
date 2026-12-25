@@ -21,7 +21,7 @@ import { useLendGeoNoticeState } from './hooks/use-lend-geo-notice-state';
 
 import { AmountHistory, RateHistory } from './history/market-history';
 import { InterestRateModel } from './irm/interest-rate-model';
-import { Liquidations } from './overview/liquidations';
+import { Risks } from './overview/risks';
 import { MarketOverview } from './overview/market-overview';
 import { Position, PositionPanel } from './overview/position';
 import { MarketPromo } from './promo/market-promo';
@@ -227,7 +227,9 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
           <ErrorBoundary fallback={sectionFallback}>
             <InterestRateModel marketId={marketId} snapshot={snapshot} />
           </ErrorBoundary>
-          <Liquidations snapshot={snapshot} />
+          <ErrorBoundary fallback={sectionFallback}>
+            <Risks marketId={marketId} snapshot={snapshot} />
+          </ErrorBoundary>
           <ErrorBoundary fallback={sectionFallback}>
             <Transactions
               marketId={marketId}

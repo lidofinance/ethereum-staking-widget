@@ -8,6 +8,7 @@ type EtherscanTargets = {
   tx: Hash;
   token: Address;
   address: Address;
+  block: bigint;
 };
 
 export type EtherscanEntity = keyof EtherscanTargets;
@@ -34,3 +35,8 @@ export const getEtherscanAddressLink = (
   chainId: number,
   address: Address,
 ): string => getEtherscanLink(chainId, address, 'address');
+
+export const getEtherscanBlockLink = (
+  chainId: number,
+  blockNumber: bigint,
+): string => getEtherscanLink(chainId, blockNumber, 'block');

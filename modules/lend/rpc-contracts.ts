@@ -39,6 +39,11 @@ export const LEND_CONTRACT_ABIS = {
 
 export type LendContractName = keyof typeof LEND_CONTRACT_ABIS;
 
+// the contracts whose event logs the app reads: the guardian reviews and bans
+const LEND_CONTRACTS_WITH_EVENTS: readonly LendContractName[] = [
+  'lendGuardianSignals',
+];
+
 /**
  * The contracts of the chain's Lend deployment the app calls through the RPC
  * proxy, by address. Markets share tokens and adapters: the first name stays.
@@ -83,3 +88,14 @@ export const getLendContractNames = (
   }
   return names;
 };
+
+/** the contracts of the chain's Lend deployment whose logs the RPC proxy serves */
+export const getLendEventContractNames = (
+  chainId: number,
+  deploymentKey: string | undefined,
+): Record<Address, LendContractName> =>
+  Object.fromEntries(
+    Object.entries(getLendContractNames(chainId, deploymentKey)).filter(
+      ([, name]) => LEND_CONTRACTS_WITH_EVENTS.includes(name),
+    ),
+  );

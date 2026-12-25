@@ -2,7 +2,11 @@ import invariant from 'tiny-invariant';
 import { hoodi, mainnet, sepolia } from 'viem/chains';
 
 import { LEND_DEPLOYMENTS } from '../deployments';
-import { LEND_CONTRACT_ABIS, getLendContractNames } from '../rpc-contracts';
+import {
+  LEND_CONTRACT_ABIS,
+  getLendContractNames,
+  getLendEventContractNames,
+} from '../rpc-contracts';
 
 describe('getLendContractNames', () => {
   it('names every contract of the mainnet deployment', () => {
@@ -47,5 +51,23 @@ describe('getLendContractNames', () => {
   it('has an ABI for every name', () => {
     const names = Object.values(getLendContractNames(hoodi.id, undefined));
     expect(names.filter((name) => !LEND_CONTRACT_ABIS[name])).toEqual([]);
+  });
+});
+
+describe('getLendEventContractNames', () => {
+  it('names only the guardian contract of every market', () => {
+    const { markets } = LEND_DEPLOYMENTS['hoodi-testnet'];
+    const guardians = new Set(markets.map((market) => market.guardianSignals));
+
+    const names = getLendEventContractNames(hoodi.id, 'hoodi-testnet');
+
+    expect(new Set(Object.keys(names))).toEqual(guardians);
+    expect(new Set(Object.values(names))).toEqual(
+      new Set(['lendGuardianSignals']),
+    );
+  });
+
+  it('is empty on a chain without Lend', () => {
+    expect(getLendEventContractNames(sepolia.id, 'mainnet')).toEqual({});
   });
 });
