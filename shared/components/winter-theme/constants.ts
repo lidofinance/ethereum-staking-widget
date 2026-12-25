@@ -36,6 +36,12 @@ export const isWinterThemeAllowed = ({
 }: WinterThemeContextInput): boolean =>
   requested && !isIframe && appFlag !== 'ledger-live';
 
+// Next.js service pages: they have no app layout to decorate
+const SERVICE_PAGES = ['/404', '/500', '/_error'];
+
+export const isServicePage = (pathname: string): boolean =>
+  SERVICE_PAGES.includes(pathname);
+
 export const LIDO_MAN_PHRASES = [
   'GM, and Happy New Year!',
   'Stake ETH, not snowballs.',
