@@ -88,6 +88,16 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Successful Repay tx popup',
     'eth_lend_repay_finish',
   ],
+  lendEthRepayWithdrawStart: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click “Repay & Withdraw collateral”',
+    'eth_lend_repay_withdraw_start',
+  ],
+  lendEthRepayWithdrawFinish: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Successful Transaction submitted tx popup',
+    'eth_lend_repay_withdraw_finish',
+  ],
   lendEthLendingStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click on “Lend” button (Manage position popup)',

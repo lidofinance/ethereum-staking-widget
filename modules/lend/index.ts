@@ -10,4 +10,5 @@ export type { LendActivationConfig, LendMarketSnapshot } from './reads/market';
 export type { LendPositionSnapshot } from './reads/position';
 export type { LendWalletSnapshot } from './reads/wallet';
 export type { LendRateModelSnapshot } from './reads/rate-model';
+export { getCollateralWithdrawLimit } from './reads/position-limits';
 export type { LendCollateralBuckets } from './reads/position-limits';
