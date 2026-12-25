@@ -3,6 +3,7 @@ import { encodeFunctionData, isAddressEqual, maxUint256 } from 'viem';
 import { LEND_BUNDLER_ABI } from '../abi/bundler';
 import { LEND_CORE_ABI } from '../abi/core';
 import { LEND_VAULT_ABI } from '../abi/vault';
+import { LEND_FALLBACK_EXIT_MAX_ITERATIONS } from '../fallback-exit-iterations';
 import {
   LEND_MAX_AMOUNT,
   LEND_NO_MAX_SHARE_PRICE,
@@ -49,10 +50,6 @@ export type LendTxPlan = {
   authorization?: LendAuthorization;
   call: LendCall;
 };
-
-// 0 makes `fallbackExit` use the default of the contract. The simulation
-// before the signature and the call it previews must pass the same value.
-export const LEND_FALLBACK_EXIT_MAX_ITERATIONS = 0n;
 
 const EMPTY_CALLBACK_DATA = '0x';
 
@@ -163,30 +160,6 @@ export const buildLendRedeem = ({
         abi: LEND_VAULT_ABI,
         functionName: 'redeem',
         args: [shares, account, account],
-      }),
-      value: 0n,
-    },
-  };
-};
-
-/**
- * A withdrawal over the liquidity of the vault: paid in the loan token and in
- * collateral. This call has no minimum on-chain; the bundled exit has one.
- */
-export const buildLendFallbackExit = ({
-  market,
-  account,
-  shares,
-}: VaultSharesArgs): LendTxPlan => {
-  assertAmount(shares, 'shares');
-  return {
-    approvals: [],
-    call: {
-      to: market.vault,
-      data: encodeFunctionData({
-        abi: LEND_VAULT_ABI,
-        functionName: 'fallbackExit',
-        args: [shares, account, account, LEND_FALLBACK_EXIT_MAX_ITERATIONS],
       }),
       value: 0n,
     },
@@ -425,54 +398,67 @@ export const buildLendWithdrawNative = ({
   };
 };
 
-type FallbackExitNativeArgs = VaultSharesArgs & {
+type FallbackExitArgs = VaultSharesArgs & {
   bundler: LendBundler;
-  // The exit reverts below these. The split between the loan token and the
-  // collateral depends on the liquidity at the block, and the vault can burn
-  // less than it is asked to; 0n turns a limit off.
+  // The exit reverts below these. What it gives depends on the liquidity and
+  // the borrowers at the block, and the vault can burn less than it is asked.
+  /** the least value of both parts together, in the loan token */
   minExitAssets: bigint;
   minSharesBurned: bigint;
+  /** the loan part is received in native ETH */
+  isNative: boolean;
 };
 
 /**
- * The fallback exit with the loan part in native ETH. The vault adapter exits
- * the sender of the bundle and pays both parts to the general adapter, which
- * unwraps the loan part and transfers the collateral.
+ * A withdrawal over the liquidity of the vault: the free part in the loan
+ * token, the rest in collateral. It goes through the vault adapter, which
+ * holds it to the two minimums and exits the sender of the bundle only. For
+ * native ETH both parts go to the general adapter, which unwraps the loan
+ * part and transfers the collateral.
  */
-export const buildLendFallbackExitNative = ({
+export const buildLendFallbackExit = ({
   market,
   bundler,
   account,
   shares,
   minExitAssets,
   minSharesBurned,
-}: FallbackExitNativeArgs): LendTxPlan => {
-  assertNativeLoan(market, bundler);
+  isNative,
+}: FallbackExitArgs): LendTxPlan => {
+  if (isNative) assertNativeLoan(market, bundler);
   assertAmount(shares, 'shares');
+  assertAmount(minExitAssets, 'minExitAssets');
+  assertAmount(minSharesBurned, 'minSharesBurned');
   const adapter = bundler.generalAdapter;
+  const exit = vaultAdapterFallbackExitCall(bundler.vaultAdapter, [
+    market.vault,
+    shares,
+    LEND_FALLBACK_EXIT_MAX_ITERATIONS,
+    isNative ? adapter : account,
+    minExitAssets,
+    minSharesBurned,
+  ]);
   return {
     approvals: [
       { token: market.vault, spender: bundler.vaultAdapter, amount: shares },
     ],
-    call: toBundleCall(bundler, [
-      vaultAdapterFallbackExitCall(bundler.vaultAdapter, [
-        market.vault,
-        shares,
-        LEND_FALLBACK_EXIT_MAX_ITERATIONS,
-        adapter,
-        minExitAssets,
-        minSharesBurned,
-      ]),
-      ...sweepNativeCalls(adapter, market.loanToken, account),
-      sweepCall(adapter, market.collateralToken, account),
-    ]),
+    call: toBundleCall(
+      bundler,
+      isNative
+        ? [
+            exit,
+            ...sweepNativeCalls(adapter, market.loanToken, account),
+            sweepCall(adapter, market.collateralToken, account),
+          ]
+        : [exit],
+    ),
   };
 };
 
 type BundledCoreAssetsArgs = CoreAssetsArgs & { bundler: LendBundler };
 
 /**
- * A wETH loan paid out in native ETH. The adapter borrows for the sender of
+ * A wETH loan received in native ETH. The adapter borrows for the sender of
  * the bundle, so the core authorization is needed.
  */
 export const buildLendBorrowNative = ({
@@ -629,7 +615,7 @@ type BundledRepay = {
   amount: { kind: 'assets'; assets: bigint } | { kind: 'all' };
   // the most the repay may take; the remainder is swept back
   budget: bigint;
-  // the budget is paid in native ETH and the adapter wraps it
+  // the budget comes in native ETH and the adapter wraps it
   isNative: boolean;
 };
 
@@ -644,7 +630,7 @@ type RepayWithdrawBundleArgs = {
   isCollateralPaidInStEth?: boolean;
 };
 
-/** a repay, a repay with a collateral withdrawal, or a withdrawal paid in stETH */
+/** a repay, a repay with a collateral withdrawal, or a withdrawal received in stETH */
 export const buildLendRepayWithdrawBundle = ({
   core,
   market,
@@ -717,7 +703,7 @@ export const buildLendRepayWithdrawBundle = ({
   }
 
   // The budget has room for interest, so a remainder is the usual case. It
-  // goes back in the form the account paid in.
+  // goes back in the form the account sent it in.
   if (repay) {
     calls.push(
       ...(repay.isNative

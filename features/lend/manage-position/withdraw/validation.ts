@@ -16,7 +16,7 @@ import {
 } from 'shared/validation';
 
 import { ethCoversGas } from '../../utils/form-checks';
-import { getLendWithdrawLimit } from './withdraw-limit';
+import { getLendWithdrawLimit, getLendWithdrawRoute } from './withdraw-limit';
 
 import type {
   LendWithdrawFormData,
@@ -34,18 +34,30 @@ const { eth, weth, usdc } = TOKEN_SYMBOLS;
 
 type KnownLimits = { supplyAssets: bigint; maxAssets: bigint };
 
+/** the exit of this very amount over the liquidity cannot be sent */
+const notBlockedExit =
+  (blockedExit: LendWithdrawFormData['blockedExit']): AmountCheck =>
+  (schema) =>
+    schema.refine((amount) => amount !== blockedExit?.amount, {
+      error: blockedExit?.message,
+    });
+
 /** the checks of an amount, in the order their errors matter */
 const getLendWithdrawAmountChecks = (
   data: LendWithdrawFormData,
   { supplyAssets, maxAssets }: KnownLimits,
-  values: Pick<LendWithdrawFormValidatedValues, 'token'>,
+  { token, amount }: LendWithdrawFormValidatedValues,
 ): AmountCheck[] => [
-  validAmount(values.token),
+  validAmount(token),
   atMost(supplyAssets, INSUFFICIENT_DEPOSIT),
   atMost(maxAssets, LIQUIDITY_LIMITED),
+  notBlockedExit(data.blockedExit),
   ethCoversGas({
     etherBalance: data.etherBalance,
-    gasCost: data.getGasCost(values.token),
+    gasCost: data.getGasCost(
+      token,
+      getLendWithdrawRoute({ ...data, amount }) === 'fallback',
+    ),
     isSmartAccount: data.isSmartAccount,
   }),
 ];

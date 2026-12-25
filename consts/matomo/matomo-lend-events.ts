@@ -13,6 +13,21 @@ export const MATOMO_LEND_EVENTS = defineMatomoEvents({
     'Click “Withdraw” in hero card',
     'eth_lend_withdraw',
   ],
+  lendEthLimitedLiquidity: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Show “Limited liquidity” warning',
+    'eth_lend_limited_liquidity',
+  ],
+  lendEthFallbackWithdrawalStart: [
+    MATOMO_CATEGORY.lendEthMarket,
+    'Click on “Withdraw” (Manage position popup) w/ fallback',
+    'eth_lend_fallback_withdrawal_start',
+  ],
+  lendEthFallbackWithdrawalFinish: [
+    MATOMO_CATEGORY.lendEthMarket,
+    '“Withdraw submitted” popup w/ fallback',
+    'eth_lend_fallback_withdrawal_finish',
+  ],
   lendEthWithdrawalStart: [
     MATOMO_CATEGORY.lendEthMarket,
     'Click on “Withdraw” (Manage position popup)',

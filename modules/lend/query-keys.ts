@@ -24,6 +24,7 @@ export const lendKeys = defineQueryKeys('lend', {
   position: keyByWallet<MarketArgs>(),
   wallet: keyByWallet<MarketArgs>(),
   collateralWallet: keyByWallet<MarketArgs>(),
+  fallbackExit: keyByWallet<MarketArgs & { request: bigint | 'all' }>(),
   rateModel: keyByChain<MarketArgs>(),
   vaultSymbol: keyByChain<VaultArgs>(),
   // indexer reads

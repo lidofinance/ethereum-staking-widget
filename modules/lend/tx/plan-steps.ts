@@ -122,6 +122,16 @@ const isExecutionRevert = (error: unknown) =>
       cause instanceof ContractFunctionRevertedError,
   );
 
+/**
+ * The message of a revert the node proved: the call ran and reverted. None
+ * for any other error: the node did not answer, so nothing is known.
+ */
+export const findLendRevertMessage = (error: unknown, tokenSymbol?: string) => {
+  const reason = findLendRevertReason(error);
+  if (reason) return getLendRevertMessage(reason, tokenSymbol);
+  return isExecutionRevert(error) ? UNKNOWN_REVERT_MESSAGE : undefined;
+};
+
 type FindCallRevertArgs = {
   publicClient: PublicClient;
   account: Address;
@@ -148,15 +158,8 @@ export const dryRunLendCall = async ({
     await publicClient.call({ account, ...call });
     return { status: 'passed' };
   } catch (error) {
-    const reason = findLendRevertReason(error);
-    if (reason)
-      return {
-        status: 'reverted',
-        message: getLendRevertMessage(reason, tokenSymbol),
-      };
-    return isExecutionRevert(error)
-      ? { status: 'reverted', message: UNKNOWN_REVERT_MESSAGE }
-      : { status: 'unchecked' };
+    const message = findLendRevertMessage(error, tokenSymbol);
+    return message ? { status: 'reverted', message } : { status: 'unchecked' };
   }
 };
 

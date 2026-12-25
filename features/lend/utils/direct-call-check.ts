@@ -7,7 +7,7 @@ import { TxWouldRevertError } from 'modules/web3';
 
 import type { Address, PublicClient } from 'viem';
 
-const CHECK_UNAVAILABLE =
+export const CHECK_UNAVAILABLE =
   'Could not check the transaction. Try again in a moment.';
 
 type DirectCallCheckArgs = {

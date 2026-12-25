@@ -10,14 +10,13 @@ import {
   type LendBundler,
   type LendMarket,
 } from '../../deployments';
+import { LEND_FALLBACK_EXIT_MAX_ITERATIONS } from '../../fallback-exit-iterations';
 import {
-  LEND_FALLBACK_EXIT_MAX_ITERATIONS,
   buildLendBorrow,
   buildLendBorrowNative,
   buildLendDeposit,
   buildLendDepositNative,
   buildLendFallbackExit,
-  buildLendFallbackExitNative,
   buildLendRedeem,
   buildLendRepay,
   buildLendRepayWithdrawBundle,
@@ -112,16 +111,6 @@ describe('vault calls', () => {
     expect(decodeVaultCall(redemption)).toEqual({
       functionName: 'redeem',
       args: [7n, account, account],
-    });
-  });
-
-  it('exits over the liquidity with the default iteration count', () => {
-    const plan = buildLendFallbackExit({ market, account, shares: 8n });
-
-    expect(plan.call.to).toBe(market.vault);
-    expect(decodeVaultCall(plan)).toEqual({
-      functionName: 'fallbackExit',
-      args: [8n, account, account, LEND_FALLBACK_EXIT_MAX_ITERATIONS],
     });
   });
 });
@@ -254,9 +243,10 @@ describe('native ETH through the bundler', () => {
     ]);
   });
 
-  it('passes the limits of a fallback exit and pays both parts to the account', () => {
-    const plan = buildLendFallbackExitNative({
+  it('passes the limits of a fallback exit and sends both parts to the account', () => {
+    const plan = buildLendFallbackExit({
       ...base,
+      isNative: true,
       shares: 19n,
       minExitAssets: 17n,
       minSharesBurned: 18n,
@@ -291,6 +281,52 @@ describe('native ETH through the bundler', () => {
         skipRevert: false,
       },
     ]);
+  });
+
+  it('sends both parts of a fallback exit in tokens straight to the account', () => {
+    const plan = buildLendFallbackExit({
+      ...base,
+      isNative: false,
+      shares: 19n,
+      minExitAssets: 17n,
+      minSharesBurned: 18n,
+    });
+
+    expect(plan.approvals).toEqual([
+      { token: market.vault, spender: vaultAdapter, amount: 19n },
+    ]);
+    expect(plan.authorization).toBeUndefined();
+    expect(plan.call.value).toBe(0n);
+    // nothing passes through the general adapter, so nothing is swept
+    expect(decodeBundle(plan)).toHaveLength(1);
+    expect(decodeBundle(plan)).toMatchObject([
+      {
+        to: vaultAdapter,
+        name: 'fallbackExit',
+        args: [
+          market.vault,
+          19n,
+          LEND_FALLBACK_EXIT_MAX_ITERATIONS,
+          account,
+          17n,
+          18n,
+        ],
+      },
+    ]);
+  });
+
+  it.each([
+    ['minExitAssets', { minExitAssets: 0n, minSharesBurned: 1n }],
+    ['minSharesBurned', { minExitAssets: 1n, minSharesBurned: 0n }],
+  ])('does not build a fallback exit without %s', (name, minimums) => {
+    expect(() =>
+      buildLendFallbackExit({
+        ...base,
+        isNative: false,
+        shares: 19n,
+        ...minimums,
+      }),
+    ).toThrow(name);
   });
 });
 
@@ -448,11 +484,12 @@ describe('guards', () => {
       'wrapped ETH',
     );
     expect(() =>
-      buildLendFallbackExitNative({
+      buildLendFallbackExit({
         ...usdcBase,
+        isNative: true,
         shares: 1n,
-        minExitAssets: 0n,
-        minSharesBurned: 0n,
+        minExitAssets: 1n,
+        minSharesBurned: 1n,
       }),
     ).toThrow('wrapped ETH');
     expect(() =>
@@ -562,8 +599,9 @@ describe('every bundle', () => {
     ],
     [
       'native fallback exit',
-      buildLendFallbackExitNative({
+      buildLendFallbackExit({
         ...base,
+        isNative: true,
         shares: 42n,
         minExitAssets: 1n,
         minSharesBurned: 1n,
@@ -627,7 +665,7 @@ describe('every bundle', () => {
   });
 
   // the last call moves the whole balance of the adapter to the account
-  it.each(bundles)('%s ends by paying the account', (_, plan) => {
+  it.each(bundles)('%s ends with a transfer to the account', (_, plan) => {
     const calls = decodeBundle(plan);
     const { name, args } = calls[calls.length - 1];
     const receiverByCall: Record<string, unknown> = {

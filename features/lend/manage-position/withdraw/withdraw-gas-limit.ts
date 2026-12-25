@@ -1,5 +1,5 @@
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { padLendGasEstimate } from 'modules/lend';
+import { padLendGasEstimate, padLendSettlementGasEstimate } from 'modules/lend';
 
 import type { LendLoanToken } from '../loan-tokens';
 
@@ -10,8 +10,22 @@ const VAULT_WITHDRAW_GAS = 400_000n;
 // the same exit with the bundler and the unwrap around it
 const NATIVE_WITHDRAW_GAS = 500_000n;
 
+// A fallback exit settles with borrowers in a loop: its gas grows with the
+// number of them. It always goes through the bundler.
+const FALLBACK_EXIT_GAS = 1_500_000n;
+const NATIVE_FALLBACK_EXIT_GAS = 1_750_000n;
+
 /** native ETH goes through the bundler, which also unwraps it */
-export const getLendWithdrawGasLimit = (token: LendLoanToken) =>
-  padLendGasEstimate(
-    token === TOKEN_SYMBOLS.eth ? NATIVE_WITHDRAW_GAS : VAULT_WITHDRAW_GAS,
+export const getLendWithdrawGasLimit = (
+  token: LendLoanToken,
+  isFallbackExit = false,
+) => {
+  const isNative = token === TOKEN_SYMBOLS.eth;
+  if (isFallbackExit)
+    return padLendSettlementGasEstimate(
+      isNative ? NATIVE_FALLBACK_EXIT_GAS : FALLBACK_EXIT_GAS,
+    );
+  return padLendGasEstimate(
+    isNative ? NATIVE_WITHDRAW_GAS : VAULT_WITHDRAW_GAS,
   );
+};

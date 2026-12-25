@@ -23,7 +23,7 @@ type WithdrawPlanArgs = {
   isWholeDeposit: boolean;
   /** the shares of the account now */
   shares: bigint;
-  /** the shares the amount costs now; needed for a part paid in native ETH */
+  /** the shares the amount costs now; needed for a part received in native ETH */
   readSharesForAmount: () => Promise<bigint>;
 };
 
