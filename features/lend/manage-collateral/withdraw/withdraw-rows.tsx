@@ -4,7 +4,7 @@ import { FormatToken } from 'shared/formatters';
 
 import { LEND_DATA_UNAVAILABLE, formatWadPercent } from '../../utils/format';
 
-import styles from '../manage-collateral.module.css';
+import styles from '../../components/position-health.module.css';
 
 import type { WithdrawPreview } from './withdraw-preview';
 

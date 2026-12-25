@@ -21,7 +21,7 @@ type WithdrawLockedNoticeProps = { reason: WithdrawLockReason };
 export const WithdrawLockedNotice = ({ reason }: WithdrawLockedNoticeProps) => (
   <MessageBox
     variant={reason === 'maturing' ? 'warning' : 'error'}
-    title={NOTICES[reason].title}
+    headline={NOTICES[reason].title}
     data-testid="lend-withdraw-locked-notice"
     data-reason={reason}
   >

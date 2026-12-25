@@ -130,22 +130,42 @@ type FindCallRevertArgs = {
   tokenSymbol?: string;
 };
 
-/**
- * Runs the call as the account at the latest block. Returns the text for the
- * user when the call reverts, and nothing when it passes or the node does not
- * answer: the wallet still estimates the transaction itself.
- */
-export const findLendCallRevertMessage = async ({
+/** how a dry run of a call ended */
+export type LendCallDryRun =
+  | { status: 'passed' }
+  | { status: 'reverted'; message: string }
+  // the node did not answer, so nothing is known about the call
+  | { status: 'unchecked' };
+
+/** runs the call on the node without sending it */
+export const dryRunLendCall = async ({
   publicClient,
   account,
   call,
   tokenSymbol,
-}: FindCallRevertArgs) => {
+}: FindCallRevertArgs): Promise<LendCallDryRun> => {
   try {
     await publicClient.call({ account, ...call });
+    return { status: 'passed' };
   } catch (error) {
     const reason = findLendRevertReason(error);
-    if (reason) return getLendRevertMessage(reason, tokenSymbol);
-    return isExecutionRevert(error) ? UNKNOWN_REVERT_MESSAGE : undefined;
+    if (reason)
+      return {
+        status: 'reverted',
+        message: getLendRevertMessage(reason, tokenSymbol),
+      };
+    return isExecutionRevert(error)
+      ? { status: 'reverted', message: UNKNOWN_REVERT_MESSAGE }
+      : { status: 'unchecked' };
   }
+};
+
+/**
+ * Why the call would revert, as a message for the user; none when it
+ * passes. None too when the node did not answer: the wallet runs the call
+ * again before it signs.
+ */
+export const findLendCallRevertMessage = async (args: FindCallRevertArgs) => {
+  const dryRun = await dryRunLendCall(args);
+  return dryRun.status === 'reverted' ? dryRun.message : undefined;
 };

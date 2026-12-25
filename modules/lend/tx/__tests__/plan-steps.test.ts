@@ -17,6 +17,7 @@ import { LEND_ERRORS_ABI } from '../../abi/errors';
 import {
   LEND_PLAN_STEP,
   buildLendPlanSteps,
+  dryRunLendCall,
   findLendCallRevertMessage,
   getLendApproveStepId,
   readLendPlanPrerequisites,
@@ -232,5 +233,39 @@ describe('findLendCallRevertMessage', () => {
 
   it('has no message when the node does not answer', async () => {
     expect(await find(new Error('network is down'))).toBeUndefined();
+  });
+});
+
+describe('dryRunLendCall', () => {
+  const dryRun = (callError?: Error) =>
+    dryRunLendCall({
+      publicClient: createClient({ callError }).publicClient,
+      account: ACCOUNT,
+      call: plan.call,
+    });
+
+  it('tells a call that passes from one that was not checked', async () => {
+    expect(await dryRun()).toEqual({ status: 'passed' });
+    expect(await dryRun(new Error('network is down'))).toEqual({
+      status: 'unchecked',
+    });
+  });
+
+  it('gives the message of a call that reverts', async () => {
+    const data = encodeErrorResult({
+      abi: LEND_ERRORS_ABI,
+      errorName: 'SupplyCapExceeded',
+      args: [100n, 101n],
+    });
+    const error = new RpcRequestError({
+      body: {},
+      url: 'http://rpc.test',
+      error: { code: 3, message: 'execution reverted', data },
+    });
+
+    expect(await dryRun(error)).toEqual({
+      status: 'reverted',
+      message: 'Supply cap changed',
+    });
   });
 });

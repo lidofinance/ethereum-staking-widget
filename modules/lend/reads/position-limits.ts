@@ -21,7 +21,6 @@ type GetPositionLimitsArgs = {
   // undefined when the controller could not report the position
   buckets: LendCollateralBuckets | undefined;
   debt: bigint | undefined;
-  banned: boolean | undefined;
 };
 
 /** what the position can borrow and withdraw, and how close it is to liquidation */
@@ -34,18 +33,17 @@ export const getPositionLimits = (
     maxLtv,
     activation,
     blockTimestamp,
-    availableLiquidity,
   }: LendMarketSnapshot,
-  { collateral, buckets, debt, banned }: GetPositionLimitsArgs,
+  { collateral, buckets, debt }: GetPositionLimitsArgs,
 ) => {
   const { minActivationAmount, activatingLockDuration } = activation;
   const totalValue = price && collateralValueInLoan(collateral, price);
   const activeValue =
     price && buckets ? collateralValueInLoan(buckets.active, price) : undefined;
 
-  const canBorrow = !isPaused && !isFrozen && banned === false;
+  // what the active collateral backs on top of the debt, up to the max LTV
   const borrowRoom =
-    canBorrow && buckets && activeValue !== undefined && debt !== undefined
+    buckets && activeValue !== undefined && debt !== undefined
       ? remainingBorrow(
           borrowCapacity(buckets.active, activeValue, minActivationAmount),
           maxLtv,
@@ -79,10 +77,8 @@ export const getPositionLimits = (
   return {
     totalValue,
     activeValue,
-    maxBorrowAssets:
-      borrowRoom !== undefined && borrowRoom > availableLiquidity
-        ? availableLiquidity
-        : borrowRoom,
+    // what the collateral backs, whether the market lends it now or not
+    borrowRoom,
     // what the position lets out, whether the market lets it out now or not
     withdrawLimit,
     canWithdrawCollateral,

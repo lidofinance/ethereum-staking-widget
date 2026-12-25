@@ -203,7 +203,7 @@ describe('readLendPosition', () => {
       totalValue: 100n,
       activeValue: 60n,
       currentLtv: WAD / 10n,
-      maxBorrowAssets: (60n * maxLtv) / WAD - 10n,
+      borrowRoom: (60n * maxLtv) / WAD - 10n,
     });
   });
 
@@ -230,7 +230,6 @@ describe('readLendPosition', () => {
       buckets: undefined,
       banned: undefined,
       currentLtv: undefined,
-      maxBorrowAssets: undefined,
       withdrawLimit: undefined,
       supplyAssets: 25n,
     });
@@ -258,17 +257,18 @@ describe('readLendPosition', () => {
       debtAssets: undefined,
       borrowShares: 10_000_000n,
       withdrawLimit: undefined,
-      maxBorrowAssets: undefined,
     });
   });
 
   it('offers no borrow in a frozen market and no withdrawal with debt', async () => {
     const { setResponse, readPosition } = createFixture();
     setResponse('isFrozen()', encodeWords(1n));
-    expect(await readPosition()).toMatchObject({
-      maxBorrowAssets: undefined,
+    const frozen = await readPosition();
+    expect(frozen).toMatchObject({
       canWithdrawCollateral: false,
     });
+    // what the collateral backs stays known while the market does not lend
+    expect(frozen.borrowRoom).toBeDefined();
 
     setResponse('position(bytes32,address)', encodeWords(0n, 0n, 100n));
     setResponse('positionOf(address)', encodeControllerPosition(0n));
@@ -283,7 +283,6 @@ describe('readLendPosition', () => {
 
     const position = await readPosition();
     expect(position).toMatchObject({
-      maxBorrowAssets: undefined,
       canWithdrawCollateral: false,
     });
     // the limit of the position stays known while the market holds it
@@ -296,7 +295,8 @@ describe('readLendPosition', () => {
 
     const position = await readPosition();
     expect(position.banned).toBe(true);
-    expect(position.maxBorrowAssets).toBeUndefined();
+    // what the collateral backs stays known for an account that cannot borrow
+    expect(position.borrowRoom).toBeDefined();
     expect(position.withdrawLimit).toBeDefined();
   });
 

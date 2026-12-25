@@ -42,6 +42,8 @@ const ManageCollateralModal = lazyWithReload(
   () => import('./manage-collateral'),
 );
 
+const BorrowModal = lazyWithReload(() => import('./borrow'));
+
 const HERO_EVENTS = {
   lend: MATOMO_LEND_EVENTS_TYPES.lendEthHeroLend,
   withdraw: MATOMO_LEND_EVENTS_TYPES.lendEthHeroWithdraw,
@@ -83,34 +85,50 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
   // loaded on the first open, as the forms of the lender
   const [hasOpenedCollateral, setHasOpenedCollateral] = useState(false);
   const [isCollateralOpen, setIsCollateralOpen] = useState(false);
+  const showManageCollateral = () => {
+    setHasOpenedCollateral(true);
+    setIsCollateralOpen(true);
+  };
   const openManageCollateral = () => {
     if (isLendMarketTracked(marketId))
       trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroManageCollateral);
-    setHasOpenedCollateral(true);
-    setIsCollateralOpen(true);
+    showManageCollateral();
+  };
+  const [hasOpenedBorrow, setHasOpenedBorrow] = useState(false);
+  const [isBorrowOpen, setIsBorrowOpen] = useState(false);
+  const openBorrow = () => {
+    if (isLendMarketTracked(marketId))
+      trackMatomoEvent(MATOMO_LEND_EVENTS_TYPES.lendEthHeroBorrow);
+    setHasOpenedBorrow(true);
+    setIsBorrowOpen(true);
   };
   // the region check closes new deposits and new collateral; a withdrawal stays open
   const geoNoticeState = useLendGeoNoticeState();
   const isLendAvailable = !requiresRegionCheck || geoNoticeState === null;
 
   const canUseForms = heroAction === 'lend';
-  const lendButton = (
-    <Button
-      onClick={() => openManagePosition('lend')}
-      data-testid="lend-open-deposit"
-    >
-      Lend
-    </Button>
+  const formButtons = (
+    <Stack direction="row" gap={12} wrap>
+      <Button
+        onClick={() => openManagePosition('lend')}
+        data-testid="lend-open-deposit"
+      >
+        Lend
+      </Button>
+      <Button
+        variant="outline"
+        onClick={openBorrow}
+        data-testid="lend-open-borrow"
+      >
+        Borrow
+      </Button>
+    </Stack>
   );
   const heroActions = {
     wallet: <ConnectButton fullWidth={false} chainId={config.defaultChain} />,
-    lend: lendButton,
-    // keeps the place of the button, so the hero does not change its height
-    pending: (
-      <Button disabled aria-hidden="true" style={{ visibility: 'hidden' }}>
-        Lend
-      </Button>
-    ),
+    lend: formButtons,
+    // keeps the place of the buttons, so the hero does not change its height
+    pending: <div className={lendStyles.placeholder}>{formButtons}</div>,
     none: null,
   }[heroAction];
 
@@ -201,6 +219,20 @@ export const MarketPage = ({ marketId }: MarketPageProps) => {
             isOpen={isCollateralOpen && canUseForms}
             isSupplyAvailable={isLendAvailable}
             onClose={() => setIsCollateralOpen(false)}
+          />
+        </FormModalBoundary>
+      )}
+      {hasOpenedBorrow && (
+        <FormModalBoundary openingKey={isBorrowOpen}>
+          <BorrowModal
+            marketId={marketId}
+            // closes when the forms or the market stop being available
+            isOpen={isBorrowOpen && canUseForms && isLendAvailable}
+            onClose={() => setIsBorrowOpen(false)}
+            onSupplyCollateral={() => {
+              setIsBorrowOpen(false);
+              showManageCollateral();
+            }}
           />
         </FormModalBoundary>
       )}

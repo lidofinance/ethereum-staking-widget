@@ -30,6 +30,11 @@
 }
 
 /* the sections under the hero are narrower than the hero */
+/* keeps the place of what comes later, unseen and out of reach */
+.placeholder {
+  visibility: hidden;
+}
+
 /* a section that comes with its data fades in */
 .appear {
   animation: lend-appear var(--lido-app-ui-duration-base)

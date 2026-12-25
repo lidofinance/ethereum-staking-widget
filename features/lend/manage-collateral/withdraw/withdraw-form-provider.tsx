@@ -29,14 +29,20 @@ import {
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
 
-import { isLendMarketTracked } from '../../consts';
+import {
+  LEND_MARKET_PAUSED,
+  LEND_MARKET_FROZEN,
+  isLendMarketTracked,
+} from '../../consts';
+import { useRevalidateOnNewData } from '../../hooks/use-revalidate-on-new-data';
+import { getComparedMax, getFollowedMaxDown } from '../../utils/followed-max';
 import { useLendCollateralTokens } from '../use-lend-collateral-tokens';
 import { useLendWithdrawCollateral } from './use-lend-withdraw-collateral';
 import { useShownWithdrawRange } from './use-shown-withdraw-range';
 import { lendWithdrawCollateralFormResolver } from './validation';
 import { LEND_WITHDRAW_COLLATERAL_EVENTS } from './withdraw-events';
 import { getLendWithdrawCollateralGasLimit } from './withdraw-gas-limit';
-import { checkWithdrawal, getFollowedWithdrawMax } from './withdraw-rules';
+import { checkWithdrawal } from './withdraw-rules';
 
 import type { LendMarketId } from '../../routing/pages';
 import type {
@@ -44,9 +50,6 @@ import type {
   LendWithdrawCollateralFormValues,
   LendWithdrawCollateralValidationContext,
 } from './types';
-
-const MARKET_PAUSED = 'Market paused';
-const MARKET_FROZEN = 'Market frozen';
 
 type LendWithdrawCollateralFormProviderProps = PropsWithChildren<{
   marketId: LendMarketId;
@@ -143,14 +146,18 @@ export const LendWithdrawCollateralFormProvider = ({
     // a pending transaction keeps its amount; the check runs again after it
     if (isSubmitting) return;
     const previous = followedRef.current;
-    followedRef.current = { token, max: shownMax };
     // a maximum in another token is not comparable
-    if (previous.token !== token) return;
-    const followedAmount = getFollowedWithdrawMax({
+    if (previous.token !== token) {
+      followedRef.current = { token, max: shownMax };
+      return;
+    }
+    const compared = {
       amount: getValues('amount'),
       previousMax: previous.max,
       nextMax: shownMax,
-    });
+    };
+    const followedAmount = getFollowedMaxDown(compared);
+    followedRef.current = { token, max: getComparedMax(compared) };
     if (followedAmount !== undefined)
       setValue('amount', followedAmount || null, { shouldValidate: true });
   }, [token, shownMax, isSubmitting, getValues, setValue]);
@@ -166,12 +173,12 @@ export const LendWithdrawCollateralFormProvider = ({
     wallet?.stEth?.rate.stEthPerWstEth,
     maxGasPrice,
   ].join(':');
-  useEffect(() => {
-    // the values of a pending transaction stay as they were sent
-    if (getValues('amount') !== null && !isSubmitting) void trigger();
-    // only new data starts a check, not the submit state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkedData, getValues, trigger]);
+  useRevalidateOnNewData({
+    checkedData,
+    hasAmount: () => getValues('amount') !== null,
+    isSubmitting,
+    trigger,
+  });
 
   const hasDebt = (position?.debtAssets ?? 0n) > 0n;
   const status = useMemo((): FormStatus => {
@@ -179,10 +186,10 @@ export const LendWithdrawCollateralFormProvider = ({
       !readArgs || !tokens
         ? generalErrorTexts.form.unavailable()
         : snapshot?.isPaused
-          ? MARKET_PAUSED
+          ? LEND_MARKET_PAUSED
           : // a freeze holds the collateral only while there is debt
             snapshot?.isFrozen && hasDebt
-            ? MARKET_FROZEN
+            ? LEND_MARKET_FROZEN
             : undefined;
     return { disabledReason, hasWallet: isOnMarketChain };
   }, [

@@ -30,7 +30,8 @@ import {
   type FormControllerContextValueType,
 } from 'shared/hook-form/form-controller';
 
-import { isLendMarketTracked } from '../../consts';
+import { LEND_MARKET_PAUSED, isLendMarketTracked } from '../../consts';
+import { useRevalidateOnNewData } from '../../hooks/use-revalidate-on-new-data';
 import { useLendLoanTokens } from '../use-lend-loan-tokens';
 import { getFollowedAmount, type ShownMax } from './followed-amount';
 import { useLendWithdraw } from './use-lend-withdraw';
@@ -46,8 +47,6 @@ import type {
   LendWithdrawFormValues,
   LendWithdrawValidationContext,
 } from './types';
-
-const MARKET_PAUSED = 'Market paused';
 
 type LendWithdrawFormProviderProps = PropsWithChildren<{
   marketId: LendMarketId;
@@ -163,19 +162,19 @@ export const LendWithdrawFormProvider = ({
     etherBalance,
     maxGasPrice,
   ].join(':');
-  useEffect(() => {
-    // the values of a pending transaction stay as they were sent
-    if (getValues('amount') !== null && !isSubmitting) void trigger();
-    // only new data starts a check, not the submit state
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkedData, getValues, trigger]);
+  useRevalidateOnNewData({
+    checkedData,
+    hasAmount: () => getValues('amount') !== null,
+    isSubmitting,
+    trigger,
+  });
 
   const status = useMemo((): FormStatus => {
     const disabledReason =
       !readArgs || tokens.length === 0
         ? generalErrorTexts.form.unavailable()
         : snapshot?.isPaused
-          ? MARKET_PAUSED
+          ? LEND_MARKET_PAUSED
           : undefined;
     return { disabledReason, hasWallet: isOnMarketChain };
   }, [readArgs, tokens, snapshot?.isPaused, isOnMarketChain]);

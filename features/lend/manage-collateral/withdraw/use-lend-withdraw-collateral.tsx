@@ -5,10 +5,10 @@ import invariant from 'tiny-invariant';
 import {
   buildLendWithdrawCollateral,
   buildLendWithdrawCollateralStEth,
-  findLendCallRevertMessage,
   publicLendMarketQuery,
   useSendLendPlan,
   walletLendPositionQueryOptions,
+  type LendCheckPhase,
   type LendMarketReadArgs,
   type SendLendPlanArgs,
 } from 'modules/lend';
@@ -16,6 +16,7 @@ import { readFreshPublicQuery } from 'modules/query';
 import { TxWouldRevertError, useDappStatus } from 'modules/web3';
 import { TxAmount } from 'shared/transaction-stage-modal';
 
+import { assertDirectCallPasses } from '../../utils/direct-call-check';
 import {
   isStEthCollateralToken,
   listLendCollateralTokens,
@@ -106,18 +107,17 @@ export const useLendWithdrawCollateral = ({
         });
       };
 
-      // The call through the bundler cannot be run before the account
-      // lets the adapter act for it. The same withdrawal straight from the
-      // core can: it fails for the same reasons.
-      const checkDirectWithdrawal = async () => {
+      // The bundle cannot be run before the account lets the adapter act for
+      // it. The same withdrawal from the core fails for the same reasons.
+      const checkDirectWithdrawal = async (phase: LendCheckPhase) => {
         invariant(collateralToSend, 'the plan is built first');
-        const revertMessage = await findLendCallRevertMessage({
+        await assertDirectCallPasses({
           publicClient,
           account: address,
           call: buildDirectPlan(collateralToSend).call,
           tokenSymbol: token,
+          phase,
         });
-        if (revertMessage) throw new TxWouldRevertError(revertMessage);
       };
 
       const amountLine = (
