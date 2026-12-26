@@ -2,7 +2,8 @@ import { TextLink } from '@lidofinance/lido-app-ui';
 
 export const ProtectedTooltip = () => {
   return (
-    <>
+    // one element: the tooltip lays out each child on its own line
+    <span>
       Vault deposits are protected by two layers: Firelight absorbs eligible and
       approved losses first, up to 8% of TVL for each 30-day period, subject{' '}
       <TextLink
@@ -21,6 +22,6 @@ export const ProtectedTooltip = () => {
       </TextLink>{' '}
       (initial deposit of $2M in USDC, currently ~$2.1M). Deposits are not
       protected from any and all loss.
-    </>
+    </span>
   );
 };

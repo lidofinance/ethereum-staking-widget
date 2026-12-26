@@ -16,7 +16,13 @@ import {
 } from 'features/earn/consts';
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
-import { RowRoot, RowOverlayLink, RowIcon, RowInteractive } from './styles';
+import {
+  RowRoot,
+  RowOverlayLink,
+  RowIcon,
+  RowInteractive,
+  RowTagTrigger,
+} from './styles';
 
 import type { ComponentType, SVGProps } from 'react';
 
@@ -48,8 +54,8 @@ export const LegacyVaultRow = ({
   return (
     <RowRoot
       direction="row"
-      align="center"
-      gap={{ base: 52, smDown: 16 }}
+      align={{ base: 'center', smDown: 'start' }}
+      gap={{ base: 52, smDown: 12 }}
       data-testid={`${urlSlug}-vault-card`}
     >
       <RowOverlayLink
@@ -62,7 +68,7 @@ export const LegacyVaultRow = ({
       <Stack
         direction="row"
         align={{ base: 'center', smDown: 'start' }}
-        gap={{ base: 24, smDown: 16 }}
+        gap={{ base: 24, smDown: 12 }}
         grow
       >
         {Illustration && (
@@ -82,9 +88,9 @@ export const LegacyVaultRow = ({
               </Typography>
               {isUpgradable && (
                 <Tooltip content={LEGACY_VAULT_UPGRADING_TOOLTIP} width={300}>
-                  <RowInteractive tabIndex={0}>
+                  <RowTagTrigger tabIndex={0}>
                     <Tag data-testid="upgrading-badge">Upgrading</Tag>
-                  </RowInteractive>
+                  </RowTagTrigger>
                 </Tooltip>
               )}
             </Stack>

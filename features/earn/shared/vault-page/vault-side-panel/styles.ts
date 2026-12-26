@@ -1,4 +1,4 @@
-import { Card, Stack } from '@lidofinance/lido-app-ui';
+import { Card, SegmentedControl, Stack } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
 
 export const PanelCard = styled(Card)`
@@ -16,6 +16,13 @@ export const GlowWrapper = styled.span`
   display: flex;
   transform: rotate(8.48deg);
   pointer-events: none;
+`;
+
+// the glow of the panel shows through the track
+export const ActionSwitcher = styled(SegmentedControl)`
+  && {
+    background-color: var(--lido-app-ui-color-tint-neutral);
+  }
 `;
 
 export const PositionBox = styled(Stack)`

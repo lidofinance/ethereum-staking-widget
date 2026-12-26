@@ -28,9 +28,9 @@ export const RowIcon = styled.div`
   height: 80px;
 
   ${MOBILE_MEDIA} {
-    flex-basis: 56px;
-    width: 56px;
-    height: 56px;
+    flex-basis: 48px;
+    width: 48px;
+    height: 48px;
   }
 `;
 
@@ -39,4 +39,9 @@ export const RowInteractive = styled.span`
   position: relative;
   z-index: 2;
   display: inline-flex;
+`;
+
+// a tooltip tag: keeps the arrow cursor over its text
+export const RowTagTrigger = styled(RowInteractive)`
+  cursor: default;
 `;

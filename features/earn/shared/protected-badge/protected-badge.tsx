@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import styled from 'styled-components';
 import { Badge, IconShield, Tooltip } from '@lidofinance/lido-app-ui';
 
+// a tooltip badge: keeps the arrow cursor over its text
 const Trigger = styled.span`
   display: inline-flex;
+  cursor: default;
 `;
 
 // the library Badge has no tone, the design uses the info colours

@@ -87,7 +87,7 @@ export const EarnVaultsList = () => {
           {deprecatedVaults.length > 0 && (
             <LegacyVaults data-testid="deprecated-vaults-list">
               <Accordion
-                title="Upgrading vaults"
+                title="Legacy vaults"
                 border={false}
                 dataTestId={{ header: 'upgrading-vaults' }}
               >

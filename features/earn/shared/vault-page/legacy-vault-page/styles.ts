@@ -53,8 +53,10 @@ export const TitleRow = styled.div`
   min-width: 0;
 `;
 
+// a tooltip tag: keeps the arrow cursor over its text
 export const TooltipTrigger = styled.span`
   display: inline-flex;
+  cursor: default;
 `;
 
 export const TvlStat = styled(StatItem)`
@@ -111,6 +113,7 @@ export const DisclosureText = styled.div`
   flex-direction: column;
   gap: var(--lido-app-ui-space-8);
   font-size: var(--lido-app-ui-font-size-label);
+  font-weight: var(--lido-app-ui-font-weight-regular);
   line-height: var(--lido-app-ui-line-height-label);
   letter-spacing: var(--lido-app-ui-letter-spacing-label);
   color: var(--lido-app-ui-color-text-secondary);

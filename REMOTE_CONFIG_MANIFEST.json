@@ -89,7 +89,7 @@
     "leastSafeVersion": "0.147.0",
     "config": {
       "products": {
-        "earn": { "banners": { "infoBanner": { "enabled": true } } },
+        "earn": { "banners": { "infoBanner": { "enabled": false } } },
         "portfolio": { "disabled": false }
       }
     }

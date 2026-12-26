@@ -1,4 +1,4 @@
-import { Stack, Typography } from '@lidofinance/lido-app-ui';
+import { Skeleton, Stack, Typography } from '@lidofinance/lido-app-ui';
 
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
@@ -18,7 +18,7 @@ export const HeroStats = ({ apx, tvl }: HeroStatsProps) => (
       size="small"
       label={apx.label ?? DEFAULT_APX_LABEL}
       info={apx.hint}
-      loading={apx.isLoading}
+      aria-busy={apx.isLoading || undefined}
       dataTestId={{ root: 'apx', label: 'apx-label' }}
       value={
         <Typography
@@ -26,9 +26,13 @@ export const HeroStats = ({ apx, tvl }: HeroStatsProps) => (
           variant="h3"
           weight="bold"
           color={apx.isStale ? 'secondary' : 'success'}
-          data-testid="apx-value"
+          data-testid={apx.isLoading ? undefined : 'apx-value'}
         >
-          <VaultApxValue apx={apx} />
+          {apx.isLoading ? (
+            <Skeleton variant="text" width="4em" />
+          ) : (
+            <VaultApxValue apx={apx} />
+          )}
         </Typography>
       }
     />
@@ -36,11 +40,19 @@ export const HeroStats = ({ apx, tvl }: HeroStatsProps) => (
       align="left"
       size="small"
       label="TVL"
-      loading={tvl.isLoading}
+      aria-busy={tvl.isLoading || undefined}
       dataTestId={{ root: 'tvl', label: 'tvl-label' }}
       value={
-        <Typography as="div" variant="h3" data-testid="tvl-amount">
-          <FormatLargeAmount amount={tvl.value} />
+        <Typography
+          as="div"
+          variant="h3"
+          data-testid={tvl.isLoading ? undefined : 'tvl-amount'}
+        >
+          {tvl.isLoading ? (
+            <Skeleton variant="text" width="4em" />
+          ) : (
+            <FormatLargeAmount amount={tvl.value} />
+          )}
         </Typography>
       }
     />

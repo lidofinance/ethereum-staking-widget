@@ -78,7 +78,8 @@ export const Table = styled.table`
       var(--lido-app-ui-border-radius-lg) 0 0;
   }
 
-  tbody td:last-child {
+  // as specific as the first row rule above, so the first divider is lilac too
+  tbody tr td:last-child {
     border-top-color: #c9acff;
     border-bottom: ${HIGHLIGHT_BORDER};
   }

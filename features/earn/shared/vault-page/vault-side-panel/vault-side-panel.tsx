@@ -1,11 +1,11 @@
-import { SegmentedControl, Stack, Typography } from '@lidofinance/lido-app-ui';
+import { Stack, Typography } from '@lidofinance/lido-app-ui';
 
 import { useDappStatus } from 'modules/web3';
 import { useLocalNavigate } from 'shared/components/local-link';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
 import { ACTION_ITEMS, GLOWS } from './consts';
-import { GlowWrapper, PanelCard } from './styles';
+import { ActionSwitcher, GlowWrapper, PanelCard } from './styles';
 import { VaultPositionBox } from './vault-position-box';
 
 import type { ReactNode } from 'react';
@@ -86,7 +86,7 @@ export const VaultSidePanel = ({
         )}
         {notice}
         {routes ? (
-          <SegmentedControl
+          <ActionSwitcher
             items={ACTION_ITEMS}
             value={action}
             onChange={handleActionChange}
