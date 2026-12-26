@@ -1,5 +1,11 @@
 import type { ReactNode } from 'react';
-import { MessageBox, Tag, Tooltip, Typography } from '@lidofinance/lido-app-ui';
+import {
+  MessageBox,
+  Skeleton,
+  Tag,
+  Tooltip,
+  Typography,
+} from '@lidofinance/lido-app-ui';
 
 import { FormatLargeAmount } from 'shared/formatters/format-large-amount';
 
@@ -67,11 +73,19 @@ export const LegacyVaultHero = ({
       align="left"
       size="small"
       label="TVL"
-      loading={tvl.isLoading}
+      aria-busy={tvl.isLoading || undefined}
       dataTestId={{ root: 'tvl', label: 'tvl-label' }}
       value={
-        <Typography as="div" variant="h3" data-testid="tvl-amount">
-          <FormatLargeAmount amount={tvl.value} />
+        <Typography
+          as="div"
+          variant="h3"
+          data-testid={tvl.isLoading ? undefined : 'tvl-amount'}
+        >
+          {tvl.isLoading ? (
+            <Skeleton variant="text" width="4em" />
+          ) : (
+            <FormatLargeAmount amount={tvl.value} />
+          )}
         </Typography>
       }
     />

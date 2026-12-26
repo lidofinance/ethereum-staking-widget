@@ -42,17 +42,19 @@ export const VaultPositionBox = ({
             {hasPosition && (
               <InfoTooltip
                 tone="tertiary"
+                // one element: the tooltip lays out each child on its own line
                 content={
-                  <>
+                  <span>
                     You hold{' '}
                     <FormatToken
                       trimEllipsis
+                      showAmountTip={false}
                       amount={position.sharesAmount}
                       symbol={position.sharesSymbol}
                       decimals={getTokenDecimals(position.sharesSymbol)}
                     />
                     . Shown at current conversion rates.
-                  </>
+                  </span>
                 }
               />
             )}

@@ -9,6 +9,7 @@ const DisclaimersRoot = styled.section`
   width: 100%;
   margin: var(--lido-app-ui-space-52) 0 var(--lido-app-ui-space-32);
   font-size: var(--lido-app-ui-font-size-tooltip);
+  font-weight: var(--lido-app-ui-font-weight-regular);
   line-height: var(--lido-app-ui-line-height-description);
   letter-spacing: var(--lido-app-ui-letter-spacing-tooltip);
   color: var(--lido-app-ui-color-text-tertiary);

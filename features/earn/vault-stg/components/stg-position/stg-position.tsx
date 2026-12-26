@@ -14,13 +14,14 @@ import {
 import { STG_TOKEN_SYMBOL, MELLOW_POINT_SYMBOL } from '../../consts';
 import { useSTGPosition } from '../../hooks/use-stg-position';
 
+// one element: the tooltip lays out each child on its own line
 const PointsTip = () => (
-  <>
+  <span>
     For more information about how Mellow points work, please visit{' '}
     <TextLink href="https://docs.mellow.finance/points/overview" size="inherit">
       the Mellow website
     </TextLink>
-  </>
+  </span>
 );
 
 type STGPositionProps = {

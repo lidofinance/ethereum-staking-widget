@@ -20,6 +20,16 @@ export const CardRoot = styled(Card)`
     position: relative;
     isolation: isolate;
     border-radius: 40px;
+    transition: box-shadow 0.1s ease;
+
+    // no shadow token of this size in lido-app-ui
+    &:hover {
+      box-shadow: 0 4px 64px 0 #a7c9eb66;
+    }
+
+    [data-lido-theme='dark'] &:hover {
+      box-shadow: 0 4px 64px 0 #000;
+    }
   }
 `;
 
@@ -67,6 +77,7 @@ export const Interactive = styled.span`
   position: relative;
   z-index: 2;
   display: inline-flex;
+  cursor: default;
 `;
 
 // over the overlay link; clicks on empty space still reach the link
@@ -142,5 +153,7 @@ export const CardVisual = styled(VaultVisual)`
     flex-basis: auto;
     height: ${ICON_SIZE_MOBILE}px;
     min-height: 0;
+    // the rings end at the bottom edge of the visual
+    overflow: hidden;
   }
 `;

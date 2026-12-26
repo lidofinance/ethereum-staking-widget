@@ -27,8 +27,9 @@ import {
 
 const MELLOW_POINTS_DOCS_URL = 'https://docs.mellow.finance/points/overview';
 
+// one element each: the tooltip lays out each child on its own line
 const DvvRewardsTip = () => (
-  <>
+  <span>
     Obol rewards must be claimed manually.
     <br />
     SSV rewards must be claimed manually.
@@ -36,16 +37,16 @@ const DvvRewardsTip = () => (
     <TextLink href={MELLOW_POINTS_DOCS_URL} size="inherit">
       Learn more
     </TextLink>
-  </>
+  </span>
 );
 
 const DvvPointsTip = () => (
-  <>
+  <span>
     For more information about how Mellow points work, please visit{' '}
     <TextLink href={MELLOW_POINTS_DOCS_URL} size="inherit">
       the Mellow website
     </TextLink>
-  </>
+  </span>
 );
 
 export const DVVPosition = () => {

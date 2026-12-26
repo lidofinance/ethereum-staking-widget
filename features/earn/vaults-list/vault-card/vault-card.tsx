@@ -142,17 +142,19 @@ export const VaultCard = ({
     statEntries.push({
       key: 'position',
       label: 'Your position',
+      // one element: the tooltip lays out each child on its own line
       info: position.sharesBalance ? (
-        <>
+        <span>
           You hold{' '}
           <FormatToken
             trimEllipsis
+            showAmountTip={false}
             amount={position.sharesBalance}
             symbol={position.sharesSymbol}
             decimals={getTokenDecimals(position.sharesSymbol)}
           />
           . Shown in {position.baseSymbol} at current conversion rates.
-        </>
+        </span>
       ) : undefined,
       value: (
         <FormatToken
@@ -211,7 +213,7 @@ export const VaultCard = ({
                 </Interactive>
               )}
             </Stack>
-            <Typography variant="bodyLarge" data-testid="vault-description">
+            <Typography variant="body" data-testid="vault-description">
               {description}
             </Typography>
           </Stack>
@@ -226,17 +228,22 @@ export const VaultCard = ({
                     size="small"
                     label={label}
                     info={info}
-                    loading={isLoading}
+                    aria-busy={isLoading || undefined}
                     dataTestId={STAT_TEST_IDS[key]}
+                    // the skeleton sits in the value line, so the block keeps its height
                     value={
                       <Typography
                         as="div"
                         variant="h3"
                         weight={key === 'apx' ? 'bold' : 'medium'}
                         color={key === 'apx' ? apxColor : 'default'}
-                        data-testid={valueTestId}
+                        data-testid={isLoading ? undefined : valueTestId}
                       >
-                        {value}
+                        {isLoading ? (
+                          <Skeleton variant="text" width="4em" />
+                        ) : (
+                          value
+                        )}
                       </Typography>
                     }
                   />

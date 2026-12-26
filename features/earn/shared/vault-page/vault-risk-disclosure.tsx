@@ -6,6 +6,7 @@ import { EarnCard, EarnCardTitle } from '../earn-card';
 // the disclosure is long legal text in the description size
 const DisclosureText = styled.div`
   font-size: var(--lido-app-ui-font-size-tooltip);
+  font-weight: var(--lido-app-ui-font-weight-regular);
   line-height: var(--lido-app-ui-line-height-description);
   letter-spacing: var(--lido-app-ui-letter-spacing-tooltip);
   color: var(--lido-app-ui-color-text-secondary);

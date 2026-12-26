@@ -50,6 +50,7 @@ export const HeroTitle = styled.h1`
 export const HeroDescription = styled.p`
   margin: 0;
   font-size: var(--lido-app-ui-font-size-label);
+  font-weight: var(--lido-app-ui-font-weight-regular);
   line-height: var(--lido-app-ui-line-height-label);
   letter-spacing: var(--lido-app-ui-letter-spacing-label);
 

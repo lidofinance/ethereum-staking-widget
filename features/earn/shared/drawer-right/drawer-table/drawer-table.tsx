@@ -68,7 +68,7 @@ export const DrawerTable = () => (
           <th aria-label="Parameter" />
           <th>
             <HeaderCell>
-              <Tag variant="neutral">Before upgrade</Tag>
+              <Tag>Before upgrade</Tag>
               <HeaderTitle>Single vault</HeaderTitle>
             </HeaderCell>
           </th>
