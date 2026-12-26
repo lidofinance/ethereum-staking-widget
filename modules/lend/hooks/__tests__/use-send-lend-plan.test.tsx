@@ -28,7 +28,7 @@ const state = vi.hoisted(() => ({
   batches: [] as { to: string }[][],
   // the receipt a sent transaction reports; none when undefined
   receipt: undefined as
-    { transactionHash: string; logs?: object[] } | undefined,
+    { status: 'success'; transactionHash: string; logs?: object[] } | undefined,
   // what reading the receipt of a batch gives; the read fails when undefined
   batchReceipt: undefined as { logs: object[] } | undefined,
   // the hash a batch reports; none when undefined
@@ -212,7 +212,7 @@ describe('useSendLendPlan', () => {
 
   it('hands a mined transaction to the pending rows with the receipt it was mined with', async () => {
     state.allowance = 5n;
-    state.receipt = { transactionHash: '0xaa' };
+    state.receipt = { status: 'success', transactionHash: '0xaa' };
 
     await send();
 
@@ -230,7 +230,7 @@ describe('useSendLendPlan', () => {
   it('builds the success screen from the logs of the mined call', async () => {
     const logs = [{ address: VAULT }];
     state.allowance = 5n;
-    state.receipt = { transactionHash: '0xaa', logs };
+    state.receipt = { status: 'success', transactionHash: '0xaa', logs };
     const success = vi.fn(() => ({ title: 'Done' }));
 
     await send({ success });
@@ -255,7 +255,11 @@ describe('useSendLendPlan', () => {
 
   it('builds the success screen without logs when they cannot be read', async () => {
     state.allowance = 5n;
-    state.receipt = { transactionHash: '0xaa', logs: [{ address: VAULT }] };
+    state.receipt = {
+      status: 'success',
+      transactionHash: '0xaa',
+      logs: [{ address: VAULT }],
+    };
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const success = vi.fn((logs?: object) => {
       if (logs) throw new Error('unknown log');

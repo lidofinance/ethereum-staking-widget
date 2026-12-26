@@ -139,18 +139,25 @@ export const runTxFlow = async <TData = undefined>(
             : { txHash: currentTxHash },
         );
         break;
-      case TransactionCallbackStage.CONFIRMATION:
+      case TransactionCallbackStage.CONFIRMATION: {
+        const receipt = txArgs.payload;
+        // a reverted tx is in a block too, and so may be one without a status
+        onTxBlock?.(receipt?.blockNumber);
+        // A receipt without a status does not tell the outcome: the tx stays
+        // sent, so the failure reads as one that may have landed
+        if (receipt?.status !== 'success' && receipt?.status !== 'reverted') {
+          throw new Error('Transaction receipt has no status');
+        }
         // the outcome is known either way, a revert included
         isSent = false;
-        // a reverted tx is in a block too
-        onTxBlock?.(txArgs.payload?.blockNumber);
         // The SDK reports CONFIRMATION and DONE regardless of receipt status
-        if (txArgs.payload?.status === 'reverted') {
-          throw new TransactionRevertedError(txArgs.payload);
+        if (receipt.status === 'reverted') {
+          throw new TransactionRevertedError(receipt);
         }
         setStatus('settled');
         isSettled = true;
         break;
+      }
       case TransactionCallbackStage.DONE:
         // an AA batch reports its block and hash here, a legacy tx earlier
         onTxBlock?.('blockNumber' in txArgs ? txArgs.blockNumber : undefined);
