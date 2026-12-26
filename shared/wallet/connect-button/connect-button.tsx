@@ -78,9 +78,14 @@ export const ConnectButton = ({
     buttonLoading = isSwitchChainPending;
     buttonDisableOnLoading = true;
     buttonDisabled = !canSwitchChain;
+    // The switch can end within the click: the button is a submit by then, and
+    // the click must not go on to submit the form
     buttonOnClick = isSwitchChainPending
       ? undefined
-      : () => requestChangeChain(requiredChainId);
+      : (event) => {
+          event.preventDefault();
+          void requestChangeChain(requiredChainId);
+        };
     buttonType = 'button';
   }
 

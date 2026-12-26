@@ -313,6 +313,47 @@ describe('runTxFlow', () => {
       expect(cb.onSuccess).not.toHaveBeenCalled();
     });
 
+    it('reports a receipt without a status as sent, never as a success', async () => {
+      const cb = createCallbacks();
+      const thrown: unknown = await run({
+        ...cb,
+        sendTransaction: legacySdk(
+          { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+          {
+            stage: TransactionCallbackStage.CONFIRMATION,
+            payload: {
+              transactionHash: TX_HASH,
+            } as unknown as TransactionReceipt,
+          },
+          { stage: TransactionCallbackStage.DONE },
+        ),
+      }).catch((error: unknown) => error);
+
+      expect(thrown).toBeInstanceOf(TxSentDataUnavailableError);
+      expect((thrown as TxSentDataUnavailableError).txHashOrCallId).toBe(
+        TX_HASH,
+      );
+      expect(cb.onConfirmation).not.toHaveBeenCalled();
+      expect(cb.onSuccess).not.toHaveBeenCalled();
+      expect(cb.onFailure).not.toHaveBeenCalled();
+    });
+
+    it('reports a confirmation without a receipt as sent', async () => {
+      const cb = createCallbacks();
+      const thrown: unknown = await run({
+        ...cb,
+        sendTransaction: legacySdk(
+          { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+          { stage: TransactionCallbackStage.CONFIRMATION },
+          { stage: TransactionCallbackStage.DONE },
+        ),
+      }).catch((error: unknown) => error);
+
+      expect(thrown).toBeInstanceOf(TxSentDataUnavailableError);
+      expect(cb.onConfirmation).not.toHaveBeenCalled();
+      expect(cb.onSuccess).not.toHaveBeenCalled();
+    });
+
     it('does not let a settled approval mask a failing chained deposit', async () => {
       const cb = createCallbacks();
       const depositRejected = new Error('User rejected the request');
