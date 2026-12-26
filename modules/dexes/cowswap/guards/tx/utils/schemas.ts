@@ -97,6 +97,10 @@ export const AppDataSchema = z.object({
       .optional(),
     // true holds the order back for a later batch
     enableWaitForCow: z.literal(false).optional(),
+    // UTM labels of the link; any string key is accepted
+    utm: z.record(z.string(), z.string()).optional(),
+    // CoW referral code
+    referrer: z.object({ code: z.string() }).optional(),
   }),
   version: z.string(),
 });

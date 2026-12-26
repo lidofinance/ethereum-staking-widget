@@ -34,6 +34,7 @@ import { evaluateTrade, type ValidatedTradeSnapshot } from '../../utils';
 import { validateRpcRequest, type OrderData } from '../../../tx';
 import { MAINNET_TX_CONFIG } from '../../../tx/__tests__/fixtures';
 import { createCowSwapProvider } from '../../../../utils/create-cow-swap-provider';
+import { TRANSACTION_GUARD_HELP_TIP } from '../../consts';
 import type { OnTradeParamsPayload } from '../../types';
 import { useTradeGuard } from '../use-trade-guard';
 
@@ -63,16 +64,16 @@ const TRADE = {
   sellToken: { address: ethAddress },
 } as unknown as OnTradeParamsPayload;
 
+const TRADE_GUARD_ARGS = {
+  chainId: 1,
+  tokenDecimals: TOKEN_DECIMALS,
+  oracleFeeds: { sell: {}, buy: {} },
+  quoteErrorEvent: 'swapQuoteError' as never,
+  weth: WETH,
+};
+
 const setup = () => {
-  const guard = renderHook(() =>
-    useTradeGuard({
-      chainId: 1,
-      tokenDecimals: TOKEN_DECIMALS,
-      oracleFeeds: { sell: {}, buy: {} },
-      quoteErrorEvent: 'swapQuoteError' as never,
-      weth: WETH,
-    }),
-  );
+  const guard = renderHook(() => useTradeGuard(TRADE_GUARD_ARGS));
   const walletClient = {
     account: { address: SIGNER },
     request: vi.fn().mockResolvedValue('0xhash'),
@@ -255,5 +256,30 @@ describe('useTradeGuard: sessions', () => {
 
     await expect(send(nextProvider)).resolves.toBe('0xhash');
     expect(walletClient.request).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useTradeGuard: blocked request modal', () => {
+  it('shows the block reason with the next-step tip', () => {
+    let isModalRequested = false;
+    // the modal is requested during the render, so the same render returns its state
+    const guard = renderHook(() => {
+      const tradeGuard = useTradeGuard(TRADE_GUARD_ARGS);
+      if (!isModalRequested) {
+        isModalRequested = true;
+        void tradeGuard.openTransactionGuardModal('block reason');
+      }
+      return tradeGuard;
+    });
+
+    expect(guard.modalState).toMatchObject({
+      open: true,
+      level: 'blocked',
+      messages: [
+        'Safety of the transaction could not be verified.',
+        'block reason',
+      ],
+      helpTip: TRANSACTION_GUARD_HELP_TIP,
+    });
   });
 });
