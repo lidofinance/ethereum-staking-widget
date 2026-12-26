@@ -147,7 +147,6 @@ const useRewardsValue = (address: Address | null) => {
     isUnavailable,
     history: {
       rows,
-      error: history.error,
       errorReason: history.error ? getRewardsErrorReason(history.error) : null,
       /** nothing to show yet: the first load of this history */
       isLoading: history.isLoading,

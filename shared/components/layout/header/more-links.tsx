@@ -39,6 +39,13 @@ const MenuRow = styled.div`
   ${menuRowCss}
 `;
 
+// the X mark takes the text colour, so it shows in both themes
+const SocialLink = styled(TextLink)`
+  && {
+    color: var(--lido-app-ui-color-text-default);
+  }
+`;
+
 const LinkRow = styled(TextLink)`
   ${menuRowCss}
 
@@ -71,9 +78,9 @@ export const MoreLinks = ({ small = false }: MoreLinksProps) => {
       <MenuRow>
         <Stack direction="row" gap={8}>
           {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-            <TextLink key={href} href={href} aria-label={label}>
+            <SocialLink key={href} href={href} aria-label={label}>
               <Icon display="block" aria-hidden />
-            </TextLink>
+            </SocialLink>
           ))}
         </Stack>
       </MenuRow>

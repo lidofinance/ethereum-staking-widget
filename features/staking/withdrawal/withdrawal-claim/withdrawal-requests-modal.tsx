@@ -6,9 +6,9 @@ import {
   Spinner,
   TextLink,
 } from '@lidofinance/lido-app-ui';
-import { LIDO_CONTRACT_NAMES } from '@lidofinance/lido-ethereum-sdk/common';
 
-import { useContractAddress } from 'modules/web3';
+import { getContractAddress } from 'config/networks/contract-address';
+import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { getNFTUrl } from 'utils';
 import { ConnectButton } from 'shared/wallet';
 import { formatTokenAmount } from 'shared/formatters';
@@ -17,6 +17,7 @@ import { useRequestsChainId } from '../requests';
 import { useClaim, type RequestsStatus } from './claim-context';
 import { PendingRow, ReadyRow } from './request-row';
 import {
+  ClaimBar,
   ModalContent,
   RowItem,
   RowList,
@@ -69,8 +70,10 @@ const UnreadRequests = ({ status }: UnreadRequestsProps) => {
  */
 export const WithdrawalRequestsModal = () => {
   const chainId = useRequestsChainId();
-  const { data: queueAddress } = useContractAddress(
-    LIDO_CONTRACT_NAMES.withdrawalQueue,
+  // the queue of the requests' chain, whatever chain the wallet is on
+  const queueAddress = getContractAddress(
+    chainId,
+    CONTRACT_NAMES.withdrawalQueue,
   );
   const {
     requests,
@@ -194,19 +197,21 @@ export const WithdrawalRequestsModal = () => {
           </Sections>
 
           {ready.length > 0 && (
-            // "Switch to <chain>" until the wallet is on the requests' chain
-            <ConnectButton
-              chainId={chainId}
-              data-testid="claimButton"
-              loading={isClaiming}
-              disabled={!canSubmit}
-              onClick={submit}
-            >
-              {claimDisabledReason ??
-                (toClaim.length > 0
-                  ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
-                  : 'Select a request')}
-            </ConnectButton>
+            <ClaimBar>
+              {/* "Switch to <chain>" until the wallet is on the requests' chain */}
+              <ConnectButton
+                chainId={chainId}
+                data-testid="claimButton"
+                loading={isClaiming}
+                disabled={!canSubmit}
+                onClick={submit}
+              >
+                {claimDisabledReason ??
+                  (toClaim.length > 0
+                    ? `Claim ${formatTokenAmount('ETH', claimAmount)}`
+                    : 'Select a request')}
+              </ConnectButton>
+            </ClaimBar>
           )}
         </ModalContent>
       )}

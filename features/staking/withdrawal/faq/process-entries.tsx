@@ -64,7 +64,7 @@ export const StethToEthFaq = () => (
         period.
       </Body>
       <Body as="li">
-        Swap stETH for ETH instantly with Swap on DEX, at the market rate.
+        Swap stETH for ETH with Instant Swap, at the market rate.
       </Body>
     </FaqAnswerList>
   </FaqItem>
@@ -79,7 +79,7 @@ export const WstethToEthFaq = () => (
         so the withdrawal request is denominated in stETH.
       </Body>
       <Body as="li">
-        Swap wstETH for ETH instantly with Swap on DEX, at the market rate.
+        Swap wstETH for ETH with Instant Swap, at the market rate.
       </Body>
     </FaqAnswerList>
   </FaqItem>

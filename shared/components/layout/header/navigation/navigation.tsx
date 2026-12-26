@@ -3,6 +3,7 @@ import {
   HeaderNav,
   NavLink,
   Popover,
+  SidebarGroup,
   SidebarItem,
   Tag,
 } from '@lidofinance/lido-app-ui';
@@ -129,7 +130,8 @@ export const Navigation = () => {
 export const NavigationItems = () => {
   const items = useNavItems();
   return (
-    <>
+    // one group: the sidebar's own gap is between groups
+    <SidebarGroup>
       {items.map((item) => (
         <SidebarItem
           key={item.href}
@@ -141,6 +143,6 @@ export const NavigationItems = () => {
           {item.name}
         </SidebarItem>
       ))}
-    </>
+    </SidebarGroup>
   );
 };

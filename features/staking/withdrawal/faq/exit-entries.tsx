@@ -34,8 +34,8 @@ export const ExitOptionsFaq = () => (
         <Body as="span" weight="semibold">
           Swap
         </Body>{' '}
-        — instantly swap your stETH or wstETH for other tokens with Swap on DEX,
-        powered by CoW Swap.
+        — swap your stETH or wstETH for other tokens with Instant Swap, powered
+        by CoW Swap.
       </Body>
     </FaqAnswerList>
   </FaqItem>
@@ -71,7 +71,7 @@ export const SwapAssetsFaq = () => (
     title="Which assets can I receive when using swap?"
   >
     <Body>
-      With Swap on DEX, you can swap your stETH or wstETH for a range of
+      With Instant Swap, you can swap your stETH or wstETH for a range of
       supported tokens.
     </Body>
   </FaqItem>
@@ -83,7 +83,7 @@ export const HowToSwapFaq = () => (
     title="How do I swap my stETH or wstETH?"
   >
     <Body>
-      In the Lido interface, pick Swap on DEX, enter the amount, choose the
+      In the Lido interface, pick Instant Swap, enter the amount, choose the
       token you want to receive, and confirm in your wallet. There&apos;s no
       withdrawal waiting period.
     </Body>

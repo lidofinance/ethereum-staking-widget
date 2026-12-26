@@ -17,8 +17,9 @@ export const cardButton = css`
 export const cardButtonInteractive = css`
   cursor: pointer;
 
+  // a tint: the solid hover colour equals the card surface in the dark theme
   &:hover {
-    background-color: var(--lido-app-ui-color-background-default-hover);
+    background-color: var(--lido-app-ui-color-background-transparent-hover);
   }
 
   &:active {
