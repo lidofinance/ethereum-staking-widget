@@ -25,7 +25,11 @@ import {
   type SigningHelpTip,
   type TradeGuardModalState,
 } from '../trade-guard-modal';
-import { WRAP_UNAVAILABLE_ERROR, WRAP_UNAVAILABLE_TITLE } from '../consts';
+import {
+  TRANSACTION_GUARD_HELP_TIP,
+  WRAP_UNAVAILABLE_ERROR,
+  WRAP_UNAVAILABLE_TITLE,
+} from '../consts';
 
 const isSameAddress = (a?: string, b?: string): boolean =>
   a === undefined || b === undefined
@@ -214,6 +218,8 @@ export const useTradeGuard = ({
         'blocked',
         [`Safety of the transaction could not be verified.`, reason],
         false,
+        undefined,
+        TRANSACTION_GUARD_HELP_TIP,
       );
     },
     [showModal],
