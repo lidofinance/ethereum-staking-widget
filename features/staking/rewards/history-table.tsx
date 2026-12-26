@@ -17,7 +17,6 @@ import {
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
 import { useIsMobile } from 'shared/hooks';
 import { formatBlockchainTimestamp } from 'utils/format-blockchain-timestamp';
-import { extractErrorMessage } from 'utils/extractErrorMessage';
 
 import { STAKE_PATH } from '../routing';
 
@@ -106,7 +105,13 @@ const getColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
     align: 'right',
     width: 100,
     render: (row) => (
-      <FormatPercent value={row.apr} decimals="percent" fractionDigits={2} />
+      // only a reward row has an APR
+      <FormatPercent
+        value={row.apr}
+        decimals="percent"
+        fractionDigits={2}
+        fallback="—"
+      />
     ),
   },
   {
@@ -143,10 +148,7 @@ const getMobileColumns = (currency: Currency): TableColumn<RewardsRow>[] => [
   },
 ];
 
-const errorDescription = (
-  reason: RewardsErrorReason,
-  error: unknown,
-): ReactNode => {
+const errorDescription = (reason: RewardsErrorReason): ReactNode => {
   switch (reason) {
     case 'rateLimited':
       return 'API rate limit exceeded. Please, try again later.';
@@ -164,7 +166,7 @@ const errorDescription = (
         </>
       );
     default:
-      return extractErrorMessage(error);
+      return 'Please try again later.';
   }
 };
 
@@ -193,7 +195,7 @@ const HistoryEmpty = () => {
     return (
       <EmptyState
         title="Could not load the history"
-        description={errorDescription(history.errorReason, history.error)}
+        description={errorDescription(history.errorReason)}
         action={
           <Button size="small" variant="outline" onClick={history.retry}>
             Try again

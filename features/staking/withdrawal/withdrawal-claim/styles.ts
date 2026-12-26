@@ -3,7 +3,18 @@ import styled from 'styled-components';
 export const ModalContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: var(--lido-app-ui-space-32);
+  gap: var(--lido-app-ui-space-16);
+`;
+
+// stays at the bottom of the modal's scrolling body, over its bottom padding
+export const ClaimBar = styled.div`
+  position: sticky;
+  // sticky offsets count from the body's padding
+  bottom: calc(var(--local-padding, 32px) * -1);
+  z-index: 1;
+  margin-bottom: calc(var(--local-padding, 32px) * -1);
+  padding: var(--lido-app-ui-space-16) 0 var(--local-padding, 32px);
+  background-color: var(--lido-app-ui-color-background-surface);
 `;
 
 export const Sections = styled.div`
@@ -18,11 +29,18 @@ export const Section = styled.section`
   gap: var(--lido-app-ui-space-8);
 `;
 
+// stays in view while its section scrolls
 export const SectionHeader = styled.div`
+  position: sticky;
+  // over the body's 4px top padding
+  top: -4px;
+  z-index: 1;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--lido-app-ui-space-8);
+  padding: var(--lido-app-ui-space-4) 0;
+  background-color: var(--lido-app-ui-color-background-surface);
 `;
 
 export const RowList = styled.ul`
