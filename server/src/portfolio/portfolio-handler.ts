@@ -18,6 +18,7 @@ import {
   type ClientLimiter,
   type ClientLimitScope,
 } from './client-limit.js';
+import type { CursorSigner } from './cursor-signer.js';
 import { LambdaHttpError, type LambdaClient } from './lambda-client.js';
 import { fetchPositions, type PositionsResult } from './positions.js';
 import { fetchLidoRewards } from './rewards.js';
@@ -230,12 +231,19 @@ const parseAddress = (value: unknown): string => {
   return value.toLowerCase();
 };
 
-const parseCursor = (value: unknown): string | null => {
+// only a cursor this server gave out for the address goes upstream
+const parseCursor = (
+  value: unknown,
+  address: string,
+  cursorSigner: CursorSigner,
+): string | null => {
   if (value === undefined || value === '') return null;
-  if (typeof value !== 'string' || !isValidCursor(value)) {
+  const cursor =
+    typeof value === 'string' ? cursorSigner.verify(address, value) : null;
+  if (cursor === null || !isValidCursor(cursor)) {
     throw new RequestError('Invalid cursor', 422);
   }
-  return value;
+  return cursor;
 };
 
 const getPublicError = (error: unknown) => {
@@ -291,7 +299,7 @@ type PortfolioRoute<T> = {
   // another upstream call an uncached answer makes on its way
   dependsOn?: ClientLimitScope;
   logTag: string;
-  getCursor?: (query: PortfolioQuery) => string | null;
+  getCursor?: (query: PortfolioQuery, address: string) => string | null;
   load: (address: string, cursor: string | null) => Promise<T>;
 };
 
@@ -314,7 +322,7 @@ const createHandler =
       }
       const query = (req.query ?? {}) as PortfolioQuery;
       const address = parseAddress(query.address);
-      const cursor = getCursor?.(query) ?? null;
+      const cursor = getCursor?.(query, address) ?? null;
       const clientIp = getClientIp(req);
       onRequest?.(scope, clientIp ? 'present' : 'absent');
       const isUpstreamCallNeeded = !service.isCached(scope, address, cursor);
@@ -409,15 +417,26 @@ export const createPortfolioRewardsHandler = (
 
 export const createPortfolioTransactionsHandler = (
   service: PortfolioService,
-  options?: PortfolioHandlerOptions,
+  {
+    cursorSigner,
+    ...options
+  }: PortfolioHandlerOptions & { cursorSigner: CursorSigner },
 ) =>
   createHandler<PortfolioTransactionsResponse>(
     service,
     {
       scope: 'history',
       logTag: 'portfolio-transactions',
-      getCursor: (query) => parseCursor(query.cursor),
-      load: (address, cursor) => service.getTransactions(address, cursor),
+      getCursor: (query, address) =>
+        parseCursor(query.cursor, address, cursorSigner),
+      load: async (address, cursor) => {
+        const page = await service.getTransactions(address, cursor);
+        return {
+          ...page,
+          nextCursor:
+            page.nextCursor && cursorSigner.sign(address, page.nextCursor),
+        };
+      },
     },
     options,
   );

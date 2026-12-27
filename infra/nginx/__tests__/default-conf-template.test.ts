@@ -83,6 +83,17 @@ describe('default.conf.template hashed asset cache-control', () => {
   });
 });
 
+describe('default.conf.template compression', () => {
+  it('serves pre-compressed files from the assets location only', () => {
+    const precompressed = locations.filter(({ body }) =>
+      body.includes('gzip_static on;'),
+    );
+    expect(precompressed).toHaveLength(1);
+    expect(precompressed[0].header).toContain('js|css');
+    expect(precompressed[0].body).toContain('gzip off;');
+  });
+});
+
 describe('default.conf.template page cache-control', () => {
   it('matches the cache-control of the generated redirects', () => {
     const root = locations.find(({ header }) => header === '/');
