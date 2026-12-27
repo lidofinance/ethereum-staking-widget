@@ -6,6 +6,7 @@ import {
   createClientLimiter,
   type ClientLimitScope,
 } from '../portfolio/client-limit.js';
+import { createCursorSigner } from '../portfolio/cursor-signer.js';
 import { parseDisabledScopes } from '../portfolio/kill-switch.js';
 import { createLambdaClient } from '../portfolio/lambda-client.js';
 import { CLIENT_LIMITS, UPSTREAM_BUDGETS } from '../portfolio/limits.js';
@@ -123,6 +124,9 @@ export const portfolioRoute: FastifyPluginAsync = async (fastify) => {
   );
   fastify.get(
     ROUTES.api.portfolioTransactions,
-    createPortfolioTransactionsHandler(service, handlerOptions),
+    createPortfolioTransactionsHandler(service, {
+      ...handlerOptions,
+      cursorSigner: createCursorSigner(apiKey),
+    }),
   );
 };

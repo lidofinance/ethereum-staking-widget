@@ -6,6 +6,7 @@ import {
   CACHE_PORTFOLIO_HEADERS,
 } from '../../utils/cache-control.js';
 import { createClientLimiter } from '../client-limit.js';
+import { createCursorSigner } from '../cursor-signer.js';
 import { LambdaHttpError, type LambdaClient } from '../lambda-client.js';
 import {
   createPortfolioPositionsHandler,
@@ -13,6 +14,7 @@ import {
   createPortfolioService,
   createPortfolioTransactionsHandler,
   type PortfolioRouteHandler,
+  type PortfolioService,
 } from '../portfolio-handler.js';
 import { LIDO_TOKEN_ADDRESSES } from '../positions.js';
 import { UpstreamUnavailableError } from '../upstream-guard.js';
@@ -23,6 +25,8 @@ vi.mock('../external-call-metric.js', () => ({
 
 const LIDO_ADDRESS = [...LIDO_TOKEN_ADDRESSES][0];
 const ADDRESS = '0xAbCdEf0123456789aBcDeF0123456789AbCdEf01';
+const TEST_SIGNING_SEED = 'test-seed';
+const cursorSigner = createCursorSigner(TEST_SIGNING_SEED);
 
 const row = (address: string, id = 'r1') => ({
   type: 'token',
@@ -354,7 +358,11 @@ describe('invalid address on every handler', () => {
   const handlers = [
     ['positions', createPortfolioPositionsHandler],
     ['rewards', createPortfolioRewardsHandler],
-    ['transactions', createPortfolioTransactionsHandler],
+    [
+      'transactions',
+      (service: PortfolioService) =>
+        createPortfolioTransactionsHandler(service, { cursorSigner }),
+    ],
   ] as const;
 
   describe.each(handlers)('%s', (_name, create) => {
@@ -488,6 +496,7 @@ describe('stale history page', () => {
     const client = makeClient();
     const handler = createPortfolioTransactionsHandler(
       createPortfolioService(client),
+      { cursorSigner },
     );
     expect((await call(handler, ADDRESS)).statusCode).toBe(200);
 
@@ -495,7 +504,10 @@ describe('stale history page', () => {
     client.get.mockRejectedValue(new UpstreamUnavailableError('budget'));
     const res = await call(handler, ADDRESS);
     expect(res.statusCode).toBe(200);
-    expect(res.body).toMatchObject({ stale: true, nextCursor: 'next' });
+    expect(res.body).toMatchObject({
+      stale: true,
+      nextCursor: cursorSigner.sign(ADDRESS, 'next'),
+    });
     expect(res.body).not.toHaveProperty('upstreamNotCalled');
     expect(res.headers['cache-control']).toBe(CACHE_DEFAULT_ERROR_HEADERS);
   });
@@ -584,11 +596,13 @@ describe('client limits', () => {
     const client = makeClient();
     const handler = createPortfolioTransactionsHandler(
       createPortfolioService(client),
-      { limiter: createClientLimiter({ limits: LIMITS }) },
+      { limiter: createClientLimiter({ limits: LIMITS }), cursorSigner },
     );
     expect((await call(handler, wallet(1), CLIENT)).statusCode).toBe(200);
     expect((await call(handler, wallet(1), CLIENT)).statusCode).toBe(200);
-    const res = await call(handler, wallet(1), CLIENT, { cursor: 'next' });
+    const res = await call(handler, wallet(1), CLIENT, {
+      cursor: cursorSigner.sign(wallet(1), 'next'),
+    });
     expect(res.statusCode).toBe(429);
     expect(client.get).toHaveBeenCalledTimes(1);
   });
@@ -597,11 +611,33 @@ describe('client limits', () => {
     const client = makeClient();
     const handler = createPortfolioTransactionsHandler(
       createPortfolioService(client),
-      { limiter: createClientLimiter({ limits: LIMITS }) },
+      { limiter: createClientLimiter({ limits: LIMITS }), cursorSigner },
     );
-    const bad = await call(handler, wallet(1), CLIENT, { cursor: 'a b\n' });
-    expect(bad.statusCode).toBe(422);
+    const refusedCursors = [
+      'a b\n',
+      'made-up',
+      cursorSigner.sign(wallet(2), 'next'),
+    ];
+    for (const cursor of refusedCursors) {
+      const bad = await call(handler, wallet(1), CLIENT, { cursor });
+      expect(bad.statusCode).toBe(422);
+    }
+    expect(client.get).not.toHaveBeenCalled();
     expect((await call(handler, wallet(1), CLIENT)).statusCode).toBe(200);
+  });
+
+  it('sends the upstream cursor of the page it gave out', async () => {
+    const client = makeClient();
+    const handler = createPortfolioTransactionsHandler(
+      createPortfolioService(client),
+      { cursorSigner },
+    );
+    const first = await call(handler, ADDRESS);
+    const { nextCursor } = first.body as { nextCursor: string };
+    const second = await call(handler, ADDRESS, {}, { cursor: nextCursor });
+    expect(second.statusCode).toBe(200);
+    expect(client.get).toHaveBeenCalledTimes(2);
+    expect(client.get.mock.calls[1][0]).toMatch(/[?&]page_token=next$/);
   });
 
   it('limits clients apart and skips requests without a client IP', async () => {

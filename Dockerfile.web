@@ -40,8 +40,10 @@ FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}-dev@${DHI_DEV_DIG
 
 COPY --from=runtime /lib/apk/db/installed /tmp/installed
 
+# default.conf.template needs gzip_static: without the module the build stops here, not the pod at start.
 # Accepted drift: the minor is pinned, the patch floats on purpose so a rebuild picks up security fixes
 RUN apk add --no-cache "nginx-mainline~1.31" && \
+    nginx -V 2>&1 | grep -q -- --with-http_gzip_static_module && \
     PKGS="nginx-mainline libcrypto3 libssl3 pcre2 zlib" && \
     mkdir /rootfs && \
     for p in $PKGS; do apk info -qL "$p"; done | grep -v '^$' | tar -cf - -C / -T - | tar -xf - -C /rootfs && \

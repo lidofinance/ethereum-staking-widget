@@ -99,7 +99,7 @@ Fastify routes in `server/src/routes/`:
 
 - `/api/health`, `/api/readiness`
 - `/api/metrics` — Prometheus metrics
-- `/api/rpc` — RPC proxy (hides RPC credentials, method allowlist)
+- `/api/rpc` — RPC proxy (hides RPC credentials, method allowlist; `eth_call` and gas estimates only for known contracts)
 - `/api/config-manifest` — remote config
 - `/api/rewards` — rewards backend proxy; the browser uses it when `REWARDS_BACKEND_BASE_PATH` is not set
 - `/api/validation` — address validation
@@ -107,11 +107,11 @@ Fastify routes in `server/src/routes/`:
 - `/api/portfolio/positions | rewards | transactions` — portfolio data over the P2P Lambda API (`server/src/portfolio/`)
 - `/api/csp-report`
 
-Rate limiting is a Fastify plugin (`server/src/plugins/rate-limit.ts`). Server-only env is in `server/src/config.ts`.
+Rate limiting is a Fastify plugin (`server/src/plugins/rate-limit.ts`). It counts by the Cloudflare client address, or by the socket peer without it. IPv6 counts by /64, and by /48 with a higher limit. Server-only env is in `server/src/config.ts`.
 
 ### Web pod (infra/nginx/)
 
-nginx serves the static build and proxies `/api/` to the api pod. `infra/nginx/entrypoint.mjs` builds the CSP header and the runtime env at container boot.
+nginx serves the static build and proxies `/api/` to the api pod. Scripts, styles and SVGs are compressed at build time (`scripts/compress-assets.mjs`); HTML is compressed per response, after nginx fills in the public origin. `infra/nginx/entrypoint.mjs` builds the CSP header and the runtime env at container boot.
 
 ### Data fetching
 

@@ -219,6 +219,48 @@ describe('/api/rpc', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  describe.each(['eth_estimateGas', 'linea_estimateGas'])('%s', (method) => {
+    it('is forwarded for an allowlisted address, with or without a block', async () => {
+      answerUpstream({ jsonrpc: '2.0', id: 1, result: '0x5208' });
+      const tx = { from: FORBIDDEN_ADDRESS, to: ALLOWED_CALL_ADDRESS };
+      for (const params of [[tx], [tx, 'latest']]) {
+        const res = await post(rpcCall(method, params));
+        expect(res.statusCode).toBe(200);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+      ['another address', [{ to: FORBIDDEN_ADDRESS }]],
+      ['no address', [{ data: '0x6000' }]],
+      ['a null address', [{ to: null, data: '0x6000' }]],
+      [
+        'a second spelling of `to`',
+        [{ to: ALLOWED_CALL_ADDRESS, To: FORBIDDEN_ADDRESS }],
+      ],
+      ['no transaction', []],
+      [
+        'a state override',
+        [
+          { to: ALLOWED_CALL_ADDRESS },
+          'latest',
+          { [ALLOWED_CALL_ADDRESS]: { code: '0x00' } },
+        ],
+      ],
+    ])('is refused with %s, alone and inside a batch', async (_, params) => {
+      const estimate = rpcCall(method, params);
+      for (const payload of [estimate, [rpcCall('eth_chainId'), estimate]]) {
+        const res = await post(payload);
+        expect(res.statusCode).toBe(400);
+        expect(res.json().error).toContain('gas estimate');
+      }
+      expect(blockedIncMock).toHaveBeenCalledWith({
+        reason: 'gas estimate not allowed',
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
   it('forwards eth_call to an allowlisted address (any casing)', async () => {
     answerUpstream({ jsonrpc: '2.0', id: 1, result: '0x1' });
     const res = await post(

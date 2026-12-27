@@ -16,6 +16,7 @@ import metrics from '../metrics/index.js';
 import { collectRequestAddressMetric } from '../metrics/collect-request-address-metric.js';
 import { SECURITY_HEADERS } from '../plugins/security-headers.js';
 import { JSON_CONTENT_TYPE } from '../utils/enforce-json-only.js';
+import { createGasEstimateGuard } from '../utils/gas-estimate-guard.js';
 import { ROUTES } from '../consts.js';
 import { USER_AGENT } from 'config/groups/app';
 
@@ -26,6 +27,7 @@ import { USER_AGENT } from 'config/groups/app';
  *   - method allowlist (ALLOWED_METHODS)
  *   - `eth_call` only to the per-chain contract allowlist, with no state
  *     or block overrides and no call without `to`
+ *   - gas estimates only for the same contracts, see createGasEstimateGuard
  *   - `eth_getLogs` only for an allowlisted, non-empty `address`, over at
  *     most MAX_LOGS_RANGE blocks or one block by its hash
  *   - batch size ≤ PROVIDER_MAX_BATCH, response size ≤ MAX_RESPONSE_BYTES
@@ -33,9 +35,10 @@ import { USER_AGENT } from 'config/groups/app';
  *     server-only env and never leave the process unmasked
  *
  * This file adds what is specific to this app: `?chainId=` is mandatory,
- * the app metrics, the security headers, JSON refusals. A refused request
- * is answered 400, an oversized upstream reply 413, upstreams that all
- * answer with an error 502, upstreams that cannot be reached 500.
+ * the check of gas estimates, the app metrics, the security headers, JSON
+ * refusals. A refused request is answered 400, an oversized upstream reply
+ * 413, upstreams that all answer with an error 502, upstreams that cannot be
+ * reached 500.
  *
  * NO CORS here on purpose — the RPC proxy is same-origin only.
  * JSON-only request/response guard: utils/enforce-json-only.ts (registered in index.ts).
@@ -65,6 +68,8 @@ const ALLOWED_METHODS = [
   'eth_chainId',
   'net_version',
 ];
+
+const isRefusedEstimate = createGasEstimateGuard(allowedCallAddresses);
 
 const querySchema = z.object({
   chainId: z.coerce.number().int().positive(),
@@ -208,6 +213,12 @@ export const rpcRoute: FastifyPluginAsync = async (fastify) => {
           reason: 'params not an array',
         });
         return reply.code(400).send({ error: 'params must be an array' });
+      }
+      if (calls.some((call) => isRefusedEstimate(call, chainId))) {
+        metrics.request.rpcRequestBlocked.inc({
+          reason: 'gas estimate not allowed',
+        });
+        return reply.code(400).send({ error: 'gas estimate not allowed' });
       }
 
       // eth_call address/method metrics (fire-and-forget, never throws)

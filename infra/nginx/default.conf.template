@@ -47,6 +47,10 @@ server {
 
   # Cache static assets aggressively (immutable in Vite output).
   location ~* \.(js|css|woff2?|svg|png|jpg|jpeg|gif|webp|ico|mp3)$ {
+    # Scripts, styles and SVGs have a .gz from the build
+    # (scripts/compress-assets.mjs), so nginx does not compress each response.
+    gzip off;
+    gzip_static on;
     include /var/cache/nginx/security-headers.conf;
     add_header cache-control $hashed_asset_cache_control always;
     try_files $uri =404;
