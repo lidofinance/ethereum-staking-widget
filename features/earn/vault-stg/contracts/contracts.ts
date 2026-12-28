@@ -11,7 +11,8 @@ import {
   STG_REDEEM_QUEUE_WSTETH_ABI,
   STG_SHARE_MANAGER_STRETH_ABI,
 } from './abi';
-import type { STGDepositTokens } from '../deposit/form-context/types';
+import type { STGDepositTokens } from '../consts';
+import { TOKEN_SYMBOLS } from 'consts/tokens';
 
 export const getSTGVaultContract = <TPublicClient extends PublicClient>(
   publicClient: TPublicClient,
@@ -266,13 +267,13 @@ export const getSTGDepositQueueContract = <TPublicClient extends PublicClient>({
 }) => {
   let contract;
   switch (token) {
-    case 'ETH':
+    case TOKEN_SYMBOLS.eth:
       contract = getSTGDepositQueueContractETH(publicClient);
       break;
-    case 'WETH':
+    case TOKEN_SYMBOLS.weth:
       contract = getSTGDepositQueueContractWETH(publicClient);
       break;
-    case 'wstETH':
+    case TOKEN_SYMBOLS.wsteth:
       contract = getSTGDepositQueueContractWSTETH(publicClient);
       break;
     default:
@@ -295,19 +296,19 @@ export const getSTGDepositQueueWritableContract = <
 }) => {
   let contract;
   switch (token) {
-    case 'ETH':
+    case TOKEN_SYMBOLS.eth:
       contract = getSTGDepositQueueWritableContractETH(
         publicClient,
         walletClient,
       );
       break;
-    case 'WETH':
+    case TOKEN_SYMBOLS.weth:
       contract = getSTGDepositQueueWritableContractWETH(
         publicClient,
         walletClient,
       );
       break;
-    case 'wstETH':
+    case TOKEN_SYMBOLS.wsteth:
       contract = getSTGDepositQueueWritableContractWSTETH(
         publicClient,
         walletClient,

@@ -1,85 +1,89 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { zeroAddress, type Address, type PublicClient } from 'viem';
 
-import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getSTGCollectorContract, getSTGVaultContract } from '../contracts';
 import { STG_COLLECTOR_CONFIG } from '../consts';
 
-export type STGCollectResponse = {
-  vault: string;
-  baseAsset: string;
-  assets: string[];
-  assetDecimals: number[]; // uint8[] -> number[]
-  assetPrices: bigint[]; // uint256[] -> bigint[]
-  queues: QueueInfo[];
-  totalLP: bigint;
-  limitLP: bigint;
-  accountLP: bigint;
+// The ABI has two collect() overloads, so viem cannot infer the result.
+// Only the fields read here
+type CollectResult = {
   totalBase: bigint;
-  limitBase: bigint;
-  accountBase: bigint;
-  lpPriceBase: bigint;
-  totalUSD: bigint;
-  limitUSD: bigint;
-  accountUSD: bigint;
-  lpPriceUSD: bigint;
-  deposits: RequestInfo[];
-  withdrawals: RequestInfo[];
-  blockNumber: bigint;
   timestamp: bigint;
+  deposits: RequestInfo[];
 };
 
-export type QueueInfo = {
-  queue: string;
-  asset: string;
-  isDepositQueue: boolean;
-  isPausedQueue: boolean;
-  isSignatureQueue: boolean;
-  pendingValue: bigint;
-  values: bigint[];
-};
-
-export type RequestInfo = {
-  queue: string;
-  asset: string;
+type RequestInfo = {
+  queue: Address;
+  asset: Address;
   shares: bigint; // claimable shares
   assets: bigint;
   eta: bigint;
   timestamp: bigint;
 };
 
-export const useSTGCollect = () => {
-  const { address: _address } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
+type STGTotals = {
+  collectorTimestamp: bigint;
+  totalTvlWei: bigint;
+};
 
-  // Use zero address if no wallet connected and address is undefined
-  // Because the contract call requires an address parameter
-  const address = _address ?? '0x0000000000000000000000000000000000000000';
+/** the STG vault TVL and its report time, the same for every account */
+const publicSTGTotalsQuery = (
+  publicClientMainnet: PublicClient,
+): PublicQuery<STGTotals> => ({
+  queryKey: earnKeys.stg.totals(),
+  queryFn: async () => {
+    const collector = getSTGCollectorContract(publicClientMainnet);
+    const vault = getSTGVaultContract(publicClientMainnet);
 
-  const query = useQuery({
-    queryKey: ['stg', 'collect', { address: address ?? null }] as const,
-    queryFn: async () => {
-      invariant(publicClientMainnet, 'Public client is not available');
+    // collect() needs an account. The zero address gives the vault totals only
+    const response: CollectResult = await collector.read.collect([
+      zeroAddress,
+      vault.address,
+      STG_COLLECTOR_CONFIG,
+    ]);
 
-      const collector = getSTGCollectorContract(publicClientMainnet);
-      const vaultContract = getSTGVaultContract(publicClientMainnet);
+    return {
+      collectorTimestamp: response.timestamp,
+      totalTvlWei: response.totalBase,
+    };
+  },
+});
 
-      const response: STGCollectResponse = await collector.read.collect([
-        address, // account
-        vaultContract.address, // vault
-        STG_COLLECTOR_CONFIG, // config
-      ]);
+/** the account's deposit requests in the STG queues */
+export const stgDepositRequestsQueryOptions = (
+  publicClientMainnet: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: address
+      ? earnKeys.stg.depositRequests({ account: address })
+      : earnKeys.stg.depositRequests.all,
+    queryFn: address
+      ? async () => {
+          const collector = getSTGCollectorContract(publicClientMainnet);
+          const vault = getSTGVaultContract(publicClientMainnet);
 
-      return {
-        deposits: response.deposits,
-        collectorTimestamp: response.timestamp,
-        totalTvlWei: response.totalBase,
-      };
-    },
+          const response: CollectResult = await collector.read.collect([
+            address,
+            vault.address,
+            STG_COLLECTOR_CONFIG,
+          ]);
+
+          return response.deposits;
+        }
+      : skipToken,
   });
 
-  return {
-    isLoading: query.isLoading,
-    data: query.data,
-  };
+export const useSTGTotals = () => {
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+
+  const { data, isLoading } = useQuery(
+    publicQueryOptions(publicSTGTotalsQuery(publicClientMainnet)),
+  );
+
+  return { data, isLoading };
 };

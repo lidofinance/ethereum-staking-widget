@@ -1,55 +1,62 @@
+import { Stack, Typography } from '@lidofinance/lido-app-ui';
 import styled from 'styled-components';
-import { AccordionTransparent } from '@lidofinance/lido-ui';
 
-export const AccordionTransparentStyled = styled(AccordionTransparent)`
-  overflow: visible;
+import { MOBILE_MEDIA } from 'styles/constants';
 
-  /*
-    Disabling hover box-shadow for child elements while animation is in progress,
-    fixes issue with card shadow on hover caused by inline overflow:hidden during animation
-  */
-  &[data-animating] * {
-    &:hover {
-      box-shadow: none;
+const CARDS_MAX_WIDTH = 800;
+const PAGE_MAX_WIDTH = 1000;
+
+export const ListRoot = styled(Stack)`
+  width: 100%;
+  max-width: ${PAGE_MAX_WIDTH}px;
+  margin: 0 auto;
+  font-family: var(--lido-app-ui-font-family);
+  color: var(--lido-app-ui-color-text-default);
+`;
+
+export const Hero = styled(Stack)`
+  padding-top: var(--lido-app-ui-space-32);
+  text-align: center;
+  text-wrap: balance;
+
+  ${MOBILE_MEDIA} {
+    padding-top: var(--lido-app-ui-space-24);
+  }
+`;
+
+// h1 on desktop, h2 sizes on mobile
+export const HeroTitle = styled(Typography)`
+  ${MOBILE_MEDIA} {
+    && {
+      font-size: var(--lido-app-ui-font-size-h2);
+      line-height: var(--lido-app-ui-line-height-h2);
+      letter-spacing: var(--lido-app-ui-letter-spacing-h2);
     }
   }
 `;
 
-export const ListSubtitle = styled.div`
-  text-align: center;
-  margin-bottom: ${({ theme }) => theme.spaceMap.xl}px;
-  font-weight: 400;
-  text-wrap: balance;
-`;
+export const CardsColumn = styled(Stack)`
+  width: 100%;
+  max-width: ${CARDS_MAX_WIDTH}px;
+  padding-top: var(--lido-app-ui-space-32);
 
-export const ListWrapper = styled.div`
-  max-width: 680px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spaceMap.xl}px;
-
-  ${({ theme }) => theme.mediaQueries.sm} {
-    gap: ${({ theme }) => theme.spaceMap.lg}px;
+  ${MOBILE_MEDIA} {
+    padding-top: var(--lido-app-ui-space-24);
   }
 `;
 
-// Legacy vaults and the disclaimers: text right on the page background.
-// data-winter-veil: the holiday theme lays a veil under it
-export const ListFooter = styled.div.attrs({ 'data-winter-veil': true })`
-  display: flex;
-  flex-direction: column;
-  gap: inherit;
+export const LegacyVaults = styled.div`
+  padding: var(--lido-app-ui-space-8) var(--lido-app-ui-space-32);
+  border-radius: var(--lido-app-ui-border-radius-lg);
+  background: var(--lido-app-ui-color-background-default);
+
+  ${MOBILE_MEDIA} {
+    padding: var(--lido-app-ui-space-8) var(--lido-app-ui-space-16);
+  }
 `;
 
-export const CardsStack = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spaceMap.lg}px;
-`;
-
-export const AccordionTitle = styled.div`
-  font-size: ${({ theme }) => theme.fontSizesMap.lg}px;
-  font-weight: 700;
-  padding: ${({ theme }) => theme.spaceMap.xl}px 0;
+export const LegacyVaultsList = styled(Stack)`
+  // the Accordion body adds 24px below; the last row padding is enough
+  margin-bottom: calc(-1 * var(--lido-app-ui-space-24));
+  color: var(--lido-app-ui-color-text-default);
 `;

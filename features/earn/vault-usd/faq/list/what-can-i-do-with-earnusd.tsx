@@ -1,10 +1,14 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/v2/faq';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const WhatCanIDoWithEarnUsd: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhatCanIDoWithEarnUsd: FC = () => {
   return (
-    <FaqItem summary="What can I do with earnUSD token?" id={id}>
-      <p>You can transfer it between wallets and also use it in DeFi.</p>
+    <FaqItem title="What can I do with earnUSD token?" id={FAQ_IDS.tokenUse}>
+      <Body>You can transfer it between wallets and also use it in DeFi.</Body>
     </FaqItem>
   );
 };

@@ -46,6 +46,8 @@ export type ApprovalDecision =
   { ok: true; snapshot: ValidatedApprovalSnapshot } | TradeGuardRejection;
 
 type EvaluateTradeOptions = {
+  // the network the trade is checked for
+  chainId: number;
   isTestnet: boolean;
   verifyWithOracle: (payload: OnTradeParamsPayload) => Promise<OracleResult>;
   readNetworkCostAllowance: (payload: OnTradeParamsPayload) => Promise<number>;
@@ -86,6 +88,7 @@ const reject = (
 export const evaluateTrade = async (
   payload: OnTradeParamsPayload,
   {
+    chainId,
     isTestnet,
     verifyWithOracle,
     readNetworkCostAllowance,
@@ -102,6 +105,15 @@ export const evaluateTrade = async (
     payload.minimumReceiveBuyAmount?.units === undefined
   ) {
     return reject('blocked', [TRADE_BUILD_ERROR(1002)]);
+  }
+  // both tokens on the checked network: no bridged trade, no other network's allow-list
+  const isOnOtherChain = (tokenChainId: number | undefined) =>
+    tokenChainId !== undefined && tokenChainId !== chainId;
+  if (
+    isOnOtherChain(payload.sellToken.chainId) ||
+    isOnOtherChain(payload.buyToken.chainId)
+  ) {
+    return reject('blocked', [TRADE_BUILD_ERROR(1011)]);
   }
 
   onSnapshotInvalidated?.();

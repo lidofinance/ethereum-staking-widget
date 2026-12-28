@@ -1,21 +1,20 @@
+import { isValidElement, type ReactElement } from 'react';
 import { decodeFunctionData, getAddress, type Address, type Hash } from 'viem';
 
-import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
-import {
-  QuoteMismatchError,
-  TxSettledError,
-  TxSentDataUnavailableError,
-} from 'modules/web3';
+import { TOKENS } from 'consts/tokens';
 import {
   aaSendCalls,
   legacyPerformTransaction,
   renderHook,
   sentAACalls,
-} from 'features/stake/shared/__tests__/stake-test-utils';
+} from 'shared/test-utils/tx-test-utils';
 import {
   ASYNC_REDEEM_QUEUE_ABI,
   SYNC_REDEEM_QUEUE_ABI,
 } from 'modules/mellow-meta-vaults/abi';
+import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
+
+import type { TxFlowArgs } from 'modules/web3/tx-flow/types';
 import type {
   AsyncRedeemQueueWritableContract,
   CollectorContract,
@@ -23,7 +22,7 @@ import type {
   SyncRedeemQueueWritableContract,
 } from 'modules/mellow-meta-vaults/types/contracts';
 import type { VaultQuote } from 'modules/mellow-meta-vaults/utils/quote';
-import { COLLECTOR_CONFIG } from 'modules/mellow-meta-vaults/consts';
+import type { TransactionModalContent } from 'shared/transaction-stage-modal';
 
 // Referenced from the hoisted mock factories, so hoisted with them
 const { ACCOUNT } = vi.hoisted(() => ({
@@ -45,14 +44,7 @@ const state = vi.hoisted(() => ({
   isAA: false,
   performTransaction: vi.fn(),
   sendAACalls: vi.fn(),
-  txModalStages: {
-    sign: vi.fn(),
-    pending: vi.fn(),
-    success: vi.fn(),
-    successMultisig: vi.fn(),
-    failed: vi.fn(),
-    instantWithdrawalUnavailable: vi.fn(),
-  },
+  dispatch: vi.fn(),
   // the oracle report the sync queue prices with, one per read; the last
   // one repeats. Usable unless a test changes it
   reports: [] as Report[],
@@ -81,37 +73,58 @@ const oracle = {
   },
 };
 
-vi.mock('modules/web3', async () => {
-  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
+vi.mock('modules/web3', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('modules/web3')>();
   const errors = await import('modules/web3/utils');
   const context = await import('modules/web3/tx-flow/context');
   return {
+    ...actual,
     ...errors,
     ...context,
     // getErrorMessage checks instances of it; the sender itself is mocked
     SendCallsError: class SendCallsError extends Error {},
-    useDappStatus: () => ({ address: ACCOUNT }),
     useMainnetOnlyWagmi: () => ({ publicClientMainnet }),
-    useLidoSDK: () => ({
-      core: { performTransaction: state.performTransaction },
-    }),
-    useTxFlow: () => (args: TxFlowArgs) =>
-      runTxFlow(args, {
-        isAA: state.isAA,
-        address: ACCOUNT,
-        validateAddress: async () => true,
-        sendAACalls: state.sendAACalls,
-        isCurrent: () => true,
-      }),
     applyRoundUpTxParameter: (value: bigint) => value,
   };
 });
+vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('shared/transaction-stage-modal')>();
+  const { runTxFlow } = await import('modules/web3/tx-flow/run-tx-flow');
+  return {
+    ...actual,
+    useTxSubmitTools: () => ({
+      account: ACCOUNT,
+      txFlow: (args: TxFlowArgs) =>
+        runTxFlow(args, {
+          isAA: state.isAA,
+          address: ACCOUNT,
+          validateAddress: async () => true,
+          sendAACalls: state.sendAACalls,
+          isCurrent: () => true,
+        }),
+      lidoSDK: {
+        core: { chainId: 1, performTransaction: state.performTransaction },
+      },
+      wagmiConfig: {},
+      dispatchTransactionModal: state.dispatch,
+      dispatchAsyncModal: vi.fn(),
+      startTransactionRun: () => () => undefined,
+    }),
+  };
+});
+vi.mock('wagmi/actions', () => ({ getConnection: () => ({ chainId: 1 }) }));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock('utils/qa', () => ({
   overrideWithQAMockBigInt: (value: bigint) => value,
 }));
 vi.mock('utils/track-matomo-event', () => ({ trackMatomoEvent: vi.fn() }));
 
 import { useWithdraw } from '../use-withdraw';
+import { INSTANT_WITHDRAWAL_UNAVAILABLE } from '../withdraw-modal-stages';
 
 type QueueReads = {
   // one value per call, the last one repeats: a limit can shrink mid-flow
@@ -186,10 +199,56 @@ const withdraw = (
       oracle: oracle as unknown as OracleContract,
       shownQuote,
       refetchQuote,
-      txModalStages: state.txModalStages,
+      token: TOKENS.earneth,
+      willReceiveToken: TOKENS.wsteth,
       onRetry,
+      refetchScope: [['vault']],
     }),
   ).withdraw({ amount: AMOUNT });
+
+type DispatchedAction = TransactionModalContent & { type: string };
+
+const actions = () =>
+  state.dispatch.mock.calls.map(([action]) => action as DispatchedAction);
+// [type, title] of every modal stage, in order
+const stages = () =>
+  actions().map((action) => [action.type, action.title as string]);
+const errorActions = () => actions().filter(({ type }) => type === 'error');
+const isUnavailableShown = () =>
+  errorActions().some(
+    ({ title }) => title === INSTANT_WITHDRAWAL_UNAVAILABLE.title,
+  );
+// the onClick of the Try again button, undefined without one
+const retryOf = (action: DispatchedAction | undefined) =>
+  isValidElement(action?.bottomCTA)
+    ? (action.bottomCTA as ReactElement<{ onClick?: () => void }>).props.onClick
+    : undefined;
+// the tx link of the pending stage
+const pendingLink = () =>
+  (
+    actions().find(({ title }) => title === 'Sending withdrawal request')
+      ?.bottomCTA as ReactElement<{ txId: string; isAA: boolean }>
+  ).props;
+// the failure screen of the flow, other than "instant unavailable"
+const failures = () =>
+  errorActions().filter(
+    ({ title }) => title !== INSTANT_WITHDRAWAL_UNAVAILABLE.title,
+  );
+const expectFailure = ({
+  title = 'Withdrawal failed',
+  retry,
+}: {
+  title?: string;
+  retry?: () => void;
+}) => {
+  expect(failures()).toHaveLength(1);
+  expect(failures()[0]?.title).toBe(title);
+  expect(retryOf(failures()[0])).toBe(retry);
+};
+
+const SIGN = ['loading', 'You are requesting withdrawal'];
+const INSTANT_SUCCESS = ['success', 'Withdrawal completed'];
+const REQUEST_SUCCESS = ['success', 'Withdrawal request has been sent'];
 
 // enough on both counts for the instant route
 const ample: QueueReads = {
@@ -225,18 +284,10 @@ describe('useWithdraw', () => {
         expect.anything(),
       );
       expect(queues.asyncRedeemQueue.write.redeem).not.toHaveBeenCalled();
-      expect(state.txModalStages.sign).toHaveBeenCalledWith(AMOUNT);
-      expect(state.txModalStages.pending).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        false,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        true,
-      );
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(stages()[0]).toEqual(SIGN);
+      expect(pendingLink()).toMatchObject({ txId: TX_HASH, isAA: false });
+      expect(stages().at(-1)).toEqual(INSTANT_SUCCESS);
+      expect(errorActions()).toEqual([]);
     });
 
     it('requests through the async queue when the daily limit is short', async () => {
@@ -251,11 +302,7 @@ describe('useWithdraw', () => {
       expect(queues.syncRedeemQueue.write.redeem).not.toHaveBeenCalled();
       // the limit read short-circuits the rest of the check
       expect(queues.collector.read.getWithdrawalParams).not.toHaveBeenCalled();
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        false,
-      );
+      expect(stages().at(-1)).toEqual(REQUEST_SUCCESS);
     });
 
     it('requests through the async queue when the Collector says instant is impossible', async () => {
@@ -325,11 +372,7 @@ describe('useWithdraw', () => {
         expect.anything(),
       );
       expect(queues.syncRedeemQueue.write.redeem).not.toHaveBeenCalled();
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        false,
-      );
+      expect(stages().at(-1)).toEqual(REQUEST_SUCCESS);
     });
 
     it('never checks the sync queue when there is none', async () => {
@@ -360,14 +403,9 @@ describe('useWithdraw', () => {
       await expect(withdraw(queues)).resolves.toBe(true);
 
       expect(queues.syncRedeemQueue.write.redeem).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed.mock.calls[0]?.[0]).toBeInstanceOf(
-        TxSettledError,
-      );
-      expect(state.txModalStages.failed.mock.calls[0]?.[1]).toBeUndefined();
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).not.toHaveBeenCalled();
+      // the redemption landed: the modal shows success
+      expect(stages().at(-1)).toEqual(INSTANT_SUCCESS);
+      expect(isUnavailableShown()).toBe(false);
       // only the check before the transaction read the limit
       expect(
         queues.syncRedeemQueue.read.remainingDailyLimit,
@@ -388,14 +426,9 @@ describe('useWithdraw', () => {
       await expect(withdraw(queues)).resolves.toBe(false);
 
       expect(queues.syncRedeemQueue.write.redeem).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed.mock.calls[0]?.[0]).toBeInstanceOf(
-        TxSentDataUnavailableError,
-      );
-      expect(state.txModalStages.failed.mock.calls[0]?.[1]).toBeUndefined();
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).not.toHaveBeenCalled();
+      // it may have landed, so no retry
+      expectFailure({ retry: undefined });
+      expect(isUnavailableShown()).toBe(false);
       expect(
         queues.syncRedeemQueue.read.remainingDailyLimit,
       ).toHaveBeenCalledTimes(1);
@@ -412,10 +445,9 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(false);
 
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(errorActions().map(({ title }) => title)).toEqual([
+        INSTANT_WITHDRAWAL_UNAVAILABLE.title,
+      ]);
       expect(
         queues.syncRedeemQueue.read.remainingDailyLimit,
       ).toHaveBeenCalledTimes(2);
@@ -433,10 +465,9 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(false);
 
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).not.toHaveBeenCalled();
+      expect(errorActions().map(({ title }) => title)).toEqual([
+        INSTANT_WITHDRAWAL_UNAVAILABLE.title,
+      ]);
       expect(oracle.read.getReport).toHaveBeenCalledTimes(2);
     });
 
@@ -448,13 +479,8 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.objectContaining({ code: 'TRANSACTION_REVERTED' }),
-        onRetry,
-      );
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).not.toHaveBeenCalled();
+      expectFailure({ retry: onRetry });
+      expect(isUnavailableShown()).toBe(false);
     });
 
     it('does not recheck the buffer after a rejected signature', async () => {
@@ -468,13 +494,8 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(Error),
-        onRetry,
-      );
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).not.toHaveBeenCalled();
+      expectFailure({ title: 'Withdrawal rejected', retry: onRetry });
+      expect(isUnavailableShown()).toBe(false);
       expect(
         queues.syncRedeemQueue.read.remainingDailyLimit,
       ).toHaveBeenCalledTimes(1);
@@ -488,8 +509,7 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(true);
 
-      expect(state.txModalStages.successMultisig).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.success).not.toHaveBeenCalled();
+      expect(stages().at(-1)).toEqual(['success', 'Withdrawal proposed']);
     });
   });
 
@@ -538,13 +558,9 @@ describe('useWithdraw', () => {
 
       expect(state.performTransaction).not.toHaveBeenCalled();
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(QuoteMismatchError),
-      );
+      expectFailure({ retry: undefined });
       // a changed quote says nothing about the instant route
-      expect(
-        state.txModalStages.instantWithdrawalUnavailable,
-      ).not.toHaveBeenCalled();
+      expect(isUnavailableShown()).toBe(false);
     });
 
     it('skips the quote check where no quote is displayed', async () => {
@@ -573,9 +589,7 @@ describe('useWithdraw', () => {
       expect(queues.syncRedeemQueue.write.redeem).not.toHaveBeenCalled();
       expect(state.performTransaction).not.toHaveBeenCalled();
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(QuoteMismatchError),
-      );
+      expectFailure({ retry: undefined });
     });
 
     it('checks the penalty before an instant redemption even where no quote is displayed', async () => {
@@ -610,16 +624,8 @@ describe('useWithdraw', () => {
       });
       expect(decoded.functionName).toBe('redeem');
       expect(decoded.args).toEqual([AMOUNT, getAddress(ACCOUNT)]);
-      expect(state.txModalStages.pending).toHaveBeenCalledWith(
-        AMOUNT,
-        CALL_ID,
-        true,
-      );
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        true,
-      );
+      expect(pendingLink()).toMatchObject({ txId: CALL_ID, isAA: true });
+      expect(stages().at(-1)).toEqual(INSTANT_SUCCESS);
     });
 
     it('sends the async request as a single call when instant is short', async () => {
@@ -636,11 +642,7 @@ describe('useWithdraw', () => {
         data: calls[0]?.data as Hash,
       });
       expect(decoded.args).toEqual([AMOUNT]);
-      expect(state.txModalStages.success).toHaveBeenCalledWith(
-        AMOUNT,
-        TX_HASH,
-        false,
-      );
+      expect(stages().at(-1)).toEqual(REQUEST_SUCCESS);
     });
 
     it('sends no batch when the fresh quote is worse than the displayed one', async () => {
@@ -657,9 +659,7 @@ describe('useWithdraw', () => {
 
       expect(state.sendAACalls).not.toHaveBeenCalled();
       expect(refetchQuote).toHaveBeenCalledTimes(1);
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(QuoteMismatchError),
-      );
+      expectFailure({ retry: undefined });
     });
 
     it('sends the batch when the fresh quote equals the displayed one', async () => {
@@ -688,10 +688,7 @@ describe('useWithdraw', () => {
 
       await expect(withdraw(queues)).resolves.toBe(false);
 
-      expect(state.txModalStages.failed).toHaveBeenCalledWith(
-        expect.any(Error),
-        onRetry,
-      );
+      expectFailure({ title: 'Withdrawal rejected', retry: onRetry });
     });
   });
 });

@@ -1,4 +1,4 @@
+export { formatPercent, FormatPercent } from './format-percent';
 export { FormatPrice } from './format-price';
 export { FormatToken } from './format-token';
-export { FormatLargeAmount } from './format-large-amount';
-export { FormatPercent } from './format-percent';
+export { formatTokenAmount } from './format-token-amount';

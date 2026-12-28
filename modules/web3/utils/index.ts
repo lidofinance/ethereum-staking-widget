@@ -1,2 +1,18 @@
-export * from './apply-round-up-gas-limit';
-export * from './errors';
+export {
+  applyRoundUpTxParameter,
+  withRoundUpGasLimit,
+} from './apply-round-up-gas-limit';
+export {
+  QuoteMismatchError,
+  TxWouldRevertError,
+  TransactionRevertedError,
+  TxSentDataUnavailableError,
+  TxSettledError,
+  TxStaleError,
+} from './errors';
+export {
+  isAtomicBatchSupported,
+  isContractCode,
+  type CapabilitiesByChain,
+} from './capabilities';
+export { readEthBalance } from './eth-balance';

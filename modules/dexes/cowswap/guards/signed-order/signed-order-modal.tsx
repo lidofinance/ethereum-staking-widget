@@ -1,14 +1,12 @@
-import { useState } from 'react';
-import { Button, Checkbox, Divider, Modal } from '@lidofinance/lido-ui';
-import styled from 'styled-components';
-
+import { useId, useState } from 'react';
 import {
-  DescriptionText,
-  StageIconFail,
-  StageIconLoader,
-  StageIconWarning,
-  TransactionModalContent,
-} from 'shared/transaction-modal';
+  Body,
+  Button,
+  Checkbox,
+  Modal,
+  Stack,
+  TxStatus,
+} from '@lidofinance/lido-app-ui';
 
 import {
   ORDER_MISMATCH_CONSENT_TEXT,
@@ -25,66 +23,42 @@ import {
 
 import type { SignedOrderModalState } from './use-signed-order-modal';
 
-const Paragraphs = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: ${({ theme }) => theme.spaceMap.sm}px;
-`;
-
-const ConsentRow = styled.div`
-  margin-top: ${({ theme }) => theme.spaceMap.lg}px;
-  text-align: left;
-
-  // lido-ui Checkbox icon has no hook and shrinks next to a two-line label
-  svg {
-    flex-shrink: 0;
-  }
-`;
-
-const SingleButton = styled.div`
-  margin-top: ${({ theme }) => theme.spaceMap.xl}px;
-`;
-
 type MismatchContentProps = {
+  titleId: string;
   onSubmitAnyway: () => void;
 };
 
-const MismatchContent = ({ onSubmitAnyway }: MismatchContentProps) => {
+const MismatchContent = ({ titleId, onSubmitAnyway }: MismatchContentProps) => {
   const [isRiskAccepted, setIsRiskAccepted] = useState(false);
 
   return (
-    <TransactionModalContent
-      icon={<StageIconWarning />}
-      title={ORDER_MISMATCH_TITLE}
-      description={
-        <>
-          <Paragraphs>
-            <DescriptionText>{ORDER_MISMATCH_TEXT}</DescriptionText>
-            <DescriptionText>{ORDER_MISMATCH_RISK_TEXT}</DescriptionText>
-          </Paragraphs>
-          <Divider indents="lg" />
-          <ConsentRow>
-            <Checkbox
-              checked={isRiskAccepted}
-              onChange={(event) => setIsRiskAccepted(event.target.checked)}
-              label={ORDER_MISMATCH_CONSENT_TEXT}
-              data-testid="signedOrderConsent"
-            />
-          </ConsentRow>
-        </>
+    <TxStatus
+      role="alert"
+      status="warning"
+      title={<span id={titleId}>{ORDER_MISMATCH_TITLE}</span>}
+      message={
+        <Stack gap={12} align="center">
+          <Body color="secondary">{ORDER_MISMATCH_TEXT}</Body>
+          <Body color="secondary">{ORDER_MISMATCH_RISK_TEXT}</Body>
+        </Stack>
       }
       footer={
-        <SingleButton>
+        <Stack gap={24}>
+          <Checkbox
+            checked={isRiskAccepted}
+            onChange={(event) => setIsRiskAccepted(event.target.checked)}
+            label={ORDER_MISMATCH_CONSENT_TEXT}
+            data-testid="signedOrderConsent"
+          />
           <Button
-            fullwidth
-            size="sm"
+            fullWidth
             disabled={!isRiskAccepted}
             onClick={onSubmitAnyway}
             data-testid="signedOrderSubmitAnyway"
           >
             {ORDER_MISMATCH_SUBMIT_BUTTON}
           </Button>
-        </SingleButton>
+        </Stack>
       }
     />
   );
@@ -104,41 +78,42 @@ export const SignedOrderModal = ({
   onSubmitAnyway,
 }: SignedOrderModalProps) => {
   const { open, stage, showId } = state;
+  const titleId = useId();
 
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal
+      dismissible
+      withOverlay
+      open={open}
+      aria-labelledby={titleId}
+      onClose={onClose}
+    >
       {stage === 'mismatch' && (
-        <MismatchContent key={showId} onSubmitAnyway={onSubmitAnyway} />
+        <MismatchContent
+          key={showId}
+          titleId={titleId}
+          onSubmitAnyway={onSubmitAnyway}
+        />
       )}
       {stage === 'unverified' && (
-        <TransactionModalContent
-          icon={<StageIconFail />}
-          title={ORDER_UNVERIFIED_TITLE}
-          description={ORDER_UNVERIFIED_TEXT}
+        <TxStatus
+          role="alert"
+          status="error"
+          title={<span id={titleId}>{ORDER_UNVERIFIED_TITLE}</span>}
+          message={<Body color="secondary">{ORDER_UNVERIFIED_TEXT}</Body>}
           footer={
-            <SingleButton>
-              <Button
-                fullwidth
-                size="sm"
-                onClick={onRetry}
-                data-testid="signedOrderRetry"
-              >
-                {ORDER_UNVERIFIED_RETRY_BUTTON}
-              </Button>
-            </SingleButton>
+            <Button fullWidth onClick={onRetry} data-testid="signedOrderRetry">
+              {ORDER_UNVERIFIED_RETRY_BUTTON}
+            </Button>
           }
         />
       )}
       {stage === 'verifying' && (
-        <TransactionModalContent
-          icon={<StageIconLoader showLedger={false} />}
-          title={ORDER_VERIFYING_TITLE}
-          description={ORDER_VERIFYING_TEXT}
-          footer={
-            <SingleButton>
-              <Button fullwidth size="sm" loading />
-            </SingleButton>
-          }
+        <TxStatus
+          role="status"
+          status="loading"
+          title={<span id={titleId}>{ORDER_VERIFYING_TITLE}</span>}
+          message={<Body color="secondary">{ORDER_VERIFYING_TEXT}</Body>}
         />
       )}
     </Modal>

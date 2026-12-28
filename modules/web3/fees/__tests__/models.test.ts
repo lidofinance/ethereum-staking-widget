@@ -1,57 +1,59 @@
 import { describe, it, expect, vi } from 'vitest';
+import { estimateL1Fee } from 'viem/op-stack';
+
+import { getContractAddress } from 'config/networks/contract-address';
+import { CHAINS } from 'config/chains';
+
+import { composeMaxTxCost, getFeeModel } from '../estimate';
+import { FEE_MODELS } from '../models';
+import {
+  OP_STACK_GAS_PRICE_ORACLE_ADDRESS,
+  getOpStackL1Fee,
+} from '../models/op-stack';
+
 import type { Address, Hex } from 'viem';
+import type { GasFeeModel } from '../model';
+import type { FeeClient } from '../types';
 
 vi.mock('viem/op-stack', () => ({ estimateL1Fee: vi.fn() }));
 vi.mock('config/networks/contract-address', () => ({
   getContractAddress: vi.fn(),
 }));
 
-import { estimateL1Fee } from 'viem/op-stack';
-import { getContractAddress } from 'config/networks/contract-address';
-import { CHAINS } from 'config/chains';
-import { composeMaxTxCost, getFeeModel } from '../estimate';
-import { GAS_FEE_MODEL } from '../model';
-import { FEE_MODELS } from '../models';
-import {
-  OP_STACK_GAS_PRICE_ORACLE_ADDRESS,
-  getOpStackL1Fee,
-} from '../models/op-stack';
-import type { FeeClient } from '../types';
-
 describe('FEE_MODELS', () => {
   it('defines every model under its own name', () => {
-    for (const model of Object.values(GAS_FEE_MODEL)) {
+    for (const model of Object.keys(FEE_MODELS) as GasFeeModel[]) {
       expect(FEE_MODELS[model].model).toBe(model);
       expect(FEE_MODELS[model].getMaxFee).toBeTypeOf('function');
     }
   });
 
   it('declares the tx-specific and send quotes where the chain needs them', () => {
-    const shape = (model: GAS_FEE_MODEL) => ({
+    const shape = (model: GasFeeModel) => ({
       txFees: !!FEE_MODELS[model].getTxFees,
       sendFees: !!FEE_MODELS[model].getSendFees,
     });
-    expect(shape(GAS_FEE_MODEL.Ethereum)).toEqual({
+    expect(shape('ethereum')).toEqual({
       txFees: false,
       sendFees: false,
     });
-    expect(shape(GAS_FEE_MODEL.Arbitrum)).toEqual({
+    expect(shape('arbitrum')).toEqual({
       txFees: false,
       sendFees: false,
     });
-    expect(shape(GAS_FEE_MODEL.OpStack)).toEqual({
+    expect(shape('op-stack')).toEqual({
       txFees: true,
       sendFees: false,
     });
-    expect(shape(GAS_FEE_MODEL.Linea)).toEqual({
+    expect(shape('linea')).toEqual({
       txFees: true,
       sendFees: true,
     });
   });
 
   it('resolves a chain to its model', () => {
-    expect(getFeeModel(CHAINS.Base)).toBe(FEE_MODELS[GAS_FEE_MODEL.OpStack]);
-    expect(getFeeModel(undefined)).toBe(FEE_MODELS[GAS_FEE_MODEL.Ethereum]);
+    expect(getFeeModel(CHAINS.Base)).toBe(FEE_MODELS['op-stack']);
+    expect(getFeeModel(undefined)).toBe(FEE_MODELS.ethereum);
   });
 });
 

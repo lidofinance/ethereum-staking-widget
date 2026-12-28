@@ -65,6 +65,7 @@ const setup = (oracle: OracleResult = ORACLE_OK, isTestnet = false) => {
     onSnapshotInvalidated,
     readNetworkCostAllowance,
     options: {
+      chainId: 1,
       isTestnet,
       verifyWithOracle,
       readNetworkCostAllowance,
@@ -119,6 +120,40 @@ describe('applyOracleResult', () => {
 // evaluateTrade
 // ---------------------------------------------------------------------------
 describe('evaluateTrade', () => {
+  it.each([
+    [
+      'sell token',
+      { sellToken: { address: STETH, symbol: 'stETH', chainId: 8453 } },
+    ],
+    [
+      'buy token',
+      { buyToken: { address: USDC, symbol: 'USDC', chainId: 42161 } },
+    ],
+  ])(
+    'blocks with 1011 when the %s is on another network',
+    async (_, overrides) => {
+      const { options, verifyWithOracle } = setup();
+
+      expect(await evaluateTrade(makePayload(overrides), options)).toEqual({
+        ok: false,
+        level: 'blocked',
+        messages: [TRADE_BUILD_ERROR(1011)],
+        oracleVerified: false,
+      });
+      expect(verifyWithOracle).not.toHaveBeenCalled();
+    },
+  );
+
+  it('passes tokens reported on the checked network', async () => {
+    const { options } = setup();
+    const payload = makePayload({
+      sellToken: { address: STETH, symbol: 'stETH', chainId: 1 },
+      buyToken: { address: USDC, symbol: 'USDC', chainId: 1 },
+    });
+
+    expect((await evaluateTrade(payload, options)).ok).toBe(true);
+  });
+
   it('passes safe trade and returns lowercased snapshot', async () => {
     const { options, verifyWithOracle, onSnapshotInvalidated } = setup();
     const payload = makePayload();

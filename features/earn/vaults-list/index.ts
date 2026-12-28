@@ -1,1 +1,1 @@
-export * from './vaults-list';
+export { EarnVaultsList } from './vaults-list';

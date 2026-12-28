@@ -1,30 +1,35 @@
-import { useFormState } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 
-import { TokenDvstethIcon } from 'assets/earn';
-import { TokenAmountInputHookForm } from 'shared/hook-form/controls/token-amount-input-hook-form';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { useDappStatus } from 'modules/web3';
+import { AmountCard } from 'shared/components/amount-card';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
 import { useDVVPosition } from '../hooks/use-dvv-position';
 
-export const DVVWithdrawInput = () => {
-  const { disabled } = useFormState();
-  const { data } = useDVVPosition();
+import type { PropsWithChildren } from 'react';
+import type { DVVWithdrawalFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const DVVWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<DVVWithdrawalFormValues>();
+  const { isWalletConnected } = useDappStatus();
+  const { sharesBalance } = useDVVPosition();
 
   return (
-    <TokenAmountInputHookForm
-      leftDecorator={
-        <TokenDvstethIcon width={24} height={24} viewBox={'0 0 28 28'} />
-      }
-      disabled={disabled}
-      fieldName="amount"
-      token={TOKEN_SYMBOLS.dvsteth}
-      data-testid="withdraw-input"
-      maxValue={data?.sharesBalance}
-      onMaxClick={() => {
-        trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.dvvWithdrawInputMaxClick);
-      }}
-    />
+    <AmountCard
+      control={control}
+      name="amount"
+      label="Withdraw amount"
+      symbol={TOKEN_SYMBOLS.dvsteth}
+      maxAmount={isWalletConnected ? sharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.dvvWithdrawInputMaxClick}
+      showUsd={false}
+      inputTestId="withdraw-input"
+      tokenSelector={<VaultTokenChip token={TOKEN_SYMBOLS.dvsteth} />}
+    >
+      {children}
+    </AmountCard>
   );
 };

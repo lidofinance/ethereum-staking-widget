@@ -1,0 +1,162 @@
+# Rendered at container start by entrypoint.mjs: substitutes
+# ${SELF_ORIGIN}, ${CSP_HEADER_NAME}, ${CSP_HEADER_VALUE} and writes the
+# result to /var/cache/nginx/conf.d/default.conf (the default
+# /etc/nginx/conf.d is read-only in the pod).
+
+# Pooled connections to the api Service: without an upstream block nginx
+# sends `Connection: close` and opens a fresh TCP connection per request.
+upstream staking_widget_api {
+  server staking-widget-api:8080;
+  keepalive 16;
+}
+
+# A hashed asset never changes, so a found one is cached for a year. A miss
+# must not be cached: during a rollout a pod of the old build answers 404
+# for a file the new build has.
+map $status $hashed_asset_cache_control {
+  ~^[23]  "public, max-age=31536000, immutable";
+  default "no-store";
+}
+
+# Request query appended after a legacy redirect's own query (routes.conf)
+map $args $legacy_redirect_args {
+  ""      "";
+  default "&$args";
+}
+
+server {
+  listen 8080 default_server;
+  server_name _;
+
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Relative Location headers: TLS terminates in front of this pod on 8080
+  absolute_redirect off;
+
+  # Build-generated legacy redirects + app-shell routes; first, so its regexes win
+  include /etc/nginx/routes.conf;
+
+  # Unhashed public/ files keep their URL across releases — short cache, same
+  # as pages. Must precede the immutable regex below (first regex match wins).
+  location ~ ^/(apple-touch-icon\.png|lido-preview\.png|bells\.mp3|honk\.mp3|favicon[^/]*)$ {
+    include /var/cache/nginx/security-headers.conf;
+    add_header cache-control "public, max-age=15, s-maxage=30, stale-if-error=604800, stale-while-revalidate=172800" always;
+    try_files $uri =404;
+  }
+
+  # Cache static assets aggressively (immutable in Vite output).
+  location ~* \.(js|css|woff2?|svg|png|jpg|jpeg|gif|webp|ico|mp3)$ {
+    # Scripts, styles and SVGs have a .gz from the build
+    # (scripts/compress-assets.mjs), so nginx does not compress each response.
+    gzip off;
+    gzip_static on;
+    include /var/cache/nginx/security-headers.conf;
+    add_header cache-control $hashed_asset_cache_control always;
+    try_files $uri =404;
+  }
+
+  # CORS-open resources: /manifest.json for Gnosis Safe apps; /token-lists/* for the CoW widget iframe
+  # (swap.cow.fi) to fetch token lists cross-origin as a fallback.
+  location ~ ^/(manifest\.json$|token-lists/) {
+    include /var/cache/nginx/security-headers.conf;
+    add_header access-control-allow-origin "*" always;
+    add_header access-control-allow-methods "GET, HEAD, OPTIONS" always;
+    add_header cross-origin-resource-policy "cross-origin" always;
+    add_header x-robots-tag "noindex" always;
+    add_header cache-control "public, max-age=180, stale-if-error=1200, stale-while-revalidate=60" always;
+    try_files $uri =404;
+  }
+
+  # Address blocklist for the SPA's last-resort validation fallback — served
+  # from THIS pod so the check survives an api-pod outage (same configmap
+  # the api mounts; alias, not the /runtime emptyDir, so configmap updates
+  # propagate live). In dev the same URL is written to public/runtime by
+  # scripts/write-window-env.mjs. Missing mount → 404 → the SPA fails open.
+  location = /runtime/validation.json {
+    include /var/cache/nginx/security-headers.conf;
+    add_header cache-control "public, max-age=60" always;
+    alias /usr/share/nginx/html/runtime-validation/validation.json;
+  }
+
+  # Proxy /api/* to the Fastify api Service inside the cluster.
+  # Cluster policy (Kyverno deny-duplicate-ingress-host) forbids two
+  # Ingress objects for the same hostname, so the api pod is fronted by
+  # this nginx instead of its own Ingress.
+  location /api/ {
+    proxy_pass http://staking_widget_api;
+    proxy_http_version 1.1;
+    # empty Connection header enables upstream keepalive reuse
+    proxy_set_header Connection "";
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 30s;
+    # above the longest upstream read of the api: a portfolio history, 45s
+    proxy_read_timeout 50s;
+    proxy_buffering off;
+    # No security-headers include here: the api sets its own (Fastify
+    # security-headers plugin) — duplicating them would double every header.
+  }
+
+  # Prerendered pages; unknown URLs get status 404 with the light /404.html page
+  # (error_page without `=` keeps the status), the app renders its not-found page
+  location / {
+    include /var/cache/nginx/security-headers.conf;
+    # `s-maxage` (NOT `s-max-age` — the PoC shipped that typo and shared
+    # caches ignored it). Values match legacy next.config.mjs CACHE_CONTROL_VALUE.
+    add_header cache-control "public, max-age=15, s-maxage=30, stale-if-error=604800, stale-while-revalidate=172800" always;
+    # Replace the build-time `__PUBLIC_ORIGIN__` placeholder in the
+    # prerendered head (og:*, twitter:*, canonical, JSON-LD), sitemap.xml,
+    # llms.txt and robots.txt with the per-env origin. Substituted at response time
+    # because /usr/share/nginx/html is mounted read-only. Source of the
+    # placeholder: shared/seo.ts.
+    sub_filter '__PUBLIC_ORIGIN__' '${SELF_ORIGIN}';
+    sub_filter_once off;
+    # Inline runtime env: the build ships the window-env data element as
+    # `<!--#include virtual="/window-env.json" -->` and SSI splices in the
+    # plain-JSON file written by entrypoint.mjs at boot; the config-manifest
+    # data element is spliced from /__ssi/config-manifest (configmap file) the same way
+    ssi on;
+    # text/html is sub_filter's built-in default (relisting it makes nginx
+    # warn about a duplicate MIME type). sitemap.xml is text/xml (some
+    # setups use application/xml — include both defensively); robots.txt
+    # and llms.txt are text/plain (both carry absolute URLs).
+    sub_filter_types text/xml application/xml text/plain;
+    try_files $uri $uri.html $uri/index.html =404;
+    error_page 404 /404.html;
+  }
+
+  # Runtime env JSON for the SSI include in location / — written by
+  # entrypoint.mjs at container start. `internal`: subrequests only, a
+  # direct client fetch 404s
+  location = /window-env.json {
+    internal;
+    alias /var/cache/nginx/window-env.json;
+  }
+
+  # Config manifest file (configmap mount) for the SSI include in every page.
+  # `internal`: subrequests only. A missing or unreadable file gives an empty
+  # body and the SPA uses the bundled copy.
+  location = /__ssi/config-manifest {
+    internal;
+    # spliced into a <script> element as-is; the chart validates the file
+    alias /etc/nginx/runtime-config/CONFIG_MANIFEST.json;
+    log_not_found off;
+    error_page 301 403 404 500 = @config_manifest_unavailable;
+  }
+
+  location @config_manifest_unavailable {
+    return 204;
+  }
+
+  # Health probe. No security-headers include on purpose: plaintext probe
+  # response, not indexed, not attacker-influenced.
+  location = /health {
+    access_log off;
+    default_type text/plain;
+    return 200 'ok';
+  }
+}

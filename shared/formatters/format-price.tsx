@@ -1,4 +1,4 @@
-import { Tooltip } from '@lidofinance/lido-ui';
+import { Tooltip } from '@lidofinance/lido-app-ui';
 import { DATA_UNAVAILABLE } from 'consts/text';
 
 import { config } from 'config';
@@ -33,8 +33,9 @@ export const FormatPrice: FC<FormatPriceComponentProps> = (props) => {
   if (amount && amount < smallNumberThreshold) {
     return (
       <Tooltip
-        placement="topRight"
-        title={
+        position="top-end"
+        tabIndex={0}
+        content={
           <span>
             {amount.toLocaleString(config.LOCALE, {
               style: 'currency',

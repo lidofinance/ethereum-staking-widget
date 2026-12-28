@@ -1,16 +1,16 @@
-import invariant from 'tiny-invariant';
 import { useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
 
-import { useDappStatus } from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
 import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
 import { useDebouncedValue } from 'shared/hooks/useDebouncedValue';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { useDVVAvailable } from '../../hooks/use-dvv-available';
 import { getDVVVaultContract } from '../../contracts';
 
 export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
-  const publicClient = usePublicClient();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
   const { isDappActive } = useDappStatus();
   const { isDVVAvailable } = useDVVAvailable();
 
@@ -20,27 +20,21 @@ export const useDVVPreviewWithdrawal = (amount?: bigint | null) => {
   const isDebounced = isEnabled && amount !== debouncedAmount;
 
   const query = useQuery({
-    queryKey: [
-      'dvv',
-      'preview-withdrawal',
-      {
+    ...publicQueryOptions({
+      queryKey: earnKeys.dvv.previewWithdraw({
         amount: isEnabled ? debouncedAmount?.toString() : null,
+      }),
+      queryFn: async () => {
+        const vault = getDVVVaultContract(publicClientMainnet);
+
+        if (!debouncedAmount) return { wsteth: 0n };
+
+        const wstethAmount = await vault.read.previewRedeem([debouncedAmount]);
+
+        return { wsteth: wstethAmount };
       },
-    ] as const,
+    }),
     enabled: isEnabled,
-    queryFn: async () => {
-      invariant(publicClient, 'Public client is not available');
-      const vault = getDVVVaultContract(publicClient);
-
-      if (!debouncedAmount)
-        return {
-          wsteth: 0n,
-        };
-
-      const wstethAmount = await vault.read.previewRedeem([debouncedAmount]);
-
-      return { wsteth: wstethAmount };
-    },
   });
 
   const usdQuery = useWstethUsd(query.data?.wsteth);

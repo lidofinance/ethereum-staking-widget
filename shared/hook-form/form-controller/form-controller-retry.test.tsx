@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FormProvider, useForm, type Resolver } from 'react-hook-form';
 
+import { FormStatusContext } from '../form-status';
 import { FormController } from './form-controller';
 import { FormControllerContext } from './form-controller-context';
 import { useFormControllerRetry } from './use-form-controller-retry-delegate';
@@ -41,6 +42,7 @@ const renderController = (
   resolver?: Resolver,
 ) => {
   let retry: ReturnType<typeof useFormControllerRetry> | undefined;
+  let disabledReason: string | undefined;
 
   const Probe = () => {
     const methods = useForm({
@@ -60,15 +62,27 @@ const renderController = (
     retry = useFormControllerRetry();
     return (
       <FormProvider {...methods}>
-        <FormControllerContext.Provider
-          value={{ onSubmit, retryEvent: retry.retryEvent }}
-        >
-          <FormController />
-        </FormControllerContext.Provider>
+        <FormStatusContext.Provider value={{ hasWallet: true, disabledReason }}>
+          <FormControllerContext.Provider
+            value={{ onSubmit, retryEvent: retry.retryEvent }}
+          >
+            <FormController />
+          </FormControllerContext.Provider>
+        </FormStatusContext.Provider>
       </FormProvider>
     );
   };
   renderToStaticMarkup(<Probe />);
+
+  const rerender = () => {
+    lifecycle.replayRefs = true;
+    lifecycle.cursor = 0;
+    try {
+      renderToStaticMarkup(<Probe />);
+    } finally {
+      lifecycle.replayRefs = false;
+    }
+  };
 
   return {
     onSubmit,
@@ -76,13 +90,11 @@ const renderController = (
     unmount: () => lifecycle.cleanups.forEach((cleanup) => cleanup()),
     disable: () => {
       disabled = true;
-      lifecycle.replayRefs = true;
-      lifecycle.cursor = 0;
-      try {
-        renderToStaticMarkup(<Probe />);
-      } finally {
-        lifecycle.replayRefs = false;
-      }
+      rerender();
+    },
+    block: () => {
+      disabledReason = 'Checking your region';
+      rerender();
     },
   };
 };
@@ -97,8 +109,8 @@ describe('FormController retry', () => {
     lifecycle.replayRefs = false;
   });
 
-  it.each(['unmount', 'disable'] as const)(
-    'does not submit if the form is %s while validation is pending',
+  it.each(['unmount', 'disable', 'block'] as const)(
+    'does not submit if %s runs while validation is pending',
     async (stop) => {
       let finish!: () => void;
       const resolver: Resolver = () =>
@@ -124,6 +136,22 @@ describe('FormController retry', () => {
     await flush();
 
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('declines a retry when the form becomes blocked after a failed attempt', async () => {
+    const onSubmit = vi.fn(async () => false);
+    const resolver = vi.fn<Resolver>(async () => ({ values: {}, errors: {} }));
+    const form = renderController(false, true, onSubmit, resolver);
+    const onRetry = form.retry.retryEvent.fire;
+
+    await expect(onRetry()).resolves.toBe(false);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    form.block();
+
+    await expect(onRetry()).resolves.toBe(false);
+    expect(resolver).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('accepts a retry and submits while the form is enabled', async () => {

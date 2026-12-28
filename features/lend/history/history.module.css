@@ -1,0 +1,99 @@
+/* breakpoints: tablet 900px (lido-app-ui md) */
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'heading controls'
+    'plot plot';
+  align-items: center;
+  padding: 32px;
+  border-radius: 20px;
+  background: var(--lido-app-ui-color-background-surface);
+  font-family: var(--lido-app-ui-font-family);
+  color: var(--lido-app-ui-color-text-default);
+}
+
+.heading {
+  grid-area: heading;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 16px;
+  line-height: 28px;
+  letter-spacing: -0.14px;
+  color: var(--lido-app-ui-color-text-secondary);
+}
+
+.value {
+  min-height: 36px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 36px;
+  letter-spacing: -0.14px;
+}
+
+.controls {
+  grid-area: controls;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.plot {
+  grid-area: plot;
+  height: 219px;
+  margin-top: 24px;
+}
+
+/* the tooltip stays inside the chart, so a hidden one does not widen the page */
+.chart {
+  height: 100%;
+  overflow: clip;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--lido-app-ui-color-text-secondary);
+}
+
+.tooltipTime {
+  opacity: 0.6;
+}
+
+.tooltipValue {
+  font-weight: 600;
+}
+
+/* the heading, the chart, then the switches across the card */
+@media (width < 900px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'heading'
+      'plot'
+      'controls';
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .plot {
+    margin-top: 0;
+  }
+
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -125,6 +125,7 @@ export const useTradeGuard = ({
 
       const reportedSellToken = lastTradeParamsRef.current?.sellToken?.address;
       const decision = await evaluateTrade(payload, {
+        chainId,
         isTestnet,
         verifyWithOracle,
         readNetworkCostAllowance,
@@ -151,7 +152,14 @@ export const useTradeGuard = ({
 
       return session.isActive();
     },
-    [isTestnet, verifyWithOracle, readNetworkCostAllowance, showModal, weth],
+    [
+      chainId,
+      isTestnet,
+      verifyWithOracle,
+      readNetworkCostAllowance,
+      showModal,
+      weth,
+    ],
   );
 
   // ---------------------------------------------------------------------------

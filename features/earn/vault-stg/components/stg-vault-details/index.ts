@@ -1,1 +1,1 @@
-export * from './stg-vault-details';
+export * from './use-stg-vault-details';

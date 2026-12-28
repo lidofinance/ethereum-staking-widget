@@ -2,27 +2,31 @@
 
 ## What is this?
 
-**Lido Ethereum Liquid Staking Widget** — a web interface for participating in Ethereum staking via the Lido protocol.
-Project based on Next.js 12. Deployed as a web application and/or on IPFS.
+**Lido Ethereum Liquid Staking Widget** — a web interface for the Lido protocol: staking, wrap, withdrawals, rewards, earn vaults, swap and portfolio.
+
+It is a Vite single-page app (React Router) with a small Fastify api. It is deployed as two containers (nginx web pod + api pod) and as a static bundle on IPFS.
 
 ## Quick orientation
 
-- Package manager: **yarn**
-- Node: v20+
+- Package manager: **yarn 4** (see `packageManager` in `package.json`)
+- Node: v20+ (CI builds on Node 24)
+- Web app: `yarn dev:web`, api: `yarn workspace api dev`, both: `yarn dev`
 
 ## Key directories
 
-- `pages/` — Next.js pages (routes)
-- `features/` — vertical feature modules (stake, withdrawals, earn, wsteth, rewards, referral, settings, ipfs)
-- `modules/web3/` — web3 providers and hooks (wagmi/reef-knot)
+- `app/` — SPA entry, router and route components
+- `features/` — product slices (staking, earn, swap, portfolio, settings, ipfs, qa-debug)
+- `modules/` — domain code shared by features (`web3`, `dexes`, `l2-staking`, `mellow-meta-vaults`)
 - `providers/` — React context providers
 - `shared/` — reusable components and hooks
-- `config/` — application configuration (ConfigProvider, feature flags, networks)
+- `config/` — application configuration (ConfigProvider, feature flags, networks, runtime env)
 - `consts/` — constants (chains, API endpoints, react-query strategies)
-- `networks/*.json` — contract addresses per network (mainnet, sepolia, holesky)
+- `networks/*.json` — contract addresses per network
 - `abi/` — smart contract ABIs
-- `utilsApi/` — server-side utilities for API routes
-- `REMOTE_CONFIG_MANIFEST.json` — REMOTE_CONFIG_MANIFEST deployment config (feature flags per chain, vault configs, CIDs)
+- `server/` — the Fastify api (workspace `api`): `/api/*` routes
+- `infra/nginx/` — web pod config and its entrypoint (CSP, runtime env)
+- `scripts/vite/` — Vite plugins (prerender helpers, runtime env, IPFS head)
+- `REMOTE_CONFIG_MANIFEST.json` — remote config (feature switches per chain, vault configs, CIDs)
 
 ## Detailed docs
 

@@ -1,162 +1,79 @@
-import { useState, type FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
+import { TextLink } from '@lidofinance/lido-app-ui';
 
 import { config } from 'config';
-import { EARN_PATH } from 'consts/urls';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { TOKENS } from 'consts/tokens';
-import { TokenGGIcon, VaultGGVIcon } from 'assets/earn';
-import { useDappStatus } from 'modules/web3';
-import { LinkInpageAnchor } from 'shared/components/link-inpage-anchor';
-import {
-  DisclaimerSection,
-  AprDisclaimer,
-  LegalDisclaimer,
-} from 'shared/components';
+import { FaqLink } from 'shared/faq';
+import { TransactionStageModalProvider } from 'shared/transaction-stage-modal';
 
-import { VaultHeader } from '../shared/vault-header';
-import { VaultDescription } from '../shared/vault-description';
-import { VaultSwitch } from '../shared/vault-switch';
-import { VaultStats } from '../shared/vault-stats';
-import { VaultPosition } from '../shared/vault-position';
-import { VaultLegal } from '../shared/vault-legal';
-import { ButtonBack } from '../shared/button-back';
-import {
-  VaultBlock,
-  VaultBlockFormSection,
-  VaultBlockHeaderSection,
-} from '../shared/vault-block';
-import {
-  EARN_VAULT_DEPOSIT_SLUG,
-  EARN_VAULT_WITHDRAW_SLUG,
-  GGV_DEPOSIT_PATH,
-  GGV_WITHDRAW_PATH,
-} from '../consts';
-
-import { GGVDepositForm } from './deposit';
-import { GGVWithdrawForm } from './withdraw';
+import { LegacyVaultPage, VaultSidePanel } from '../shared/vault-page';
+import { GGV_WITHDRAW_PATH } from '../consts';
+import { GGVWithdrawForm, GGVWithdrawRequests } from './withdraw';
 import { useGGVStats } from './hooks/use-ggv-stats';
-import { useGGVPosition } from './hooks/use-ggv-position';
-import {
-  GGV_VAULT_DESCRIPTION,
-  GGV_PARTNERS,
-  GGV_TOKEN_SYMBOL,
-} from './consts';
-import { GGVFaq } from './faq/ggv-faq';
-import { GGVVaultDetails } from './components/ggv-vault-details';
-import { UpgradeCardVaultPage } from '../shared/upgrade-card-vault-page/upgrade-card-vault-page';
-import { DrawerRight } from '../shared/drawer-right';
+import { useGGVAvailable } from './hooks/use-ggv-available';
+import { GGV_VAULT_DESCRIPTION } from './consts';
+import { GGVFaq, RISKS_FAQ_ID } from './faq/ggv-faq';
+import { GGVPosition } from './components/ggv-position';
+import { useGGVVaultDetails } from './components/ggv-vault-details';
 
-const routes = [
-  {
-    path: GGV_DEPOSIT_PATH,
-    name: 'Deposit',
-    matomoEvent: MATOMO_EARN_EVENTS_TYPES.ggvDepositTabClick,
-  },
-  {
-    path: GGV_WITHDRAW_PATH,
-    name: 'Withdraw',
-    matomoEvent: MATOMO_EARN_EVENTS_TYPES.ggvWithdrawTabClick,
-  },
-];
+import { VaultGgvIcon } from 'assets/earn';
 
-export const VaultPageGGV: FC<{
-  action: typeof EARN_VAULT_DEPOSIT_SLUG | typeof EARN_VAULT_WITHDRAW_SLUG;
-}> = ({ action }) => {
-  const isDeposit = action === EARN_VAULT_DEPOSIT_SLUG;
-  const isWithdraw = action === EARN_VAULT_WITHDRAW_SLUG;
+const Disclosure = () => (
+  <>
+    <p>
+      Lido GGV service relies on third-party infrastructure provided by Veda. By
+      proceeding, you are subject to Veda’s{' '}
+      <TextLink href="https://veda.tech/terms" size="inherit">
+        Terms of Service
+      </TextLink>{' '}
+      and{' '}
+      <TextLink href="https://veda.tech/privacy-policy" size="inherit">
+        Privacy Policy
+      </TextLink>{' '}
+      as well as{' '}
+      <TextLink href={`${config.rootOrigin}/terms-of-use`} size="inherit">
+        Lido’s Terms of Use
+      </TextLink>
+      .
+    </p>
+    <p>
+      Note, that the vault involves protocol, slashing and other risks. You can
+      find more details in the{' '}
+      <FaqLink pagePath={GGV_WITHDRAW_PATH} entry={RISKS_FAQ_ID}>
+        FAQ
+      </FaqLink>
+      .
+    </p>
+  </>
+);
 
-  const { isDappActive } = useDappStatus();
+// Deposits are closed. The page shows only the withdrawal.
+export const VaultPageGGV = () => {
   const { tvl, isLoading } = useGGVStats();
-  const {
-    data,
-    usdBalance,
-    isLoading: isLoadingPosition,
-    usdQuery: { isLoading: isLoadingUsd },
-  } = useGGVPosition();
-  const [isDrawerRightOpen, setIsDrawerRightOpen] = useState(false);
+  const { isVaultDeprecated } = useGGVAvailable();
+  const details = useGGVVaultDetails();
 
   return (
-    <>
-      <ButtonBack
-        url={EARN_PATH}
-        onClick={() => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.ggvBackToAllVaults);
-        }}
-      >
-        Back to all vaults
-      </ButtonBack>
-      <UpgradeCardVaultPage
-        setIsDrawerRightOpen={setIsDrawerRightOpen}
-        vaultToken={TOKENS.gg}
-      />
-      <VaultBlock>
-        <VaultBlockHeaderSection>
-          <VaultHeader
-            title={`Lido GGV`}
-            logo={<VaultGGVIcon />}
-            partners={GGV_PARTNERS}
-          />
-          <VaultStats compact tvl={tvl} isLoading={isLoading} />
-          <VaultDescription description={GGV_VAULT_DESCRIPTION} />
-        </VaultBlockHeaderSection>
-        {isDappActive && (
-          <VaultPosition
-            position={{
-              symbol: GGV_TOKEN_SYMBOL,
-              token: data?.ggvTokenAddress,
-              balance: data?.sharesBalance,
-              icon: <TokenGGIcon />,
-              isLoading: isLoadingPosition || isLoadingUsd,
-              usdAmount: usdBalance,
-            }}
-          />
-        )}
-        <VaultBlockFormSection>
-          <VaultSwitch routes={routes} checked={isWithdraw} fullwidth />
-          {isDeposit && <GGVDepositForm />}
-          {isWithdraw && <GGVWithdrawForm />}
-          <VaultLegal
-            legalDisclosure={
-              <span>
-                Lido GGV service relies on third-party infrastructure provided
-                by Veda. By proceeding, you are subject to Veda’s{' '}
-                <Link href="https://veda.tech/terms">Terms of Service</Link> and{' '}
-                <Link href="https://veda.tech/privacy-policy">
-                  Privacy Policy
-                </Link>{' '}
-                as well as{' '}
-                <Link href={`${config.rootOrigin}/terms-of-use`}>
-                  Lido’s Terms of Use
-                </Link>
-                .
-                <br />
-                <br />
-                Note, that the vault involves protocol, slashing and other
-                risks. You can find more details in the{' '}
-                <LinkInpageAnchor
-                  pagePath={isDeposit ? GGV_DEPOSIT_PATH : GGV_WITHDRAW_PATH}
-                  hash="#what-are-risks-outlined-in-the-vault"
-                >
-                  FAQ
-                </LinkInpageAnchor>{' '}
-                below.
-              </span>
-            }
-          />
-        </VaultBlockFormSection>
-      </VaultBlock>
-      <GGVVaultDetails />
-      <GGVFaq />
-      <DisclaimerSection>
-        <AprDisclaimer />
-        <LegalDisclaimer />
-      </DisclaimerSection>
-      <DrawerRight
-        onClose={() => setIsDrawerRightOpen(false)}
-        isOpen={isDrawerRightOpen}
-      />
-    </>
+    <LegacyVaultPage
+      title="Lido GGV"
+      description={GGV_VAULT_DESCRIPTION}
+      illustration={<VaultGgvIcon />}
+      tvl={{ value: tvl, isLoading }}
+      // EarnETH does not accept GG
+      isDeprecated={isVaultDeprecated}
+      details={details}
+      disclosure={<Disclosure />}
+      faqContent={<GGVFaq />}
+      backMatomoEvent={MATOMO_EARN_EVENTS_TYPES.ggvBackToAllVaults}
+      sidePanel={
+        <TransactionStageModalProvider>
+          <VaultSidePanel
+            title="Withdraw"
+            before={<GGVPosition requests={<GGVWithdrawRequests />} />}
+          >
+            <GGVWithdrawForm />
+          </VaultSidePanel>
+        </TransactionStageModalProvider>
+      }
+    />
   );
 };

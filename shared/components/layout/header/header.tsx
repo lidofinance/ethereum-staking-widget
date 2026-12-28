@@ -1,23 +1,64 @@
-import { FC } from 'react';
-import { LogoLido } from 'shared/components/logos/logos';
-import { WinterGarland, WinterLogoHat } from 'shared/components/winter-theme';
+import { useState } from 'react';
+import {
+  Header as LidoAppHeader,
+  Hidden,
+  IconBurger,
+  IconButton,
+  Logo,
+  Sidebar,
+} from '@lidofinance/lido-app-ui';
 
-import { MobileNavigation, Navigation } from './components/navigation';
-import { HeaderActions } from './components/header-actions';
+import { HOME_PATH } from 'consts/urls';
 
-import { HeaderStyled, LogoWrap } from './styles';
+import { HeaderActions } from './header-actions';
+import { MoreLinks } from './more-links';
+import { Navigation, NavigationItems } from './navigation/navigation';
 
-export const Header: FC = () => (
-  <>
-    <HeaderStyled size="full" forwardedAs="header">
-      <LogoWrap>
-        <LogoLido />
-        <WinterLogoHat />
-      </LogoWrap>
-      <Navigation />
-      <HeaderActions />
-    </HeaderStyled>
-    <WinterGarland />
-    <MobileNavigation />
-  </>
-);
+// the page shows through, blurred, as it scrolls under the sticky header
+const TRANSLUCENT_STYLE = {
+  background:
+    'color-mix(in srgb, var(--lido-app-ui-color-background-page) 70%, transparent)',
+  backdropFilter: 'blur(12px) saturate(180%)',
+  WebkitBackdropFilter: 'blur(12px) saturate(180%)',
+};
+
+export const Header = () => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  return (
+    <>
+      <LidoAppHeader
+        sticky
+        actions={<HeaderActions />}
+        style={TRANSLUCENT_STYLE}
+      >
+        <Hidden above="lg">
+          <IconButton
+            variant="ghost"
+            icon={<IconBurger />}
+            aria-label="Menu"
+            aria-expanded={isMenuOpen}
+            onClick={() => setIsMenuOpen(true)}
+          />
+        </Hidden>
+        <Logo href={HOME_PATH} />
+        {/* last: the only header child that shrinks */}
+        <Hidden below="lg">
+          <Navigation />
+        </Hidden>
+      </LidoAppHeader>
+      {/* the menu drawer at lg and below; above it the header carries the links */}
+      <Hidden above="lg" as="div">
+        <Sidebar
+          open={isMenuOpen}
+          onClose={() => setIsMenuOpen(false)}
+          logo={<Logo href={HOME_PATH} />}
+          footer={<MoreLinks small />}
+          labels={{ nav: 'Main' }}
+        >
+          <NavigationItems />
+        </Sidebar>
+      </Hidden>
+    </>
+  );
+};

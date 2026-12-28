@@ -24,6 +24,7 @@ const frameSource = (cowswapBaseUrl: string, ipfsMode: boolean) => {
     cowswapBaseUrl,
     developmentMode: false,
     ipfsMode,
+    themeScriptHash: "'sha256-theme='",
   }).directives as { frameSrc: string[] };
   return frameSrc[1];
 };

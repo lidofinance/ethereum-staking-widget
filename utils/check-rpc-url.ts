@@ -15,11 +15,8 @@ import { getContractAddress } from 'config/networks/contract-address';
 
 import { isUrl } from './is-url';
 
-export enum RPCErrorType {
-  URL_IS_NOT_VALID = 'URL_IS_NOT_VALID',
-  URL_IS_NOT_WORKING = 'URL_IS_NOT_WORKING',
-  NETWORK_DOES_NOT_MATCH = 'NETWORK_DOES_NOT_MATCH',
-}
+export type RPCErrorType =
+  'URL_IS_NOT_VALID' | 'URL_IS_NOT_WORKING' | 'NETWORK_DOES_NOT_MATCH';
 
 // For 'Get contract name'
 const functionName = 'name';
@@ -48,9 +45,9 @@ export const checkRpcUrl = async (
   rpcUrl: string,
   chainId: CHAINS,
   tokenAddress?: Address | string | null,
-) => {
-  if (!tokenAddress) return RPCErrorType.URL_IS_NOT_VALID;
-  if (!isUrl(rpcUrl)) return RPCErrorType.URL_IS_NOT_VALID;
+): Promise<true | RPCErrorType> => {
+  if (!tokenAddress) return 'URL_IS_NOT_VALID';
+  if (!isUrl(rpcUrl)) return 'URL_IS_NOT_VALID';
 
   try {
     const client = createPublicClient({
@@ -65,7 +62,7 @@ export const checkRpcUrl = async (
     // Check chain ID
     const networkChainId = await client.getChainId();
     if (networkChainId !== chainId) {
-      return RPCErrorType.NETWORK_DOES_NOT_MATCH;
+      return 'NETWORK_DOES_NOT_MATCH';
     }
 
     // Get contract name
@@ -90,6 +87,6 @@ export const checkRpcUrl = async (
     return true;
   } catch (err) {
     console.warn('err:', err);
-    return RPCErrorType.URL_IS_NOT_WORKING;
+    return 'URL_IS_NOT_WORKING';
   }
 };

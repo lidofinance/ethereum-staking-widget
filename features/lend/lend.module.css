@@ -1,0 +1,83 @@
+/* breakpoints: tablet 900px and mobile 600px (lido-app-ui md and sm) */
+
+/* the catalog header: closer to the markets from the tablet width up */
+.catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* the Lend pages are wider than the app's default content column */
+.page.page {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1064px;
+  margin: 0 auto;
+  padding: 8px 32px 0;
+}
+
+.catalogPage.catalogPage {
+  max-width: 1124px;
+  padding-top: 32px;
+}
+
+.sectionTitle.sectionTitle {
+  font: 500 28px/40px var(--lido-app-ui-font-family);
+  letter-spacing: -0.84px;
+  margin: 0;
+}
+
+/* the sections under the hero are narrower than the hero */
+/* keeps the place of what comes later, unseen and out of reach */
+.placeholder {
+  visibility: hidden;
+}
+
+/* a section that comes with its data fades in */
+.appear {
+  animation: lend-appear var(--lido-app-ui-duration-base)
+    var(--lido-app-ui-easing-out) both;
+}
+
+@keyframes lend-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear {
+    animation-duration: var(--lido-app-ui-duration-fast);
+  }
+}
+
+.sectionInset {
+  padding-inline: 16px;
+}
+
+@media (width < 900px) {
+  .page.page {
+    padding-inline: 20px;
+  }
+
+  .catalog {
+    gap: 32px;
+  }
+
+  .sectionInset {
+    padding-inline: 0;
+  }
+}
+
+@media (width < 600px) {
+  .page.page {
+    padding-inline: 12px;
+  }
+
+  .sectionTitle.sectionTitle {
+    font-weight: 400;
+    line-height: 38px;
+  }
+}

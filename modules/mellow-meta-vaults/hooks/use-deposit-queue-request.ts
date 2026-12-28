@@ -1,9 +1,9 @@
-import invariant from 'tiny-invariant';
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus } from 'modules/web3';
-import { AsyncDepositQueueContract } from '../types/contracts';
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
+
+import type { AsyncDepositQueueContract } from '../types/contracts';
 
 // Retrieves deposit queue information for a specific token:
 // - The latest deposit request for the connected address, including:
@@ -13,35 +13,35 @@ import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
 //   Note: The queue contract does not indicate whether the request has been pushed to the vault.
 // - Claimable amount of shares (available after the deposit is pushed to the vault).
 
+type UseDepositQueueRequestArgs<DepositToken extends string> = {
+  token: DepositToken;
+  depositQueue: AsyncDepositQueueContract; // for old requests
+};
+
 export const useDepositQueueRequest = <DepositToken extends string>({
   token,
   depositQueue,
-}: {
-  token: DepositToken;
-  depositQueue: AsyncDepositQueueContract; // for old requests
-}) => {
+}: UseDepositQueueRequestArgs<DepositToken>) => {
   const { address, isDappActive } = useDappStatus();
 
-  const isEnabled = isDappActive && !!address;
-
   const query = useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'deposit-request',
-      depositQueue.address,
-      token,
-      { address },
-    ] as const,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
-
-      const [depositRequest, claimableShares] = await Promise.all([
-        depositQueue.read.requestOf([address]),
-        depositQueue.read.claimableOf([address]),
-      ] as const);
-      return { depositRequest, claimableShares };
-    },
-    enabled: isEnabled,
+    queryKey: address
+      ? mellowMetaVaultsKeys.depositRequest({
+          depositQueue: depositQueue.address,
+          token,
+          account: address,
+        })
+      : mellowMetaVaultsKeys.depositRequest.all,
+    queryFn: address
+      ? async () => {
+          const [depositRequest, claimableShares] = await Promise.all([
+            depositQueue.read.requestOf([address]),
+            depositQueue.read.claimableOf([address]),
+          ] as const);
+          return { depositRequest, claimableShares };
+        }
+      : skipToken,
+    enabled: isDappActive,
   });
 
   const depositRequest =

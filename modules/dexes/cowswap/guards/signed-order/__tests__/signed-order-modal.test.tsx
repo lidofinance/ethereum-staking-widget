@@ -12,6 +12,7 @@ vi.mock('react', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react')>();
   return {
     ...actual,
+    useId: () => 'title-id',
     useState: () => [
       consent.isRiskAccepted,
       (next: boolean) => {
@@ -53,9 +54,9 @@ const renderStage = (
     AnyElement | undefined;
   if (!content) return null;
 
-  // the stage content is itself a component when it holds state
-  return typeof content.type === 'function'
-    ? (content.type as (props: unknown) => ReactNode)(content.props)
+  // only the mismatch content is a component of its own: it holds the consent
+  return state.stage === 'mismatch'
+    ? (content.type as unknown as (props: unknown) => ReactNode)(content.props)
     : content;
 };
 

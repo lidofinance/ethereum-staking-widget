@@ -1,7 +1,6 @@
-import { type Token, type TokenSymbol, TOKEN_SYMBOLS } from 'consts/tokens';
-import { asToken } from './as-token';
+import { type Token, TOKEN_SYMBOLS } from 'consts/tokens';
 
 export type { TokenSymbol } from 'consts/tokens';
 
-export const getTokenSymbol = (token: Token | TokenSymbol) =>
-  TOKEN_SYMBOLS[asToken(token)] ?? token;
+export const getTokenSymbol = (token: string) =>
+  TOKEN_SYMBOLS[token.toLowerCase() as Token] ?? token;

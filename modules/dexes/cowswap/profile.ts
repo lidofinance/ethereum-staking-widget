@@ -23,7 +23,8 @@ export type CowswapToken = {
 };
 
 export type CowswapTokenList = {
-  url: string;
+  // the published list; without it the self-hosted one is always used
+  url?: string;
   // path relative to window.location.origin
   fallback: string;
 };

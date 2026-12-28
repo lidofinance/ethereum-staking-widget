@@ -1,46 +1,24 @@
 import type { ParsedUrlQuery } from 'querystring';
 
+import { HOME_PATH } from 'consts/urls';
+
+import type { RouteConfig } from './disabled-path';
 import {
-  EARN_PATH,
-  HOME_PATH,
-  REWARDS_PATH,
-  SWAP_PATH,
-  WITHDRAWALS_PATH,
-  WRAP_PATH,
-} from 'consts/urls';
+  OPTIONAL_PRODUCTS,
+  PRODUCT_PATHS,
+  PRODUCTS,
+  type OptionalProduct,
+  type Product,
+} from './product-names';
 
-import { isDisabledPath } from './disabled-path';
-import type { ManifestConfig, ManifestConfigPage } from './types';
-
-// `lend` is a promo link for now, so `product=lend` is ignored; add it here when Lend moves into the dApp
-export const PRODUCTS = ['stake', 'earn', 'swap'] as const;
-export type Product = (typeof PRODUCTS)[number];
+export { PRODUCT_PATHS, PRODUCTS, type Product };
 
 const PRODUCT_PARAM = 'product';
 const PRODUCT_DISABLED = 'disabled';
-const LEND_PARAM = 'lend';
 
 // URL params that control products, kept on internal links
-export const PRODUCT_QUERY_KEYS = [
-  PRODUCT_PARAM,
-  ...PRODUCTS,
-  LEND_PARAM,
-] as const;
+export const PRODUCT_QUERY_KEYS = [PRODUCT_PARAM, ...PRODUCTS] as const;
 type ProductQueryKey = (typeof PRODUCT_QUERY_KEYS)[number];
-
-// entry page of a product
-export const PRODUCT_PATHS: Record<Product, string> = {
-  stake: HOME_PATH,
-  earn: EARN_PATH,
-  swap: SWAP_PATH,
-};
-
-// pages hidden together with a product
-const PRODUCT_PAGES: Record<Product, ManifestConfigPage[]> = {
-  stake: [HOME_PATH, WRAP_PATH, WITHDRAWALS_PATH, REWARDS_PATH],
-  earn: [EARN_PATH],
-  swap: [SWAP_PATH],
-};
 
 export type ProductUrlState = {
   enabled: boolean;
@@ -52,8 +30,6 @@ export type ProductsUrlState = {
   products: Record<Product, ProductUrlState>;
   // products in preference order: `product` params first, then the default order
   order: Product[];
-  // Lend promo link, hidden by `lend=disabled` or by a `product` allowlist
-  isLendLinkEnabled: boolean;
 };
 
 const isProduct = (value: string): value is Product =>
@@ -83,8 +59,7 @@ const getAllowlist = (
  * - Without `product`, `?swap=disabled` disables a product, `?earn=eth` enables it with a configuration.
  * - A configuration (`earn=eth`) applies only to an enabled product.
  * - Repeated params of one product: the first one wins.
- * - Products not mentioned stay enabled; if all are disabled, stake stays enabled.
- * - The Lend link follows the same rules: `?lend=disabled` or a `product` allowlist hides it.
+ * - Products not mentioned stay enabled; if all with pages are disabled, stake stays enabled.
  */
 export const parseProductsUrlState = (
   entries: readonly (readonly [string, string])[],
@@ -94,11 +69,9 @@ export const parseProductsUrlState = (
   const isAllowed = (product: Product) =>
     !hasAllowlist || allowlist.includes(product);
 
-  const products: Record<Product, ProductUrlState> = {
-    stake: { enabled: isAllowed('stake') },
-    earn: { enabled: isAllowed('earn') },
-    swap: { enabled: isAllowed('swap') },
-  };
+  const products = Object.fromEntries(
+    PRODUCTS.map((product) => [product, { enabled: isAllowed(product) }]),
+  ) as Record<Product, ProductUrlState>;
 
   const seen = new Set<Product>();
   for (const [key, value] of entries) {
@@ -127,10 +100,7 @@ export const parseProductsUrlState = (
     (product) => products[product].enabled,
   );
 
-  const lendValue = entries.find(([key]) => key === LEND_PARAM)?.[1];
-  const isLendLinkEnabled = !hasAllowlist && lendValue !== PRODUCT_DISABLED;
-
-  return { products, order, isLendLinkEnabled };
+  return { products, order };
 };
 
 export type ProductQuery = Record<string, string>;
@@ -172,69 +142,61 @@ export const withProductQuery = (
   return { ...rest, ...productQuery };
 };
 
-// redirect query: current query without dynamic route params (e.g. [vault]), with product params
-export const getRedirectQuery = (
-  pathname: string,
-  query: ParsedUrlQuery,
-  productQuery: ProductQuery,
-): ParsedUrlQuery => {
-  // Extract dynamic path segment names (e.g. [vault], [action]) to exclude them from query
-  const dynamicParams = new Set(
-    pathname.match(/\[(\w+)\]/g)?.map((p) => p.slice(1, -1)) ?? [],
-  );
-  return withProductQuery(
-    Object.fromEntries(
-      Object.entries(query).filter(([key]) => !dynamicParams.has(key)),
-    ),
-    productQuery,
-  );
-};
+// every product but stake can be off at runtime regardless of URL params,
+// e.g. by Ledger Live or in IPFS builds
+export type RuntimeDisabledProducts = Record<OptionalProduct, boolean>;
 
-// products disabled at runtime regardless of URL params, e.g. by Ledger Live
-export type RuntimeDisabledProducts = Record<'earn' | 'swap', boolean>;
+export type DisabledProducts = Record<Product, boolean>;
 
 /**
- * Pages to disable for products disabled by URL or at runtime.
- * Stake stays available when every other product is disabled, so the app is never empty.
+ * Products off by URL params, at runtime or remotely (`products`). Stake
+ * stays available when every other product with pages is off, so the app is
+ * never empty.
  */
-export const getProductPagesOverride = (
+export const getDisabledProducts = (
   { products }: ProductsUrlState,
-  pages: ManifestConfig['pages'],
+  config: RouteConfig,
   runtimeDisabled: RuntimeDisabledProducts,
-): ManifestConfig['pages'] => {
-  const isOptionalDisabled = (product: keyof RuntimeDisabledProducts) =>
-    !products[product].enabled ||
-    runtimeDisabled[product] ||
-    isDisabledPath(PRODUCT_PATHS[product], pages);
-
-  const isDisabled: Record<Product, boolean> = {
-    stake: !products.stake.enabled,
-    earn: isOptionalDisabled('earn'),
-    swap: isOptionalDisabled('swap'),
-  };
-  if (isDisabled.earn && isDisabled.swap) isDisabled.stake = false;
-
-  const override: ManifestConfig['pages'] = {};
-  for (const product of PRODUCTS) {
-    if (!isDisabled[product]) continue;
-    for (const page of PRODUCT_PAGES[product]) {
-      override[page] = {
-        showNew: pages[page]?.showNew ?? false,
-        sections: pages[page]?.sections ?? [],
-        shouldDisable: true,
-      };
-    }
+): DisabledProducts => {
+  const isDisabled = Object.fromEntries(
+    PRODUCTS.map((product) => [
+      product,
+      !products[product].enabled ||
+        (product !== 'stake' && runtimeDisabled[product]) ||
+        config.products[product].disabled,
+    ]),
+  ) as DisabledProducts;
+  if (OPTIONAL_PRODUCTS.every((product) => isDisabled[product])) {
+    isDisabled.stake = false;
   }
-  return override;
+  return isDisabled;
 };
+
+/** the config with every product's effective state in `products` */
+export const applyDisabledProducts = <T extends RouteConfig>(
+  config: T,
+  isDisabled: DisabledProducts,
+): T => ({
+  ...config,
+  products: Object.fromEntries(
+    PRODUCTS.map((product) => [
+      product,
+      { ...config.products[product], disabled: isDisabled[product] },
+    ]),
+  ) as T['products'],
+});
+
+/** whether a product is off in an effective config (overrides applied) */
+export const isProductDisabled = (
+  product: Product,
+  config: RouteConfig,
+): boolean => config.products[product].disabled;
 
 // first available product page, used instead of `/` when stake is disabled
 export const getHomePath = (
   { order }: ProductsUrlState,
-  pages: ManifestConfig['pages'],
+  config: RouteConfig,
 ): string => {
-  const product = order.find(
-    (item) => !isDisabledPath(PRODUCT_PATHS[item], pages),
-  );
-  return product ? PRODUCT_PATHS[product] : HOME_PATH;
+  const homeProduct = order.find((item) => !isProductDisabled(item, config));
+  return homeProduct ? PRODUCT_PATHS[homeProduct] : HOME_PATH;
 };

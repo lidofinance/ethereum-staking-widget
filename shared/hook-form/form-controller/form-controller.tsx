@@ -7,8 +7,10 @@ import {
 } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import { useFormControllerContext } from './form-controller-context';
 import { useWagmiConnectionChangedCallback } from 'shared/hooks/use-wagmi-connection-changed-callback';
+
+import { useFormStatus } from '../form-status';
+import { useFormControllerContext } from './form-controller-context';
 
 export const FormController: FC<React.ComponentProps<'form'>> = ({
   children,
@@ -26,9 +28,11 @@ export const FormController: FC<React.ComponentProps<'form'>> = ({
     retryEvent,
     resetFormOn = 'all',
   } = useFormControllerContext();
-  // Keep lifecycle and disabled state current while asynchronous validation runs.
-  const submissionState = useRef({ mounted: true, disabled });
-  submissionState.current.disabled = disabled;
+  const { disabledReason } = useFormStatus();
+  const isBlocked = disabled || !!disabledReason;
+  // The form can become blocked while validation runs.
+  const submissionState = useRef({ mounted: true, isBlocked });
+  submissionState.current.isBlocked = isBlocked;
 
   useEffect(() => {
     const state = submissionState.current;
@@ -48,7 +52,7 @@ export const FormController: FC<React.ComponentProps<'form'>> = ({
     async (event?: BaseSyntheticEvent): Promise<boolean> => {
       if (
         !submissionState.current.mounted ||
-        submissionState.current.disabled
+        submissionState.current.isBlocked
       ) {
         event?.preventDefault?.();
         return false;
@@ -56,10 +60,9 @@ export const FormController: FC<React.ComponentProps<'form'>> = ({
 
       return (
         (await handleSubmit(async (values) => {
-          // Validation may await network data; the form can disappear or be disabled.
           if (
             !submissionState.current.mounted ||
-            submissionState.current.disabled
+            submissionState.current.isBlocked
           )
             return false;
           const success = await onSubmit(values);

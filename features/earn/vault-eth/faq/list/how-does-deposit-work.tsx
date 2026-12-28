@@ -1,27 +1,31 @@
-import { FaqItem } from 'features/earn/shared/v2/faq';
 import { FC } from 'react';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const HowDoesDepositWork: FC<{ id?: string }> = ({ id }) => {
+import { FaqAnswerList, FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const HowDoesDepositWork: FC = () => {
   return (
-    <FaqItem summary="How does the deposit work?" id={id}>
+    <FaqItem title="How does the deposit work?" id={FAQ_IDS.depositWork}>
       <>
-        <p>
+        <Body>
           You can deposit ETH, WETH, stETH, or wstETH and, through the upgrade
           flow, also migrate strETH or DVstETH to receive earnETH share tokens
           from the EarnETH vault. Once you deposit, earnETH is issued directly
           to your wallet, with no pending state or separate claim step required.
-        </p>
-        <p>Note, that as part of the upgrade:</p>
-        <ul>
-          <li>
+        </Body>
+        <Body>Note, that as part of the upgrade:</Body>
+        <FaqAnswerList>
+          <Body as="li">
             strETH will be integrated into the EarnETH vault as the stRATEGY
             subvault
-          </li>
-          <li>
+          </Body>
+          <Body as="li">
             DVstETH will be directly upgraded, with holders receiving an
             equivalent amount in earnETH share tokens
-          </li>
-        </ul>
+          </Body>
+        </FaqAnswerList>
       </>
     </FaqItem>
   );

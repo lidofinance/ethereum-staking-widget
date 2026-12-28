@@ -20,6 +20,8 @@ vi.mock('modules/web3', () => ({
     address: undefined,
     chainId: mainnet.id,
     isTestnet: false,
+    supportedChainIds: [mainnet.id],
+    requestChangeChain: vi.fn(),
   }),
 }));
 vi.mock('styled-components', async (importOriginal) => ({
@@ -33,6 +35,7 @@ vi.mock('../hooks', () => ({
   }),
   useCspBlocked: () => undefined,
   useIsGhAvailable: () => true,
+  useRefetchBalances: () => vi.fn(),
   useLoadingStates: () => ({
     isLoading: false,
     isLoaded: true,
@@ -52,7 +55,7 @@ vi.mock('../guards/signed-order', () => ({
 }));
 vi.mock('../styles', () => ({
   DexWrapper: ({ children }: { children: React.ReactNode }) => children,
-  LoaderStyled: () => null,
+  LoaderCover: () => null,
 }));
 
 import { CowswapFrame } from '../cowswap-frame';
@@ -64,9 +67,7 @@ describe('CowswapFrame', () => {
       prioritizedTokens: [{ key: 'ldo' }],
     });
 
-    renderToStaticMarkup(
-      <CowswapFrame profile={profile} refetchBalances={vi.fn()} />,
-    );
+    renderToStaticMarkup(<CowswapFrame profile={profile} />);
 
     expect(profile.prioritizedTokens[mainnet.id]).toHaveLength(1);
     expect(state.params?.prioritizedTokens).toBe(profile.prioritizedTokens);

@@ -1,6 +1,3 @@
-// GGV consts import SVG icons, which do not load in the test environment
-vi.mock('assets/earn', () => ({ PartnerVedaIcon: () => null }));
-
 import { getGGVAssetsOut, getGGVMinimumAssetsOut } from '../utils';
 
 // Values from a mainnet fork run: the Teller paid exactly RATE wei of WETH

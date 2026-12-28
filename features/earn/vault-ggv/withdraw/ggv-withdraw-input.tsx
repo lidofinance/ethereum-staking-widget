@@ -1,33 +1,35 @@
-import { useFormState } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 
-import { TokenGGIcon } from 'assets/earn';
-import { TokenAmountInputHookForm } from 'shared/hook-form/controls/token-amount-input-hook-form';
-import { InputGroupHookForm } from 'shared/hook-form/controls/input-group-hook-form';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { useDappStatus } from 'modules/web3';
+import { AmountCard } from 'shared/components/amount-card';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
 import { useGGVPosition } from '../hooks/use-ggv-position';
+import { GGV_TOKEN_SYMBOL } from '../consts';
 
-export const GGVWithdrawInput = () => {
+import type { PropsWithChildren } from 'react';
+import type { GGVWithdrawalFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const GGVWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<GGVWithdrawalFormValues>();
+  const { isWalletConnected } = useDappStatus();
   const { data } = useGGVPosition();
-  const { disabled } = useFormState();
 
   return (
-    <InputGroupHookForm errorField="amount" bottomSpacing={0}>
-      <TokenAmountInputHookForm
-        leftDecorator={
-          <TokenGGIcon width={24} height={24} viewBox={'0 0 28 28'} />
-        }
-        disabled={disabled}
-        fieldName="amount"
-        token={'gg'}
-        data-testid="withdraw-input"
-        maxValue={data?.sharesBalance}
-        showErrorMessage={false}
-        onMaxClick={() => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.ggvWithdrawInputMaxClick);
-        }}
-      />
-    </InputGroupHookForm>
+    <AmountCard
+      control={control}
+      name="amount"
+      label="Withdraw amount"
+      symbol={GGV_TOKEN_SYMBOL}
+      maxAmount={isWalletConnected ? data?.sharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.ggvWithdrawInputMaxClick}
+      showUsd={false}
+      inputTestId="withdraw-input"
+      tokenSelector={<VaultTokenChip token={GGV_TOKEN_SYMBOL} />}
+    >
+      {children}
+    </AmountCard>
   );
 };

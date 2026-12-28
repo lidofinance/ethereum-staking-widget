@@ -1,65 +1,68 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion */
-import { type Address, getContract } from 'viem';
+import { type Address, getContract, type PublicClient } from 'viem';
 import { useQuery } from '@tanstack/react-query';
-import { STRATEGY_CONSTANT } from 'consts/react-query-strategies';
 import { LidoSDKWrap } from '@lidofinance/lido-ethereum-sdk/wrap';
 
-import { CONTRACT_NAMES } from 'config/networks/networks-map';
-import { getContractAddress } from 'config/networks/contract-address';
 import { AggregatorAbi } from 'abi/aggregator-abi';
+import { getContractAddress } from 'config/networks/contract-address';
+import { CONTRACT_NAMES } from 'config/networks/networks-map';
 import { CHAINS } from 'consts/chains';
+import { STRATEGY_CONSTANT, publicQueryOptions } from 'modules/query';
 import { useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
 
 import { getDVVVaultContract } from '../contracts';
 import { fetchDVVStatsAprBreakdown } from '../utils';
 
 const PRECISION = 4n;
 
+const publicDVVTvlQuery = (publicClientMainnet: PublicClient) => ({
+  queryKey: earnKeys.dvv.stats.tvl(),
+  strategy: STRATEGY_CONSTANT,
+  queryFn: async () => {
+    const vault = getDVVVaultContract(publicClientMainnet);
+
+    const wrap = new LidoSDKWrap({
+      chainId: publicClientMainnet.chain!.id,
+      logMode: 'none',
+      publicClient: publicClientMainnet,
+    });
+
+    const contract = getContract({
+      address: getContractAddress(
+        CHAINS.Mainnet,
+        CONTRACT_NAMES.aggregatorEthUsdPriceFeed,
+      ) as Address,
+      abi: AggregatorAbi,
+      client: {
+        public: publicClientMainnet,
+      },
+    });
+
+    const [latestAnswer, decimals, tvlWsteth] = await Promise.all([
+      contract.read.latestAnswer(),
+      contract.read.decimals(),
+      vault.read.totalAssets(),
+    ]);
+
+    const tvlSteth = await wrap.convertWstethToSteth(tvlWsteth);
+
+    // tvl in USD w/ 4points after decimals
+    const tvlUSD_4P =
+      (tvlSteth * latestAnswer) / 10n ** (BigInt(decimals) + 18n - PRECISION);
+
+    return {
+      tvlWETH: tvlSteth,
+      tvlUSD_4P: tvlUSD_4P,
+      tvlUSD: Number(tvlUSD_4P) / 10 ** Number(PRECISION),
+    };
+  },
+});
+
 const useDVVTvl = () => {
   const { publicClientMainnet } = useMainnetOnlyWagmi();
 
-  return useQuery({
-    queryKey: ['dvv', 'stats', 'tvl'],
-    ...STRATEGY_CONSTANT,
-    queryFn: async () => {
-      const vault = getDVVVaultContract(publicClientMainnet);
-
-      const wrap = new LidoSDKWrap({
-        chainId: publicClientMainnet.chain!.id,
-        logMode: 'none',
-        rpcProvider: publicClientMainnet,
-      });
-
-      const contract = getContract({
-        address: getContractAddress(
-          CHAINS.Mainnet,
-          CONTRACT_NAMES.aggregatorEthUsdPriceFeed,
-        ) as Address,
-        abi: AggregatorAbi,
-        client: {
-          public: publicClientMainnet,
-        },
-      });
-
-      const [latestAnswer, decimals, tvlWsteth] = await Promise.all([
-        contract.read.latestAnswer(),
-        contract.read.decimals(),
-        vault.read.totalAssets(),
-      ]);
-
-      const tvlSteth = await wrap.convertWstethToSteth(tvlWsteth);
-
-      // tvl in USD w/ 4points after decimals
-      const tvlUSD_4P =
-        (tvlSteth * latestAnswer) / 10n ** (BigInt(decimals) + 18n - PRECISION);
-
-      return {
-        tvlWETH: tvlSteth,
-        tvlUSD_4P: tvlUSD_4P,
-        tvlUSD: Number(tvlUSD_4P) / 10 ** Number(PRECISION),
-      };
-    },
-  });
+  return useQuery(publicQueryOptions(publicDVVTvlQuery(publicClientMainnet)));
 };
 
 export type MellowAPIResponse = {
@@ -115,15 +118,13 @@ export type MellowAPIResponse = {
   collector: string;
 }[];
 
-export const useDVVApr = () => {
-  return useQuery({
-    queryKey: ['dvv', 'stats', 'apr'],
-    ...STRATEGY_CONSTANT,
-    queryFn: async () => {
-      return fetchDVVStatsAprBreakdown();
-    },
-  });
+const publicDVVAprQuery = {
+  queryKey: earnKeys.dvv.stats.apr(),
+  queryFn: fetchDVVStatsAprBreakdown,
+  strategy: STRATEGY_CONSTANT,
 };
+
+export const useDVVApr = () => useQuery(publicQueryOptions(publicDVVAprQuery));
 
 export const useDVVStats = () => {
   const { data: tvl, isLoading: isTvlLoading } = useDVVTvl();

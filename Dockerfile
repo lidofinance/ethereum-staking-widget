@@ -58,15 +58,6 @@ RUN NODE_NO_BUILD_DYNAMICS=true yarn build \
 # Minimal DHI runtime image
 FROM ${DHI_NODE_IMAGE}:${NODE_VERSION}-alpine${ALPINE_VERSION}@${DHI_RUNTIME_DIGEST} AS base
 
-ARG BASE_PATH=""
-ARG SUPPORTED_CHAINS="1"
-ARG DEFAULT_CHAIN="1"
-
-ENV NEXT_TELEMETRY_DISABLED=1 \
-  BASE_PATH=$BASE_PATH \
-  SUPPORTED_CHAINS=$SUPPORTED_CHAINS \
-  DEFAULT_CHAIN=$DEFAULT_CHAIN
-
 WORKDIR /app
 
 # Production dependencies only — devDependencies never reach the final image.

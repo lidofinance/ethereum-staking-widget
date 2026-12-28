@@ -1,44 +1,21 @@
-import { Modal, Tooltip } from '@lidofinance/lido-ui';
+import { useId } from 'react';
 import styled from 'styled-components';
-
 import {
-  TransactionModalContent,
-  ModalFooterButton,
-  StageIconFail,
-} from 'shared/transaction-modal';
+  Body,
+  Button,
+  Modal,
+  Stack,
+  Tag,
+  Tooltip,
+  TxStatus,
+} from '@lidofinance/lido-app-ui';
 
 import type { TradeGuardLevel } from './types';
 
-const MessageList = styled.div`
-  text-align: center;
-  margin: 0 0 ${({ theme }) => theme.spaceMap.xl}px;
-  padding: 0 ${({ theme }) => theme.spaceMap.md}px;
-  font-size: 14px;
-  color: var(--lido-color-textSecondary);
-`;
-
+// a dotted underline: hover or focus shows the tip
 const HelpTipAnchor = styled.span`
-  display: block;
-  margin: 0 auto ${({ theme }) => theme.spaceMap.md}px;
-  width: fit-content;
-
-  font-size: 12px;
-  color: var(--lido-color-textSecondary);
   border-bottom: 1px dashed currentColor;
   cursor: help;
-`;
-
-const OracleBadge = styled.span`
-  display: block;
-  margin: 0 auto ${({ theme }) => theme.spaceMap.sm}px;
-  padding: ${({ theme }) => theme.spaceMap.xs}px 12px;
-  width: fit-content;
-  border-radius: 15px;
-
-  font-size: 12px;
-  color: var(--lido-color-textSecondary);
-  background-color: ${({ theme }) =>
-    theme.name === 'dark' ? 'var(--custom-background-dark)' : '#F5F5F7'};
 `;
 
 export type SigningHelpTip = {
@@ -73,35 +50,45 @@ const TITLE_TEXT: Record<string, string> = {
 
 export const TradeGuardModal = ({ state, onClose }: TradeGuardModalProps) => {
   const { open, level, messages, oracleVerified, title, helpTip } = state;
+  const titleId = useId();
 
   return (
-    <Modal open={open} onClose={() => onClose(false)}>
-      <TransactionModalContent
-        icon={<StageIconFail />}
-        title={title ?? TITLE_TEXT[level] ?? TITLE_TEXT.blocked}
-        description={
-          <>
-            {oracleVerified && (
-              <OracleBadge>Verified by Chainlink oracle</OracleBadge>
-            )}
-
-            <MessageList>
-              {messages.map((msg) => (
-                <p key={msg}>{msg}</p>
-              ))}
-            </MessageList>
-
+    <Modal
+      dismissible
+      withOverlay
+      open={open}
+      aria-labelledby={titleId}
+      onClose={() => onClose(false)}
+    >
+      <TxStatus
+        role="alert"
+        status="error"
+        title={
+          <span id={titleId}>
+            {title ?? TITLE_TEXT[level] ?? TITLE_TEXT.blocked}
+          </span>
+        }
+        message={
+          <Stack gap={12} align="center">
+            {oracleVerified && <Tag>Verified by Chainlink oracle</Tag>}
+            {messages.map((message) => (
+              <Body key={message} color="secondary">
+                {message}
+              </Body>
+            ))}
             {helpTip && (
-              <Tooltip placement="top" title={helpTip.text}>
-                <HelpTipAnchor>{helpTip.label}</HelpTipAnchor>
+              <Tooltip content={helpTip.text} position="top">
+                <Body as="span" color="secondary">
+                  <HelpTipAnchor tabIndex={0}>{helpTip.label}</HelpTipAnchor>
+                </Body>
               </Tooltip>
             )}
-          </>
+          </Stack>
         }
-        footerHint={
-          <ModalFooterButton onClick={() => onClose(false)}>
+        footer={
+          <Button fullWidth onClick={() => onClose(false)}>
             Close
-          </ModalFooterButton>
+          </Button>
         }
       />
     </Modal>

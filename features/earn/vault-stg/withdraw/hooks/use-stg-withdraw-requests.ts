@@ -1,41 +1,48 @@
-import { useQuery } from '@tanstack/react-query';
-import { usePublicClient } from 'wagmi';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
-import { useDappStatus } from 'modules/web3';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getSTGRedeemQueueContractWSTETH } from '../../contracts';
+
+import type { Address, PublicClient } from 'viem';
 import type { WithdrawRequestData } from '../types';
+
+/** the account's strETH withdrawal requests */
+const stgWithdrawRequestsQueryOptions = (
+  publicClientMainnet: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: address
+      ? earnKeys.stg.withdrawRequests({ account: address })
+      : earnKeys.stg.withdrawRequests.all,
+    queryFn: address
+      ? async () => {
+          const redeemQueueContract =
+            getSTGRedeemQueueContractWSTETH(publicClientMainnet);
+
+          // Fetch the first 100 requests (see limit). Pagination is not implemented.
+          return (await redeemQueueContract.read.requestsOf([
+            address, // account
+            0n, // offset
+            100n, // limit
+          ])) as WithdrawRequestData[];
+        }
+      : skipToken,
+  });
 
 export const useSTGWithdrawRequests = () => {
   const { address, isDappActive } = useDappStatus();
-  const publicClient = usePublicClient();
-
-  const isEnabled = isDappActive && !!address;
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
 
   return useQuery({
-    queryKey: ['stg', 'withdraw-requests-of', { address }] as const,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
-      invariant(publicClient, 'Public client is not available');
-
-      const redeemQueueContract = getSTGRedeemQueueContractWSTETH(publicClient);
-
-      // Fetch the first 100 requests (see limit). Pagination is not implemented.
-      const requests = (await redeemQueueContract.read.requestsOf([
-        address, // account
-        0n, // offset
-        100n, // limit
-      ])) as WithdrawRequestData[];
-
-      return requests;
-    },
+    ...stgWithdrawRequestsQueryOptions(publicClientMainnet, address),
     select: (data) => {
-      const claimableRequests =
-        data.filter((item) => item.isClaimable === true) || [];
-      const pendingRequests =
-        data.filter((item) => item.isClaimable === false) || [];
+      const claimableRequests = data.filter((item) => item.isClaimable);
+      const pendingRequests = data.filter((item) => !item.isClaimable);
       return { requests: data, claimableRequests, pendingRequests };
     },
-    enabled: isEnabled,
+    enabled: isDappActive,
   });
 };

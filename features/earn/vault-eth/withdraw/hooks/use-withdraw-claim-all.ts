@@ -2,28 +2,21 @@ import { useMemo } from 'react';
 import { WalletClient } from 'viem';
 import invariant from 'tiny-invariant';
 import { useLidoSDK, useMainnetOnlyWagmi } from 'modules/web3';
+import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
 import { useWithdrawClaimAll } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim-all';
-import { useTxModalStagesWithdrawClaim } from 'modules/mellow-meta-vaults/hooks/use-withdraw-claim-tx-modal';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
-import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
-import { useEthVaultWithdrawFormData } from './use-withdraw-form-data';
-import { useEthVaultWithdrawRequests } from './use-withdraw-requests';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+import { earnKeys } from 'features/earn/query-keys';
 
-export const useEthVaultWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
+import { getRedeemQueueWritableContractWSTETH } from '../../contracts';
+import { useEthVaultWithdrawRequests } from './use-withdraw-requests';
+
+export const useEthVaultWithdrawClaimAll = (onRetry?: () => void) => {
   const { core } = useLidoSDK();
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
-  const { refetchData } = useEthVaultWithdrawFormData();
   const { data } = useEthVaultWithdrawRequests();
-
-  const { txModalStages } = useTxModalStagesWithdrawClaim({
-    willReceiveToken: TOKEN_SYMBOLS.wsteth,
-    token: TOKEN_SYMBOLS.wsteth,
-    operationText: 'Claiming',
-  });
 
   const redeemQueue = useMemo(
     () =>
@@ -39,10 +32,9 @@ export const useEthVaultWithdrawClaimAll = (onRetry?: TxRetryHandler) => {
   return useWithdrawClaimAll({
     redeemQueue,
     token: TOKEN_SYMBOLS.wsteth,
-    txModalStages,
     claimableRequests,
     onRetry,
-    refetchTokenBalance: refetchData,
+    refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnEthWithdrawalClaimAll,
   });
 };

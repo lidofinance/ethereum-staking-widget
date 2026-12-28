@@ -1,61 +1,57 @@
-import { isDisabledPath } from '../disabled-path';
+import { isRouteDisabled } from '../disabled-path';
 
-const disabled = { shouldDisable: true, showNew: false, sections: [] };
-const enabled = { shouldDisable: false, showNew: false, sections: [] };
+type Off = {
+  stake?: boolean;
+  earn?: boolean;
+  swap?: boolean;
+  portfolio?: boolean;
+};
 
-// SW-ROUTE-ADMIT-02: `/` matches every path and must not mask disabled keys
-describe('isDisabledPath', () => {
-  it('disables a route when `/` is listed first', () => {
-    const pages = { '/': enabled, '/withdrawals': disabled };
-    expect(isDisabledPath('/withdrawals/request', pages)).toBe(true);
+const config = (off: Off) =>
+  ({
+    products: {
+      stake: { disabled: !!off.stake },
+      earn: { disabled: !!off.earn },
+      swap: { disabled: !!off.swap },
+      portfolio: { disabled: !!off.portfolio },
+    },
+  }) as unknown as Parameters<typeof isRouteDisabled>[1];
+
+describe('isRouteDisabled', () => {
+  it('reads stake for the index and every /stake page', () => {
+    const off = config({ stake: true });
+    expect(isRouteDisabled('/', off)).toBe(true);
+    expect(isRouteDisabled('/?ref=x', off)).toBe(true);
+    expect(isRouteDisabled('/stake/wrap', off)).toBe(true);
+    expect(isRouteDisabled('/stake', off)).toBe(true);
+    expect(isRouteDisabled('/earn', off)).toBe(false);
+    expect(isRouteDisabled('/stakers', off)).toBe(false);
   });
 
-  it('disables a route when `/` is listed last', () => {
-    const pages = { '/withdrawals': disabled, '/': enabled };
-    expect(isDisabledPath('/withdrawals/request', pages)).toBe(true);
+  it('reads earn, swap and portfolio for their routes and children', () => {
+    expect(isRouteDisabled('/earn/eth/deposit', config({ earn: true }))).toBe(
+      true,
+    );
+    expect(isRouteDisabled('/swap', config({ swap: true }))).toBe(true);
+    expect(isRouteDisabled('/portfolio/x', config({ portfolio: true }))).toBe(
+      true,
+    );
+    expect(isRouteDisabled('/swap', config({ portfolio: true }))).toBe(false);
   });
 
-  it('disables the exact page and its children', () => {
-    const pages = { '/': enabled, '/earn': disabled };
-    expect(isDisabledPath('/earn', pages)).toBe(true);
-    expect(isDisabledPath('/earn/', pages)).toBe(true);
-    expect(isDisabledPath('/earn/vault/deposit', pages)).toBe(true);
+  it('ignores the query, the hash and a trailing slash', () => {
+    const off = config({ earn: true });
+    expect(isRouteDisabled('/earn/?tab=deposit', off)).toBe(true);
+    expect(isRouteDisabled('/earn#section', off)).toBe(true);
+    expect(isRouteDisabled('/swap?next=/earn', off)).toBe(false);
+    expect(isRouteDisabled('/swap#/earn', off)).toBe(false);
   });
 
-  it('disables an IPFS hash path with a query string', () => {
-    const pages = { '/': enabled, '/earn': disabled };
-    expect(isDisabledPath('/earn/vault?tab=deposit', pages)).toBe(true);
-    expect(isDisabledPath('/earn/?tab=deposit', pages)).toBe(true);
-    expect(isDisabledPath('/earn#section', pages)).toBe(true);
+  it('does not match a route that merely starts with the root text', () => {
+    expect(isRouteDisabled('/earnings', config({ earn: true }))).toBe(false);
   });
 
-  it('ignores a disabled page key that only appears in the query', () => {
-    const pages = { '/': enabled, '/earn': disabled, '/wrap': enabled };
-    expect(isDisabledPath('/wrap?next=/earn', pages)).toBe(false);
-    expect(isDisabledPath('/wrap?ref=earn/vault', pages)).toBe(false);
-    expect(isDisabledPath('/?redirect=%2Fearn&x=/earn', pages)).toBe(false);
-    expect(isDisabledPath('/wrap#/earn', pages)).toBe(false);
-  });
-
-  it('does not match a route that merely starts with the key text', () => {
-    const pages = { '/': enabled, '/earn': disabled };
-    expect(isDisabledPath('/earnings', pages)).toBe(false);
-    expect(isDisabledPath('/wrap/earn', pages)).toBe(false);
-  });
-
-  it('allows enabled routes and unrelated disabled keys', () => {
-    const pages = { '/': enabled, '/rewards': disabled, '/wrap': enabled };
-    expect(isDisabledPath('/wrap/unwrap', pages)).toBe(false);
-    expect(isDisabledPath('/', pages)).toBe(false);
-  });
-
-  it('only matches `/` exactly even if it were disabled', () => {
-    const pages = { '/': disabled, '/wrap': enabled };
-    expect(isDisabledPath('/', pages)).toBe(true);
-    expect(isDisabledPath('/wrap', pages)).toBe(false);
-  });
-
-  it('allows everything when no pages are configured', () => {
-    expect(isDisabledPath('/withdrawals/request', {})).toBe(false);
+  it('keeps routes no feature owns on', () => {
+    expect(isRouteDisabled('/settings', config({ earn: true }))).toBe(false);
   });
 });

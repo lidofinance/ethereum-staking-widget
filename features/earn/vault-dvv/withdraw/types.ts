@@ -1,17 +1,12 @@
-export type DVVWithdrawalFormContext = {
-  isLoading: boolean;
-};
-
 export type DVVWithdrawalFormValues = {
   amount: bigint | null;
 };
 
-export type DVVWithdrawalFormAsyncValidationContext = {
-  balance: bigint;
-  isWithdrawalPaused: boolean;
+export type DVVWithdrawalFormValidatedValues = {
+  amount: bigint;
 };
 
-export type DVVWithdrawalFormValidationContext = {
-  isWalletActive: boolean;
-  asyncContext: Promise<DVVWithdrawalFormAsyncValidationContext>;
+/** what the amount checks read */
+export type DVVWithdrawalFormData = {
+  sharesBalance: bigint;
 };

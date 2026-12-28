@@ -1,7 +1,8 @@
 import { FC } from 'react';
 
+import { getChainIcon } from 'shared/chain-icon';
+
 import { Container, Badge, Content } from './styles';
-import { getAllocationChainIcon } from './chain-icon-library';
 
 type ProtocolIconProps = {
   mainIcon: React.ReactNode;
@@ -9,7 +10,7 @@ type ProtocolIconProps = {
 };
 
 export const ProtocolIcon: FC<ProtocolIconProps> = ({ mainIcon, badge }) => {
-  const BadgeIcon = getAllocationChainIcon(badge);
+  const BadgeIcon = getChainIcon(badge);
 
   if (!mainIcon || !BadgeIcon) return null;
 

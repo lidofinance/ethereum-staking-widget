@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import invariant from 'tiny-invariant';
 
 import { useDepositEthGasLimit } from 'modules/mellow-meta-vaults';
-import { useMainnetOnlyWagmi } from 'modules/web3/web3-provider/web3-provider';
+import { useMainnetOnlyWagmi } from 'modules/web3';
 import { getSyncDepositQueueContract } from '../../contracts';
 import { EthDepositToken } from '../../types';
 

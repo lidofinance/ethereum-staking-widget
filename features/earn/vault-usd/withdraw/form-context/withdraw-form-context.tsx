@@ -1,70 +1,94 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useForm, useWatch, FormProvider } from 'react-hook-form';
+import { useMemo, type PropsWithChildren } from 'react';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
 
-import {
-  FormControllerContext,
-  FormControllerContextValueType,
-} from 'shared/hook-form/form-controller';
-import { useFormControllerRetry } from 'shared/hook-form/form-controller/use-form-controller-retry-delegate';
-import { useDappStatus } from 'modules/web3/hooks/use-dapp-status';
 import { TOKEN_SYMBOLS } from 'consts/tokens';
+import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { FormStatusContext, useLatestResolver } from 'shared/hook-form';
+import {
+  FormControllerProvider,
+  useFormControllerRetry,
+  type FormControllerContextValueType,
+} from 'shared/hook-form/form-controller';
+import {
+  getWithdrawBlockedMessage,
+  useVaultFormStatus,
+} from 'features/earn/shared/vault-form-ui';
+import {
+  useRevalidateAmount,
+  type VaultFormValidationContext,
+} from 'features/earn/shared/vault-form-resolver';
+
+import { useUsdVaultAvailable } from '../../hooks/use-vault-available';
+import {
+  usdVaultPositionQueryOptions,
+  useUsdVaultPosition,
+} from '../../hooks/use-position';
+import { asUsdWithdrawToken } from '../../utils';
 import { useUsdVaultWithdraw } from '../hooks/use-withdraw';
 import { useUsdVaultPreviewWithdraw } from '../hooks/use-preview-withdraw';
-import { useUsdVaultWithdrawFormData } from '../hooks/use-withdraw-form-data';
-import { useUsdVaultAvailable } from '../../hooks/use-vault-available';
-import { USD_VAULT_TOKEN_SYMBOL } from '../../consts';
-import { asUsdWithdrawToken } from '../../utils';
-import { UsdVaultWithdrawFormValidationResolver } from './validation';
+import { usdVaultWithdrawFormResolver } from './validation';
+
 import type {
-  UsdVaultWithdrawFormDataContextValue,
+  UsdVaultWithdrawFormData,
   UsdVaultWithdrawFormValidatedValues,
+  UsdVaultWithdrawFormValues,
 } from './types';
 
-const USDWithdrawFormDataContext =
-  createContext<UsdVaultWithdrawFormDataContextValue | null>(null);
-USDWithdrawFormDataContext.displayName = 'USDWithdrawFormDataContext';
-
-export const useUsdVaultWithdrawForm = () => {
-  const context = useContext(USDWithdrawFormDataContext);
-  invariant(
-    context,
-    '[useUSDWithdrawForm] USDWithdrawFormDataContext is used outside provider',
-  );
-  return context;
-};
-
-export const UsdVaultWithdrawFormProvider: React.FC<{
-  children?: React.ReactNode;
-}> = ({ children }) => {
-  const { isDappActive, isWalletConnected } = useDappStatus();
-  const { isUsdVaultAvailable, isWithdrawEnabled } = useUsdVaultAvailable();
-
-  const {
-    validationContext,
-    asyncValidationContextValue,
-    refetchData,
-    isLoading,
-  } = useUsdVaultWithdrawFormData();
-
+export const UsdVaultWithdrawFormProvider = ({
+  children,
+}: PropsWithChildren) => {
+  const queryClient = useQueryClient();
+  const { address, isDappActive } = useDappStatus();
+  const { publicClientMainnet } = useMainnetOnlyWagmi();
+  const { earnusdSharesBalance } = useUsdVaultPosition();
+  const { isUsdVaultAvailable, isWithdrawEnabled, withdrawPauseReasonText } =
+    useUsdVaultAvailable();
+  const status = useVaultFormStatus({
+    isVaultAvailable: isUsdVaultAvailable,
+    blockedMessage: getWithdrawBlockedMessage({
+      isVaultAvailable: isUsdVaultAvailable,
+      isWithdrawEnabled,
+      withdrawPauseReasonText,
+    }),
+  });
   const { retryEvent } = useFormControllerRetry();
 
-  const formObject = useForm({
-    defaultValues: { amount: null, token: TOKEN_SYMBOLS.usdc },
-    disabled:
-      (isWalletConnected && !isDappActive) ||
-      (isUsdVaultAvailable && !isWithdrawEnabled),
-    criteriaMode: 'firstError',
-    mode: 'onChange',
-    context: validationContext,
-    resolver: UsdVaultWithdrawFormValidationResolver,
-  });
+  // Reads the cache the form shows. A fetch happens only when it is empty.
+  // A new balance starts a new check, see useRevalidateAmount.
+  const context = useMemo(
+    (): VaultFormValidationContext<UsdVaultWithdrawFormData> => ({
+      readData:
+        isDappActive && address
+          ? async () => {
+              const { earnusdSharesBalance } = await queryClient.query({
+                ...usdVaultPositionQueryOptions(publicClientMainnet, address),
+                staleTime: 'static',
+              });
+              return { sharesBalance: earnusdSharesBalance };
+            }
+          : null,
+    }),
+    [isDappActive, address, queryClient, publicClientMainnet],
+  );
 
-  // The selected payout token decides which redeem queue the withdrawal goes to.
-  const tokenSymbol = formObject.watch('token');
-  const amount = useWatch({ control: formObject.control, name: 'amount' });
-  // the quote the form displays for the selected token; the withdrawal is
-  // held to it
+  const form = useForm<
+    UsdVaultWithdrawFormValues,
+    VaultFormValidationContext<UsdVaultWithdrawFormData>,
+    UsdVaultWithdrawFormValidatedValues
+  >({
+    defaultValues: { amount: null, token: TOKEN_SYMBOLS.usdc },
+    mode: 'onChange',
+    context,
+    resolver: useLatestResolver(usdVaultWithdrawFormResolver),
+  });
+  useRevalidateAmount(form, String(earnusdSharesBalance));
+
+  // The payout token selects the redeem queue.
+  const tokenSymbol = useWatch({ control: form.control, name: 'token' });
+  const amount = useWatch({ control: form.control, name: 'amount' });
+  // The withdrawal is held to the quote the form shows for this token.
   const { quote, refetchQuote } = useUsdVaultPreviewWithdraw({
     shares: amount,
     token: asUsdWithdrawToken(tokenSymbol),
@@ -76,46 +100,34 @@ export const UsdVaultWithdrawFormProvider: React.FC<{
     refetchQuote,
   });
 
-  const formControllerValue = useMemo(
-    (): FormControllerContextValueType<any> => ({
-      onSubmit: async (values: UsdVaultWithdrawFormValidatedValues) => {
-        // Guards against submitting to a queue other than the selected token's.
+  const { reset } = form;
+  const controller = useMemo(
+    (): FormControllerContextValueType<
+      UsdVaultWithdrawFormValues,
+      UsdVaultWithdrawFormValidatedValues
+    > => ({
+      onSubmit: async (values) => {
+        // Do not send to the queue of a different token.
         invariant(
           values.token === tokenSymbol,
           '[UsdVaultWithdrawForm] withdraw token and redeem queue are out of sync',
         );
-        const result = await withdraw(values);
-        if (result) {
-          await refetchData();
-        }
-        return result;
+        return withdraw(values);
       },
-      // Keep the chosen payout token, reset only the amount.
-      onReset: (values: UsdVaultWithdrawFormValidatedValues) => {
-        formObject.reset({ amount: null, token: values.token });
-      },
+      // Keep the payout token. Reset only the amount.
+      onReset: (values) => reset({ amount: null, token: values.token }),
       retryEvent,
     }),
-    [retryEvent, withdraw, refetchData, formObject, tokenSymbol],
+    [withdraw, tokenSymbol, reset, retryEvent],
   );
 
-  const contextValue = useMemo<UsdVaultWithdrawFormDataContextValue>(() => {
-    const tokenBalance = asyncValidationContextValue?.[USD_VAULT_TOKEN_SYMBOL];
-    const maxAmount =
-      tokenBalance?.balance != undefined ? tokenBalance?.balance : undefined;
-    return {
-      maxAmount,
-      isLoading,
-    };
-  }, [asyncValidationContextValue, isLoading]);
-
   return (
-    <FormProvider {...formObject}>
-      <USDWithdrawFormDataContext.Provider value={contextValue}>
-        <FormControllerContext.Provider value={formControllerValue as any}>
+    <FormProvider {...form}>
+      <FormStatusContext.Provider value={status}>
+        <FormControllerProvider value={controller}>
           {children}
-        </FormControllerContext.Provider>
-      </USDWithdrawFormDataContext.Provider>
+        </FormControllerProvider>
+      </FormStatusContext.Provider>
     </FormProvider>
   );
 };

@@ -1,31 +1,35 @@
-import { useFormState } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 
-import { InputGroupHookForm } from 'shared/hook-form/controls/input-group-hook-form';
-import { TokenAmountInputHookForm } from 'shared/hook-form/controls/token-amount-input-hook-form';
-import { TokenStrethIcon } from 'assets/earn';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { useDappStatus } from 'modules/web3';
+import { AmountCard } from 'shared/components/amount-card';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
+import { VaultTokenChip } from 'features/earn/shared/vault-form-ui';
 
-import { useSTGWithdrawForm } from './form-context';
+import { STG_TOKEN_SYMBOL } from '../consts';
+import { useSTGPosition } from '../hooks/use-stg-position';
 
-export const STGWithdrawInput: React.FC = () => {
-  const { maxAmount } = useSTGWithdrawForm();
-  const { disabled } = useFormState();
+import type { PropsWithChildren } from 'react';
+import type { STGWithdrawFormValues } from './types';
+
+/** the shares to withdraw; `children` are the rows under the input */
+export const STGWithdrawInput = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<STGWithdrawFormValues>();
+  const { strethSharesBalance } = useSTGPosition();
+  const { isWalletConnected } = useDappStatus();
 
   return (
-    <InputGroupHookForm errorField="amount" bottomSpacing={0}>
-      <TokenAmountInputHookForm
-        leftDecorator={<TokenStrethIcon width={24} height={24} />}
-        disabled={disabled}
-        fieldName="amount"
-        token={'strETH'}
-        data-testid="withdraw-input"
-        maxValue={maxAmount}
-        showErrorMessage={false}
-        onMaxClick={() => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalMax);
-        }}
-      />
-    </InputGroupHookForm>
+    <AmountCard
+      control={control}
+      name="amount"
+      label="Withdraw amount"
+      symbol={STG_TOKEN_SYMBOL}
+      maxAmount={isWalletConnected ? strethSharesBalance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.strategyWithdrawalMax}
+      showUsd={false}
+      inputTestId="withdraw-input"
+      tokenSelector={<VaultTokenChip token={STG_TOKEN_SYMBOL} />}
+    >
+      {children}
+    </AmountCard>
   );
 };

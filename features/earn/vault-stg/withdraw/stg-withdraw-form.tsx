@@ -1,52 +1,25 @@
-import type { FC } from 'react';
+import { DataListRow } from '@lidofinance/lido-app-ui';
 
-import {
-  VaultTxInfo,
-  VaultTxInfoRow,
-} from 'features/earn/shared/vault-tx-info';
-import { VaultFormSection } from 'features/earn/shared/vault-form-section';
 import { VaultForm } from 'features/earn/shared/vault-form';
 
 import { STGWithdrawFormProvider } from './form-context';
 import { STGWithdrawInput } from './stg-withdraw-input';
-import { STGWithdrawAvailable } from './stg-withdraw-available';
 import { STGWithdrawWillReceive } from './stg-withdraw-will-receive';
 import { STGWithdrawSubmitButton } from './stg-withdraw-submit-button';
-import { STGWithdrawRequests } from './stg-withdraw-requests';
-import { STGWithdrawWarning } from './stg-withdraw-warning';
 
-const STGWithdrawFormContent: FC = () => {
-  return (
-    <VaultForm $gap={12} data-testid="withdraw-form">
-      <STGWithdrawWarning />
-      <VaultFormSection>
-        <STGWithdrawRequests />
-        <STGWithdrawAvailable />
-        <STGWithdrawInput />
-      </VaultFormSection>
-      <VaultTxInfo>
+export const STGWithdrawForm = () => (
+  <STGWithdrawFormProvider>
+    <VaultForm $gap={20} data-testid="withdraw-form">
+      <STGWithdrawInput>
         <STGWithdrawWillReceive />
-        <VaultTxInfoRow
-          title="Waiting time"
-          help={
-            <>
-              Withdrawals take up to 72 hours to process. Once ready, your funds
-              can be claimed in the Lido UI
-            </>
-          }
-        >
-          {'up to 72 hours'}
-        </VaultTxInfoRow>
-      </VaultTxInfo>
+        <DataListRow
+          label="Waiting time"
+          info="Withdrawals take up to 72 hours to process. Once ready, your funds can be claimed in the Lido UI"
+          dataTestId={{ root: 'waiting-time' }}
+          value="up to 72 hours"
+        />
+      </STGWithdrawInput>
       <STGWithdrawSubmitButton />
     </VaultForm>
-  );
-};
-
-export const STGWithdrawForm: FC = () => {
-  return (
-    <STGWithdrawFormProvider>
-      <STGWithdrawFormContent />
-    </STGWithdrawFormProvider>
-  );
-};
+  </STGWithdrawFormProvider>
+);

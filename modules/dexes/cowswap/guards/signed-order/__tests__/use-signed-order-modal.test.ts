@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 

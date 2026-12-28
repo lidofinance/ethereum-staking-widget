@@ -4,7 +4,7 @@ import { ETH_DEPOSIT_PATH, ETH_WITHDRAW_PATH } from '../consts';
 
 export const ETH_VAULT_TITLE = 'EarnETH';
 export const ETH_VAULT_DESCRIPTION =
-  'EarnETH is an ETH growth vault allocating ETH and stETH across leading blue-chip DeFi protocols meant to optimize for capital efficiency';
+  'ETH growth vault allocating ETH and stETH across leading, blue-chip DeFi protocols meant to optimise for capital efficiency';
 
 export const ETH_VAULT_TOKEN_SYMBOL = TOKEN_SYMBOLS.earneth;
 
@@ -39,8 +39,6 @@ export const ETH_VAULT_DEPOSIT_TOKENS = [
   ...ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE,
   ...ETH_VAULT_DEPOSIT_TOKENS_LEGACY,
 ] as const;
-
-export const ETH_VAULT_QUERY_SCOPE = 'earn-vault-eth';
 
 export const ETH_VAULT_STATS_ORIGIN = 'https://api.mellow.finance';
 

@@ -1,0 +1,24 @@
+import { parseEther } from 'viem';
+
+// stETH holdings (wstETH counted as stETH) from which the offer shows, and
+// from which it offers a call
+export const AMOUNT_BANNER_THRESHOLD_1 = parseEther('150');
+export const AMOUNT_BANNER_THRESHOLD_2 = parseEther('500');
+
+export const AMOUNT_BANNER_LINKS = {
+  GET_IN_TOUCH: 'https://share-eu1.hsforms.com/1B8pLtartQYWwLXLw8K8oOw2dywmt',
+  CONTACT_ME: 'https://share-eu1.hsforms.com/1H4FscQB8T5i_8t0rNYUkDg2dywmt',
+  BOOK_A_CALL: 'https://meetings-eu1.hubspot.com/dominic-m/discovery',
+} as const;
+
+export const AMOUNT_BANNER_AB_STORAGE_KEY = 'lido-amount-banner-ab-variant';
+export const AMOUNT_BANNER_DISMISSED_STORAGE_KEY =
+  'lido-amount-banner-dismissed';
+
+export const AMOUNT_BANNER_BODY_TEXT =
+  'Connect with Lido contributors for opportunities across Lido Earn, V3, and institutional staking.';
+
+export const AMOUNT_BANNER_HEADINGS = {
+  A: 'Dedicated support for large stakers',
+  B: 'Looking to do more with your stETH?',
+} as const;

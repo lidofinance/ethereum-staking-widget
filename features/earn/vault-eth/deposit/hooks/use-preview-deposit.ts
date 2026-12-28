@@ -1,14 +1,16 @@
-import invariant from 'tiny-invariant';
 import { useMemo } from 'react';
-import { usePreviewDeposit } from 'modules/mellow-meta-vaults';
-import { useMainnetOnlyWagmi } from 'modules/web3';
-import { useWstethBySteth } from 'modules/web3/hooks/use-wstETH-by-stETH';
+import invariant from 'tiny-invariant';
+
 import { TOKENS } from 'consts/tokens';
+import { usePreviewDeposit } from 'modules/mellow-meta-vaults';
+import { useMainnetOnlyWagmi, useWstethBySteth } from 'modules/web3';
+
 import {
   getCollectorContract,
   getSyncDepositQueueContract,
 } from '../../contracts';
-import { EthDepositToken } from '../../types';
+
+import type { EthDepositToken } from '../../types';
 
 type UseEthVaultPreviewDepositArgs = {
   amount?: bigint | null;

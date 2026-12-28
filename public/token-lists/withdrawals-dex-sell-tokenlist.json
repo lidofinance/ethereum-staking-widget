@@ -1,9 +1,9 @@
 {
   "name": "Lido withdrawals sell",
-  "timestamp": "2026-03-20T18:00:00.000Z",
+  "timestamp": "2026-11-28T00:00:00.000Z",
   "version": {
     "major": 1,
-    "minor": 0,
+    "minor": 1,
     "patch": 0
   },
   "keywords": [],
@@ -23,6 +23,22 @@
       "decimals": 18,
       "chainId": 1,
       "logoURI": "https://files.cow.fi/token-lists/images/1/0xae7ab96520de3a18e5e111b5eaab095312d7fe84/logo.png"
+    },
+    {
+      "symbol": "wstETH",
+      "name": "Wrapped liquid staked Ether 2.0",
+      "address": "0xc1cba3fcea344f92d9239c08c0568f6f2f0ee452",
+      "decimals": 18,
+      "chainId": 8453,
+      "logoURI": "https://files.cow.fi/token-lists/images/1/0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0/logo.png"
+    },
+    {
+      "symbol": "wstETH",
+      "name": "Wrapped liquid staked Ether 2.0",
+      "address": "0x5979d7b546e38e414f7e9822514be443a4800529",
+      "decimals": 18,
+      "chainId": 42161,
+      "logoURI": "https://files.cow.fi/token-lists/images/42161/0x5979d7b546e38e414f7e9822514be443a4800529/logo.png"
     }
   ]
 }

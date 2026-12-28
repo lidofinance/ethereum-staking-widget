@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { useMaxGasPrice } from 'modules/web3';
+import { composeMaxTxCost, useMaxGasPrice } from 'modules/web3';
+import { getMaxAmount } from 'shared/validation';
 
 type UseTokenMaxAmountArgs = {
   balance?: bigint; // user balance
@@ -11,7 +11,7 @@ type UseTokenMaxAmountArgs = {
   isLoading?: boolean;
 };
 
-// returns max amount that can be used for Max Button
+// max amount for the Max button; undefined until the data it needs is in
 export const useTokenMaxAmount = ({
   limit,
   balance,
@@ -23,42 +23,12 @@ export const useTokenMaxAmount = ({
 }: UseTokenMaxAmountArgs): bigint | undefined => {
   const { maxGasPrice } = useMaxGasPrice();
 
-  const maxAmount = useMemo(() => {
-    if (!balance || isLoading) return undefined;
+  if (!balance || isLoading) return undefined;
 
-    let maxAmount: bigint | undefined = balance;
+  const cost =
+    gasCost ??
+    composeMaxTxCost({ gasLimit, maxGasPrice, isTxFeesNeeded: false });
+  if (isPadded && cost === undefined) return undefined;
 
-    if (isPadded) {
-      if (padding) {
-        maxAmount = maxAmount - padding;
-      }
-      const cost =
-        gasCost ??
-        (gasLimit !== undefined && maxGasPrice !== undefined
-          ? gasLimit * maxGasPrice
-          : undefined);
-      // we return undefined if we should pad but don't have data
-      if (cost !== undefined) {
-        maxAmount = maxAmount - cost;
-        if (maxAmount < 0n) maxAmount = 0n;
-      } else maxAmount = undefined;
-    }
-
-    if (limit && maxAmount && maxAmount > limit) {
-      maxAmount = limit;
-    }
-
-    return maxAmount;
-  }, [
-    balance,
-    gasLimit,
-    gasCost,
-    padding,
-    isLoading,
-    isPadded,
-    limit,
-    maxGasPrice,
-  ]);
-
-  return maxAmount;
+  return getMaxAmount({ balance, limit, isPadded, gasCost: cost, padding });
 };

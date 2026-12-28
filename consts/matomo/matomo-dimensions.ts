@@ -11,7 +11,9 @@ export const MATOMO_DIMENSIONS = {
 // "mainnet-1", "base-8453", "unknown-1337", "disconnected-0"
 export const getMatomoChainSlug = (chainId: number) => {
   if (chainId === DISCONNECTED_CHAIN_ID) return `disconnected-${chainId}`;
-  const chainName: string | undefined = CHAINS[chainId];
+  const chainName = Object.entries(CHAINS).find(
+    ([, id]) => id === chainId,
+  )?.[0];
   return `${chainName ?? 'unknown'}-${chainId}`.toLowerCase();
 };
 

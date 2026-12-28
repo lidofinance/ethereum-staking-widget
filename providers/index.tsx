@@ -1,51 +1,47 @@
 import { FC, PropsWithChildren } from 'react';
-import { CookieThemeProvider } from '@lidofinance/lido-ui';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { CookieThemeProvider } from '@lidofinance/lido-app-ui';
 
 import { GlobalStyle } from 'styles';
 import { ConfigProvider } from 'config';
 
+import { QueryProvider } from 'modules/query';
 import { Web3Provider } from 'modules/web3';
-import { AddressValidationFile } from 'utils/address-validation';
 
 import { AppFlagProvider } from './app-flag';
 import { IPFSInfoBoxStatusesProvider } from './ipfs-info-box-statuses';
 import { InpageNavigationProvider } from './inpage-navigation';
-import { ModalProvider } from './modal-provider';
 import { ExternalForbiddenRouteProvider } from './external-forbidden-route';
 import { AddressValidationProvider } from './address-validation-provider';
-import { queryClient } from './query-client';
+import { LidoAppUiProvider } from './lido-app-ui-provider';
 
 type ProvidersProps = {
   prefetchedManifest?: unknown;
-  validationFile?: AddressValidationFile;
 };
 
 export const Providers: FC<PropsWithChildren<ProvidersProps>> = ({
   children,
   prefetchedManifest,
-  validationFile,
 }) => (
-  <QueryClientProvider client={queryClient}>
+  <QueryProvider>
     <AppFlagProvider>
       <ConfigProvider prefetchedManifest={prefetchedManifest}>
         <CookieThemeProvider>
           <GlobalStyle />
-          <Web3Provider>
-            <IPFSInfoBoxStatusesProvider>
-              <InpageNavigationProvider>
-                <ModalProvider>
+          <LidoAppUiProvider>
+            <Web3Provider>
+              <IPFSInfoBoxStatusesProvider>
+                <InpageNavigationProvider>
                   <ExternalForbiddenRouteProvider>
-                    <AddressValidationProvider validationFile={validationFile}>
+                    <AddressValidationProvider>
                       {children}
                     </AddressValidationProvider>
                   </ExternalForbiddenRouteProvider>
-                </ModalProvider>
-              </InpageNavigationProvider>
-            </IPFSInfoBoxStatusesProvider>
-          </Web3Provider>
+                </InpageNavigationProvider>
+              </IPFSInfoBoxStatusesProvider>
+            </Web3Provider>
+          </LidoAppUiProvider>
         </CookieThemeProvider>
       </ConfigProvider>
     </AppFlagProvider>
-  </QueryClientProvider>
+  </QueryProvider>
 );

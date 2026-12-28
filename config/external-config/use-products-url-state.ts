@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { useRouter } from 'next/router';
-import type { ParsedUrlQuery } from 'querystring';
+import { useSearchParams } from 'react-router';
 
 import {
   isProductQueryKey,
@@ -16,29 +15,21 @@ type QueryEntries = [string, string][];
 let cachedEntries: QueryEntries | undefined;
 
 // product params in URL order; repeated params keep their values
-const getProductEntries = (query: ParsedUrlQuery) =>
-  Object.entries(query).flatMap(([key, value]): QueryEntries => {
-    if (!isProductQueryKey(key)) return [];
-    const values = Array.isArray(value) ? value : [value];
-    return values
-      .filter((item): item is string => typeof item === 'string')
-      .map((item) => [key, item]);
-  });
+const getProductEntries = (searchParams: URLSearchParams): QueryEntries =>
+  [...searchParams.entries()].filter(([key]) => isProductQueryKey(key));
 
 // URL product params, or the cached ones when the URL has none
 const useProductEntries = (): QueryEntries => {
-  const { query, isReady } = useRouter();
+  const [searchParams] = useSearchParams();
 
   return useMemo(() => {
-    if (!isReady) return [];
-
-    const entries = getProductEntries(query);
+    const entries = getProductEntries(searchParams);
     if (entries.length > 0 && typeof window !== 'undefined') {
       cachedEntries = entries;
     }
 
     return entries.length > 0 ? entries : (cachedEntries ?? []);
-  }, [query, isReady]);
+  }, [searchParams]);
 };
 
 /**

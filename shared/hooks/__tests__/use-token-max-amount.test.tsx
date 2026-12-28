@@ -1,10 +1,11 @@
-import { renderHook } from 'features/stake/shared/__tests__/stake-test-utils';
+import { renderHook } from 'shared/test-utils/tx-test-utils';
 
 const state = vi.hoisted(() => ({
   maxGasPrice: undefined as bigint | undefined,
 }));
 
-vi.mock('modules/web3', () => ({
+vi.mock('modules/web3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('modules/web3')>()),
   useMaxGasPrice: () => ({ maxGasPrice: state.maxGasPrice }),
 }));
 

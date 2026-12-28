@@ -1,5 +1,8 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatIsLidoGGV,
   WhatAreTheRisksOutlinedInTheVault,
@@ -11,22 +14,16 @@ import {
   HowLongShouldIStay,
   HowDoesWithdrawalWork,
   HowLongToWithdraw,
-  WhyOnlyWstethOnWithdrawal,
-  CanITransformWstethToEth,
   IsThereAFeeForWithdrawal,
-  PendingRequestRewards,
-  HowManyWithdrawalRequests,
-  CanICancelWithdrawalRequest,
-  HowDoIClaimRewards,
   WhoIsCurator,
 } from './list';
-import { useGGVBulkWithdrawEnabled } from '../hooks/use-ggv-bulk-withdraw-enabled';
 
 export const GGVFaq: FC = () => {
-  const isBulkWithdraw = useGGVBulkWithdrawEnabled();
-
   return (
-    <Section title="FAQ" data-snow-items="block" data-testid="vault-faq">
+    <FaqList
+      defaultOpenId="what-is-lido-ggv"
+      dataTestId={EARN_FAQ_TEST_IDS.list}
+    >
       <WhatIsLidoGGV />
       <DepositFee />
       <WhatAreTheRisksOutlinedInTheVault />
@@ -36,16 +33,11 @@ export const GGVFaq: FC = () => {
       <WhatCanIDoWithGGToken />
       <WhyDidINotSeeAnyRewards />
       <HowLongShouldIStay />
-      <HowDoesWithdrawalWork isBulkWithdraw={isBulkWithdraw} />
-      <HowLongToWithdraw isBulkWithdraw={isBulkWithdraw} />
-      {/* Bulk withdraw pays out WETH at once and makes no new requests */}
-      {!isBulkWithdraw && <WhyOnlyWstethOnWithdrawal />}
-      {!isBulkWithdraw && <CanITransformWstethToEth />}
+      <HowDoesWithdrawalWork />
+      <HowLongToWithdraw />
       <IsThereAFeeForWithdrawal />
-      {!isBulkWithdraw && <PendingRequestRewards />}
-      {!isBulkWithdraw && <HowManyWithdrawalRequests />}
-      {!isBulkWithdraw && <CanICancelWithdrawalRequest />}
-      {!isBulkWithdraw && <HowDoIClaimRewards />}
-    </Section>
+    </FaqList>
   );
 };
+
+export { RISKS_FAQ_ID } from './list';

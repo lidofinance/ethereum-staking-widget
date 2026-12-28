@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Sparkles">
+<path id="Star 1" d="M10 2L10.5999 4.79355C11.0955 7.10158 12.8984 8.9045 15.2064 9.40012L18 10L15.2064 10.5999C12.8984 11.0955 11.0955 12.8984 10.5999 15.2064L10 18L9.40012 15.2064C8.9045 12.8984 7.10158 11.0955 4.79355 10.5999L2 10L4.79356 9.40012C7.10158 8.9045 8.9045 7.10158 9.40012 4.79355L10 2Z" fill="url(#paint0_linear_0_484)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_484" x1="-0.722604" y1="3.51885" x2="22.4266" y2="16.6119" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFCEBE"/>
+<stop offset="0.350972" stop-color="#C9ACFF"/>
+<stop offset="0.688471" stop-color="#8C91FF"/>
+</linearGradient>
+</defs>
+</svg>

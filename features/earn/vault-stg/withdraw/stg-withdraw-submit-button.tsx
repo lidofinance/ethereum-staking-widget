@@ -1,15 +1,7 @@
-import React from 'react';
-import { VaultSubmitButton } from 'features/earn/shared/vault-submit-button';
-import { useSTGAvailable } from '../hooks/use-stg-available';
+import { VaultSubmitButton } from 'features/earn/shared/vault-form-ui';
 
-export const STGWithdrawSubmitButton: React.FC = () => {
-  const { isSTGAvailable, isWithdrawEnabled } = useSTGAvailable();
-  return (
-    <VaultSubmitButton
-      disabled={!isWithdrawEnabled}
-      isAvailable={isSTGAvailable}
-    >
-      Request withdrawal
-    </VaultSubmitButton>
-  );
-};
+export const STGWithdrawSubmitButton = () => (
+  <VaultSubmitButton action="withdraw" showSecurityNote={false}>
+    Request withdrawal
+  </VaultSubmitButton>
+);

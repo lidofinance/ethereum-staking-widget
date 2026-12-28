@@ -1,26 +1,17 @@
 import { FC } from 'react';
-import { Accordion } from '@lidofinance/lido-ui';
+import { Body } from '@lidofinance/lido-app-ui';
 
-type HowLongToWithdrawProps = {
-  isBulkWithdraw?: boolean;
-};
+import { FaqItem } from 'shared/faq';
 
-export const HowLongToWithdraw: FC<HowLongToWithdrawProps> = ({
-  isBulkWithdraw,
-}) => {
+export const HowLongToWithdraw: FC = () => {
   return (
-    <Accordion summary="How long does it take to withdraw?">
-      {isBulkWithdraw ? (
-        <p>
-          Withdrawals are instant. You receive WETH in the same transaction.
-        </p>
-      ) : (
-        <p>
-          Typically, it takes up to 3 days, though it may be faster. You can
-          check progress in your wallet or in the Withdrawal section of the Lido
-          GGV UI.
-        </p>
-      )}
-    </Accordion>
+    <FaqItem
+      id="how-long-to-withdraw"
+      title="How long does it take to withdraw?"
+    >
+      <Body>
+        Withdrawals are instant. You receive WETH in the same transaction.
+      </Body>
+    </FaqItem>
   );
 };

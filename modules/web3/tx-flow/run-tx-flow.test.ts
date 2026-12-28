@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-deprecated -- legacy txFlow API, pending migration to prepare/callsFn/sendStep */
 import type { Address, Hash, TransactionReceipt } from 'viem';
 import {
   TransactionCallbackStage,
@@ -12,7 +13,7 @@ import {
   TxStaleError,
 } from '../utils/errors';
 import { runTxFlow } from './run-tx-flow';
-import { isStepDone, isStepSent, isStepSettled } from './context';
+import { isStepSent, isStepSettled } from './context';
 import type {
   AACall,
   LegacyTxFlowArgs,
@@ -309,6 +310,47 @@ describe('runTxFlow', () => {
       expect(error.txHashOrCallId).toBe(TX_HASH);
       // Not settled: the legacy caller's catch shows it, never as a success
       expect(cb.onFailure).not.toHaveBeenCalled();
+      expect(cb.onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('reports a receipt without a status as sent, never as a success', async () => {
+      const cb = createCallbacks();
+      const thrown: unknown = await run({
+        ...cb,
+        sendTransaction: legacySdk(
+          { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+          {
+            stage: TransactionCallbackStage.CONFIRMATION,
+            payload: {
+              transactionHash: TX_HASH,
+            } as unknown as TransactionReceipt,
+          },
+          { stage: TransactionCallbackStage.DONE },
+        ),
+      }).catch((error: unknown) => error);
+
+      expect(thrown).toBeInstanceOf(TxSentDataUnavailableError);
+      expect((thrown as TxSentDataUnavailableError).txHashOrCallId).toBe(
+        TX_HASH,
+      );
+      expect(cb.onConfirmation).not.toHaveBeenCalled();
+      expect(cb.onSuccess).not.toHaveBeenCalled();
+      expect(cb.onFailure).not.toHaveBeenCalled();
+    });
+
+    it('reports a confirmation without a receipt as sent', async () => {
+      const cb = createCallbacks();
+      const thrown: unknown = await run({
+        ...cb,
+        sendTransaction: legacySdk(
+          { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+          { stage: TransactionCallbackStage.CONFIRMATION },
+          { stage: TransactionCallbackStage.DONE },
+        ),
+      }).catch((error: unknown) => error);
+
+      expect(thrown).toBeInstanceOf(TxSentDataUnavailableError);
+      expect(cb.onConfirmation).not.toHaveBeenCalled();
       expect(cb.onSuccess).not.toHaveBeenCalled();
     });
 
@@ -814,7 +856,7 @@ describe('runTxFlow', () => {
       ]);
       // the stake's stages see the unwrap done, their own step as it goes
       const stakeSign = cb.onSign.mock.calls[1]?.[0].ctx;
-      expect(isStepDone(stakeSign, 'unwrap')).toBe(true);
+      expect(stakeSign.status.unwrap).toBe('done');
       expect(isStepSent(stakeSign, 'stake')).toBe(false);
       expect(ctx.status).toEqual({ unwrap: 'done', stake: 'done' });
       expect(ctx.calls).toEqual(steps);
@@ -916,7 +958,7 @@ describe('runTxFlow', () => {
 
       expect(reportedError(cb.onFailure)).toBeInstanceOf(TxSettledError);
       expect(isStepSettled(ctx, 'unwrap')).toBe(true);
-      expect(isStepDone(ctx, 'unwrap')).toBe(false);
+      expect(ctx.status.unwrap).not.toBe('done');
     });
 
     it('rejects when there is no onFailure, like a legacy flow', async () => {
@@ -1237,6 +1279,54 @@ describe('runTxFlow tx blocks', () => {
       { isAA: true, sendAACalls, onTxBlock },
     );
     expect(onTxBlock).toHaveBeenCalledWith(11n);
+  });
+
+  it('reports the hash of every legacy tx at its receipt', async () => {
+    const onTxSent = vi.fn();
+    const sendTransaction = legacySdk(
+      { stage: TransactionCallbackStage.RECEIPT, payload: TX_HASH },
+      {
+        stage: TransactionCallbackStage.CONFIRMATION,
+        payload: mined('success', 7n),
+      },
+      { stage: TransactionCallbackStage.DONE },
+    );
+
+    await run({ sendTransaction }, { onTxSent });
+    expect(onTxSent.mock.calls).toEqual([[{ txHash: TX_HASH }]]);
+  });
+
+  it('reports a batch by its call id, then by its hash at DONE', async () => {
+    const onTxSent = vi.fn();
+    const sendAACalls = vi.fn(
+      async (
+        _calls: unknown,
+        callback: (props: TxCallbackProps) => Promise<void>,
+      ) => {
+        await callback({ stage: TransactionCallbackStage.SIGN });
+        await callback({
+          stage: TransactionCallbackStage.RECEIPT,
+          callId: CALL_ID,
+        });
+        await callback({
+          stage: TransactionCallbackStage.DONE,
+          txHash: TX_HASH,
+          blockNumber: 11n,
+        });
+      },
+    );
+
+    await runSteps(
+      {
+        callsFn: async () => [{ stepId: 'main', to: ADDRESS }],
+        sendStep: vi.fn(),
+      },
+      { isAA: true, sendAACalls, onTxSent },
+    );
+    expect(onTxSent.mock.calls).toEqual([
+      [{ callId: CALL_ID }],
+      [{ txHash: TX_HASH }],
+    ]);
   });
 
   it('waits for the previous tx after the address check, before reading', async () => {

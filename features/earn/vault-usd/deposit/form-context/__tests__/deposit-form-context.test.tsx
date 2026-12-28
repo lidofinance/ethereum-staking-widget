@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 import type { VaultQuote } from 'modules/mellow-meta-vaults/utils/quote';
 
@@ -19,44 +20,36 @@ vi.mock('features/earn/vault-usd/deposit/hooks/use-deposit', () => ({
 vi.mock('features/earn/vault-usd/deposit/hooks/use-preview-deposit', () => ({
   useUsdVaultPreviewDeposit: () => ({ quote: SHOWN_QUOTE, refetchQuote }),
 }));
-vi.mock('features/earn/vault-usd/deposit/hooks', () => ({
-  useUsdVaultDepositRequest: () => undefined,
-}));
-vi.mock('features/earn/vault-usd/deposit/hooks/use-deposit-form-data', () => ({
-  useUsdVaultDepositFormData: () => ({
-    validationContext: {},
-    asyncValidationContextValue: undefined,
-    refetchData: vi.fn(),
-    isLoading: false,
-  }),
-}));
-vi.mock('features/earn/vault-usd/deposit/form-context/validation', () => ({
-  UsdVaultDepositFormValidationResolver: vi.fn(),
+vi.mock('features/earn/vault-usd/deposit/deposit-blocked-message', () => ({
+  useUsdVaultDepositBlockedMessage: () => undefined,
 }));
 vi.mock('features/earn/vault-usd/hooks/use-vault-available', () => ({
-  useUsdVaultAvailable: () => ({
-    isUsdVaultAvailable: true,
-    isDepositEnabled: true,
-  }),
+  useUsdVaultAvailable: () => ({ isUsdVaultAvailable: true }),
 }));
-vi.mock('features/earn/shared/hooks/use-earn-geo-gate', () => ({
-  useEarnGeoGate: () => ({ isDepositGeoAvailable: true }),
+vi.mock('features/earn/shared/vault-form-ui', () => ({
+  useVaultFormStatus: () => ({ hasWallet: true }),
 }));
-vi.mock('modules/web3/hooks/use-dapp-status', () => ({
-  useDappStatus: () => ({ isDappActive: true, isWalletConnected: true }),
+vi.mock('modules/web3', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('modules/web3')>()),
+  useDappStatus: () => ({ isDappActive: true, chainId: 1 }),
+  useStablecoinBalance: () => ({ data: undefined }),
+}));
+vi.mock('wagmi', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('wagmi')>()),
+  useConfig: () => ({}),
 }));
 vi.mock('shared/hooks/use-query-values-form', () => ({
   useQueryParamsReferralForm: () => undefined,
   useQueryParamsTokenForm: () => undefined,
 }));
-vi.mock('shared/hook-form/form-controller', async () => {
-  const { createContext } = await import('react');
-  return { FormControllerContext: createContext(null) };
-});
 
 describe('UsdVaultDepositFormProvider', () => {
   it('holds the deposit to the quote the form displays', () => {
-    renderToStaticMarkup(<UsdVaultDepositFormProvider />);
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <UsdVaultDepositFormProvider />
+      </QueryClientProvider>,
+    );
 
     expect(useUsdVaultDeposit).toHaveBeenCalled();
     const args = useUsdVaultDeposit.mock.lastCall?.[0];

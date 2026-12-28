@@ -2,27 +2,26 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import { config } from 'config';
-import { STRATEGY_MANIFEST } from 'consts/react-query-strategies';
+import { configKeys } from 'config/query-keys';
+import { STRATEGY_MANIFEST } from 'modules/query';
 import { REMOTE_CONFIG_MANIFEST_URL } from 'consts/external-links';
 import { API_ROUTES } from 'consts/api';
 import { standardFetcher } from 'utils/standardFetcher';
 import { useEarnRuntimeState } from 'features/earn/shared/hooks/use-earn-state';
-import { useAppFlag } from 'providers/app-flag';
+import { getActiveLendDeployment } from 'modules/lend/active-deployment';
+import { useIsLedgerLiveApp } from 'providers/use-is-ledger-live-app';
 
-import {
-  overrideManifestConfig,
-  useFallbackManifestEntry,
-} from './frontend-fallback';
+import { useFallbackManifestEntry } from './frontend-fallback';
+import { getQaMockManifestEntry } from './qa-mock';
 import { ManifestSchema } from './validate';
 import { getConfiguredManifestKey } from './utils';
-import { getProductPagesOverride } from './products';
+import { applyDisabledProducts, getDisabledProducts } from './products';
 import { useProductsUrlState } from './use-products-url-state';
-import type { ExternalConfig, ManifestConfig, ManifestEntry } from './types';
+import type { ExternalConfig, ManifestEntry } from './types';
 
-// IPFS builds (no backend) and legacy builds (no CONFIG_MANIFEST_PATH) fetch
-// the manifest from github; file mode serves it from the own API route
+// Own api in web builds (it reads the file or github itself); IPFS has no backend
 const getManifestUrl = (): string => {
-  if (config.ipfsMode || !config.useConfigManifestFile) {
+  if (config.ipfsMode) {
     return REMOTE_CONFIG_MANIFEST_URL;
   }
 
@@ -36,8 +35,7 @@ export const useExternalConfigContext = (
 ): ExternalConfig => {
   const { isEarnDisabledByRuntimeContext } = useEarnRuntimeState();
   const productsUrlState = useProductsUrlState();
-  // useIsLedgerLive without the connector check: Wagmi is not mounted here yet
-  const isLedgerLive = useAppFlag() === 'ledger-live';
+  const isLedgerLive = useIsLedgerLiveApp();
 
   const manifestKey = getConfiguredManifestKey();
   const fallbackData = useFallbackManifestEntry(
@@ -48,7 +46,7 @@ export const useExternalConfigContext = (
   const manifestUrl = getManifestUrl();
 
   const queryResult = useQuery<ManifestEntry>({
-    queryKey: ['external-config', { manifestKey, manifestUrl }],
+    queryKey: configKeys.externalManifest({ manifestKey, manifestUrl }),
     ...STRATEGY_MANIFEST,
     enabled: !!config.defaultChain,
     queryFn: async () => {
@@ -84,30 +82,32 @@ export const useExternalConfigContext = (
   });
 
   return useMemo(() => {
-    const { config: cleanConfig, ...rest } = queryResult.data ?? fallbackData;
+    // QA overlay wins over fetched data; runtime overrides below (earn
+    // disable) still apply on top of it. Read once per mount — changes
+    // require a reload, same contract as the other QA mocks.
+    const { config: cleanConfig, ...rest } =
+      getQaMockManifestEntry() ?? queryResult.data ?? fallbackData;
 
-    // Products disabled by URL params (and Earn, Swap by Ledger Live) are disabled as pages,
-    // so Navigation and the route guard handle them like config-disabled pages
+    // Products off by URL params or at runtime (Earn, Swap, Portfolio by Ledger Live) are
+    // written into `products`, so Navigation and the route guard handle them like remotely
+    // disabled ones
     // TODO: replace Earn logic with useEarnState hook, which is a single source of truth for Earn state.
     // Current blocker: the Navigation component (navigation.tsx) uses external config to disable pages,
     // we don't want to couple it with specific Earn state logic.
-    const overridePages: Partial<ManifestConfig> = {
-      pages: getProductPagesOverride(productsUrlState, cleanConfig.pages, {
-        // IPFS build exports only `/`, so Earn and Swap pages do not exist there
+    const disabledProducts = getDisabledProducts(
+      productsUrlState,
+      cleanConfig,
+      {
+        // IPFS build has no /api: Earn and Swap pages are off there
         earn: isEarnDisabledByRuntimeContext || !!config.ipfsMode,
         swap: isLedgerLive || !!config.ipfsMode,
-      }),
-      // final Lend link visibility: manifest, URL params and Ledger Live
-      lendLink: {
-        ...cleanConfig.lendLink,
-        enabled:
-          cleanConfig.lendLink.enabled &&
-          productsUrlState.isLendLinkEnabled &&
-          !isLedgerLive,
+        // Portfolio needs /api routes
+        portfolio: isLedgerLive || !!config.ipfsMode,
+        // Lend needs /api routes and a deployment on the default chain
+        lend: isLedgerLive || !!config.ipfsMode || !getActiveLendDeployment(),
       },
-    };
-
-    const overrideConfig = overrideManifestConfig(cleanConfig, overridePages);
+    );
+    const overrideConfig = applyDisabledProducts(cleanConfig, disabledProducts);
 
     return { ...overrideConfig, ...rest, fetchMeta: queryResult };
   }, [

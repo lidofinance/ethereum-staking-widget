@@ -1,11 +1,39 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
+import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getShareManagerContractEARNETH } from '../contracts';
 import { getWithdrawalParams } from '../withdraw/utils';
-import { useWstethUsd } from 'shared/hooks/use-wsteth-usd';
-import { ETH_VAULT_QUERY_SCOPE } from '../consts';
+
+import type { Address, PublicClient } from 'viem';
+
+/** the account's earnETH shares; the withdraw form validates against the same cache */
+export const ethVaultPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: address
+      ? earnKeys.ethVault.position({ account: address })
+      : earnKeys.ethVault.position.all,
+    queryFn: address
+      ? async () => {
+          const shareManager = getShareManagerContractEARNETH(publicClient);
+
+          const earnethSharesBalance = await shareManager.read.balanceOf([
+            address,
+          ]);
+
+          return {
+            earnethSharesBalance,
+            earnethTokenAddress: shareManager.address,
+          };
+        }
+      : skipToken,
+  });
 
 export const useEthVaultPosition = () => {
   const { address, isDappActive } = useDappStatus();
@@ -14,43 +42,26 @@ export const useEthVaultPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const earnethBalanceQuery = useQuery({
-    queryKey: [ETH_VAULT_QUERY_SCOPE, 'position', { address }] as const,
-    enabled: isEnabled,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const shareManager = getShareManagerContractEARNETH(publicClientMainnet);
-
-      const earnethSharesBalance = await shareManager.read.balanceOf([address]);
-
-      return {
-        earnethSharesBalance,
-        earnethTokenAddress: shareManager.address,
-      };
-    },
+    ...ethVaultPositionQueryOptions(publicClientMainnet, address),
+    enabled: isDappActive,
   });
 
   const earnethShares = earnethBalanceQuery.data?.earnethSharesBalance ?? 0n;
 
   const earnethToWstethQuery = useQuery({
-    queryKey: [
-      ETH_VAULT_QUERY_SCOPE,
-      'position',
-      'wsteth',
-      { shares: String(earnethShares) },
-    ] as const,
+    ...publicQueryOptions({
+      queryKey: earnKeys.ethVault.sharesToWsteth({
+        shares: String(earnethShares),
+      }),
+      queryFn: async () => {
+        const { assets } = await getWithdrawalParams({
+          shares: earnethShares,
+          publicClient: publicClientMainnet,
+        });
+        return assets;
+      },
+    }),
     enabled: isEnabled && !!earnethBalanceQuery.data?.earnethSharesBalance,
-    queryFn: async () => {
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const { assets: assetsWsteth } = await getWithdrawalParams({
-        shares: earnethShares,
-        publicClient: publicClientMainnet,
-      });
-
-      return assetsWsteth;
-    },
   });
 
   const data = isEnabled ? earnethBalanceQuery.data : undefined;

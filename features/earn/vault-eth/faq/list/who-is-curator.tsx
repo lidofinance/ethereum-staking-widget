@@ -1,17 +1,21 @@
 import { FC } from 'react';
-import { FaqItem } from 'features/earn/shared/v2/faq/faq-item';
+import { Body } from '@lidofinance/lido-app-ui';
 
-export const WhoIsCurator: FC<{ id?: string }> = ({ id }) => {
+import { FaqItem } from 'shared/faq';
+
+import { FAQ_IDS } from '../ids';
+
+export const WhoIsCurator: FC = () => {
   return (
     <FaqItem
-      summary="Who is the curator for EarnETH, and what's their role?"
-      id={id}
+      title="Who is the curator for EarnETH, and what's their role?"
+      id={FAQ_IDS.curator}
     >
-      <p>
+      <Body>
         One subVault, stRATEGY is curated by Mellow. The second one, GGV, is
         curated by Mellow as well. Their role includes overseeing strategy
         execution, risk management, and overall vault performance.
-      </p>
+      </Body>
     </FaqItem>
   );
 };

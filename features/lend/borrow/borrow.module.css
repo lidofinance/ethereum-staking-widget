@@ -1,0 +1,13 @@
+/* the steps and the states of the screens before the first loan */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lido-app-ui-space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footnote {
+  text-align: center;
+}

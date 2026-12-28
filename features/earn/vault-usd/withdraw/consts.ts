@@ -28,7 +28,3 @@ export const USD_WITHDRAW_TOKEN_TEXT: Record<
       'Withdrawals take up to 72 hours to process. Once ready, your funds can be claimed in the Lido UI.',
   },
 };
-
-// Used for the requests sections when they list more than one payout token.
-export const USD_WITHDRAW_REQUESTS_MIXED_TOKEN_TOOLTIP =
-  'The final claimable amount may differ slightly, since your request continues earning until processing is complete.';

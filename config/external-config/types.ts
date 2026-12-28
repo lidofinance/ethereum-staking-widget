@@ -3,7 +3,6 @@ import type { z } from 'zod';
 import type {
   ManifestKey,
   ManifestSchema,
-  ManifestConfigPages,
   ManifestConfigWithdrawalDexIntegrations,
 } from './validate';
 
@@ -14,15 +13,20 @@ export type ManifestEntry = NonNullable<Manifest[ManifestKey]>;
 export type ManifestConfig = ManifestEntry['config'];
 
 export type ManifestConfigVaultEntry =
-  ManifestEntry['config']['earnVaults'][number];
+  ManifestConfig['products']['earn']['vaults'][number];
 
 export type ManifestConfigEarnVault = ManifestConfigVaultEntry['name'];
 
 export type ManifestConfigVaultApyType =
   ManifestConfigVaultEntry['apy']['type'];
 
-export type ManifestConfigPage =
-  (typeof ManifestConfigPages)[keyof typeof ManifestConfigPages];
+export type StakeProductConfig = ManifestConfig['products']['stake'];
+
+/** a part of staking that `disabled` turns off on its own */
+export type StakeFeaturePart = Exclude<
+  keyof StakeProductConfig,
+  'disabled' | 'banners'
+>;
 
 export type ManifestConfigDexIntegration =
   (typeof ManifestConfigWithdrawalDexIntegrations)[keyof typeof ManifestConfigWithdrawalDexIntegrations];

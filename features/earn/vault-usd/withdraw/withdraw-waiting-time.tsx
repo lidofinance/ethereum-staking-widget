@@ -1,6 +1,5 @@
 import { useWatch } from 'react-hook-form';
-
-import { VaultTxInfoRow } from 'features/earn/shared/vault-tx-info';
+import { DataListRow } from '@lidofinance/lido-app-ui';
 
 import { USD_WITHDRAW_TOKEN_TEXT } from './consts';
 import { asUsdWithdrawToken } from '../utils';
@@ -14,12 +13,11 @@ export const UsdVaultWithdrawWaitingTime = () => {
     USD_WITHDRAW_TOKEN_TEXT[asUsdWithdrawToken(token)];
 
   return (
-    <VaultTxInfoRow
-      title="Waiting time"
-      data-testid="waiting-time"
-      help={waitingTimeTooltip}
-    >
-      {waitingTime}
-    </VaultTxInfoRow>
+    <DataListRow
+      label="Waiting time"
+      info={waitingTimeTooltip}
+      dataTestId={{ root: 'waiting-time' }}
+      value={waitingTime}
+    />
   );
 };

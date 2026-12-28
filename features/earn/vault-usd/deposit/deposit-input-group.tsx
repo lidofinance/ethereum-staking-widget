@@ -1,16 +1,20 @@
-import { useFormState, useWatch } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
-import { VaultInputGroupHookForm } from 'features/earn/shared/vault-input-group-hook-form';
-import { TokenAmountInputHookForm } from 'shared/hook-form/controls/token-amount-input-hook-form';
-import { TokenSelectHookForm } from 'shared/hook-form/controls/token-select-hook-form/token-select-hook-form';
-import { UsdDepositToken } from 'features/earn/vault-usd/types';
+import { useDappStatus, useStablecoinBalance } from 'modules/web3';
+import { useStableToUsd } from 'shared/hooks/use-stable-to-usd';
+import { AmountCard } from 'shared/components/amount-card';
+import { VaultTokenSelect } from 'features/earn/shared/vault-form-ui';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { getTokenDecimals } from 'utils/token-decimals';
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo';
 
 import { USD_VAULT_DEPOSIT_TOKENS } from '../consts';
-import { USDDepositFormValues } from './form-context/types';
-import { useUSDDepositForm } from './form-context';
+import { asUsdDepositToken } from '../utils';
+
+import type { PropsWithChildren } from 'react';
+import type { UsdDepositToken } from '../types';
+import type { USDDepositFormValues } from './form-context/types';
 
 const trackTokenSelect = (value: string) => {
   const token = value.toLowerCase() as UsdDepositToken;
@@ -29,39 +33,41 @@ const trackTokenSelect = (value: string) => {
   }
 };
 
-const OPTIONS = USD_VAULT_DEPOSIT_TOKENS.map((token) => ({
-  token: TOKEN_SYMBOLS[token],
-}));
+const TOKEN_OPTIONS = USD_VAULT_DEPOSIT_TOKENS.map(
+  (token) => TOKEN_SYMBOLS[token],
+);
 
-export const UsdVaultDepositInputGroup = () => {
-  const tokenSymbol = useWatch<USDDepositFormValues, 'token'>({
-    name: 'token',
+/** the amount and token to deposit; `children` are the rows under the input */
+export const UsdVaultDepositInputGroup = ({ children }: PropsWithChildren) => {
+  const { control } = useFormContext<USDDepositFormValues>();
+  const [amount, tokenSymbol] = useWatch({
+    control,
+    name: ['amount', 'token'],
   });
-  const { maxAmount } = useUSDDepositForm();
-
-  const { disabled } = useFormState();
+  const { data: balance } = useStablecoinBalance({
+    token: asUsdDepositToken(tokenSymbol),
+  });
+  const { isWalletConnected } = useDappStatus();
+  const decimals = getTokenDecimals(tokenSymbol);
+  // all deposit tokens are stablecoins
+  const { usdAmount } = useStableToUsd(amount ?? undefined, decimals);
 
   return (
-    <VaultInputGroupHookForm errorField="amount">
-      <TokenSelectHookForm
-        errorField="amount"
-        fieldName="token"
-        resetField="amount"
-        disabled={disabled}
-        options={OPTIONS}
-        onChange={trackTokenSelect}
-      />
-      <TokenAmountInputHookForm
-        disabled={disabled}
-        fieldName="amount"
-        token={tokenSymbol}
-        data-testid="deposit-input"
-        maxValue={maxAmount}
-        showErrorMessage={false}
-        onMaxClick={() => {
-          trackMatomoEvent(MATOMO_EARN_EVENTS_TYPES.earnUsdDepositMax);
-        }}
-      />
-    </VaultInputGroupHookForm>
+    <AmountCard
+      control={control}
+      name="amount"
+      label="Deposit"
+      symbol={tokenSymbol}
+      decimals={decimals}
+      maxAmount={isWalletConnected ? balance : undefined}
+      maxEvent={MATOMO_EARN_EVENTS_TYPES.earnUsdDepositMax}
+      amountInUsd={usdAmount}
+      inputTestId="deposit-input"
+      tokenSelector={
+        <VaultTokenSelect tokens={TOKEN_OPTIONS} onChange={trackTokenSelect} />
+      }
+    >
+      {children}
+    </AmountCard>
   );
 };

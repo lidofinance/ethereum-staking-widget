@@ -1,17 +1,16 @@
 import { ErrorBoundary } from 'react-error-boundary';
+import { EmptyState } from '@lidofinance/lido-app-ui';
+
 import { FallbackContainer } from './styles';
 
-const Fallback = () => {
-  return (
-    <FallbackContainer>
-      <h2>DEX temporarily unavailable</h2>
-      <span>
-        This feature relies on an external provider that is currently not
-        responding. Please refresh the page or try again later.
-      </span>
-    </FallbackContainer>
-  );
-};
+const Fallback = () => (
+  <FallbackContainer>
+    <EmptyState
+      title="DEX temporarily unavailable"
+      description="This feature relies on an external provider that is currently not responding. Please refresh the page or try again later."
+    />
+  </FallbackContainer>
+);
 
 export const DexOptionErrorBoundary = ({
   children,

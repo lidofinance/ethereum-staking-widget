@@ -4,23 +4,24 @@ import invariant from 'tiny-invariant';
 import {
   getVaultRefetchScope,
   useDeposit,
-  useTxModalStagesDeposit,
   type VaultQuote,
 } from 'modules/mellow-meta-vaults';
 import { useMainnetOnlyWagmi } from 'modules/web3';
+import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
+import { TOKENS } from 'consts/tokens';
+import { earnKeys } from 'features/earn/query-keys';
+
 import {
   getCollectorContract,
   getSyncDepositQueueWritableContract,
 } from '../../contracts';
-import { ETH_VAULT_QUERY_SCOPE, ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
-import type { EthDepositToken } from '../../types';
-import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { TOKENS } from 'consts/tokens';
+import { ETH_VAULT_TOKEN_SYMBOL } from '../../consts';
 import { useEthVaultDepositSteth } from './use-deposit-steth';
-import type { TxRetryHandler } from 'shared/transaction-modal';
+
+import type { EthDepositToken } from '../../types';
 
 type UseEthVaultDepositArgs = {
-  onRetry?: TxRetryHandler;
+  onRetry?: () => void;
   // The quote the form displays for the selected token and its refetch: the
   // deposit is held to it. Required, so a caller states it: undefined only
   // where no quote is displayed
@@ -39,16 +40,6 @@ export const useEthVaultDeposit = ({
   shownQuote,
   refetchQuote,
 }: UseEthVaultDepositArgs) => {
-  const { txModalStages } = useTxModalStagesDeposit({
-    stageOperationArgs: {
-      willReceiveToken: ETH_VAULT_TOKEN_SYMBOL,
-      operationText: 'Requesting deposit for',
-    },
-    stageApproveArgs: {
-      willReceiveToken: ETH_VAULT_TOKEN_SYMBOL,
-      operationText: 'Unlocking',
-    },
-  });
   const { publicClientMainnet } = useMainnetOnlyWagmi();
   invariant(publicClientMainnet, 'Public client is not available');
 
@@ -63,18 +54,17 @@ export const useEthVaultDeposit = ({
     collector,
     shownQuote,
     refetchQuote,
-    txModalStages,
+    willReceiveToken: ETH_VAULT_TOKEN_SYMBOL,
     onRetry,
     matomoEventStart: MATOMO_EARN_EVENTS_TYPES.earnEthDepositingStart,
     matomoEventSuccess: MATOMO_EARN_EVENTS_TYPES.earnEthDepositingFinish,
-    refetchScope: getVaultRefetchScope(ETH_VAULT_QUERY_SCOPE),
+    refetchScope: getVaultRefetchScope(earnKeys.ethVault.all),
   });
 
   const { deposit: depositSteth } = useEthVaultDepositSteth({
     collector,
     shownQuote,
     refetchQuote,
-    txModalStages,
     onRetry,
   });
 

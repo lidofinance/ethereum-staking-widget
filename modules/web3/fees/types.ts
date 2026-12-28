@@ -1,6 +1,6 @@
 import type { Address, Chain, Client, Hex, Transport } from 'viem';
 
-import type { GAS_FEE_MODEL } from './model';
+import type { GasFeeModel } from './model';
 import type { FeeParams } from './params';
 
 export type FeeClient = Client<Transport, Chain | undefined>;
@@ -50,7 +50,7 @@ export type MaxFeeOptions = {
  * `params.ts`, not here.
  */
 export type FeeModelDefinition = {
-  model: GAS_FEE_MODEL;
+  model: GasFeeModel;
   // upper-bound price for any tx on the chain
   getMaxFee: (
     client: FeeClient,

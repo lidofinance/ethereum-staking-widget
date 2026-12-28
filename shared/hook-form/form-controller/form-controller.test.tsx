@@ -3,6 +3,7 @@ import { FormProvider, useForm, type UseFormReturn } from 'react-hook-form';
 
 import { EventSubscription } from 'utils/event-subscription';
 
+import { FormStatusContext } from '../form-status';
 import { FormController } from './form-controller';
 import { FormControllerContext } from './form-controller-context';
 
@@ -18,6 +19,7 @@ const renderSubmit = (
   disabled: boolean,
   onSubmit = vi.fn(async () => false),
   onReset?: (values: Record<string, unknown>) => void,
+  disabledReason?: string,
 ) => {
   const retryEvent = new EventSubscription();
   let submit: FormSubmit | undefined;
@@ -34,11 +36,13 @@ const renderSubmit = (
     methods = useForm({ disabled, defaultValues: { amount: 1, token: 'ETH' } });
     return (
       <FormProvider {...methods}>
-        <FormControllerContext.Provider
-          value={{ onSubmit, onReset, retryEvent }}
-        >
-          <Controller />
-        </FormControllerContext.Provider>
+        <FormStatusContext.Provider value={{ hasWallet: true, disabledReason }}>
+          <FormControllerContext.Provider
+            value={{ onSubmit, onReset, retryEvent }}
+          >
+            <Controller />
+          </FormControllerContext.Provider>
+        </FormStatusContext.Provider>
       </FormProvider>
     );
   };
@@ -89,6 +93,23 @@ describe('FormController submit', () => {
     const preventDefault = vi.fn();
 
     await submit({ preventDefault } as unknown as React.BaseSyntheticEvent);
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(preventDefault).toHaveBeenCalled();
+  });
+
+  it('prevents form submission while the form status is blocked', async () => {
+    const { onSubmit, submit } = renderSubmit(
+      false,
+      undefined,
+      undefined,
+      'Deposits are paused',
+    );
+    const preventDefault = vi.fn();
+
+    await expect(
+      submit({ preventDefault } as unknown as React.BaseSyntheticEvent),
+    ).resolves.toBe(false);
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(preventDefault).toHaveBeenCalled();

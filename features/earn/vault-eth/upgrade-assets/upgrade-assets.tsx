@@ -1,35 +1,35 @@
 import { type FC, useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useDappStatus } from 'modules/web3';
+import { Tag, TextLink, Typography } from '@lidofinance/lido-app-ui';
+
 import { TOKENS, TOKEN_SYMBOLS } from 'consts/tokens';
-import { TokenDvstethIcon, TokenStrethIcon } from 'assets/earn-v2';
-import { FormatToken } from 'shared/formatters/format-token';
 import { MATOMO_EARN_EVENTS_TYPES } from 'consts/matomo/matomo-earn-events';
-import { trackMatomoEvent } from 'utils/track-matomo-event';
-import { MELLOW_VAULTS_QUERY_SCOPE } from 'modules/mellow-meta-vaults/consts';
-import { overrideWithQAMockBigInt } from 'utils/qa';
+import { QA_KEYS } from 'consts/qa-keys';
+import { useDappStatus } from 'modules/web3';
+import { getVaultRefetchScope } from 'modules/mellow-meta-vaults';
+import { FormatToken } from 'shared/formatters/format-token';
 import { useReferralQueryValue } from 'shared/hooks/use-query-values-form';
+import { trackMatomoEvent } from 'utils/track-matomo-event';
+import { overrideWithQAMockBigInt } from 'utils/qa';
+import { earnKeys } from 'features/earn/query-keys';
 import { useEarnGeoGate } from 'features/earn/shared/hooks/use-earn-geo-gate';
 
 import {
   UpgradeAssets,
   UpgradeAssetsHeader,
-  UpgradeAssetsTitle,
-  UpgradeAssetsHowItWorksButton,
+  UpgradeAssetsList,
   UpgradeAssetsRow,
   UpgradeAssetsAmount,
-  UpgradeAssetsButton,
   UpgradeAssetsTokenIcon,
 } from './styles';
 import { useUpgradableTokenBalances } from './use-upgradable-token-balances';
-import {
-  ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE,
-  ETH_VAULT_QUERY_SCOPE,
-} from '../consts';
+import { ETH_VAULT_DEPOSIT_TOKENS_UPGRADABLE } from '../consts';
 import { useEthVaultDrawer } from '../drawer-context';
 import { useEthVaultAvailable } from '../hooks/use-vault-available';
 import { useEthVaultDeposit } from '../deposit/hooks';
-import { EthDepositTokenUpgradable } from '../types';
+
+import { TokenDvstethIcon, TokenStrethIcon } from 'assets/earn';
+import type { EthDepositTokenUpgradable } from '../types';
 
 const TOKEN_ICON_MAP = {
   [TOKENS.streth]: <TokenStrethIcon />,
@@ -90,7 +90,7 @@ export const UpgradeAssetsBlock: FC = () => {
         const balanceAmount = balancesData[token] ?? 0n;
         const depositAmount = overrideWithQAMockBigInt(
           balanceAmount,
-          'mock-qa-helpers-earn-eth-upgrade-amount',
+          QA_KEYS.earnEthUpgradeAmount,
         );
 
         if (!depositAmount) return;
@@ -106,17 +106,15 @@ export const UpgradeAssetsBlock: FC = () => {
             trackMatomoEvent(matomoEvent);
           }
           await fetchBalances().catch(() => undefined);
-          await Promise.all([
-            queryClient.refetchQueries(
-              { queryKey: [MELLOW_VAULTS_QUERY_SCOPE] },
-              { cancelRefetch: true, throwOnError: false },
+          // the vault position, requests and TVL
+          await Promise.all(
+            getVaultRefetchScope(earnKeys.ethVault.all).map((queryKey) =>
+              queryClient.refetchQueries(
+                { queryKey },
+                { cancelRefetch: true, throwOnError: false },
+              ),
             ),
-            // for refetching the vault user balance
-            queryClient.refetchQueries(
-              { queryKey: [ETH_VAULT_QUERY_SCOPE] },
-              { cancelRefetch: true, throwOnError: false },
-            ),
-          ]);
+          );
         }
       } finally {
         setIsUpgrading(false);
@@ -140,49 +138,59 @@ export const UpgradeAssetsBlock: FC = () => {
   if (tokensWithBalance.length === 0) return null;
 
   return (
-    <UpgradeAssets data-testid="upgradable-tokens-banner">
+    <UpgradeAssets
+      padding={24}
+      gap={12}
+      align="stretch"
+      dataTestId={{ root: 'upgradable-tokens-banner' }}
+    >
       <UpgradeAssetsHeader>
-        <UpgradeAssetsTitle>Assets available to upgrade</UpgradeAssetsTitle>
-        <UpgradeAssetsHowItWorksButton
-          onClick={() => {
-            trackMatomoEvent(
-              MATOMO_EARN_EVENTS_TYPES.earnListEarnEthBannerLearnHowItWorks,
-            );
-            openDrawerRight({ hideUpgradeNowButton: true });
-          }}
-          data-testid={'howItWorksButton'}
-        >
-          How it works
-        </UpgradeAssetsHowItWorksButton>
-      </UpgradeAssetsHeader>
-      {tokensWithBalance.map((token) => (
-        <UpgradeAssetsRow key={token} data-testid={token}>
-          <UpgradeAssetsAmount>
-            <UpgradeAssetsTokenIcon>
-              {TOKEN_ICON_MAP[token]}
-            </UpgradeAssetsTokenIcon>
-            <FormatToken
-              amount={balances[token]}
-              symbol={TOKEN_SYMBOLS[token]}
-              data-testid="amount-to-upgrade"
-            />
-          </UpgradeAssetsAmount>
-          <UpgradeAssetsButton
-            color="primary"
-            size="xs"
-            variant="translucent"
-            onClick={() =>
-              upgrade({
-                token,
-              })
-            }
-            loading={isUpgrading}
-            data-testid="upgrade-button"
+        <Typography as="h2" variant="caption" color="tertiary">
+          Available to upgrade
+        </Typography>
+        <Typography variant="description" weight="semibold">
+          <TextLink
+            size="inherit"
+            onClick={() => {
+              trackMatomoEvent(
+                MATOMO_EARN_EVENTS_TYPES.earnListEarnEthBannerLearnHowItWorks,
+              );
+              openDrawerRight({ hideUpgradeNowButton: true });
+            }}
+            dataTestId={{ root: 'howItWorksButton' }}
           >
-            Upgrade
-          </UpgradeAssetsButton>
-        </UpgradeAssetsRow>
-      ))}
+            How it works
+          </TextLink>
+        </Typography>
+      </UpgradeAssetsHeader>
+      <UpgradeAssetsList>
+        {tokensWithBalance.map((token) => (
+          <UpgradeAssetsRow key={token} data-testid={token}>
+            <UpgradeAssetsAmount>
+              <UpgradeAssetsTokenIcon aria-hidden="true">
+                {TOKEN_ICON_MAP[token]}
+              </UpgradeAssetsTokenIcon>
+              <Typography variant="body" weight="semibold">
+                <FormatToken
+                  amount={balances[token]}
+                  symbol={TOKEN_SYMBOLS[token]}
+                  data-testid="amount-to-upgrade"
+                />
+              </Typography>
+            </UpgradeAssetsAmount>
+            {/* Tag has no spinner: the tx modal shows the progress. */}
+            <Tag
+              as="button"
+              variant="action"
+              onClick={() => upgrade({ token })}
+              disabled={isUpgrading}
+              dataTestId={{ root: 'upgrade-button' }}
+            >
+              Upgrade
+            </Tag>
+          </UpgradeAssetsRow>
+        ))}
+      </UpgradeAssetsList>
     </UpgradeAssets>
   );
 };

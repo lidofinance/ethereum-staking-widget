@@ -1,4 +1,17 @@
-import { LineData } from '@lidofinance/lido-ui';
+import type { ReactNode } from 'react';
+
+// a segment of the allocation line chart
+type LineData = {
+  color?: string;
+  labelPosition?: 'top' | 'bottom';
+  threshold: {
+    value: number;
+    color?: string;
+    label: string;
+    description: string;
+    descriptionElement?: ReactNode;
+  };
+};
 
 export type LineDataWithAllocation = LineData & { allocation: number };
 export type AllocationItem = {

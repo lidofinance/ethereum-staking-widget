@@ -1,11 +1,13 @@
 import { FC } from 'react';
-import { Section } from 'shared/components';
+
+import { EARN_FAQ_TEST_IDS } from 'features/earn/shared/faq';
+import { FaqList } from 'shared/faq';
+
 import {
   WhatIsLidoDVV,
   WhatIsAprForDVV,
   WhatAreMellowPoints,
   RisksOfDepositing,
-  DepositFee,
   WhatIsDVstETH,
   WhatCanIDoWithDVstETH,
   HowDoesWithdrawalWork,
@@ -18,11 +20,13 @@ import {
 
 export const DVVFaq: FC = () => {
   return (
-    <Section title="FAQ" data-snow-items="block" data-testid="vault-faq">
+    <FaqList
+      defaultOpenId="what-is-lido-dvv"
+      dataTestId={EARN_FAQ_TEST_IDS.list}
+    >
       <WhatIsLidoDVV />
       <WhatIsAprForDVV />
       <WhatAreMellowPoints />
-      <DepositFee />
       <RisksOfDepositing />
       <WhoIsCurator />
       <WhatIsDVstETH />
@@ -32,6 +36,8 @@ export const DVVFaq: FC = () => {
       <CanITransformWstethToEth />
       <IsThereAFeeForWithdrawal />
       <HowDoIClaimRewards />
-    </Section>
+    </FaqList>
   );
 };
+
+export { RISKS_FAQ_ID } from './list';

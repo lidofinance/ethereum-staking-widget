@@ -1,11 +1,8 @@
-import invariant from 'tiny-invariant';
 import {
   TokenEthScalableIcon,
   TokenWethScalableIcon,
   TokenWstethScalableIcon,
   TokenStethScalableIcon,
-} from 'assets/earn';
-import {
   TokenUsdcIcon,
   TokenUsdeIcon,
   TokenUsdtIcon,
@@ -14,41 +11,37 @@ import {
   TokenGGIcon,
   TokenEarnUsdIcon,
   TokenEarnEthIcon,
-} from 'assets/earn-v2';
+} from 'assets/earn';
 import { TOKENS, type Token, type TokenSymbol } from 'consts/tokens';
 
-// This function is used to get the icon dynamically for a given token,
-// e.g. in a deposit for, where a user can select a token and we want to show the corresponding icon.
-// Should return scalable icons (without fixed width and height) to be used in different places with different sizes.
-// May not cover all supported tokens, only the ones that are used in the Earn Vault txs for now. Can be expanded if needed.
-export const getTokenIcon = (t: Token | TokenSymbol) => {
+import type { ComponentType, SVGProps } from 'react';
+
+type TokenIconComponent = ComponentType<SVGProps<SVGSVGElement>>;
+
+const TOKEN_ICONS: Partial<Record<Token, TokenIconComponent>> = {
+  [TOKENS.eth]: TokenEthScalableIcon,
+  [TOKENS.weth]: TokenWethScalableIcon,
+  [TOKENS.wsteth]: TokenWstethScalableIcon,
+  [TOKENS.steth]: TokenStethScalableIcon,
+  [TOKENS.usdt]: TokenUsdtIcon,
+  [TOKENS.usdc]: TokenUsdcIcon,
+  [TOKENS.usde]: TokenUsdeIcon,
+  [TOKENS.gg]: TokenGGIcon,
+  [TOKENS.dvsteth]: TokenDvstethIcon,
+  [TOKENS.streth]: TokenStrethIcon,
+  [TOKENS.earneth]: TokenEarnEthIcon,
+  [TOKENS.earnusd]: TokenEarnUsdIcon,
+};
+
+/** the Earn art of a token, null when it has none; the art scales to `props` */
+export const getTokenIcon = (
+  t: Token | TokenSymbol,
+  props?: SVGProps<SVGSVGElement>,
+) => {
   const token = t.toLowerCase();
-  switch (token) {
-    case TOKENS.eth:
-      return <TokenEthScalableIcon />;
-    case TOKENS.weth:
-      return <TokenWethScalableIcon />;
-    case TOKENS.wsteth:
-      return <TokenWstethScalableIcon />;
-    case TOKENS.steth:
-      return <TokenStethScalableIcon />;
-    case TOKENS.usdt:
-      return <TokenUsdtIcon />;
-    case TOKENS.usdc:
-      return <TokenUsdcIcon />;
-    case TOKENS.usde:
-      return <TokenUsdeIcon />;
-    case TOKENS.gg:
-      return <TokenGGIcon />;
-    case TOKENS.dvsteth:
-      return <TokenDvstethIcon />;
-    case TOKENS.streth:
-      return <TokenStrethIcon />;
-    case TOKENS.earneth:
-      return <TokenEarnEthIcon />;
-    case TOKENS.earnusd:
-      return <TokenEarnUsdIcon />;
-    default:
-      invariant(false, `Unsupported token: ${t}`);
-  }
+  // own keys only: a symbol must not resolve to an Object.prototype member
+  const Icon = Object.hasOwn(TOKEN_ICONS, token)
+    ? TOKEN_ICONS[token as Token]
+    : undefined;
+  return Icon ? <Icon {...props} /> : null;
 };

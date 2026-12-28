@@ -1,10 +1,10 @@
-import { CHAINS } from 'consts/chains';
+import type { CHAIN_ID } from 'consts/chains';
 
 export type UserConfigDefaultType = {
   defaultChain: number;
   supportedChainIds: number[];
   prefillUnsafeElRpcUrls: {
-    [key in CHAINS]: string[];
+    [chainId in CHAIN_ID]: string[];
   };
   walletconnectProjectId: string | undefined;
 };

@@ -6,8 +6,6 @@ import {
   DEPOSIT_QUEUE_ABI,
   ASYNC_REDEEM_QUEUE_ABI,
   SYNC_REDEEM_QUEUE_ABI,
-  SHARE_MANAGER_ABI,
-  FEE_MANAGER_ABI,
   ORACLE_ABI,
 } from '../abi';
 
@@ -65,9 +63,5 @@ export type SyncRedeemQueueContract = ContractReadonly<
 export type SyncRedeemQueueWritableContract = Contract<
   typeof SYNC_REDEEM_QUEUE_ABI
 >;
-
-export type ShareManagerContract = Contract<typeof SHARE_MANAGER_ABI>;
-
-export type FeeManagerContract = ContractReadonly<typeof FEE_MANAGER_ABI>;
 
 export type OracleContract = ContractReadonly<typeof ORACLE_ABI>;

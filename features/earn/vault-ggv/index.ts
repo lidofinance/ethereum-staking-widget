@@ -1,3 +1,1 @@
-export * from './vault-page-ggv';
-
-export * from './hooks/use-ggv-usd';
+export { VaultPageGGV } from './vault-page-ggv';

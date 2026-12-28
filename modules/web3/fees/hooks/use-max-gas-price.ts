@@ -1,8 +1,8 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import { usePublicClient } from 'wagmi';
-import invariant from 'tiny-invariant';
 
-import { STRATEGY_LAZY } from 'consts/react-query-strategies';
+import { STRATEGY_LAZY } from 'modules/query';
+import { web3Keys } from 'modules/web3/query-keys';
 
 import { useDappStatus } from '../../hooks/use-dapp-status';
 import { useAA } from '../../hooks/use-aa';
@@ -10,8 +10,7 @@ import { estimateMaxFee } from '../estimate';
 
 /**
  * Upper-bound gas price for any tx on the chain, from the chain's fee model.
- * Use `useMaxTxCost` for a tx cost that also carries the tx-specific parts
- * (L1 data fee on OP-stack, the linea_estimateGas quote on Linea).
+ * Leaves out tx-specific parts (L1 data fee on OP-stack, the Linea quote).
  */
 export const useMaxGasPrice = (chainId?: number) => {
   const { chainId: dappChainId } = useDappStatus();
@@ -21,13 +20,14 @@ export const useMaxGasPrice = (chainId?: number) => {
   const { isAA: isWalletPriced } = useAA();
 
   const { data, isLoading, error, isFetching, refetch } = useQuery({
-    queryKey: ['max-gas-price', { chainId: targetChainId, isWalletPriced }],
-    enabled: !!publicClient,
+    queryKey: web3Keys.fees.maxGasPrice({
+      chainId: targetChainId,
+      isWalletPriced,
+    }),
     ...STRATEGY_LAZY,
-    queryFn: () => {
-      invariant(publicClient, 'max gas price query needs a client');
-      return estimateMaxFee(publicClient, targetChainId, { isWalletPriced });
-    },
+    queryFn: publicClient
+      ? () => estimateMaxFee(publicClient, targetChainId, { isWalletPriced })
+      : skipToken,
   });
 
   return {

@@ -1,1 +1,1 @@
-export * from './ggv-vault-details';
+export * from './use-ggv-vault-details';

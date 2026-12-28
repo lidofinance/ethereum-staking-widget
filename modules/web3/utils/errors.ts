@@ -23,6 +23,19 @@ export class QuoteMismatchError extends Error {
 }
 
 /**
+ * Thrown by a tx flow when a check right before sending shows that the
+ * transaction must not be sent, e.g. its dry run reverts. The flow stops
+ * before the wallet is reached. The message is written for the user and is
+ * shown as is by `getErrorMessage`.
+ */
+export class TxWouldRevertError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TxWouldRevertError';
+  }
+}
+
+/**
  * Thrown by the tx flow when the UI that started it is gone before the wallet
  * was reached. Aborts the SDK before it sends the request; never shown.
  */

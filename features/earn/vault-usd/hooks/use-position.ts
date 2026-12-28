@@ -1,11 +1,39 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
+import { publicQueryOptions } from 'modules/query';
+import { useUsdcToUsd } from 'shared/hooks/use-usdc-to-usd';
+import { earnKeys } from 'features/earn/query-keys';
+
 import { getShareManagerEARNUSD } from '../contracts';
 import { getUsdWithdrawalParams } from '../withdraw/utils';
-import { useUsdcToUsd } from 'shared/hooks/use-usdc-to-usd';
-import { USD_VAULT_QUERY_SCOPE } from '../consts';
+
+import type { Address, PublicClient } from 'viem';
+
+/** the account's earnUSD shares; the withdraw form validates against the same cache */
+export const usdVaultPositionQueryOptions = (
+  publicClient: PublicClient,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: address
+      ? earnKeys.usdVault.position({ account: address })
+      : earnKeys.usdVault.position.all,
+    queryFn: address
+      ? async () => {
+          const shareManager = getShareManagerEARNUSD(publicClient);
+
+          const earnusdSharesBalance = await shareManager.read.balanceOf([
+            address,
+          ]);
+
+          return {
+            earnusdSharesBalance,
+            earnusdTokenAddress: shareManager.address,
+          };
+        }
+      : skipToken,
+  });
 
 export const useUsdVaultPosition = () => {
   const { address, isDappActive } = useDappStatus();
@@ -14,43 +42,26 @@ export const useUsdVaultPosition = () => {
   const isEnabled = isDappActive && !!address;
 
   const earnusdBalanceQuery = useQuery({
-    queryKey: [USD_VAULT_QUERY_SCOPE, 'position', { address }] as const,
-    enabled: isEnabled,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const shareManager = getShareManagerEARNUSD(publicClientMainnet);
-
-      const earnusdSharesBalance = await shareManager.read.balanceOf([address]);
-
-      return {
-        earnusdSharesBalance,
-        earnusdTokenAddress: shareManager.address,
-      };
-    },
+    ...usdVaultPositionQueryOptions(publicClientMainnet, address),
+    enabled: isDappActive,
   });
 
   const earnusdShares = earnusdBalanceQuery.data?.earnusdSharesBalance ?? 0n;
 
   const earnusdToUsdcQuery = useQuery({
-    queryKey: [
-      USD_VAULT_QUERY_SCOPE,
-      'position',
-      'usd',
-      { shares: earnusdShares },
-    ] as const,
+    ...publicQueryOptions({
+      queryKey: earnKeys.usdVault.sharesToUsdc({
+        shares: String(earnusdShares),
+      }),
+      queryFn: async () => {
+        const { assets } = await getUsdWithdrawalParams({
+          shares: earnusdShares,
+          publicClient: publicClientMainnet,
+        });
+        return assets;
+      },
+    }),
     enabled: isEnabled && !!earnusdBalanceQuery.data?.earnusdSharesBalance,
-    queryFn: async () => {
-      invariant(publicClientMainnet, 'Public client is not available');
-
-      const { assets: assetsUsdc } = await getUsdWithdrawalParams({
-        shares: earnusdShares,
-        publicClient: publicClientMainnet,
-      });
-
-      return assetsUsdc;
-    },
   });
 
   const data = isEnabled ? earnusdBalanceQuery.data : undefined;

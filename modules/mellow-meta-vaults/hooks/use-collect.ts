@@ -1,95 +1,97 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
-import { CollectorContract, VaultContract } from '../types/contracts';
+import { queryOptions, skipToken, useQuery } from '@tanstack/react-query';
+import { zeroAddress, type Address } from 'viem';
 
-import { useDappStatus, useMainnetOnlyWagmi } from 'modules/web3';
-import { COLLECTOR_CONFIG, MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
+import { publicQueryOptions, type PublicQuery } from 'modules/query';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
 
-export type CollectResponse = {
-  vault: string;
-  baseAsset: string;
-  assets: string[];
-  assetDecimals: number[]; // uint8[] -> number[]
-  assetPrices: bigint[]; // uint256[] -> bigint[]
-  queues: QueueInfo[];
-  totalLP: bigint;
-  limitLP: bigint;
-  accountLP: bigint;
+import { COLLECTOR_CONFIG } from '../consts';
+
+import type { CollectorContract, VaultContract } from '../types/contracts';
+
+// The ABI has two collect() overloads, so viem cannot infer the result.
+// Only the fields read here
+type CollectResult = {
   totalBase: bigint;
-  limitBase: bigint;
-  accountBase: bigint;
-  lpPriceBase: bigint;
   totalUSD: bigint;
-  limitUSD: bigint;
-  accountUSD: bigint;
-  lpPriceUSD: bigint;
-  deposits: RequestInfo[];
-  withdrawals: RequestInfo[];
-  blockNumber: bigint;
   timestamp: bigint;
+  deposits: RequestInfo[];
 };
 
-export type QueueInfo = {
-  queue: string;
-  asset: string;
-  isDepositQueue: boolean;
-  isPausedQueue: boolean;
-  isSignatureQueue: boolean;
-  pendingValue: bigint;
-  values: bigint[];
-};
-
-export type RequestInfo = {
-  queue: string;
-  asset: string;
+type RequestInfo = {
+  queue: Address;
+  asset: Address;
   shares: bigint; // claimable shares
   assets: bigint;
   eta: bigint;
   timestamp: bigint;
 };
 
-export const useCollect = ({
-  collector,
-  vault,
-}: {
+type CollectContracts = {
   collector: CollectorContract;
   vault: VaultContract;
-}) => {
-  const { address: _address } = useDappStatus();
-  const { publicClientMainnet } = useMainnetOnlyWagmi();
+};
 
-  // Use zero address if no wallet connected and address is undefined
-  // Because the contract call requires an address parameter
-  const address = _address ?? '0x0000000000000000000000000000000000000000';
+type VaultTotals = {
+  collectorTimestamp: bigint;
+  totalTvlWei: bigint;
+  totalTvlUsd: bigint;
+};
 
-  const query = useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      'collect',
-      collector.address,
+/** the vault TVL and its report time, the same for every account */
+const publicVaultTotalsQuery = ({
+  collector,
+  vault,
+}: CollectContracts): PublicQuery<VaultTotals> => ({
+  queryKey: mellowMetaVaultsKeys.totals({
+    collector: collector.address,
+    vault: vault.address,
+  }),
+  queryFn: async () => {
+    // collect() needs an account. The zero address gives the vault totals only
+    const response: CollectResult = await collector.read.collect([
+      zeroAddress,
       vault.address,
-      { address: address ?? null },
-    ] as const,
-    queryFn: async () => {
-      invariant(publicClientMainnet, 'Public client is not available');
+      COLLECTOR_CONFIG,
+    ]);
 
-      const response: CollectResponse = await collector.read.collect([
-        address, // account
-        vault.address, // vault
-        COLLECTOR_CONFIG, // config
-      ]);
+    return {
+      collectorTimestamp: response.timestamp,
+      totalTvlWei: response.totalBase,
+      totalTvlUsd: response.totalUSD,
+    };
+  },
+});
 
-      return {
-        deposits: response.deposits,
-        collectorTimestamp: response.timestamp,
-        totalTvlWei: response.totalBase,
-        totalTvlUsd: response.totalUSD,
-      };
-    },
+/** the account's deposit requests in the vault queues */
+export const depositRequestsQueryOptions = (
+  { collector, vault }: CollectContracts,
+  address: Address | undefined,
+) =>
+  queryOptions({
+    queryKey: address
+      ? mellowMetaVaultsKeys.depositRequests({
+          collector: collector.address,
+          vault: vault.address,
+          account: address,
+        })
+      : mellowMetaVaultsKeys.depositRequests.all,
+    queryFn: address
+      ? async () => {
+          const response: CollectResult = await collector.read.collect([
+            address,
+            vault.address,
+            COLLECTOR_CONFIG,
+          ]);
+
+          return response.deposits;
+        }
+      : skipToken,
   });
 
-  return {
-    isLoading: query.isLoading,
-    data: query.data,
-  };
+export const useVaultTotals = (contracts: CollectContracts) => {
+  const { data, isLoading } = useQuery(
+    publicQueryOptions(publicVaultTotalsQuery(contracts)),
+  );
+
+  return { data, isLoading };
 };

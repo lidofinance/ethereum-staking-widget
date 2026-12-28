@@ -1,3 +1,1 @@
-export * from './vault-page-dvv';
-
-export * from './hooks/use-dvv-usd';
+export { VaultPageDVV } from './vault-page-dvv';

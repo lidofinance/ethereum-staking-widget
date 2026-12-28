@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { API_ROUTES } from 'consts/api';
 import { config } from 'config';
+import { sharedKeys } from 'shared/query-keys';
 import { standardFetcher } from 'utils/standardFetcher';
 import { FetcherError } from 'utils/fetcherError';
 
@@ -29,12 +30,18 @@ export const useApiAddressValidation = () => {
 
   const validateAddressAPI = useCallback(
     async (addressToValidate: Address) => {
-      if (!config.addressApiValidationEnabled || config.ipfsMode) {
+      // /api/validation answers from the external service OR the blocklist
+      // file (server-side fallback) — call it when either is configured
+      const validationConfigured =
+        config.addressApiValidationEnabled || config.useValidationFile;
+      if (!validationConfigured || config.ipfsMode) {
         return { isValid: true };
       }
 
-      const result = await queryClient.fetchQuery<{ isValid: boolean } | null>({
-        queryKey: ['address-validation-api', addressToValidate],
+      const result = await queryClient.query<{ isValid: boolean } | null>({
+        queryKey: sharedKeys.addressValidation.api({
+          account: addressToValidate,
+        }),
         queryFn: async () => {
           try {
             const url = getApiUrl(API_ROUTES.VALIDATION, {

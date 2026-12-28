@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SupportL1AndL2WrapChains, useDappChain } from '../dapp-chain';
+import { SupportL1AndL2Chains, useDappChain } from '../dapp-chain';
 
 const MAINNET = 1;
 const OPTIMISM = 10;
@@ -49,32 +49,28 @@ vi.mock('modules/web3/web3-provider/lido-sdk-l2', () => ({
 vi.mock('modules/web3/web3-provider/lido-sdk', () => ({
   LidoSDKProvider: ({ children }: React.PropsWithChildren) => children,
 }));
-vi.mock('providers/modal-provider', () => ({
-  ModalProvider: ({ children }: React.PropsWithChildren) => children,
-}));
+
+type RequestChangeChain = ReturnType<typeof useDappChain>['requestChangeChain'];
 
 // Renders the provider and hands out its chain change request, with the
 // chain id setter cleared of the render-time wallet sync
 const renderProvider = () => {
   state.setters = [];
-  let requestChangeChain:
-    ((chainId: number) => void | Promise<void>) | undefined;
+  let requestChangeChain: RequestChangeChain | undefined;
   const Probe = () => {
     requestChangeChain = useDappChain().requestChangeChain;
     return null;
   };
   renderToStaticMarkup(
-    <SupportL1AndL2WrapChains>
+    <SupportL1AndL2Chains>
       <Probe />
-    </SupportL1AndL2WrapChains>,
+    </SupportL1AndL2Chains>,
   );
   // the first useState of the provider holds the dapp chain id
   const setChainId = state.setters[0];
   setChainId.mockClear();
   return {
-    requestChangeChain: requestChangeChain as (
-      chainId: number,
-    ) => Promise<void>,
+    requestChangeChain: requestChangeChain as RequestChangeChain,
     setChainId,
   };
 };
@@ -102,6 +98,28 @@ describe('DappChain requestChangeChain', () => {
     await requestChangeChain(OPTIMISM);
 
     expect(state.trySwitchChain).toHaveBeenCalledWith(OPTIMISM);
+    expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
+  });
+
+  it('keeps the chain id after a declined switch when the change is not forced', async () => {
+    state.trySwitchChain.mockResolvedValue({ success: false });
+    const { requestChangeChain, setChainId } = renderProvider();
+
+    await expect(
+      requestChangeChain(OPTIMISM, { forceChainStateChange: false }),
+    ).resolves.toBe(false);
+
+    expect(setChainId).not.toHaveBeenCalled();
+  });
+
+  it('sets the chain id after a successful switch when the change is not forced', async () => {
+    state.trySwitchChain.mockResolvedValue({ success: true });
+    const { requestChangeChain, setChainId } = renderProvider();
+
+    await expect(
+      requestChangeChain(OPTIMISM, { forceChainStateChange: false }),
+    ).resolves.toBe(true);
+
     expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
   });
 
@@ -138,5 +156,34 @@ describe('DappChain requestChangeChain', () => {
 
     expect(state.trySwitchChain).not.toHaveBeenCalled();
     expect(setChainId).toHaveBeenCalledWith(OPTIMISM);
+  });
+});
+
+describe('DappChain supportedChainIds', () => {
+  const renderChainIds = () => {
+    let chainIds: number[] = [];
+    const Probe = () => {
+      chainIds = useDappChain().supportedChainIds;
+      return null;
+    };
+    renderToStaticMarkup(
+      <SupportL1AndL2Chains>
+        <Probe />
+      </SupportL1AndL2Chains>,
+    );
+    return chainIds;
+  };
+
+  beforeEach(() => {
+    state.canSwitchChain = true;
+  });
+
+  it('lists every supported chain for a wallet that can switch', () => {
+    expect(renderChainIds()).toEqual([MAINNET, OPTIMISM]);
+  });
+
+  it('lists only the wallet chain for a wallet that cannot switch', () => {
+    state.canSwitchChain = false;
+    expect(renderChainIds()).toEqual([MAINNET]);
   });
 });

@@ -1,4 +1,1 @@
-export {
-  EthVaultDepositFormProvider as EthDepositFormProvider,
-  useETHDepositForm,
-} from './deposit-form-context';
+export { EthVaultDepositFormProvider as EthDepositFormProvider } from './deposit-form-context';

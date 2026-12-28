@@ -1,6 +1,8 @@
 import { createClient, http } from 'viem';
 import { getChainId } from 'viem/actions';
 
+import { enforceChainEnvs } from '../supported-chains.mjs';
+
 export const BROKEN_URL = 'BROKEN_URL';
 export const RPC_TIMEOUT_MS = 10_000;
 export const MAX_RETRY_COUNT = 3;
@@ -21,7 +23,8 @@ const checkRPC = async (url, chainId, userAgent) => {
   try {
     domain = new URL(url).hostname;
   } catch {
-    console.error(`[checkRPC] Invalid URL: ${url}`);
+    // never log the value: RPC URLs embed provider API keys
+    console.error(`[checkRPC] [chainId=${chainId}] Invalid RPC URL`);
     return { domain: BROKEN_URL, chainId, success: false };
   }
 
@@ -45,8 +48,10 @@ const checkRPC = async (url, chainId, userAgent) => {
       throw new Error(`Expected chainId ${chainId}, but got ${chainIdClient}`);
     }
   } catch (err) {
+    // viem embeds the full request URL (API key included) in err.message
+    const safeMessage = `${err.message}`.replaceAll(url, domain);
     console.error(
-      `[checkRPC] [chainId=${chainId}] Error checking RPC ${domain}: ${err.message}`,
+      `[checkRPC] [chainId=${chainId}] Error checking RPC ${domain}: ${safeMessage}`,
     );
     return { domain, chainId, success: false };
   }
@@ -66,13 +71,8 @@ export const startupCheckRPCs = async ({ userAgent } = {}) => {
 
   globalStartupRPCChecks.promise = (async () => {
     try {
-      const supportedChains = process.env?.SUPPORTED_CHAINS?.split(',').map(
-        (chainId) => parseInt(chainId, 10),
-      ) ?? [process.env.DEFAULT_CHAIN];
-
-      if (supportedChains.length === 0) {
-        throw new Error('[startupCheckRPCs] No supported chains found!');
-      }
+      // the chains the app serves, the default one included
+      const { supportedChains } = enforceChainEnvs(process.env);
 
       const results = [];
 

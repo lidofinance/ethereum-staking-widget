@@ -1,7 +1,8 @@
-import { EthDepositTokenSymbolForm } from '../../types';
+import type { EthDepositTokenSymbolForm } from '../../types';
+import type { EthVaultDepositBalances } from '../hooks/use-deposit-balance';
 
 export type ETHDepositFormValues = {
-  amount: null | bigint;
+  amount: bigint | null;
   token: EthDepositTokenSymbolForm;
   referral: string | null;
 };
@@ -12,20 +13,7 @@ export type ETHDepositFormValidatedValues = {
   referral: string | null;
 };
 
-export type ETHDepositFormValidationContext = {
-  isWalletActive: boolean;
-  asyncContext: Promise<ETHDepositFormAsyncValidationContext>;
-};
-
-export type ETHDepositFormAsyncValidationContext = {
-  [key in EthDepositTokenSymbolForm]: {
-    balance: bigint;
-  };
-};
-
-export type ETHDepositFormDataContextValue = {
-  maxAmount?: bigint;
-  isLoading: boolean;
-  token: EthDepositTokenSymbolForm;
-  isDepositLockedForCurrentToken: boolean;
+/** what the amount checks read */
+export type ETHDepositFormData = {
+  balances: EthVaultDepositBalances;
 };

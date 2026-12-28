@@ -1,39 +1,39 @@
-import { useQuery } from '@tanstack/react-query';
-import invariant from 'tiny-invariant';
+import { skipToken, useQuery } from '@tanstack/react-query';
 
 import { useDappStatus } from 'modules/web3';
-import { MELLOW_VAULTS_QUERY_SCOPE } from '../consts';
-import { AsyncRedeemQueueContract } from '../types/contracts';
-import { WithdrawRequestData } from '../types/withdraw-request-data';
+import { mellowMetaVaultsKeys } from 'modules/mellow-meta-vaults/query-keys';
+
+import type { AsyncRedeemQueueContract } from '../types/contracts';
+import type { WithdrawRequestData } from '../types/withdraw-request-data';
+
+type UseWithdrawRequestsArgs = {
+  redeemQueue: AsyncRedeemQueueContract;
+};
 
 export const useWithdrawRequests = ({
   redeemQueue,
-}: {
-  redeemQueue: AsyncRedeemQueueContract;
-}) => {
+}: UseWithdrawRequestsArgs) => {
   const { address, isDappActive } = useDappStatus();
 
-  const isEnabled = isDappActive && !!address;
-
   return useQuery({
-    queryKey: [
-      MELLOW_VAULTS_QUERY_SCOPE,
-      redeemQueue.address,
-      'withdraw-requests-of',
-      { address },
-    ] as const,
-    queryFn: async () => {
-      invariant(address, 'No address provided');
+    queryKey: address
+      ? mellowMetaVaultsKeys.withdrawRequests({
+          redeemQueue: redeemQueue.address,
+          account: address,
+        })
+      : mellowMetaVaultsKeys.withdrawRequests.all,
+    queryFn: address
+      ? async () => {
+          // Fetch the first 100 requests (see limit). Pagination is not implemented.
+          const requests = (await redeemQueue.read.requestsOf([
+            address, // account
+            0n, // offset
+            100n, // limit
+          ])) as WithdrawRequestData[];
 
-      // Fetch the first 100 requests (see limit). Pagination is not implemented.
-      const requests = (await redeemQueue.read.requestsOf([
-        address, // account
-        0n, // offset
-        100n, // limit
-      ])) as WithdrawRequestData[];
-
-      return requests;
-    },
+          return requests;
+        }
+      : skipToken,
     select: (data) => {
       const claimableRequests =
         data.filter((item) => item.isClaimable === true) || [];
@@ -41,6 +41,6 @@ export const useWithdrawRequests = ({
         data.filter((item) => item.isClaimable === false) || [];
       return { requests: data, claimableRequests, pendingRequests };
     },
-    enabled: isEnabled,
+    enabled: isDappActive,
   });
 };

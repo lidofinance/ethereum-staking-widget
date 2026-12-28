@@ -1,4 +1,5 @@
 export * from './use-active-fees';
+export { useVaultTotals } from './use-collect';
 export * from './use-deposit-cancel';
 export * from './use-deposit-claim';
 export * from './use-deposit-eth-gas-limit';
@@ -9,5 +10,6 @@ export * from './use-preview-deposit';
 export * from './use-deposit-request';
 export * from './use-preview-withdraw';
 export * from './use-withdraw';
-export * from './use-deposit-tx-modal';
-export * from './use-withdraw-tx-modal';
+export * from './deposit-modal-stages';
+export * from './request-modal-stages';
+export * from './withdraw-modal-stages';

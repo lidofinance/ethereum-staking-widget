@@ -1,4 +1,4 @@
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, type JSX } from 'react';
 
 export type ComponentProps<
   T extends keyof JSX.IntrinsicElements,

@@ -4,11 +4,7 @@ import {
 } from '@lidofinance/lido-ethereum-sdk/common';
 import { getContractAddress } from 'config/networks/contract-address';
 
-import {
-  RPCErrorType,
-  checkRpcUrl,
-  getRpcCheckAddress,
-} from '../check-rpc-url';
+import { checkRpcUrl, getRpcCheckAddress } from '../check-rpc-url';
 
 describe('getRpcCheckAddress', () => {
   it('probes stETH on an L1 chain', () => {
@@ -40,12 +36,12 @@ describe('checkRpcUrl', () => {
   it('rejects a chain without a probe address before touching the network', async () => {
     await expect(
       checkRpcUrl('https://rpc.example', CHAINS.Base, undefined),
-    ).resolves.toBe(RPCErrorType.URL_IS_NOT_VALID);
+    ).resolves.toBe('URL_IS_NOT_VALID');
   });
 
   it('rejects a malformed url before touching the network', async () => {
     await expect(
       checkRpcUrl('not a url', CHAINS.Base, getRpcCheckAddress(CHAINS.Base)),
-    ).resolves.toBe(RPCErrorType.URL_IS_NOT_VALID);
+    ).resolves.toBe('URL_IS_NOT_VALID');
   });
 });

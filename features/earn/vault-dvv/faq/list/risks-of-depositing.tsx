@@ -1,30 +1,32 @@
 import { FC } from 'react';
-import { Link } from '@lidofinance/lido-ui';
-import { AccordionNavigatable } from 'shared/components/accordion-navigatable';
+import { Body, TextLink } from '@lidofinance/lido-app-ui';
+
+import { FaqAnswerList, FaqItem } from 'shared/faq';
 import { config } from 'config';
+
+// the vault page's risk note opens it
+export const RISKS_FAQ_ID = 'risks-of-depositing';
 
 export const RisksOfDepositing: FC = () => {
   return (
-    <AccordionNavigatable
-      summary="What are the risks of depositing DVV?"
-      id="risks-of-depositing"
-    >
-      <p>
+    <FaqItem title="What are the risks of depositing DVV?" id={RISKS_FAQ_ID}>
+      <Body>
         As with any DeFi products, there are risks. Please note this list is not
         exhaustive:
-      </p>
-      <ul>
-        <li>Smart contract risk</li>
-        <li>Validator slashing risk</li>
-        <li>
-          <Link
+      </Body>
+      <FaqAnswerList>
+        <Body as="li">Smart contract risk</Body>
+        <Body as="li">Validator slashing risk</Body>
+        <Body as="li">
+          <TextLink
+            size="inherit"
             href={`${config.helpOrigin}/en/articles/5230603-what-are-the-risks-of-staking-with-lido`}
           >
             Other inherited Lido protocol risks
-          </Link>
-        </li>
-      </ul>
-      <p>
+          </TextLink>
+        </Body>
+      </FaqAnswerList>
+      <Body>
         <i>
           Important: The risks described above are not exhaustive. Other risks
           may exist and could arise unexpectedly. While contributors to the
@@ -35,7 +37,7 @@ export const RisksOfDepositing: FC = () => {
           professional advice to ensure they fully understand the potential
           risks and implications before participating.
         </i>
-      </p>
-    </AccordionNavigatable>
+      </Body>
+    </FaqItem>
   );
 };

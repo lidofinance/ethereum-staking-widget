@@ -8,6 +8,7 @@ import {
 } from 'react';
 import invariant from 'tiny-invariant';
 import type { PublicClient } from 'viem';
+import { useThemeToggle } from '@lidofinance/lido-app-ui';
 import {
   WagmiProvider,
   createConfig,
@@ -17,8 +18,7 @@ import {
   fallback,
   type Config,
 } from 'wagmi';
-import * as wagmiChains from 'wagmi/chains';
-import { Chain } from 'wagmi/chains';
+import { mainnet, type Chain } from 'wagmi/chains';
 
 import {
   ReefKnotProvider,
@@ -27,15 +27,13 @@ import {
   WalletIdsEthereum,
   WalletsListEthereum,
 } from 'reef-knot';
-import { ReefKnotWalletsModal } from '@reef-knot/ui-lido-legacy';
-
-import { useThemeToggle } from '@lidofinance/lido-ui';
+import { ReefKnotWalletsModal } from '@reef-knot/ui-lido';
 
 import { config, useConfig } from 'config';
-import { CHAINS } from 'consts/chains';
+import { CHAIN_ID, CHAINS } from 'consts/chains';
 import { useUserConfig } from 'config/user-config';
 import { useGetRpcUrlByChainId } from 'config/rpc';
-import { MATOMO_INPUT_EVENTS_TYPES, walletMetricProps } from 'consts/matomo';
+import { MATOMO_INPUT_EVENTS_TYPES } from 'consts/matomo';
 import {
   DISCONNECTED_CHAIN_ID,
   getTrackedChain,
@@ -43,8 +41,14 @@ import {
 } from 'utils/tracked-chain';
 import { trackMatomoEvent } from 'utils/track-matomo-event';
 
+import { TransactionManagerProvider } from '../transaction-manager';
 import { SupportOnlyL1Chains } from './dapp-chain';
+import {
+  WalletResolvingContext,
+  useWalletResolvingTracker,
+} from './wallet-resolving';
 import { createHttpTransports, useWeb3Transport } from './web3-transport';
+import { walletMetricProps } from './wallet-metric-props';
 import { wagmiChainMap } from '../consts';
 
 type ChainsList = [Chain, ...Chain[]];
@@ -112,7 +116,10 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
   const backendRPC: Record<number, string> = useMemo(
     () =>
       supportedChainIds.reduce(
-        (res, curr) => ({ ...res, [curr]: getRpcUrlByChainId(curr) }),
+        (res, curr) => ({
+          ...res,
+          [curr]: getRpcUrlByChainId(curr as CHAIN_ID),
+        }),
         {},
       ),
     [supportedChainIds, getRpcUrlByChainId],
@@ -124,7 +131,7 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
 
   const mainnetConfig = useMemo(() => {
     return createConfig({
-      chains: [wagmiChains.mainnet],
+      chains: [mainnet],
       ssr: true,
       ccipRead: false,
       connectors: [],
@@ -133,7 +140,7 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
       },
       pollingInterval: config.PROVIDER_POLLING_INTERVAL,
       transports: {
-        [wagmiChains.mainnet.id]: fallback(
+        [mainnet.id]: fallback(
           createHttpTransports(getRpcUrlByChainId(CHAINS.Mainnet)),
           // one pass over the stack per request, no transport-level retries:
           // see the note in runtime-mutable-transport.ts
@@ -230,6 +237,8 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
     void onActiveConnection(activeConnection);
   }, [activeConnection, onActiveConnection]);
 
+  const isWalletResolving = useWalletResolvingTracker(status);
+
   // analytics read the wallet chain outside React; every change, including
   // a disconnect (reported as 0), is an event of its own
   useEffect(() => {
@@ -252,11 +261,12 @@ export const Web3Provider: FC<PropsWithChildren> = ({ children }) => {
       {/* default wagmi autoConnect, MUST be false in our case, because we use custom autoConnect from Reef Knot */}
       <WagmiProvider config={wagmiConfig} reconnectOnMount={false}>
         <ReefKnotProvider config={reefKnotConfig}>
-          <ReefKnotWalletsModal
-            config={walletsModalConfig}
-            darkThemeEnabled={themeName === 'dark'}
-          />
-          <SupportOnlyL1Chains>{children}</SupportOnlyL1Chains>
+          <ReefKnotWalletsModal config={walletsModalConfig} theme={themeName} />
+          <WalletResolvingContext.Provider value={isWalletResolving}>
+            <TransactionManagerProvider>
+              <SupportOnlyL1Chains>{children}</SupportOnlyL1Chains>
+            </TransactionManagerProvider>
+          </WalletResolvingContext.Provider>
         </ReefKnotProvider>
       </WagmiProvider>
     </Web3ProviderContext.Provider>

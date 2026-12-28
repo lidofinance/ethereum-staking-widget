@@ -14,14 +14,12 @@ const projectAliases = [
   'features',
   'modules',
   'networks',
-  'pages',
   'providers',
   'scripts',
   'shared',
   'styles',
   'types',
   'utils',
-  'utilsApi',
 ].map((dirName) => ({
   find: dirName,
   replacement: resolve(projectRoot, dirName),
@@ -32,7 +30,7 @@ export default defineConfig({
     react(),
     // lido-ethereum-sdk's `@Cache` is a standard (TC39, stage 3) decorator. Vite's
     // oxc transform only supports the legacy flavour, so route source files
-    // through Babel here with the same plugin and spec version as .babelrc.
+    // through Babel here with the same plugin and spec version as vite.config.ts.
     babel({
       plugins: [
         [
@@ -57,18 +55,16 @@ export default defineConfig({
         find: 'build-info.json',
         replacement: resolve(projectRoot, 'build-info.json'),
       },
-      {
-        find: 'env-dynamics.mjs',
-        replacement: resolve(projectRoot, 'env-dynamics.mjs'),
-      },
     ],
+  },
+  define: {
+    __IPFS_MODE__: JSON.stringify(false),
   },
   test: {
     environment: 'node',
-    exclude: ['test/**', 'node_modules/**', '.next/**', '.next-fork/**'],
+    exclude: ['test/**', 'node_modules/**', 'dist/**', 'server/**'],
     globals: true,
     include: ['**/*.{test,tests,spec}.{ts,tsx,js,jsx}'],
-    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',
       reportsDirectory: './coverage',

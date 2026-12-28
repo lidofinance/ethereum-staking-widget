@@ -3,7 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Address } from 'viem';
 
 import { FetcherError } from 'utils/fetcherError';
-import type { AddressValidationFile } from 'utils/address-validation';
 
 // plain function, not vi.fn: vitest flags a recorded rejection as unhandled
 const state = vi.hoisted(() => ({
@@ -24,13 +23,8 @@ import {
 
 const ADDRESS = '0x00000000000000000000000000000000000000aa' as Address;
 
-// file that blocks ADDRESS, to tell a fallback apart from the default true
-const blockingFile = {
-  addresses: [ADDRESS.toLowerCase()],
-  isBroken: true,
-} as unknown as AddressValidationFile;
-
-const run = async (validationFile?: AddressValidationFile) => {
+// the static blocklist goes through the same mocked fetcher, so it is unavailable here
+const run = async () => {
   let ctx: ReturnType<typeof useAddressValidation> | undefined;
   const Probe = () => {
     ctx = useAddressValidation();
@@ -41,7 +35,7 @@ const run = async (validationFile?: AddressValidationFile) => {
   });
   renderToStaticMarkup(
     <QueryClientProvider client={queryClient}>
-      <AddressValidationProvider validationFile={validationFile}>
+      <AddressValidationProvider>
         <Probe />
       </AddressValidationProvider>
     </QueryClientProvider>,
@@ -56,31 +50,22 @@ const failWith = (error: Error) => {
 };
 
 describe('AddressValidationProvider rate-limit block', () => {
-  it('marks the address invalid on a 429, ignoring the file', async () => {
+  it('marks the address invalid on a 429', async () => {
     failWith(new FetcherError('limit', 429));
     expect(await run()).toBe(false);
-    expect(await run({ addresses: [], isBroken: false } as any)).toBe(false);
   });
 
   it.each([
     ['500', new FetcherError('boom', 500)],
     ['403', new FetcherError('forbidden', 403)],
     ['network error', new TypeError('Failed to fetch')],
-  ])('falls back to the file on %s', async (_n, error) => {
-    failWith(error);
-    expect(await run(blockingFile)).toBe(false);
-  });
-
-  it.each([
-    ['500', new FetcherError('boom', 500)],
-    ['network error', new TypeError('Failed to fetch')],
-  ])('defaults to valid on %s without a file', async (_n, error) => {
+  ])('defaults to valid on %s without a blocklist', async (_n, error) => {
     failWith(error);
     expect(await run()).toBe(true);
   });
 
   it('still uses a successful API answer', async () => {
     state.impl = async () => ({ isValid: true });
-    expect(await run(blockingFile)).toBe(true);
+    expect(await run()).toBe(true);
   });
 });
