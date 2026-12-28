@@ -31,6 +31,16 @@ type AddressValidationContextType = {
   validateAddress: (address?: Address) => Promise<boolean>;
 };
 
+// no list passes the address; a list marked broken passes none, like the api
+export const checkStaticBlocklist = (
+  address: Address,
+  blocklist: AddressValidationFile | undefined,
+): boolean => {
+  if (!blocklist) return true;
+  if (blocklist.isBroken) return false;
+  return validateAddressLocally(address, blocklist).isValid;
+};
+
 const AddressValidationContext =
   createContext<AddressValidationContextType | null>(null);
 AddressValidationContext.displayName = 'AddressValidationContext';
@@ -110,6 +120,7 @@ export const useAddressValidation = () => {
  * 3. /api/validation answered         → its isValid (upstream OR api-pod file)
  *    (any 429 = client over a rate limit: isValid false, no fallback)
  * 4. api pod down + static blocklist  → local check vs /runtime/validation.json
+ *    (a list marked broken → false, fail-closed like the api)
  * 5. api pod down + no blocklist      → true (fail-open, best-effort by nature)
  *
  * BLOCKLIST DELIVERY (one configmap, sha256-hashed at render time —
@@ -172,9 +183,7 @@ export const AddressValidationProvider = ({
       }
 
       // api pod unreachable → static blocklist from the web pod
-      const isValid = staticBlocklist
-        ? validateAddressLocally(addressToValidate, staticBlocklist).isValid
-        : true;
+      const isValid = checkStaticBlocklist(addressToValidate, staticBlocklist);
       setIsValidAddress(isValid);
 
       return isValid;

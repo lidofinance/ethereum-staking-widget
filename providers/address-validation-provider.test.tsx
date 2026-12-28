@@ -18,6 +18,7 @@ vi.mock('utils/standardFetcher', () => ({
 
 import {
   AddressValidationProvider,
+  checkStaticBlocklist,
   useAddressValidation,
 } from './address-validation-provider';
 
@@ -67,5 +68,24 @@ describe('AddressValidationProvider rate-limit block', () => {
   it('still uses a successful API answer', async () => {
     state.impl = async () => ({ isValid: true });
     expect(await run()).toBe(true);
+  });
+});
+
+describe('checkStaticBlocklist', () => {
+  it('passes an address when there is no list', () => {
+    expect(checkStaticBlocklist(ADDRESS, undefined)).toBe(true);
+  });
+
+  it('checks the address against the list', () => {
+    expect(checkStaticBlocklist(ADDRESS, { addresses: new Set() })).toBe(true);
+    expect(
+      checkStaticBlocklist(ADDRESS, { addresses: new Set([ADDRESS]) }),
+    ).toBe(false);
+  });
+
+  it('passes no address when the list is marked broken', () => {
+    expect(
+      checkStaticBlocklist(ADDRESS, { addresses: new Set(), isBroken: true }),
+    ).toBe(false);
   });
 });
