@@ -1,5 +1,8 @@
 import type { Address } from 'viem';
-import { validateAddressLocally } from '../address-validation';
+import {
+  checkStaticBlocklist,
+  validateAddressLocally,
+} from '../address-validation';
 
 const BLOCKED = '0x1000000000000000000000000000000000000000' as Address;
 const CLEAN = '0x2000000000000000000000000000000000000002' as Address;
@@ -49,5 +52,24 @@ describe('validateAddressLocally', () => {
     expect(
       validateAddressLocally(BLOCKED, toSet({ addresses: [] })).isValid,
     ).toBe(true);
+  });
+});
+
+describe('checkStaticBlocklist', () => {
+  it('passes an address when there is no list', () => {
+    expect(checkStaticBlocklist(CLEAN, undefined)).toBe(true);
+  });
+
+  it('checks the address against the list', () => {
+    expect(checkStaticBlocklist(CLEAN, { addresses: new Set() })).toBe(true);
+    expect(checkStaticBlocklist(CLEAN, { addresses: new Set([CLEAN]) })).toBe(
+      false,
+    );
+  });
+
+  it('passes no address when the list is marked broken', () => {
+    expect(
+      checkStaticBlocklist(CLEAN, { addresses: new Set(), isBroken: true }),
+    ).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { web3Keys } from 'modules/web3/query-keys';
 
 import { readEthBalance } from '../../utils/eth-balance';
 import { useDappChain } from '../../web3-provider/dapp-chain';
+import { getMissingSlots } from './missing-slots';
 import { getPositionSlots, type PositionSlot } from './token-list';
 import type { PositionConverters } from './use-position-converters';
 
@@ -122,17 +123,6 @@ export const isAwaitingChainReads = (results: readonly ChainReadState[]) => {
     (result) => result.isLoading && (result.failureCount === 0 || !hasData),
   );
 };
-
-/** the balances never read: a total over them is not known */
-export const getMissingSlots = (
-  results: readonly Pick<ChainReadState, 'data'>[],
-  chainSlots: readonly Pick<ChainSlots, 'slots'>[],
-) =>
-  chainSlots.flatMap(({ slots }, chainIndex) =>
-    slots.filter(
-      (_, index) => results[chainIndex]?.data?.[index] === undefined,
-    ),
-  );
 
 /**
  * ETH, WETH, stETH and wstETH balances of the connected account on every

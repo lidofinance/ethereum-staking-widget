@@ -15,8 +15,8 @@ import { STRATEGY_CONSTANT } from 'modules/query';
 import { useApiAddressValidation } from 'shared/hooks/use-api-address-validation';
 import { sharedKeys } from 'shared/query-keys';
 import {
-  AddressValidationFile,
-  validateAddressLocally,
+  checkStaticBlocklist,
+  type AddressValidationFile,
 } from 'utils/address-validation';
 import { standardFetcher } from 'utils/standardFetcher';
 
@@ -29,16 +29,6 @@ type AddressValidationContextType = {
   isValidAddress: boolean;
   setIsValidAddress: (show: boolean) => void;
   validateAddress: (address?: Address) => Promise<boolean>;
-};
-
-// no list passes the address; a list marked broken passes none, like the api
-export const checkStaticBlocklist = (
-  address: Address,
-  blocklist: AddressValidationFile | undefined,
-): boolean => {
-  if (!blocklist) return true;
-  if (blocklist.isBroken) return false;
-  return validateAddressLocally(address, blocklist).isValid;
 };
 
 const AddressValidationContext =
