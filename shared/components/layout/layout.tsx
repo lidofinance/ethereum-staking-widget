@@ -16,7 +16,6 @@ import {
   IPFSInfoBoxOnlyMobileAndPortableWrapper,
   AmountBannerOnlyMobileWrapper,
 } from './styles';
-import { WinterTheme, WinterThemeProvider } from '../winter-theme';
 
 type Props = {
   title?: ReactNode;
@@ -30,8 +29,7 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
   const { children } = props;
 
   return (
-    <WinterThemeProvider>
-      <WinterTheme />
+    <>
       <TestEnvBanner />
       <Header />
       <Main size={containerSize}>
@@ -50,6 +48,6 @@ export const Layout: FC<PropsWithChildren<Props>> = (props) => {
         {children}
       </Main>
       <Footer />
-    </WinterThemeProvider>
+    </>
   );
 };

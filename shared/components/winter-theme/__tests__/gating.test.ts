@@ -1,4 +1,8 @@
-import { isWinterThemeAllowed, isWinterThemeRequested } from '../constants';
+import {
+  isServicePage,
+  isWinterThemeAllowed,
+  isWinterThemeRequested,
+} from '../constants';
 
 describe('winter theme gating', () => {
   it('is requested only by the manifest flag', () => {
@@ -46,4 +50,15 @@ describe('winter theme gating', () => {
       }),
     ).toBe(false);
   });
+
+  it.each(['/404', '/500', '/_error'])('has no decor on %s', (pathname) => {
+    expect(isServicePage(pathname)).toBe(true);
+  });
+
+  it.each(['/', '/wrap/[[...mode]]', '/earn/[vault]/[action]'])(
+    'has decor on %s',
+    (pathname) => {
+      expect(isServicePage(pathname)).toBe(false);
+    },
+  );
 });
