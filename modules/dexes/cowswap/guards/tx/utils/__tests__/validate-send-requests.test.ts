@@ -62,7 +62,10 @@ const UNKNOWN = '0x1111111111111111111111111111111111111111';
 // ---- Order data for Settlement tests ----
 
 // The appData document the order API returns, keyed by partner fee recipient.
-const buildFullAppData = (feeRecipient: string): string =>
+const buildFullAppData = (
+  feeRecipient: string,
+  extraMetadata: Record<string, unknown> = {},
+): string =>
   JSON.stringify({
     appCode: 'Lido dApp Staking',
     metadata: {
@@ -70,11 +73,17 @@ const buildFullAppData = (feeRecipient: string): string =>
       partnerFee: { recipient: feeRecipient, volumeBps: 30 },
       quote: { slippageBips: 100, smartSlippage: false },
       widget: { appCode: 'Lido dApp Staking', environment: 'mainnet' },
+      ...extraMetadata,
     },
     version: '1.0.0',
   });
 
 const APP_DATA = hashFullAppData(buildFullAppData(FEE_RECIPIENT));
+const UTM_REFERRER_FULL_APP_DATA = buildFullAppData(FEE_RECIPIENT, {
+  utm: { utmSource: 'x' },
+  referrer: { code: 'FRIEND-2026' },
+});
+const UTM_REFERRER_APP_DATA = hashFullAppData(UTM_REFERRER_FULL_APP_DATA);
 const SEPOLIA_APP_DATA = hashFullAppData(
   buildFullAppData(SEPOLIA_FEE_RECIPIENT),
 );
@@ -177,6 +186,22 @@ const buildOrderApiResponse = (
   signature: '0x',
   interactions: { pre: [], post: [] },
 });
+
+// Order with utm and referrer in its appData, as the order API returns it
+const UTM_REFERRER_ORDER_UID = calculateOrderUID(
+  hashCowswapOrder(
+    { ...TEST_ORDER, appData: UTM_REFERRER_APP_DATA },
+    CHAIN_MAINNET,
+    COW_SETTLEMENT as `0x${string}`,
+  ),
+  SIGNER,
+  TEST_VALID_TO,
+);
+const UTM_REFERRER_ORDER_API_RESPONSE = {
+  ...buildOrderApiResponse(FEE_RECIPIENT, STETH, UTM_REFERRER_ORDER_UID),
+  fullAppData: UTM_REFERRER_FULL_APP_DATA,
+  appData: UTM_REFERRER_APP_DATA,
+};
 
 // ---- Calldata builders ----
 
@@ -540,6 +565,22 @@ describe('validateSendTransaction', () => {
       });
     });
 
+    it('allows presign of order with utm and referrer metadata', async () => {
+      vi.mocked(standardFetcher).mockResolvedValue(
+        UTM_REFERRER_ORDER_API_RESPONSE,
+      );
+      const result = await validateSendTransaction(
+        [
+          {
+            to: COW_SETTLEMENT,
+            data: buildSetPreSignature(UTM_REFERRER_ORDER_UID),
+          },
+        ],
+        MAINNET_CTX,
+      );
+      expect(result.allowed).toBe(true);
+    });
+
     it('rejects presign of order with appCode of another integration', async () => {
       const result = await validateSendTransaction(
         [{ to: COW_SETTLEMENT, data: buildSetPreSignature() }],
@@ -736,6 +777,27 @@ describe('validateSendCalls', () => {
             calls: [
               { to: STETH, data: buildApprove(COW_VAULT_RELAYER) },
               { to: COW_SETTLEMENT, data: buildSetPreSignature() },
+            ],
+          },
+        ],
+        MAINNET_CTX,
+      );
+      expect(result.allowed).toBe(true);
+    });
+
+    it('allows approve + setPreSignature of an order with utm and referrer metadata', async () => {
+      vi.mocked(standardFetcher).mockResolvedValue(
+        UTM_REFERRER_ORDER_API_RESPONSE,
+      );
+      const result = await validateSendCalls(
+        [
+          {
+            calls: [
+              { to: STETH, data: buildApprove(COW_VAULT_RELAYER) },
+              {
+                to: COW_SETTLEMENT,
+                data: buildSetPreSignature(UTM_REFERRER_ORDER_UID),
+              },
             ],
           },
         ],
@@ -1105,6 +1167,16 @@ describe('EthFlow', () => {
       ).toEqual({ allowed: false, reason: TRANSACTION_ERROR(code) });
     },
   );
+
+  it('allows createOrder with utm and referrer metadata', async () => {
+    vi.mocked(standardFetcher).mockResolvedValue({
+      fullAppData: UTM_REFERRER_FULL_APP_DATA,
+    });
+    const result = await sendEthFlow(
+      buildEthFlowCall('createOrder', { appData: UTM_REFERRER_APP_DATA }),
+    );
+    expect(result.allowed).toBe(true);
+  });
 
   it('blocks createOrder with a foreign appCode', async () => {
     vi.mocked(standardFetcher).mockResolvedValue({
