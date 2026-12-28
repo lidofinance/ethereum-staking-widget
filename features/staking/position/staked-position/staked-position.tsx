@@ -1,6 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { Popover, Typography } from '@lidofinance/lido-app-ui';
 
+import { DATA_UNAVAILABLE } from 'consts/text';
 import { useCrossStakingChainPosition } from 'modules/web3';
 import { FormatPercent, FormatPrice, FormatToken } from 'shared/formatters';
 import { useLidoApr } from 'shared/hooks';
@@ -24,13 +25,18 @@ export const StakedPosition = () => {
 
   // 'eth' sort gates on the wstETH rate whenever wstETH is held,
   // so the total never shows without its wstETH part
-  const { data: position, isLoading: isPositionLoading } =
-    useCrossStakingChainPosition({ sort: 'usd', tokenList: 'staked' });
+  const {
+    data: position,
+    isLoading: isPositionLoading,
+    isError,
+    isIncomplete,
+  } = useCrossStakingChainPosition({ sort: 'usd', tokenList: 'staked' });
   const { data: aprData, isLoading: isAprLoading } = useLidoApr();
 
   const shouldShow = useDelayedShow([isPositionLoading, isAprLoading]);
-  // a failed read is no position either: nothing to open
   const hasPosition = !!position && position.totalEthValue > 0n;
+  // zero is a fact only when every balance was read
+  const isUnavailable = !hasPosition && (isError || isIncomplete);
 
   const shouldShowPosition = hasPosition && isPositionOpen;
 
@@ -60,7 +66,7 @@ export const StakedPosition = () => {
           <Loader width="40px" isLoading={isPositionLoading}>
             {!hasPosition ? (
               <Typography as="span" variant="inherit" color="tertiary">
-                No position
+                {isUnavailable ? DATA_UNAVAILABLE : 'No position'}
               </Typography>
             ) : (
               <>

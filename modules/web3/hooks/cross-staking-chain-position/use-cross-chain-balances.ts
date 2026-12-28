@@ -123,6 +123,17 @@ export const isAwaitingChainReads = (results: readonly ChainReadState[]) => {
   );
 };
 
+/** the balances never read: a total over them is not known */
+export const getMissingSlots = (
+  results: readonly Pick<ChainReadState, 'data'>[],
+  chainSlots: readonly Pick<ChainSlots, 'slots'>[],
+) =>
+  chainSlots.flatMap(({ slots }, chainIndex) =>
+    slots.filter(
+      (_, index) => results[chainIndex]?.data?.[index] === undefined,
+    ),
+  );
+
 /**
  * ETH, WETH, stETH and wstETH balances of the connected account on every
  * chain in `chainIds`, one query per chain; only the dapp chain polls.
@@ -182,6 +193,7 @@ export const useCrossChainBalances = ({
       return {
         data,
         isLoading,
+        missingSlots: getMissingSlots(results, chainSlots),
         isFetching: results.some((result) => result.isFetching),
         error: failed ? results[0].error : null,
       };
