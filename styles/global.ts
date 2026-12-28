@@ -26,6 +26,8 @@ const GlobalStyle = createGlobalStyle`
     color: var(--lido-app-ui-color-text-default);
     position: relative;
     box-sizing: border-box;
+    // for text outside the UI kit components that set their own font
+    font-family: var(--lido-app-ui-font-family);
     font-size: var(--lido-app-ui-font-size-label);
     line-height: 1.5em;
     font-weight: 500;
