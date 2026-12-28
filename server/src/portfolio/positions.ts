@@ -352,6 +352,14 @@ export const parsePositionsResponse = (
         (rightToken.valueUsd ?? 0) - (leftToken.valueUsd ?? 0),
     );
 
+  // its amount is not known, so the row is left out
+  const hasUnvaluedWithdrawal = parseResults.some(
+    ({ success, data }) =>
+      success &&
+      data.type === 'position' &&
+      isWithdrawalCategory(data.attributes.category) &&
+      !!data.attributes.value_incomplete,
+  );
   const lidoTokens = tokens.filter((token) => token.isLido);
   const otherTokens = tokens.filter((token) => !token.isLido);
   const isTruncated = otherTokens.length > MAX_OTHER_ROWS;
@@ -359,7 +367,10 @@ export const parsePositionsResponse = (
   return {
     tokens: [...lidoTokens, ...otherTokens.slice(0, MAX_OTHER_ROWS)],
     dataIncomplete:
-      (response.data_incomplete ?? false) || invalidCount > 0 || isTruncated,
+      (response.data_incomplete ?? false) ||
+      invalidCount > 0 ||
+      hasUnvaluedWithdrawal ||
+      isTruncated,
   };
 };
 

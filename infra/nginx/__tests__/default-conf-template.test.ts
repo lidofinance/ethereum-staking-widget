@@ -8,6 +8,7 @@ import {
   PAGE_CACHE_CONTROL,
 } from 'scripts/nginx/routes-conf';
 
+import { TRANSACTIONS_TIMEOUT_MS } from '../../../server/src/portfolio/transactions';
 import { CONFIG_MANIFEST_FILE } from '../entrypoint.mjs';
 
 const template = readFileSync(
@@ -23,7 +24,7 @@ const locations: Location[] = [
 
 describe('default.conf.template legacy redirects', () => {
   it('maps the legacy redirect args variable before the server block', () => {
-    const variable = LEGACY_REDIRECT_ARGS_VARIABLE.replace('$', '\\$');
+    const variable = LEGACY_REDIRECT_ARGS_VARIABLE.replaceAll('$', '\\$');
     const map = template.match(
       new RegExp(`^map \\$args ${variable} \\{([\\s\\S]*?)^\\}`, 'm'),
     );
@@ -43,6 +44,29 @@ describe('default.conf.template legacy redirects', () => {
     expect(include).toBeGreaterThan(-1);
     expect(firstRegexLocation).toBeGreaterThan(-1);
     expect(include).toBeLessThan(firstRegexLocation);
+  });
+});
+
+describe('default.conf.template security headers', () => {
+  // a location with its own add_header inherits none of the server's
+  it('are included in every location that adds a header', () => {
+    const withHeaders = locations.filter(({ body }) =>
+      /^\s*add_header /m.test(body),
+    );
+    expect(withHeaders.length).toBeGreaterThan(0);
+    for (const { header, body } of withHeaders) {
+      expect(body, header).toMatch(
+        /^\s*include \/var\/cache\/nginx\/security-headers\.conf;/m,
+      );
+    }
+  });
+});
+
+describe('default.conf.template api proxy', () => {
+  it('waits longer than the api waits for a portfolio history', () => {
+    const api = locations.find(({ header }) => header === '/api/');
+    const seconds = Number(api?.body.match(/proxy_read_timeout (\d+)s;/)?.[1]);
+    expect(seconds * 1000).toBeGreaterThan(TRANSACTIONS_TIMEOUT_MS);
   });
 });
 
