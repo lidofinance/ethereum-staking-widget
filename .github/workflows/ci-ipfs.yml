@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  ipfs_folder: 'out'
+  ipfs_folder: 'dist'
   is_create_release: ${{ github.ref_name == 'main' }}
 jobs:
   prepare-for-ipfs:
@@ -63,6 +63,7 @@ jobs:
         with:
           name: ${{ env.ipfs_folder }}
           path: ${{ env.ipfs_folder }}
+          if-no-files-found: error
           retention-days: 1
   ipfs-pinning:
     needs: prepare-for-ipfs

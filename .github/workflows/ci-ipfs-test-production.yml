@@ -7,7 +7,7 @@ permissions:
   contents: write
 
 env:
-  ipfs_folder: 'out'
+  ipfs_folder: 'dist'
 jobs:
   prepare-for-ipfs:
     runs-on: ubuntu-latest
@@ -59,6 +59,7 @@ jobs:
         with:
           name: ${{ env.ipfs_folder }}
           path: ${{ env.ipfs_folder }}
+          if-no-files-found: error
           retention-days: 1
   ipfs-pinning:
     needs: prepare-for-ipfs
