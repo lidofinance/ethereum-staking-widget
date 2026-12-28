@@ -1,3 +1,5 @@
+import { mainnet } from 'viem/chains';
+
 import { MATOMO_TX_EVENTS_TYPES } from 'consts/matomo';
 import { COWSWAP_NETWORKS, createCowswapProfile } from 'modules/dexes/cowswap';
 
@@ -44,6 +46,14 @@ export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
   ],
   // stETH is mainnet-only, L2s sell wstETH
   defaultPair: { sell: ['lido', 'wsteth'], buy: ['eth'] },
+  prioritizedTokens: [
+    { key: 'weth' },
+    { key: 'usdc' },
+    { key: 'usds' },
+    { key: 'usdt' },
+    { key: 'wbtc' },
+    { key: 'ldo', chainIds: [mainnet.id] },
+  ],
   tokenLists: {
     sell: {
       url: `${TOKEN_LISTS_URL}/withdrawals-dex-sell-tokenlist.json`,
@@ -64,5 +74,13 @@ export const WITHDRAWALS_COWSWAP_PROFILE = createCowswapProfile({
     swapPosted: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapPosted,
     swapFinish: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapFinish,
     swapCancel: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapCancel,
+    signedOrderMismatch:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatch,
+    signedOrderMismatchProceed:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatchProceed,
+    signedOrderUnverified:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverified,
+    signedOrderUnverifiedRetry:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverifiedRetry,
   },
 });

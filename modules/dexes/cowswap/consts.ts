@@ -1,4 +1,4 @@
-import { arbitrum, base, linea, mainnet, sepolia } from 'viem/chains';
+import { arbitrum, base, mainnet, sepolia } from 'viem/chains';
 
 import { config } from 'config';
 
@@ -50,7 +50,6 @@ export const COWSWAP_API_NETWORKS: Record<number, string> = {
   [sepolia.id]: 'sepolia',
   [arbitrum.id]: 'arbitrum_one',
   [base.id]: 'base',
-  [linea.id]: 'linea',
 };
 
 // the same form the CSP frame-src source uses (server header and IPFS meta tag)

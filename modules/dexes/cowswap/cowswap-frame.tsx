@@ -33,6 +33,7 @@ import {
   useRefetchBalances,
 } from './hooks';
 import { useTradeGuard, TradeGuardModal } from './guards/trade';
+import { SignedOrderModal, useSignedOrderModal } from './guards/signed-order';
 import type {
   CowswapDefaultPair,
   CowswapProfile,
@@ -95,6 +96,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     getNetworkTxConfig,
     tokenDecimals,
     oracleFeeds,
+    prioritizedTokens,
   } = profile;
 
   const { address, chainId, isTestnet, supportedChainIds, requestChangeChain } =
@@ -169,10 +171,13 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     [analytics.quoteViewed, tokenPairs],
   );
 
+  const signedOrderModal = useSignedOrderModal(analytics);
+
   const { provider, isProviderPending } = useCowSwapEthereumProvider({
     startSession,
     openTransactionGuardModal,
     openSigningErrorModal,
+    signedOrderModal: signedOrderModal.controls,
     getNetworkTxConfig,
     appCode,
     switchChain: canSwitchNetwork ? switchChain : undefined,
@@ -217,6 +222,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
       buy: {
         asset: pair.buy,
       },
+      prioritizedTokens,
       sellTokenLists: [tokenListUrl(tokenLists.sell, isGithubAvailable)],
       // the networks the token pickers list: ours to sell from, only the sell one to buy on (no bridge targets);
       // the CoW app needs to be v4.0.0 or later to read them
@@ -317,6 +323,7 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
     appCode,
     defaultPair,
     tokenLists,
+    prioritizedTokens,
     analytics.swapStart,
     tokenPairs,
     widgetChainId,
@@ -451,6 +458,12 @@ export const CowswapFrame: React.FC<CowswapFrameProps> = ({
         </LoaderCover>
       </DexWrapper>
       <TradeGuardModal state={modalState} onClose={handleModalClose} />
+      <SignedOrderModal
+        state={signedOrderModal.state}
+        onClose={signedOrderModal.close}
+        onRetry={signedOrderModal.retry}
+        onSubmitAnyway={signedOrderModal.submitAnyway}
+      />
     </>
   );
 };

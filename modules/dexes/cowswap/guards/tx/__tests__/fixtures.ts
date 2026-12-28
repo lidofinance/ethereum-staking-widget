@@ -76,6 +76,14 @@ export const TEST_PROFILE_CONFIG: CowswapProfileConfig = {
     swapPosted: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapPosted,
     swapFinish: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapFinish,
     swapCancel: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapCancel,
+    signedOrderMismatch:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatch,
+    signedOrderMismatchProceed:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatchProceed,
+    signedOrderUnverified:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverified,
+    signedOrderUnverifiedRetry:
+      MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverifiedRetry,
   },
 };
 

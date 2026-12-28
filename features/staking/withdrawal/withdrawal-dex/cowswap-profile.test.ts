@@ -186,6 +186,20 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
     expect(new Set(Object.keys(profile.oracleFeeds.buy))).toEqual(sides.buy);
   });
 
+  it('prioritizes tokens in display order, LDO on mainnet only', () => {
+    expect(profile.prioritizedTokens[mainnet.id]).toEqual(
+      [c.weth, c.usdc, c.usds, c.usdt, c.wbtc, c.ldo].map(lower),
+    );
+    for (const chainId of [base.id, arbitrum.id]) {
+      const config = profile.getNetworkTxConfig(chainId);
+      const tokens = profile.prioritizedTokens[chainId] ?? [];
+      expect(tokens.length).toBeGreaterThan(0);
+      for (const token of tokens) {
+        expect(config?.buyTokens.has(token as Address)).toBe(true);
+      }
+    }
+  });
+
   it('reads the published token lists, the self-hosted ones as fallback', () => {
     expect(profile.tokenLists.sell.url).toMatch(
       /^https:\/\/raw\.githubusercontent\.com\/lidofinance\/ethereum-staking-widget\/.+\/public\/token-lists\/withdrawals-dex-sell-tokenlist\.json$/,
@@ -209,6 +223,14 @@ describe('WITHDRAWALS_COWSWAP_PROFILE', () => {
       swapPosted: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapPosted,
       swapFinish: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapFinish,
       swapCancel: MATOMO_TX_EVENTS_TYPES.withdrawalDexSwapCancel,
+      signedOrderMismatch:
+        MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatch,
+      signedOrderMismatchProceed:
+        MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderMismatchProceed,
+      signedOrderUnverified:
+        MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverified,
+      signedOrderUnverifiedRetry:
+        MATOMO_TX_EVENTS_TYPES.withdrawalDexSignedOrderUnverifiedRetry,
     });
   });
 });
