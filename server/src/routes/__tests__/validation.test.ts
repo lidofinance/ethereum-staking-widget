@@ -142,6 +142,62 @@ describe('/api/validation', () => {
     expect(res.headers['x-validation-source']).toBe('file');
   });
 
+  it.each([
+    ['with a file', true],
+    ['without a file', false],
+  ])(
+    'forwards an upstream 429 instead of falling back, %s',
+    async (_name, hasFile) => {
+      if (!hasFile) delete process.env.TEST_VALIDATION_FILE;
+      fetchMock.mockResolvedValue(upstreamResponse({}, 429));
+      readFileMock.mockResolvedValue(FILE_CONTENT);
+      const app = await buildApp();
+
+      const res = await inject(app, CLEAN);
+
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).not.toHaveProperty('isValid');
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(readFileMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('falls back to the file on other upstream 4xx', async () => {
+    fetchMock.mockResolvedValue(upstreamResponse({}, 403));
+    readFileMock.mockResolvedValue(FILE_CONTENT);
+    const app = await buildApp();
+
+    const res = await inject(app, BLOCKED);
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ isValid: false });
+    expect(res.headers['x-validation-source']).toBe('file');
+  });
+
+  it('keeps fallback answers out of shared caches', async () => {
+    readFileMock.mockResolvedValue(FILE_CONTENT);
+    fetchMock.mockResolvedValue(upstreamResponse({}, 500));
+    const fallback = await inject(await buildApp(), CLEAN);
+    expect(fallback.statusCode).toBe(200);
+    expect(fallback.headers['cache-control']).toContain('no-store');
+
+    delete process.env.TEST_VALIDATION_FILE;
+    const failed = await inject(await buildApp(), CLEAN);
+    expect(failed.statusCode).toBe(502);
+    expect(failed.headers['cache-control']).toContain('no-store');
+  });
+
+  it('caches upstream answers and the file-only mode', async () => {
+    fetchMock.mockResolvedValue(upstreamResponse({ isValid: true }));
+    readFileMock.mockResolvedValue(FILE_CONTENT);
+    const upstream = await inject(await buildApp(), CLEAN);
+    expect(upstream.headers['cache-control']).toContain('public');
+
+    delete process.env.TEST_VALIDATION_UPSTREAM;
+    const fileOnly = await inject(await buildApp(), CLEAN);
+    expect(fileOnly.headers['cache-control']).toContain('public');
+  });
+
   it('rejects ALL addresses when the fallback file is broken (fail-closed)', async () => {
     fetchMock.mockRejectedValue(new Error('ECONNREFUSED'));
     readFileMock.mockResolvedValue('{ broken json');

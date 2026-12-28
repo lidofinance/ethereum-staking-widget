@@ -26,9 +26,11 @@ export interface CachedProxyOptions {
   /** Extra upstream headers from the request; cache hits don't reach upstream. */
   forwardHeaders?: (req: FastifyRequest) => Record<string, string>;
   /**
-   * Called instead of the error response on ANY upstream failure (4xx, 5xx,
+   * Called instead of the error response on an upstream failure (4xx, 5xx,
    * network) — lets a route serve a local fallback (e.g. /api/validation →
-   * blocklist file). The hook owns the reply.
+   * blocklist file). The hook owns the reply, and its answer is no-store
+   * unless it says otherwise. A 429 is always forwarded: the client must see
+   * that it is over the limit.
    */
   fallback?: (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 }
@@ -78,6 +80,13 @@ export const createCachedProxy = (opts: CachedProxyOptions) => {
   const inFlight = new Map<string, Promise<string>>();
   const timeout = opts.timeout ?? DEFAULT_TIMEOUT_MS;
   const transform = opts.transformData ?? ((d: unknown) => d);
+
+  const runFallback = opts.fallback
+    ? (req: FastifyRequest, reply: FastifyReply) => {
+        reply.header('cache-control', CACHE_DEFAULT_ERROR_HEADERS);
+        return opts.fallback?.(req, reply);
+      }
+    : undefined;
 
   return async function proxy(
     req: FastifyRequest,
@@ -166,14 +175,16 @@ export const createCachedProxy = (opts: CachedProxyOptions) => {
             { upstreamUrl: fullUrl, status: err.status },
             'cached-proxy: forwarding 4xx',
           );
-          if (opts.fallback) return opts.fallback(req, reply);
+          if (runFallback && err.status !== 429) {
+            return runFallback(req, reply);
+          }
           return sendError(reply, err.status, { error: err.statusText });
         }
         req.log.error(
           { upstreamUrl: fullUrl, status: err.status },
           'cached-proxy: upstream 5xx',
         );
-        if (opts.fallback) return opts.fallback(req, reply);
+        if (runFallback) return runFallback(req, reply);
         return sendError(reply, 502, { error: 'upstream error' });
       }
       // undici wraps the real reason into a generic "fetch failed"; the
@@ -189,7 +200,7 @@ export const createCachedProxy = (opts: CachedProxyOptions) => {
         { err, cause, code, upstreamUrl: fullUrl },
         'cached-proxy: failed',
       );
-      if (opts.fallback) return opts.fallback(req, reply);
+      if (runFallback) return runFallback(req, reply);
       return sendError(reply, 502, {
         error: 'upstream unreachable',
         ...(code ? { code } : {}),
