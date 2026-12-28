@@ -1,3 +1,5 @@
+import { QuoteMismatchError } from 'modules/web3';
+
 import { DEPOSIT_QUEUE_ABI, SYNC_DEPOSIT_QUEUE_ABI } from '../abi';
 import type {
   AsyncDepositQueueWritableContract,
@@ -9,6 +11,7 @@ import { getDepositRoute } from './deposit-route';
 import {
   applySyncDepositPenalty,
   readDepositQuote,
+  verifyDepositQuote,
   verifyShownQuote,
   type VaultQuote,
 } from './quote';
@@ -166,5 +169,46 @@ describe('readDepositQuote', () => {
         account: ACCOUNT,
       }),
     ).resolves.toEqual({ amountIn: 1_000n, amountOut: 2_000n });
+  });
+});
+
+describe('verifyDepositQuote', () => {
+  const AMOUNT = 10n ** 18n;
+  const queue = (penaltyD6: bigint) =>
+    ({
+      address: '0x00000000000000000000000000000000000000c1',
+      abi: [{ type: 'function', name: 'syncDepositParams' }],
+      read: { syncDepositParams: async () => [penaltyD6, 0] },
+    }) as unknown as DepositQueueContract;
+  // one share for one asset
+  const collector = {
+    read: {
+      getDepositParams: async ([, assets]: [string, bigint]) => ({
+        shares: assets,
+      }),
+    },
+  } as unknown as CollectorContract;
+  const verify = (shownQuote: VaultQuote | undefined, penaltyD6: bigint) =>
+    verifyDepositQuote({
+      shownQuote,
+      amountIn: AMOUNT,
+      collector,
+      depositQueue: queue(penaltyD6),
+      account: '0x00000000000000000000000000000000000000aa',
+    });
+  const OTHER_AMOUNT = { amountIn: AMOUNT + 1n, amountOut: AMOUNT + 1n };
+
+  it('holds the deposit to the quote displayed for its amount', async () => {
+    const shown = { amountIn: AMOUNT, amountOut: AMOUNT };
+    await expect(verify(shown, 0n)).resolves.toBeUndefined();
+    await expect(verify(shown, 1_000n)).rejects.toThrow(QuoteMismatchError);
+  });
+
+  it.each([
+    ['no quote', undefined],
+    ['a quote for another amount', OTHER_AMOUNT],
+  ])('stops at any penalty with %s displayed', async (_name, shown) => {
+    await expect(verify(shown, 0n)).resolves.toBeUndefined();
+    await expect(verify(shown, 1n)).rejects.toThrow(QuoteMismatchError);
   });
 });

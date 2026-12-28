@@ -22,11 +22,13 @@ import { ROUTES } from '../consts.js';
  *
  * Source order:
  * 1. External service (VALIDATION_SERVICE_BASE_PATH) via cached proxy.
- * 2. On ANY upstream failure — or with no service configured — the
+ * 2. On an upstream failure — or with no service configured — the
  *    blocklist file (VALIDATION_FILE_PATH): broken file → `isValid: false`
- *    (fail-closed), healthy file → local list check.
+ *    (fail-closed), healthy file → local list check. After an upstream
+ *    failure the answer is no-store.
  * 3. Neither configured → route 404s (legacy "disabled" behavior).
  * 4. Upstream failed and no file → 502 (the SPA defaults to valid).
+ * An upstream 429 skips 2 and 4 and is forwarded: the SPA rejects the address.
  * The served source is exposed as `X-Validation-Source: upstream | file`.
  *
  * Defenses preserved:

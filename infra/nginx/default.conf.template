@@ -94,7 +94,8 @@ server {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_connect_timeout 5s;
     proxy_send_timeout 30s;
-    proxy_read_timeout 30s;
+    # above the longest upstream read of the api: a portfolio history, 45s
+    proxy_read_timeout 50s;
     proxy_buffering off;
     # No security-headers include here: the api sets its own (Fastify
     # security-headers plugin) — duplicating them would double every header.

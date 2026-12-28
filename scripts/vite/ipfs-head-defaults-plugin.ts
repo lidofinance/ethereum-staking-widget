@@ -78,10 +78,21 @@ export const ipfsHeadDefaultsPlugin = (): Plugin => {
           }
         }
       }
-      requireHead(doc, 'ipfs-head-defaults').insertAdjacentHTML(
+      const head = requireHead(doc, 'ipfs-head-defaults');
+      const charset = head.querySelector('meta[charset]');
+      if (!charset) {
+        throw new Error('ipfs-head-defaults: no charset in the <head>');
+      }
+      // the policy covers only what comes after it, so it goes first
+      charset.remove();
+      head.insertAdjacentHTML(
+        'afterbegin',
+        `${charset.toString()}
+<meta http-equiv="Content-Security-Policy" content="${csp}" />`,
+      );
+      head.insertAdjacentHTML(
         'beforeend',
         `<script>${IPFS_BASE_SCRIPT_CONTENT}</script>
-<meta http-equiv="Content-Security-Policy" content="${csp}" />
 ${metaTagsToHtml(pageMeta(undefined))}\n  `,
       );
       return doc.toString();

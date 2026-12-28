@@ -136,6 +136,14 @@ Remote config, read from GitHub main by the api (and by the IPFS build directly)
 - API validation versions
 - CID (Content Identifier) for IPFS
 
+`products` holds the switches this version reads. The flat keys next to it (`earnVaults`, `l2Stake`, `pages`, `withdrawalDex`, …) are for released versions that read the same file and do not know `products`: change both together. `config/external-config/__tests__/manifest-legacy-keys.test.ts` checks the Earn vaults, L2 stake, withdrawal and page switches; banners and promos may differ. Remove the flat keys once no released version reads them.
+
+### Release checklist
+
+- **Mounted manifest.** Update the file behind `CONFIG_MANIFEST_PATH` together with the release. The startup check accepts a manifest without `products`: the app starts, but with no Earn vaults, with Portfolio on and Lend off.
+- **Docker image.** The root `Dockerfile` and the k8s workflows that use it still build the previous app. Move them to `Dockerfile.web` and `Dockerfile.api` before they build this version.
+- **Withdrawal token lists.** `features/staking/withdrawal/withdrawal-dex/cowswap-profile.ts` reads them from the `feature/simple` branch. Point it to `main` once the lists with the L2 entries are there, and before the branch is deleted.
+
 ## networks/\*.json
 
 Smart contract addresses per network:

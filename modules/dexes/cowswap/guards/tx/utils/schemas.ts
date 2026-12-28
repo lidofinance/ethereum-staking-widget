@@ -95,6 +95,8 @@ export const AppDataSchema = z.object({
         post: z.array(AppDataHooksSchema).optional(),
       })
       .optional(),
+    // true holds the order back for a later batch
+    enableWaitForCow: z.literal(false).optional(),
   }),
   version: z.string(),
 });

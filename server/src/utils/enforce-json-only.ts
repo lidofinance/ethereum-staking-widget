@@ -57,7 +57,10 @@ export interface EnforceJsonOnlyOptions {
 export const enforceJsonOnly: FastifyPluginAsync<EnforceJsonOnlyOptions> = fp(
   async (fastify: FastifyInstance, opts: EnforceJsonOnlyOptions) => {
     const paths = new Set(opts.paths);
+    // The matched route covers an encoded spelling of its path; the path
+    // covers a request no route matched, such as another method
     const isGuarded = (req: FastifyRequest): boolean =>
+      paths.has(req.routeOptions.url ?? '') ||
       paths.has(req.url.split('?')[0] ?? '');
 
     fastify.addHook('onRequest', async (req, reply) => {

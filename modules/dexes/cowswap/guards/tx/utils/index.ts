@@ -10,3 +10,4 @@ export * from './order';
 export * from './schemas';
 export * from './types';
 export * from './network-tx-config';
+export * from './verify-signed-typed-data';

@@ -71,6 +71,8 @@ The build prerenders only the `<head>` of each route (`scripts/prerender.ts`, ro
 
 Account Abstraction (EIP-5792 batches) is supported via reef-knot.
 
+In the staking forms "Try again" repeats a submit only for the same account and token pair. Otherwise it closes the modal (`features/staking/utils/form-routes/use-same-attempt-retry.ts`).
+
 ### Multi-network support
 
 - Chain configuration: `config/networks/`
@@ -89,7 +91,7 @@ Account Abstraction (EIP-5792 batches) is supported via reef-knot.
 ### IPFS mode
 
 - Build: `yarn build:ipfs` (sets `IPFS_MODE=true`), dev: `yarn dev:ipfs`
-- One `index.html`, hash routing, relative asset URLs, CSP in a `<meta>` tag (`scripts/vite/ipfs-head-defaults-plugin.ts`)
+- One `index.html`, hash routing, relative asset URLs, CSP in a `<meta>` tag at the start of `<head>` (`scripts/vite/ipfs-head-defaults-plugin.ts`)
 - There is no api: RPC URLs come from the user settings or `PREFILL_UNSAFE_EL_RPC_URLS_*`, rewards are read from `REWARDS_BACKEND_BASE_PATH`, Earn, Swap and Portfolio are off
 - Code paths check `config.ipfsMode`
 
@@ -108,6 +110,8 @@ Fastify routes in `server/src/routes/`:
 - `/api/csp-report`
 
 Rate limiting is a Fastify plugin (`server/src/plugins/rate-limit.ts`). It counts by the Cloudflare client address, or by the socket peer without it. IPv6 counts by /64, and by /48 with a higher limit. Server-only env is in `server/src/config.ts`.
+
+Request logs carry the method, the path without the query, and the status (`server/src/logger.ts`).
 
 ### Web pod (infra/nginx/)
 

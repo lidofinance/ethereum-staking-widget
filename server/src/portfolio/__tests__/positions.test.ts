@@ -473,6 +473,26 @@ describe('withdrawal positions', () => {
     ).toEqual([]);
   });
 
+  it('reports incomplete data when a withdrawal is left out', () => {
+    const parse = (value_incomplete: boolean) =>
+      parsePositionsResponse({
+        positions: [
+          makePosition({
+            attributes: {
+              category: 'lido-withdrawal-request',
+              value_incomplete,
+              deposits: [makeWithdrawalLeg('lido-withdrawal-request', '5', 5)],
+            },
+          }),
+        ],
+      });
+    expect(parse(true)).toEqual({ tokens: [], dataIncomplete: true });
+    expect(parse(false)).toMatchObject({
+      tokens: [{ amount: 5 }],
+      dataIncomplete: false,
+    });
+  });
+
   it('leaves other positions to the usual mapping', () => {
     expect(withdrawalRowToPortfolioTokens(makePosition())).toBeNull();
   });

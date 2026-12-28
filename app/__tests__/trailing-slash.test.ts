@@ -40,6 +40,20 @@ describe('stripTrailingSlashLoader', () => {
     expectRedirect(run('https://stake.lido.fi//'), '/');
   });
 
+  it('stays on this origin when the path starts with several slashes', () => {
+    expectRedirect(run('https://stake.lido.fi//example.org/'), '/example.org');
+    expectRedirect(
+      run('https://stake.lido.fi///example.org/wrap/?ref=x'),
+      '/example.org/wrap?ref=x',
+    );
+    // URL parsing turns both of these into a leading `//`
+    expectRedirect(run('https://stake.lido.fi/\\example.org/'), '/example.org');
+    expectRedirect(
+      run('https://stake.lido.fi/.//example.org/'),
+      '/example.org',
+    );
+  });
+
   it('keeps query and fragment', () => {
     expectRedirect(
       run('https://stake.lido.fi/withdrawals/request/?ref=x#faq'),

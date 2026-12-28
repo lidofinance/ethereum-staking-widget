@@ -28,12 +28,7 @@ import {
   usePortfolioTransactions,
   type PortfolioTab,
 } from './hooks';
-import {
-  clearSnapshots,
-  getOtherEmptyText,
-  getPortfolioNotice,
-  getRowId,
-} from './utils';
+import { getOtherEmptyText, getPortfolioNotice, getRowId } from './utils';
 import {
   PortfolioBody,
   PortfolioCard,
@@ -63,10 +58,6 @@ export const Portfolio: FC = () => {
   const isWalletResolving = useWalletResolving();
   const isResolving = !address && isWalletResolving;
   const showWallet = !!address || isResolving;
-  // no wallet for sure: its saved answers go too
-  useEffect(() => {
-    if (!showWallet) clearSnapshots();
-  }, [showWallet]);
   // re-read on refresh, so the drawer shows fresh numbers
   const selectedRow = [...lido.rows, ...other.rows].find(
     (row) => getRowId(row) === selectedTokenId,

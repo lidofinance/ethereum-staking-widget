@@ -15,6 +15,7 @@ import {
   type Account,
   type Address,
   type Chain,
+  type Client,
   type Transport,
   type WalletClient,
 } from 'viem';
@@ -28,9 +29,16 @@ import {
   TRANSACTION_ERROR,
   SIGN_DECLINED_MESSAGE,
   SIGN_DECLINED_HELP_TIP,
+  SIGNED_DATA_MISMATCH_MESSAGE,
+  verifySignedTypedData,
   type NetworkTxConfig,
+  type OrderData,
 } from '../guards/tx';
 import type { CowSwapSession, SigningHelpTip } from '../guards/trade';
+import {
+  verifyWithRetry,
+  type SignedOrderModalControls,
+} from '../guards/signed-order';
 
 const WALLET_SIGNING_METHODS = new Set([
   'eth_signTypedData_v4',
@@ -67,6 +75,12 @@ const readSwitchTarget = (params: unknown): number | undefined => {
   return value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : undefined;
 };
 
+// the user closed the signed order modal: the signature is dropped, nothing is submitted
+export const SIGNED_ORDER_DISCARDED_ERROR = {
+  code: UserRejectedRequestError.code,
+  message: 'Signed order was not submitted',
+};
+
 // checked on entry and after every await: an ended session never reaches the wallet
 const ensureSessionActive = (session: Pick<CowSwapSession, 'isActive'>) => {
   if (!session.isActive()) throw SESSION_ENDED_ERROR;
@@ -93,6 +107,8 @@ export const hideAtomicUpgrade = (capabilities: unknown): unknown => {
 
 export type CreateCowSwapProviderParams = {
   walletClient: WalletClient<Transport, Chain, Account>;
+  // public chain RPC, verifies smart account signatures
+  publicClient: Client;
   connector: Connector;
   chainId: number;
   isLedgerLive: boolean;
@@ -113,11 +129,13 @@ export type CreateCowSwapProviderParams = {
   ) => Promise<void>;
   // switches the app's chain; throws for a chain the app does not offer
   switchChain?: (chainId: number) => Promise<void>;
+  signedOrderModal: SignedOrderModalControls;
   addCleanup: (fn: () => void) => void;
 };
 
 export const createCowSwapProvider = ({
   walletClient,
+  publicClient,
   connector,
   chainId,
   isLedgerLive,
@@ -128,6 +146,7 @@ export const createCowSwapProvider = ({
   openTransactionGuardModal,
   openSigningErrorModal,
   switchChain,
+  signedOrderModal,
   addCleanup,
 }: CreateCowSwapProviderParams): EthereumProvider => ({
   request: async <T>(payload: JsonRpcRequest): Promise<T> => {
@@ -150,6 +169,9 @@ export const createCowSwapProvider = ({
       }
       return null as T;
     }
+
+    // the order the guard validated; none for an order cancellation
+    let validatedOrder: OrderData | undefined;
 
     // transaction request block
     try {
@@ -183,6 +205,7 @@ export const createCowSwapProvider = ({
 
           if (error) throw new Error(error);
         }
+        validatedOrder = order;
 
         // the wallet may have switched chain or account after validation;
         // the signer check covers every signature, order cancellations included
@@ -226,12 +249,49 @@ export const createCowSwapProvider = ({
         payload as Parameters<typeof walletClient.request>[0],
         { dedupe: true, retryCount: 0 },
       );
+
+      if (payload.method === 'eth_signTypedData_v4') {
+        // an ended session skips the check
+        ensureSessionActive(session);
+        const signedParams = payload.params;
+        const outcome = await verifyWithRetry({
+          verify: () =>
+            verifySignedTypedData(signedParams, result, publicClient),
+          modal: signedOrderModal,
+          isSessionActive: session.isActive,
+        });
+        ensureSessionActive(session);
+        if (outcome === 'cancelled') throw SIGNED_ORDER_DISCARDED_ERROR;
+
+        // a malformed signature or a changed cancellation: nothing to offer for submission
+        if (
+          outcome === 'invalid' ||
+          (outcome === 'mismatch' && !validatedOrder)
+        ) {
+          signedOrderModal.close();
+          await openTransactionGuardModal(SIGNED_DATA_MISMATCH_MESSAGE);
+
+          throw {
+            code: InvalidRequestRpcError.code,
+            message: ErrorMessage.SOMETHING_WRONG,
+          };
+        }
+
+        if (outcome === 'mismatch') {
+          const isSubmitConfirmed = await signedOrderModal.askToSubmitAnyway();
+          ensureSessionActive(session);
+          if (!isSubmitConfirmed) throw SIGNED_ORDER_DISCARDED_ERROR;
+        }
+      }
+
       return (
         payload.method === 'wallet_getCapabilities'
           ? hideAtomicUpgrade(result)
           : result
       ) as T;
     } catch (error) {
+      // the user's own choice, not a wallet decline
+      if (error === SIGNED_ORDER_DISCARDED_ERROR) throw error;
       // The CoW iframe ignores thrown error messages and renders its own
       // text per error code — custom explanations go through our modal
       switch (extractCodeFromError(error)) {

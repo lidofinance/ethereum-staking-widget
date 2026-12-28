@@ -14,7 +14,7 @@ import type {
 } from './types.js';
 
 // a busy wallet's history takes tens of seconds upstream
-const TRANSACTIONS_TIMEOUT_MS = 45_000;
+export const TRANSACTIONS_TIMEOUT_MS = 45_000;
 // the most P2P serves at once; one call whatever the size
 export const TRANSACTIONS_PAGE_SIZE = 200;
 

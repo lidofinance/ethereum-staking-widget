@@ -33,9 +33,8 @@ import {
 } from '../types/contracts';
 import { getDepositRoute } from '../utils/deposit-route';
 import {
-  readDepositQuote,
   readSyncDepositPenalty,
-  verifyShownQuote,
+  verifyDepositQuote,
   type VaultQuote,
 } from '../utils/quote';
 import { readDepositedShares } from '../utils/read-deposited-shares';
@@ -141,16 +140,12 @@ export const useDeposit = <DepositQueueToken extends string>({
           return;
         }
         try {
-          await verifyShownQuote({
+          await verifyDepositQuote({
             shownQuote,
             amountIn: amount,
-            refreshQuote: () =>
-              readDepositQuote({
-                collector,
-                depositQueue: data.depositQueue,
-                amount,
-                account: data.address,
-              }),
+            collector,
+            depositQueue: data.depositQueue,
+            account: data.address,
           });
         } catch (error) {
           // the form shows the new quote before a next submit

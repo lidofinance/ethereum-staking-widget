@@ -629,34 +629,34 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cowprotocol/currency@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "@cowprotocol/currency@npm:2.1.0"
+"@cowprotocol/currency@npm:^2.2.0":
+  version: 2.2.0
+  resolution: "@cowprotocol/currency@npm:2.2.0"
   dependencies:
     "@cowprotocol/cow-sdk": "npm:10.0.1"
     jsbi: "npm:3.2.5"
-  checksum: 10c0/f50fc2b646b4fdf14a680947c4db123ee47ff670e3e64a1c0c06254ba8bd93fcda2fbf24a999114aca947af25d19c326648e211e703a1cefc0cdffe38c197a52
+  checksum: 10c0/65db7bce46f6cef9d785401024089ef915abe700a920d398ee08193a04c0d95c9596fc120eff2927cefdd6d060d2f944d1769dd6924741c965f5d2ebfbe4e16d
   languageName: node
   linkType: hard
 
-"@cowprotocol/events@npm:^5.1.0":
-  version: 5.1.0
-  resolution: "@cowprotocol/events@npm:5.1.0"
+"@cowprotocol/events@npm:^5.1.1":
+  version: 5.1.1
+  resolution: "@cowprotocol/events@npm:5.1.1"
   dependencies:
     "@cowprotocol/cow-sdk": "npm:10.0.1"
     "@cowprotocol/sdk-bridging": "npm:5.0.1"
-    "@cowprotocol/types": "npm:^5.1.0"
-  checksum: 10c0/711c473ea7b12856035ee1e2f778a88413b21efd5776f0a58ae9b5d167e34fe809f7062c62a0a9c9622ec78cfaa9c85727d93e3b7388b4b3dfa690759bfb0e57
+    "@cowprotocol/types": "npm:^5.1.1"
+  checksum: 10c0/fd88a1162f965ff4e0c9cbed7fb6d9547843067e877d7d50be1b824fc6d30ada1e8e1dbe0ec4d81a2d089492ae7a068e70f65175d4419238549794b5cceb9af0
   languageName: node
   linkType: hard
 
-"@cowprotocol/iframe-transport@npm:^2.3.19":
-  version: 2.3.19
-  resolution: "@cowprotocol/iframe-transport@npm:2.3.19"
+"@cowprotocol/iframe-transport@npm:^2.3.20":
+  version: 2.3.20
+  resolution: "@cowprotocol/iframe-transport@npm:2.3.20"
   dependencies:
-    "@cowprotocol/types": "npm:^5.1.0"
+    "@cowprotocol/types": "npm:^5.1.1"
     eventemitter3: "npm:4.0.7"
-  checksum: 10c0/c8a58e7273a0c98dcd22490790f4843c5261cedc9bc9621a27c7f1c07ebeec5b82dcce976bcfde78517d113f2f89f77e06566e4eae936007f116ace5f9454623
+  checksum: 10c0/a2fc2fc094cb65e9a4dbaa5539a24fd6a3f2585f4aeff3a2228a5db9729de54fd50ae7beb4abc45a8548ed58749720b366a1ae3b750178ba36730a65db96253e
   languageName: node
   linkType: hard
 
@@ -783,39 +783,39 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cowprotocol/types@npm:^5.1.0":
-  version: 5.1.0
-  resolution: "@cowprotocol/types@npm:5.1.0"
+"@cowprotocol/types@npm:^5.1.1":
+  version: 5.1.1
+  resolution: "@cowprotocol/types@npm:5.1.1"
   dependencies:
     "@cowprotocol/cow-sdk": "npm:10.0.1"
-    "@cowprotocol/currency": "npm:^2.1.0"
+    "@cowprotocol/currency": "npm:^2.2.0"
     "@cowprotocol/sdk-bridging": "npm:5.0.1"
     eventemitter3: "npm:4.0.7"
-  checksum: 10c0/bce594c054b20bac9e98f0fb9cc8a45f0dccf917bd062b648048a612acc414d68c40a3a006d4a5147c513deb4cd2b13fcc5c8b7d51bc32c568050d1d57fe47f3
+  checksum: 10c0/b213b0a06aa533f22f1ccf62cc85a5feba7ddc5278cabee539d2846ef1b4200b98782cad7028e1b8d27520ae4fbe37dae5bc4c6c55be2b8c9fc6a84fe06d5fc4
   languageName: node
   linkType: hard
 
-"@cowprotocol/widget-lib@npm:^5.1.0":
-  version: 5.1.0
-  resolution: "@cowprotocol/widget-lib@npm:5.1.0"
+"@cowprotocol/widget-lib@npm:^5.2.0":
+  version: 5.2.0
+  resolution: "@cowprotocol/widget-lib@npm:5.2.0"
   dependencies:
     "@cowprotocol/cow-sdk": "npm:10.0.1"
-    "@cowprotocol/events": "npm:^5.1.0"
-    "@cowprotocol/iframe-transport": "npm:^2.3.19"
-  checksum: 10c0/a360c0e0116f832080d660fab32b914d69db678d448fa1006589eb7cdc6d311d1cad283ca62ff4cfa5cab4fd262fbfb2d1dd0b954a5acfe9c1831aa275638642
+    "@cowprotocol/events": "npm:^5.1.1"
+    "@cowprotocol/iframe-transport": "npm:^2.3.20"
+  checksum: 10c0/37e258ec4f790c403d7925f6a8e4eb35c2516b057bc33f5d2545bd86379dbf29d149564f188de7724d8a0d8bd19838ee18d7dd7059e09944cd8717b00970b082
   languageName: node
   linkType: hard
 
-"@cowprotocol/widget-react@npm:3.3.11":
-  version: 3.3.11
-  resolution: "@cowprotocol/widget-react@npm:3.3.11"
+"@cowprotocol/widget-react@npm:3.3.12":
+  version: 3.3.12
+  resolution: "@cowprotocol/widget-react@npm:3.3.12"
   dependencies:
-    "@cowprotocol/events": "npm:^5.1.0"
-    "@cowprotocol/types": "npm:^5.1.0"
-    "@cowprotocol/widget-lib": "npm:^5.1.0"
+    "@cowprotocol/events": "npm:^5.1.1"
+    "@cowprotocol/types": "npm:^5.1.1"
+    "@cowprotocol/widget-lib": "npm:^5.2.0"
   peerDependencies:
     react: 19.1.2
-  checksum: 10c0/d90a8fe7ff12fd2b9d1ba18c43b48bbaa2f6d5b2ed2168b4612712ff8dcf24923689a2c7016867b301f840387a618defcb0063481332c9683e47a7585354c952
+  checksum: 10c0/7688cd550df04c3c1fecda61b43d5438988942a8aff76c679d3d01b521ce8ca55231095b707053db1d6b3fd7ec7c109b284c139a3b25469339fb13b30adb6e9a
   languageName: node
   linkType: hard
 
@@ -8774,7 +8774,7 @@ __metadata:
     "@coinbase/wallet-sdk": "npm:4.4.0"
     "@commitlint/cli": "npm:21.3.0"
     "@commitlint/config-conventional": "npm:21.3.0"
-    "@cowprotocol/widget-react": "npm:3.3.11"
+    "@cowprotocol/widget-react": "npm:3.3.12"
     "@eslint/config-helpers": "npm:0.7.0"
     "@eslint/js": "npm:9.39.5"
     "@inline-svg-unique-id/react": "npm:1.2.3"

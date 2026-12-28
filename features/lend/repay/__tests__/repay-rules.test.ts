@@ -177,6 +177,20 @@ describe('checkRepayAtSend', () => {
     expect(repay?.amount).toEqual({ kind: 'all', shares: 9_000_000n });
   });
 
+  it('takes an allowance that still covers the debt with its interest as the budget', () => {
+    const debt = 10n * ETHER;
+    const padded = debt + debt / 1000n + 1n;
+    const budgetOf = (allowance: bigint) =>
+      checkRepayAtSend({ ...whole, allowance }).repay?.budget;
+    const left = debt + debt / 2000n + 1n;
+    expect(budgetOf(left)).toBe(left);
+    // too little of the interest room is left
+    expect(budgetOf(left - 1n)).toBe(padded);
+    expect(budgetOf(0n)).toBe(padded);
+    // a larger allowance does not raise the budget
+    expect(budgetOf(100n * ETHER)).toBe(padded);
+  });
+
   it('keeps the budget within the balance less the gas', () => {
     const { repay } = checkRepayAtSend({
       ...whole,

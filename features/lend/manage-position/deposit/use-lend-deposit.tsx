@@ -21,6 +21,8 @@ import type { LendDepositFormValidatedValues } from './types';
 
 const BAD_DEBT_APPEARED =
   'The market now has bad debt. Read the warning in the form and try again.';
+const BAD_DEBT_UNKNOWN =
+  'Could not read the state of the market. Try again in a moment.';
 
 type UseLendDepositArgs = {
   // undefined without a deployment on the chain
@@ -83,6 +85,8 @@ export const useLendDeposit = ({
           queryClient,
           publicLendMarketQuery(readArgs),
         );
+        if (hasBadDebt === undefined)
+          throw new TxWouldRevertError(BAD_DEBT_UNKNOWN);
         if (hasBadDebt) throw new TxWouldRevertError(BAD_DEBT_APPEARED);
       };
 

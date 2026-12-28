@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { getSortGate, sortPositionTokens, type PositionSort } from './sort';
-import type { PositionTokenList } from './token-list';
+import { isInTokenList, type PositionTokenList } from './token-list';
 import { usePositionSource } from './use-position-source';
 
 type UseCrossStakingChainPositionArgs = {
@@ -56,6 +56,10 @@ export const useCrossStakingChainPosition = ({
     data,
     isLoading: balances.isLoading || gate.isLoading,
     isFetching: balances.isFetching,
+    // a balance is missing from the totals
+    isIncomplete: balances.missingSlots.some((slot) =>
+      isInTokenList(tokenList, slot),
+    ),
     isError: !!error,
     error,
   };

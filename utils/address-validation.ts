@@ -24,3 +24,13 @@ export const validateAddressLocally = (
     isValid: !isNotValid,
   };
 };
+
+// no list passes the address; a list marked broken passes none, like the api
+export const checkStaticBlocklist = (
+  address: Address,
+  blocklist: AddressValidationFile | undefined,
+): boolean => {
+  if (!blocklist) return true;
+  if (blocklist.isBroken) return false;
+  return validateAddressLocally(address, blocklist).isValid;
+};

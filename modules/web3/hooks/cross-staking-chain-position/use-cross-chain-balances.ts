@@ -18,6 +18,7 @@ import { web3Keys } from 'modules/web3/query-keys';
 
 import { readEthBalance } from '../../utils/eth-balance';
 import { useDappChain } from '../../web3-provider/dapp-chain';
+import { getMissingSlots } from './missing-slots';
 import { getPositionSlots, type PositionSlot } from './token-list';
 import type { PositionConverters } from './use-position-converters';
 
@@ -182,6 +183,7 @@ export const useCrossChainBalances = ({
       return {
         data,
         isLoading,
+        missingSlots: getMissingSlots(results, chainSlots),
         isFetching: results.some((result) => result.isFetching),
         error: failed ? results[0].error : null,
       };
