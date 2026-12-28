@@ -150,7 +150,7 @@ export const useTokenTransferSubscription = () => {
           ...old,
           [tokenAddress]: {
             queryKey,
-            subscribers: existing?.subscribers ?? 0 + 1,
+            subscribers: (existing?.subscribers ?? 0) + 1,
           },
         };
       });
