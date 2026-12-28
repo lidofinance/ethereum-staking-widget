@@ -26,7 +26,8 @@ export const stripTrailingSlashLoader = ({
   const url = new URL(request.url);
   if (!hasTrailingSlash(url.pathname)) return null;
 
-  // '//…' collapses to '' — keep the root path
-  const pathname = url.pathname.replace(/\/+$/, '') || '/';
+  // A location starting with `//` is another host, so the path keeps exactly
+  // one leading slash
+  const pathname = `/${url.pathname.replace(/^\/+|\/+$/g, '')}`;
   return replace(pathname + url.search + url.hash);
 };
