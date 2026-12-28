@@ -57,6 +57,14 @@ describe('enforceJsonOnly request guard', () => {
     },
   );
 
+  it('guards the route under an encoded spelling of its path', async () => {
+    const { app, handler } = await buildApp();
+    const res = await post(app, NAVIGATION, 'a=1', '/api/%72pc');
+    expect(res.statusCode).toBe(415);
+    expect(res.headers['content-type']).toContain('application/json');
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('passes a JSON content type with parameters', async () => {
     const { app, handler } = await buildApp();
     await post(app, { 'content-type': 'Application/JSON; charset=utf-8' });

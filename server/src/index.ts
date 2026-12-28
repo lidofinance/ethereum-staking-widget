@@ -22,6 +22,7 @@ import { requestMetricsPlugin } from './plugins/request-metrics.js';
 import { rateLimitPlugin } from './plugins/rate-limit.js';
 import { securityHeadersPlugin } from './plugins/security-headers.js';
 import { enforceJsonOnly } from './utils/enforce-json-only.js';
+import { replyNotFound } from './utils/reply-not-found.js';
 import { ROUTES } from './consts.js';
 
 import { healthRoute } from './routes/health.js';
@@ -85,6 +86,8 @@ const start = async (): Promise<void> => {
     // wants ms.
     timeWindow: config.RATE_LIMIT_TIME_FRAME * 1000,
   });
+
+  fastify.setNotFoundHandler(replyNotFound);
 
   // Routes
   await fastify.register(healthRoute);

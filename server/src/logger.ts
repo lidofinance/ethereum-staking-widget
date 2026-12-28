@@ -2,6 +2,11 @@ import { satanizer, commonPatterns } from '@lidofinance/satanizer';
 
 import { config, rpcProvidersUrls } from './config.js';
 import { clampArgs } from './utils/clamp-log-args.js';
+import {
+  summarizeHttpArgs,
+  type LoggedReply,
+  type LoggedRequest,
+} from './utils/summarize-http-args.js';
 import { getRpcUrlPatterns } from './utils/rpc-url-log-patterns.js';
 
 /**
@@ -35,7 +40,11 @@ export const mask = satanizer(patterns);
 
 export const loggerOptions = {
   level: config.NODE_ENV === 'production' ? 'info' : 'debug',
-  redact: ['req.headers.authorization', 'req.headers.cookie'],
+  // Fastify's own would add the host and the client IP
+  serializers: {
+    req: ({ method, url }: LoggedRequest) => ({ method, url }),
+    res: ({ statusCode }: LoggedReply) => ({ statusCode }),
+  },
   formatters: {
     level(label: string) {
       return { level: label };
@@ -49,7 +58,7 @@ export const loggerOptions = {
       inputArgs: unknown[],
       method: (...args: unknown[]) => void,
     ) {
-      return method.apply(this, mask(clampArgs(inputArgs)));
+      return method.apply(this, mask(clampArgs(summarizeHttpArgs(inputArgs))));
     },
   },
 };
