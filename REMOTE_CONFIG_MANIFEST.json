@@ -62,7 +62,40 @@
     },
     "multiChainBanner": [10, 42161, 8453, 59144, 56, 130],
     "featureFlags": {
-      "holidayDecorEnabled": false
+      "holidayDecorEnabled": false,
+      "dgBannerEnabled": true,
+      "rewardsMaintenance": false,
+      "forceAllowance": false,
+      "amountBannerEnabled": true,
+      "ggvBulkWithdrawEnabled": true,
+      "earnSmartSuggestEnabled": true
+    },
+    "l2Stake": {
+      "common": { "enabled": true, "liquidityTarget": 25 },
+      "perChain": {}
+    },
+    "earnVaultsBanner": { "showOnStakeForm": true, "showAfterStake": true },
+    "earnVaults": [
+      { "name": "eth" },
+      { "name": "usd" },
+      { "name": "strategy", "deprecated": true },
+      {
+        "name": "ggv",
+        "apy": { "type": "weekly_moving_average" },
+        "deprecated": true,
+        "depositPauseReasonText": "The Lido GGV vault has been sunset. GGV positions are held in WETH, and withdrawals are available in WETH only."
+      },
+      { "name": "dvv", "deprecated": true }
+    ],
+    "earnInfoBanner": {
+      "title": "EarnETH and EarnUSD now have two layers of loss protection:",
+      "text": "Firelight absorbs eligible and approved losses first, followed by the Lido DAO’s loss protection."
+    },
+    "earnAllocation": { "labelAllowList": [], "hiddenIds": [] },
+    "lendLink": { "enabled": true },
+    "pages": {
+      "/earn": { "showNew": false, "shouldDisable": false },
+      "/swap": { "shouldDisable": false }
     },
     "geo": {
       "limited": ["US", "PA"]
@@ -81,7 +114,8 @@
         "validation": {
           "version": "2"
         }
-      }
+      },
+      "featureFlags": { "earnInfoBannerEnabled": true }
     }
   },
   "1-staging": {
@@ -91,7 +125,8 @@
       "products": {
         "earn": { "banners": { "infoBanner": { "enabled": false } } },
         "portfolio": { "disabled": false }
-      }
+      },
+      "featureFlags": { "earnInfoBannerEnabled": true }
     }
   },
   "11155111": {
@@ -114,7 +149,17 @@
       },
       "multiChainBanner": [],
       "featureFlags": {
-        "ledgerLiveL2": true
+        "ledgerLiveL2": true,
+        "dgBannerEnabled": false,
+        "amountBannerEnabled": false,
+        "earnSmartSuggestEnabled": false
+      },
+      "earnVaultsBanner": { "showOnStakeForm": false, "showAfterStake": false },
+      "pages": {
+        "/withdrawals": { "shouldDisable": true },
+        "/rewards": { "shouldDisable": true },
+        "/earn": { "shouldDisable": true },
+        "/swap": { "shouldDisable": true }
       }
     }
   },
@@ -133,8 +178,11 @@
       },
       "multiChainBanner": [],
       "featureFlags": {
-        "ledgerLiveL2": true
-      }
+        "ledgerLiveL2": true,
+        "dgBannerEnabled": false,
+        "dgWarningState": false
+      },
+      "pages": { "/swap": { "shouldDisable": true } }
     }
   }
 }

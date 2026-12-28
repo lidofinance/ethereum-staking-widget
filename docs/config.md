@@ -136,6 +136,8 @@ Remote config, read from GitHub main by the api (and by the IPFS build directly)
 - API validation versions
 - CID (Content Identifier) for IPFS
 
+`products` holds the switches this version reads. The flat keys next to it (`earnVaults`, `l2Stake`, `pages`, `withdrawalDex`, …) are for released versions that read the same file and do not know `products`: change both together. `config/external-config/__tests__/manifest-legacy-keys.test.ts` checks the Earn vaults, L2 stake, withdrawal and page switches; banners and promos may differ. Remove the flat keys once no released version reads them.
+
 ## networks/\*.json
 
 Smart contract addresses per network:
