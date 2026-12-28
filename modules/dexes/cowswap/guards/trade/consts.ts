@@ -44,4 +44,10 @@ export const WRAP_UNAVAILABLE_TITLE = 'Wrapping is not available';
 export const WRAP_UNAVAILABLE_ERROR =
   'Wrapping ETH to WETH and unwrapping WETH to ETH are not supported here. Choose another token pair.';
 
+// The block reason gives no next step. This tip gives one.
+export const TRANSACTION_GUARD_HELP_TIP = {
+  label: 'What can I try?',
+  text: 'Reload the page and try again. If the error repeats, try turning off browser extensions except your wallet, or clearing the data for this site and all its subdomains in the browser settings.',
+};
+
 export const LEVEL_ORDER: TradeGuardLevel[] = ['safe', 'blocked'];

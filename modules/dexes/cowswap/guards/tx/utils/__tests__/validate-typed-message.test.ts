@@ -754,6 +754,90 @@ describe('validateSignTypedData', () => {
       },
     );
 
+    describe('CoW utm and referrer metadata', () => {
+      const validateOrderWithMetadata = async (
+        extraMetadata: Record<string, unknown>,
+        feeRecipient = FEE_RECIPIENT,
+      ) => {
+        const appData = buildAppDataResponse(feeRecipient, { extraMetadata });
+        vi.mocked(standardFetcher).mockResolvedValue(appData);
+        return validateSignTypedData(
+          buildTypedDataParams({
+            appData: hashFullAppData(appData.fullAppData),
+          }),
+          MAINNET_CTX,
+        );
+      };
+
+      it.each([
+        ['utm with one key', { utm: { utmSource: 'x' } }],
+        [
+          'utm with several keys, one outside the standard set',
+          { utm: { utmSource: 'x', utmCampaign: 'y', utmFoo: 'z' } },
+        ],
+        ['empty utm', { utm: {} }],
+        [
+          'utm with an empty string value',
+          { utm: { utmSource: 'x', utmContent: '' } },
+        ],
+        ['referrer code', { referrer: { code: 'FRIEND-2026' } }],
+        [
+          'utm together with referrer code',
+          { utm: { utmSource: 'x' }, referrer: { code: 'FRIEND-2026' } },
+        ],
+      ])('allows an order with %s', async (_, extraMetadata) => {
+        const result = await validateOrderWithMetadata(extraMetadata);
+        expect(result.allowed).toBe(true);
+      });
+
+      it.each([
+        ['with a number as a value', { utmSource: 1 }],
+        ['with a nested object as a value', { utmSource: { nested: 'x' } }],
+        ['with null as a value', { utmSource: null }],
+        ['that is an array', ['x']],
+        ['that is a string', 'x'],
+      ])('rejects utm %s', async (_, utm) => {
+        const result = await validateOrderWithMetadata({ utm });
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2013));
+      });
+
+      it('rejects utm with a __proto__ key', async () => {
+        // the schema drops this key, so the hash differs from the order
+        const result = await validateOrderWithMetadata({
+          utm: JSON.parse('{"utmSource":"x","__proto__":"y"}'),
+        });
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2012));
+      });
+
+      it('rejects referrer with an extra field', async () => {
+        const result = await validateOrderWithMetadata({
+          referrer: { code: 'FRIEND-2026', extra: 1 },
+        });
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2012));
+      });
+
+      it.each([
+        ['without a code', {}],
+        ['with a number as the code', { code: 1 }],
+      ])('rejects referrer %s', async (_, referrer) => {
+        const result = await validateOrderWithMetadata({ referrer });
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2013));
+      });
+
+      it('still checks the partner fee recipient of an order with utm', async () => {
+        const result = await validateOrderWithMetadata(
+          { utm: { utmSource: 'x' } },
+          ATTACKER,
+        );
+        expect(result.allowed).toBe(false);
+        expect(result.reason).toBe(TRANSACTION_ERROR(2010));
+      });
+    });
+
     it('rejects when computed appData hash mismatches order.appData', async () => {
       // Fetch returns the valid default document, but the order carries a
       // different appData hash than the one the validator derives from it.
