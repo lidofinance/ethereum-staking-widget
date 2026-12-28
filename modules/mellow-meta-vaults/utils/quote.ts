@@ -1,6 +1,6 @@
 import type { Address } from 'viem';
 
-import { verifyQuote } from 'modules/web3';
+import { QuoteMismatchError, verifyQuote } from 'modules/web3';
 
 import { COLLECTOR_CONFIG } from '../consts';
 import type {
@@ -118,6 +118,34 @@ export const readDepositQuote = async ({
     COLLECTOR_CONFIG,
   ])) as DepositParams;
   return { amountIn: amount, amountOut: shares };
+};
+
+type VerifyDepositQuoteArgs = Omit<ReadDepositQuoteArgs, 'amount'> & {
+  /** what the form shows; undefined where it shows none */
+  shownQuote: VaultQuote | undefined;
+  /** what the send puts in */
+  amountIn: bigint;
+};
+
+/**
+ * Holds a deposit to the quote the form shows. When that quote is for another
+ * amount, or there is none, the user saw no penalty: any penalty stops it.
+ */
+export const verifyDepositQuote = async ({
+  shownQuote,
+  amountIn,
+  ...queueArgs
+}: VerifyDepositQuoteArgs): Promise<void> => {
+  if (shownQuote?.amountIn !== amountIn) {
+    if ((await readSyncDepositPenalty(queueArgs.depositQueue)) > 0n)
+      throw new QuoteMismatchError();
+    return;
+  }
+  await verifyShownQuote({
+    shownQuote,
+    amountIn,
+    refreshQuote: () => readDepositQuote({ ...queueArgs, amount: amountIn }),
+  });
 };
 
 type ReadWithdrawQuoteArgs = {

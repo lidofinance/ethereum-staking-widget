@@ -77,6 +77,7 @@ const state = vi.hoisted(() => ({
   walletClient: { writeContract: vi.fn() },
   dispatch: vi.fn(),
   trackMatomoEvent: vi.fn(),
+  invalidateQueries: vi.fn(),
   queues: {} as Record<'sync' | 'async', ReturnType<typeof createQueue>>,
 }));
 
@@ -172,7 +173,7 @@ vi.mock('shared/transaction-stage-modal', async (importOriginal) => {
 vi.mock('wagmi/actions', () => ({ getConnection: () => ({ chainId: 1 }) }));
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQueryClient: () => ({ invalidateQueries: state.invalidateQueries }),
 }));
 // The module's pure parts, without the hooks barrel and what it pulls in
 vi.mock('modules/mellow-meta-vaults', async () => ({
@@ -198,6 +199,8 @@ vi.mock('utils/get-referral-address', () => ({
 vi.mock('utils/track-matomo-event', () => ({
   trackMatomoEvent: state.trackMatomoEvent,
 }));
+
+import { web3Keys } from 'modules/web3/query-keys';
 
 import { useEthVaultDepositSteth } from '../use-deposit-steth';
 
@@ -365,12 +368,38 @@ describe('useEthVaultDepositSteth', () => {
 
     it('deposits through the sync queue while it charges a penalty: no async fallback', async () => {
       state.penaltyD6 = 1_000n;
+      const shownQuote = {
+        amountIn: WSTETH_AMOUNT,
+        amountOut: (SHARES * 999_000n) / 1_000_000n,
+      };
 
-      await expect(deposit()).resolves.toBe(true);
+      await expect(deposit({ shownQuote })).resolves.toBe(true);
 
       expect(state.queues.sync.write.deposit).toHaveBeenCalledTimes(1);
       expect(state.queues.async.write.deposit).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['no quote', undefined],
+      [
+        'a quote for another amount',
+        { amountIn: WSTETH_AMOUNT + 1n, amountOut: SHARES },
+      ],
+    ])(
+      'stops before the wrap at any penalty with %s displayed',
+      async (_name, shownQuote) => {
+        state.penaltyD6 = 1n;
+
+        await expect(deposit({ shownQuote })).resolves.toBe(false);
+
+        expect(state.performTransaction).not.toHaveBeenCalled();
+        expect(state.queues.sync.write.deposit).not.toHaveBeenCalled();
+        // the next quote is for the wstETH of the current rate
+        expect(state.invalidateQueries).toHaveBeenCalledWith({
+          queryKey: web3Keys.wrap.wstethBySteth.all,
+        });
+      },
+    );
 
     it('stops before the approval and the wrap when a penalty was set since the form quoted', async () => {
       state.penaltyD6 = 1_000n;

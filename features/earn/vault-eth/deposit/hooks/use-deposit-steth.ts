@@ -16,6 +16,7 @@ import {
   isStepSettled,
   TxSentDataUnavailableError,
   TxSettledError,
+  web3Keys,
 } from 'modules/web3';
 import {
   depositModalStages,
@@ -23,9 +24,8 @@ import {
   depositSuccessContent,
   getVaultRefetchScope,
   getDepositRoute,
-  readDepositQuote,
   readDepositedShares,
-  verifyShownQuote,
+  verifyDepositQuote,
   type CollectorContract,
   type DepositQueueWritableContract,
   type SyncDepositQueueWritableContract,
@@ -111,24 +111,25 @@ export const useEthVaultDepositSteth = ({
       // Run right before the deposit is sent, as the last step before the
       // wallet is reached in both signing paths, after the wrap and any
       // approval: the quote re-read on the queue the deposit goes to must not
-      // be worse than the displayed one. A better quote passes. A stepwise
+      // be worse than the displayed one. A better quote passes. With no quote
+      // displayed for the amount any penalty stops the deposit. A stepwise
       // send also runs it once before the first step, so a quote that is
       // already worse stops the flow before the approval and the wrap
       const checkBeforeDeposit = async (data: DepositStethData) => {
         try {
-          await verifyShownQuote({
+          await verifyDepositQuote({
             shownQuote,
             amountIn: data.wstethAmount,
-            refreshQuote: () =>
-              readDepositQuote({
-                collector,
-                depositQueue: data.depositQueue,
-                amount: data.wstethAmount,
-                account: data.address,
-              }),
+            collector,
+            depositQueue: data.depositQueue,
+            account: data.address,
           });
         } catch (error) {
-          // the form shows the new quote before a next submit
+          // The form shows the new quote before a next submit. It is quoted for
+          // the wstETH of the form, whose rate may be the one that is old
+          void queryClient.invalidateQueries({
+            queryKey: web3Keys.wrap.wstethBySteth.all,
+          });
           void refetchQuote?.();
           throw error;
         }
