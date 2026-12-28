@@ -1,10 +1,15 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type {
   FieldValues,
   Path,
   PathValue,
+  UseFormGetValues,
   UseFormSetValue,
 } from 'react-hook-form';
+
+import { useDappStatus } from 'modules/web3';
+
+import { useSameAttemptRetry } from './use-same-attempt-retry';
 
 import type { FormControllerContextValueType } from 'shared/hook-form/form-controller';
 import type { ResetMode } from 'shared/hooks/use-wagmi-connection-changed-callback';
@@ -17,7 +22,10 @@ type UseRoutedFormControllerArgs<
   TInput extends FieldValues,
 > = {
   routing: FormRouting<S>;
-  form: { setValue: UseFormSetValue<TInput> };
+  form: {
+    getValues: UseFormGetValues<TInput>;
+    setValue: UseFormSetValue<TInput>;
+  };
   onReset: (values: TInput) => void;
   resetFormOn?: ResetMode;
 };
@@ -28,13 +36,29 @@ export const useRoutedFormController = <
   TOutput extends FieldValues & S['values'],
 >({
   routing,
-  form: { setValue },
+  form: { getValues, setValue },
   onReset,
   resetFormOn = 'off',
 }: UseRoutedFormControllerArgs<S, TInput>) => {
+  const { address } = useDappStatus();
+  const pairFields: readonly string[] = routing.pairFields;
+  const getAttemptKey = useCallback(
+    () =>
+      JSON.stringify([
+        address,
+        pairFields.map((name) => getValues(name as Path<TInput>)),
+      ]),
+    [address, pairFields, getValues],
+  );
+  const { retryEvent, rememberAttempt } = useSameAttemptRetry({
+    retryEvent: routing.retryEvent,
+    getAttemptKey,
+  });
+
   return useMemo(
     (): FormControllerContextValueType<TInput, TOutput> => ({
       onSubmit: async (values) => {
+        rememberAttempt();
         const { isSuccess, nextValues = {} } = await routing.submit(values);
         for (const [name, value] of Object.entries(nextValues)) {
           setValue(
@@ -46,9 +70,9 @@ export const useRoutedFormController = <
         return isSuccess;
       },
       onReset,
-      retryEvent: routing.retryEvent,
+      retryEvent,
       resetFormOn,
     }),
-    [routing, setValue, onReset, resetFormOn],
+    [routing, setValue, onReset, resetFormOn, retryEvent, rememberAttempt],
   );
 };
