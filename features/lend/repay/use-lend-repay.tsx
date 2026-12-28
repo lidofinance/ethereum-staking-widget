@@ -1,6 +1,9 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import invariant from 'tiny-invariant';
+import { erc20Abi } from 'viem';
+import { useConfig } from 'wagmi';
+import { readContract } from 'wagmi/actions';
 
 import { TOKEN_SYMBOLS } from 'consts/tokens';
 import {
@@ -50,6 +53,7 @@ export const useLendRepay = ({
 }: UseLendRepayArgs) => {
   const sendLendPlan = useSendLendPlan();
   const queryClient = useQueryClient();
+  const wagmiConfig = useConfig();
   const { address } = useDappStatus();
 
   return useCallback(
@@ -70,7 +74,7 @@ export const useLendRepay = ({
           queryClient,
           publicLendMarketQuery(readArgs),
         );
-        const [positionNow, walletNow] = await Promise.all([
+        const [positionNow, walletNow, allowance] = await Promise.all([
           queryClient.query({
             ...walletLendPositionQueryOptions(readArgs, address),
             staleTime: 0,
@@ -79,6 +83,16 @@ export const useLendRepay = ({
             ...walletLendWalletQueryOptions(readArgs, address),
             staleTime: 0,
           }),
+          // only the whole debt can use an allowance of another amount
+          isNative || chosenWholeDebt === undefined
+            ? undefined
+            : readContract(wagmiConfig, {
+                chainId: deployment.chainId,
+                address: market.loanToken,
+                abi: erc20Abi,
+                functionName: 'allowance',
+                args: [address, core],
+              }),
         ]);
         const { repay, refusal } = checkRepayAtSend({
           amount,
@@ -89,6 +103,7 @@ export const useLendRepay = ({
             ? walletNow.balances.native
             : walletNow.balances.loanToken,
           gasReserve,
+          allowance,
           isPaused: marketNow.isPaused,
         });
         if (refusal !== undefined) throw new TxWouldRevertError(refusal);
@@ -148,6 +163,14 @@ export const useLendRepay = ({
       });
       return isSuccess;
     },
-    [readArgs, address, sendLendPlan, queryClient, analytics, onRetry],
+    [
+      readArgs,
+      address,
+      sendLendPlan,
+      queryClient,
+      wagmiConfig,
+      analytics,
+      onRetry,
+    ],
   );
 };

@@ -20,6 +20,21 @@ const INTEREST_ROOM_DIVISOR = 1000n;
 const withInterestRoom = (debt: bigint) =>
   debt + debt / INTEREST_ROOM_DIVISOR + 1n;
 
+/**
+ * The budget of a whole repay. An allowance left by an approval already
+ * made is the budget while it keeps half of the interest room, so a repeated
+ * repay does not ask for the approval again.
+ */
+const getWholeRepayBudget = (debt: bigint, allowance: bigint | undefined) => {
+  const padded = withInterestRoom(debt);
+  const reusableFrom = debt + debt / (INTEREST_ROOM_DIVISOR * 2n) + 1n;
+  return allowance !== undefined &&
+    allowance >= reusableFrom &&
+    allowance < padded
+    ? allowance
+    : padded;
+};
+
 /** how much of the debt a repay takes */
 type RepayAmount =
   /** a part of the debt, exactly this much */
@@ -85,6 +100,8 @@ type RepayAtSendArgs = {
    * Undefined when the gas is not priced.
    */
   gasReserve: bigint | undefined;
+  /** what the core may already take of the token; none for native ETH */
+  allowance?: bigint;
   isPaused: boolean;
 };
 
@@ -106,6 +123,7 @@ export const checkRepayAtSend = ({
   borrowShares,
   balance,
   gasReserve,
+  allowance,
   isPaused,
 }: RepayAtSendArgs): CheckedRepay => {
   if (isPaused) return { refusal: LEND_MARKET_PAUSED };
@@ -128,8 +146,8 @@ export const checkRepayAtSend = ({
     return { refusal: DEBT_CHANGED };
   // the budget is cut to what the wallet keeps for the gas, so it must be known
   if (gasReserve === undefined) return { refusal: GAS_NOT_PRICED };
-  const padded = withInterestRoom(debt);
-  const budget = padded < spendable ? padded : spendable;
+  const wanted = getWholeRepayBudget(debt, allowance);
+  const budget = wanted < spendable ? wanted : spendable;
   if (budget < debt) return { refusal: BALANCE_TOO_LOW };
   return { repay: { amount: { kind: 'all', shares: borrowShares }, budget } };
 };
