@@ -132,6 +132,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
           aria-labelledby={titleId}
           onClose={() => dispatchTransactionModal({ type: 'close' })}
           data-stage={view.type}
+          dataTestId={{ root: 'txModal', closeButton: 'txModalCloseBtn' }}
         >
           <Stack gap={24}>
             <TxStatus
@@ -144,6 +145,7 @@ export const TransactionStageModalProvider: FC<PropsWithChildren> = ({
               dataTestId={{
                 root: 'txStage',
                 title: 'title',
+                amount: 'amount',
                 message: 'description',
                 footer: 'footer',
               }}

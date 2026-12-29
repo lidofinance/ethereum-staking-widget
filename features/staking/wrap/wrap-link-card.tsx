@@ -21,6 +21,7 @@ export const WrapLinkCard = () => {
       title="Convert stETH/wstETH"
       description="Stable-balance stETH wrapper for DeFi"
       fill
+      dataTestId={{ root: 'wrapLinkCard' }}
     />
   );
 };

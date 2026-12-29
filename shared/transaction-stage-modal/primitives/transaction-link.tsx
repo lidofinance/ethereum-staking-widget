@@ -14,6 +14,7 @@ const WalletCallsLink = ({ callId }: WalletCallsLinkProps) => {
     <TextLink
       disabled={isPending}
       onClick={() => showCallsStatus({ id: callId })}
+      dataTestId={{ root: 'txWalletLink' }}
     >
       Show transaction in wallet
     </TextLink>
@@ -42,7 +43,11 @@ export const TransactionLink = ({
 
   const explorer = wagmiChainMap[chainId]?.blockExplorers?.default.name;
   return (
-    <TextLink href={getEtherscanTxLink(chainId, txId)} onClick={onClick}>
+    <TextLink
+      href={getEtherscanTxLink(chainId, txId)}
+      onClick={onClick}
+      dataTestId={{ root: 'txLink' }}
+    >
       View on {explorer ?? 'explorer'}
     </TextLink>
   );

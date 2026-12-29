@@ -36,10 +36,10 @@ const TokenOption = ({ option, isLoading }: TokenOptionProps) => (
   <>
     <TokenChainIcon token={option.tokenLabel} chainId={option.chainId} />
     <OptionColumn>
-      <Body as="span" weight="semibold">
+      <Body as="span" weight="semibold" data-testid="tokenName">
         {option.tokenLabel}
       </Body>
-      <Description as="span" color="secondary">
+      <Description as="span" color="secondary" data-testid="chainName">
         {getPrettyChainName(option.chainId)}
       </Description>
     </OptionColumn>
@@ -47,14 +47,14 @@ const TokenOption = ({ option, isLoading }: TokenOptionProps) => (
       <Loader isLoading={isLoading} variant="text" lines={2} width={64}>
         {option.balance !== undefined && (
           <>
-            <Body as="span" weight="semibold">
+            <Body as="span" weight="semibold" data-testid="tokenAmount">
               {
                 formatBalance(option.balance, { decimals: option.decimals })
                   .trimmed
               }
             </Body>
             {option.usdValue !== undefined && (
-              <Description as="span" color="secondary">
+              <Description as="span" color="secondary" data-testid="usdAmount">
                 <FormatPrice amount={option.usdValue} />
               </Description>
             )}
@@ -118,10 +118,12 @@ export const TokenSelectorPopover = ({
           ref={chainFilterRef}
           role="group"
           aria-label="Filter by network"
+          data-testid="chainFilter"
         >
           <ChainButton
             type="button"
             aria-pressed={chainFilter === null}
+            data-testid="chainFilterAll"
             onClick={() => setChainFilter(null)}
           >
             <Body as="span" weight="semibold">
@@ -133,6 +135,7 @@ export const TokenSelectorPopover = ({
               key={chainId}
               type="button"
               data-chain-id={chainId}
+              data-testid={`chainFilter-${chainId}`}
               aria-pressed={chainFilter === chainId}
               aria-label={getPrettyChainName(chainId)}
               onClick={() => setChainFilter(chainId)}
@@ -163,7 +166,7 @@ export const TokenSelectorPopover = ({
             key={`${option.chainId}-${option.token}`}
             type="button"
             role="option"
-            data-testid={option.tokenLabel}
+            data-testid={`${option.tokenLabel}-${option.chainId}`}
             aria-selected={isSameTokenOnChain(option, value)}
             tabIndex={option === focusStop ? 0 : -1}
             onClick={() =>

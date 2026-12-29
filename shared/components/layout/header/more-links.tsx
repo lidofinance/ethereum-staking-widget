@@ -20,9 +20,19 @@ import TelegramIcon from 'assets/icons/social/telegram.svg?react';
 import XIcon from 'assets/icons/social/x.svg?react';
 
 const SOCIAL_LINKS = [
-  { label: 'X', href: X_URL, Icon: XIcon },
-  { label: 'Telegram', href: TELEGRAM_URL, Icon: TelegramIcon },
-  { label: 'Discord', href: DISCORD_URL, Icon: DiscordIcon },
+  { label: 'X', testId: 'xLink', href: X_URL, Icon: XIcon },
+  {
+    label: 'Telegram',
+    testId: 'telegramLink',
+    href: TELEGRAM_URL,
+    Icon: TelegramIcon,
+  },
+  {
+    label: 'Discord',
+    testId: 'discordLink',
+    href: DISCORD_URL,
+    Icon: DiscordIcon,
+  },
 ];
 
 // the design's menu row: no lido-app-ui item renders a link
@@ -65,9 +75,14 @@ export const MoreLinks = ({ small = false }: MoreLinksProps) => {
   return (
     <Stack gap={12}>
       <Stack gap={4}>
-        {LIDO_LINKS.map(({ label, href }) => (
+        {LIDO_LINKS.map(({ label, testId, href }) => (
           <Text key={href}>
-            <LinkRow variant="secondary" size="inherit" href={href}>
+            <LinkRow
+              variant="secondary"
+              size="inherit"
+              href={href}
+              dataTestId={{ root: testId }}
+            >
               {label}
               <IconLink width={14} height={14} aria-hidden />
             </LinkRow>
@@ -77,8 +92,13 @@ export const MoreLinks = ({ small = false }: MoreLinksProps) => {
       <Divider />
       <MenuRow>
         <Stack direction="row" gap={8}>
-          {SOCIAL_LINKS.map(({ label, href, Icon }) => (
-            <SocialLink key={href} href={href} aria-label={label}>
+          {SOCIAL_LINKS.map(({ label, testId, href, Icon }) => (
+            <SocialLink
+              key={href}
+              href={href}
+              aria-label={label}
+              dataTestId={{ root: testId }}
+            >
               <Icon display="block" aria-hidden />
             </SocialLink>
           ))}

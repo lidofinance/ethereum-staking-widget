@@ -39,6 +39,7 @@ export const TokenSelector = ({
     disabled={disabled}
     popoverLabel="Select token"
     data-testid="drop-down"
+    popoverTestId="tokenSelectorPopover"
   >
     {(close) => (
       <TokenSelectorPopover

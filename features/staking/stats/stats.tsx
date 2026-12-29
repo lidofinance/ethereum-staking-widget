@@ -25,7 +25,7 @@ export const Stats = () => {
       </Body>
       <Divider orientation="vertical" />
       <Body as="span">
-        Since <b>2020</b>
+        Since <b data-testid="since">2020</b>
       </Body>
     </StatsStack>
   );

@@ -24,7 +24,10 @@ const UnconnectedPosition = () => {
 
   return (
     <BorderedCard>
-      <UnconnectedText data-state={toMotionState(shouldShow)}>
+      <UnconnectedText
+        data-state={toMotionState(shouldShow)}
+        data-testid="unconnectedText"
+      >
         Stake with{' '}
         {/* the APR's width from the first render: the line wraps the same before and after it loads */}
         {(isLoading || apr) && (

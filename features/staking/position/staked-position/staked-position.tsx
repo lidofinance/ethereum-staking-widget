@@ -55,17 +55,23 @@ export const StakedPosition = () => {
         ref={triggerRef}
         data-clickable={hasPosition ? 'true' : 'false'}
         data-toggled={isPositionOpen ? 'true' : 'false'}
+        data-testid="stakedPosition"
       >
-        <PositionTitle>
+        <PositionTitle data-testid="positionTitle">
           Staked position{' '}
           {hasPosition && (
             <ChevronDown data-toggled={isPositionOpen ? 'true' : 'false'} />
           )}
         </PositionTitle>
-        <PositionAmount>
+        <PositionAmount data-testid="stakedPositionAmount">
           <Loader width="40px" isLoading={isPositionLoading}>
             {!hasPosition ? (
-              <Typography as="span" variant="inherit" color="tertiary">
+              <Typography
+                as="span"
+                variant="inherit"
+                color="tertiary"
+                data-testid={isUnavailable ? undefined : 'noPosition'}
+              >
                 {isUnavailable ? DATA_UNAVAILABLE : 'No position'}
               </Typography>
             ) : (
@@ -101,6 +107,7 @@ export const StakedPosition = () => {
           open={shouldShowPosition}
           onClose={() => setIsPositionOpen(false)}
           anchorRef={triggerRef}
+          dataTestId={{ root: 'positionPopover' }}
         >
           <PositionPopover position={position} />
         </Popover>

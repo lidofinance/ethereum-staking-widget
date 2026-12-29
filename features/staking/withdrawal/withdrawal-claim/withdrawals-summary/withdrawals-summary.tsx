@@ -86,7 +86,12 @@ export const WithdrawalsSummary = () => {
       <Divider />
 
       <WithdrawalsRow>
-        <Typography as="span" variant="description" color="secondary">
+        <Typography
+          as="span"
+          variant="description"
+          color="secondary"
+          data-testid="withdrawalsSummary"
+        >
           {summary?.text}{' '}
           {summary?.action && (
             <ClaimLink
@@ -94,6 +99,7 @@ export const WithdrawalsSummary = () => {
               onClick={claimAll}
               disabled={!canClaimAll}
               variant="primary"
+              dataTestId={{ root: 'claimAllBtn' }}
             >
               <Typography as="span" weight="bold">
                 {summary.action}
@@ -105,6 +111,7 @@ export const WithdrawalsSummary = () => {
           onClick={openModal}
           type="button"
           aria-label="Withdrawal requests"
+          data-testid="withdrawalRequestsBtn"
           tabIndex={summary ? 0 : -1}
         >
           <ArrowRight />

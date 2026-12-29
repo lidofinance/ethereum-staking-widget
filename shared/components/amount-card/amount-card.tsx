@@ -105,7 +105,12 @@ export const AmountCard = <T extends FieldValues>({
         // keep the values of a pending transaction on screen
         disabled={isSubmitting}
         tokenSelector={tokenSelector}
-        dataTestId={{ input: inputTestId, maxButton: 'maxBtn' }}
+        dataTestId={{
+          input: inputTestId,
+          maxButton: 'maxBtn',
+          balance: 'availableAmount',
+          secondaryValue: 'amountInUsd',
+        }}
         {...inputProps}
         error={!!error}
       />

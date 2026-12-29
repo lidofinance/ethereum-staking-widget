@@ -13,6 +13,7 @@ export const RewardsLinkCard = () => {
       title="Reward History"
       description="Track your Ethereum staking rewards"
       fill
+      dataTestId={{ root: 'rewardsLinkCard' }}
     />
   );
 };

@@ -16,6 +16,7 @@ export const ManageRequestsLink = ({ onClick }: ManageRequestsLinkProps) => {
         onClick?.();
         openModal();
       }}
+      dataTestId={{ root: 'manageRequestsLink' }}
     >
       Manage requests
     </TextLink>

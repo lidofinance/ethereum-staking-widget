@@ -27,10 +27,15 @@ export const confirmInModal = async (
           variant="outline"
           fullWidth
           onClick={() => dispatchTransactionModal({ type: 'close' })}
+          dataTestId={{ root: 'txPromptCancelBtn' }}
         >
           Cancel
         </Button>
-        <Button fullWidth onClick={() => resolve(true)}>
+        <Button
+          fullWidth
+          onClick={() => resolve(true)}
+          dataTestId={{ root: 'txPromptConfirmBtn' }}
+        >
           {confirmLabel}
         </Button>
       </Stack>
