@@ -1,8 +1,7 @@
+import { isRecord } from './is-record.js';
+
 export type LoggedRequest = { method?: string; url?: string };
 export type LoggedReply = { statusCode?: number };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /**
  * Fastify logs its live request and reply objects, whose fields are getters

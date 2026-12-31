@@ -17,6 +17,7 @@ import { collectRequestAddressMetric } from '../metrics/collect-request-address-
 import { SECURITY_HEADERS } from '../plugins/security-headers.js';
 import { JSON_CONTENT_TYPE } from '../utils/enforce-json-only.js';
 import { createGasEstimateGuard } from '../utils/gas-estimate-guard.js';
+import { limitCallGas } from '../utils/limit-call-gas.js';
 import { ROUTES } from '../consts.js';
 import { USER_AGENT } from 'config/groups/app';
 
@@ -28,6 +29,7 @@ import { USER_AGENT } from 'config/groups/app';
  *   - `eth_call` only to the per-chain contract allowlist, with no state
  *     or block overrides and no call without `to`
  *   - gas estimates only for the same contracts, see createGasEstimateGuard
+ *   - the gas of a call and of an estimate is limited, see limitCallGas
  *   - `eth_getLogs` only for an allowlisted, non-empty `address`, over at
  *     most MAX_LOGS_RANGE blocks or one block by its hash
  *   - batch size ≤ PROVIDER_MAX_BATCH, response size ≤ MAX_RESPONSE_BYTES
@@ -35,7 +37,7 @@ import { USER_AGENT } from 'config/groups/app';
  *     server-only env and never leave the process unmasked
  *
  * This file adds what is specific to this app: `?chainId=` is mandatory,
- * the check of gas estimates, the app metrics, the security headers, JSON
+ * the checks of gas, the app metrics, the security headers, JSON
  * refusals. A refused request is answered 400, an oversized upstream reply
  * 413, upstreams that all answer with an error 502, upstreams that cannot be
  * reached 500.
@@ -227,6 +229,11 @@ export const rpcRoute: FastifyPluginAsync = async (fastify) => {
         chainId,
         metrics: metrics.request.ethCallToAddress,
       });
+
+      // the relay sends `req.body` upstream
+      req.body = Array.isArray(body)
+        ? body.map(limitCallGas)
+        : limitCallGas(body);
 
       // A relayed answer is streamed past the reply hooks: the headers they
       // would add are set here.

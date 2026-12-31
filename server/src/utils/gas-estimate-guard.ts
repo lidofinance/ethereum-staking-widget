@@ -1,11 +1,10 @@
+import { isRecord } from './is-record.js';
+
 const ESTIMATE_METHODS = ['eth_estimateGas', 'linea_estimateGas'];
 // the transaction and the block; a third param would replace contract state
 const MAX_ESTIMATE_PARAMS = 2;
 
 export type GasEstimateGuard = (call: unknown, chainId: number) => boolean;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /**
  * Tells whether a JSON-RPC call is a gas estimate that must not go upstream.

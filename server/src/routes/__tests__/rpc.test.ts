@@ -38,6 +38,7 @@ import {
 } from '../../data/rpc-allowlist.js';
 import { rateLimitPlugin } from '../../plugins/rate-limit.js';
 import { enforceJsonOnly } from '../../utils/enforce-json-only.js';
+import { MAX_CALL_GAS } from '../../utils/limit-call-gas.js';
 import { USER_AGENT } from 'config/groups/app';
 import { LEND_DEPLOYMENTS } from 'modules/lend/deployments';
 
@@ -276,6 +277,28 @@ describe('/api/rpc', () => {
     expect(fetchMock.mock.calls[0][1].headers['user-agent']).toBe(USER_AGENT);
     // the call is counted by its address
     expect(callLabelsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends calls and estimates upstream with limited gas, alone and in a batch', async () => {
+    answerUpstream({ jsonrpc: '2.0', id: 1, result: '0x' });
+    const to = ALLOWED_CALL_ADDRESS;
+    const limit = `0x${MAX_CALL_GAS.toString(16)}`;
+
+    await post(rpcCall('eth_call', [{ to, gas: '0xffffffffffff' }, 'latest']));
+    await post([
+      rpcCall('eth_call', [{ to }, 'latest'], 1),
+      rpcCall('eth_estimateGas', [{ to, gas: '0x5208' }], 2),
+      rpcCall('eth_blockNumber', [], 3),
+    ]);
+
+    expect(sentBodies()).toEqual([
+      rpcCall('eth_call', [{ to, gas: limit }, 'latest']),
+      [
+        rpcCall('eth_call', [{ to, gas: limit }, 'latest'], 1),
+        rpcCall('eth_estimateGas', [{ to, gas: '0x5208' }], 2),
+        rpcCall('eth_blockNumber', [], 3),
+      ],
+    ]);
   });
 
   it('keeps the rate limit and the document guard headers on a relayed answer', async () => {

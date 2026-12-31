@@ -84,6 +84,8 @@ server {
   # Ingress objects for the same hostname, so the api pod is fronted by
   # this nginx instead of its own Ingress.
   location /api/ {
+    # an api reply can be 1 MB: compressing each one here takes most of its CPU time
+    gzip off;
     proxy_pass http://staking_widget_api;
     proxy_http_version 1.1;
     # empty Connection header enables upstream keepalive reuse

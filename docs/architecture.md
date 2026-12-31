@@ -101,7 +101,7 @@ Fastify routes in `server/src/routes/`:
 
 - `/api/health`, `/api/readiness`
 - `/api/metrics` — Prometheus metrics
-- `/api/rpc` — RPC proxy (hides RPC credentials, method allowlist; `eth_call` and gas estimates only for known contracts)
+- `/api/rpc` — RPC proxy (hides RPC credentials, method allowlist; `eth_call` and gas estimates only for known contracts, with limited gas: `server/src/utils/limit-call-gas.ts`)
 - `/api/config-manifest` — remote config
 - `/api/rewards` — rewards backend proxy; the browser uses it when `REWARDS_BACKEND_BASE_PATH` is not set
 - `/api/validation` — address validation

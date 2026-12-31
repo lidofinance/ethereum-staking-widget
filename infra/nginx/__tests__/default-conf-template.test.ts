@@ -68,6 +68,11 @@ describe('default.conf.template api proxy', () => {
     const seconds = Number(api?.body.match(/proxy_read_timeout (\d+)s;/)?.[1]);
     expect(seconds * 1000).toBeGreaterThan(TRANSACTIONS_TIMEOUT_MS);
   });
+
+  it('passes replies on without compressing them', () => {
+    const api = locations.find(({ header }) => header === '/api/');
+    expect(api?.body).toMatch(/^\s*gzip off;/m);
+  });
 });
 
 describe('default.conf.template not-found handling', () => {
